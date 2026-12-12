@@ -54,46 +54,40 @@ function formatMarketCap(cap: number | null | undefined): string {
   return `$${(cap / 1e6).toFixed(0)}M`;
 }
 
-/** Monotonic financial color scale: soft/light tint for small moves -> deep rich color for big moves */
+/**
+ * Standard brokerage heatmap palette (Futu / Finviz style):
+ * - Only exact 0.00% is neutral gray.
+ * - Any non-zero move (even ±0.01%) is immediately tinted red or green.
+ * - Smoothly deepens across 4 solid tiers: <=1%, <=2.5%, <=5%, >5% (scaled for 1M / 52W).
+ */
 function getTileColors(
   val: number,
   metric: HeatmapMetric,
   scheme: ColorScheme,
-  theme: ThemeMode,
+  _theme: ThemeMode,
 ): { bg: string; text: string } {
-  const cap = metric === "drawdown_52w_pct" ? 40 : metric === "ret_1m_pct" ? 20 : 8;
-  const norm = Math.max(-1, Math.min(1, val / cap));
-  const abs = Math.abs(norm);
-
-  if (abs < 0.06) {
-    return theme === "dark"
-      ? { bg: "#1e2433", text: "#94a3b8" }
-      : { bg: "#f1f5f9", text: "#475569" };
+  if (Math.abs(val) < 0.005) {
+    return { bg: "#475569", text: "#f8fafc" };
   }
 
-  const isUp = val >= 0;
+  // Scale thresholds proportionally for wider horizons (1M / 52W drawdown)
+  const scale = metric === "drawdown_52w_pct" ? 5 : metric === "ret_1m_pct" ? 2.5 : 1;
+  const abs = Math.abs(val) / scale;
+
+  const isUp = val > 0;
   const useRed = (isUp && scheme === "cn") || (!isUp && scheme === "us");
 
-  if (theme === "light") {
-    if (useRed) {
-      if (abs < 0.28) return { bg: "#ffe4e6", text: "#be123c" };
-      if (abs < 0.6) return { bg: "#fb7185", text: "#ffffff" };
-      return { bg: "#be123c", text: "#ffffff" };
-    }
-    if (abs < 0.28) return { bg: "#d1fae5", text: "#047857" };
-    if (abs < 0.6) return { bg: "#34d399", text: "#064e3b" };
-    return { bg: "#047857", text: "#ffffff" };
+  if (useRed) {
+    if (abs <= 1.0) return { bg: "#f07178", text: "#ffffff" };
+    if (abs <= 2.5) return { bg: "#e53935", text: "#ffffff" };
+    if (abs <= 5.0) return { bg: "#c62828", text: "#ffffff" };
+    return { bg: "#8e1c1c", text: "#ffffff" };
   }
 
-  // Dark theme: translucent soft tint for mild moves -> rich saturated tone for strong moves
-  if (useRed) {
-    if (abs < 0.28) return { bg: "rgba(244, 63, 94, 0.22)", text: "#fda4af" };
-    if (abs < 0.6) return { bg: "rgba(225, 29, 72, 0.56)", text: "#fff1f2" };
-    return { bg: "#be123c", text: "#ffffff" };
-  }
-  if (abs < 0.28) return { bg: "rgba(16, 185, 129, 0.22)", text: "#6ee7b7" };
-  if (abs < 0.6) return { bg: "rgba(5, 150, 105, 0.56)", text: "#ecfdf5" };
-  return { bg: "#047857", text: "#ffffff" };
+  if (abs <= 1.0) return { bg: "#52b788", text: "#ffffff" };
+  if (abs <= 2.5) return { bg: "#2d936c", text: "#ffffff" };
+  if (abs <= 5.0) return { bg: "#1b7a52", text: "#ffffff" };
+  return { bg: "#125438", text: "#ffffff" };
 }
 
 interface SectorTreemapProps {

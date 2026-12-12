@@ -18,6 +18,7 @@
 | [01-project-proposal.md](./docs/01-project-proposal.md) | **项目策划案**：产品定位、对标分析与取舍、邀请制角色模型、7 大工作区范围、Phase 1–3 路线图与合规红线 |
 | [02-business-architecture.md](./docs/02-business-architecture.md) | **业务架构与指标口径**：共享域与用户私有域分层、动态股票池并集与配额护栏、量化公式（四因子情绪/轮动热度/Form 4 异动/背离口径）、合规数据源策略 |
 | [03-technical-architecture.md](./docs/03-technical-architecture.md) | **技术架构与高品味工程设计**：MongoDB 集合与 Time Series/TTL/索引设计、六边形分层架构、端到端强类型契约、Feature-Sliced 前端结构、API 契约与 Docker 部署方案 |
+| [04-ui-design-system.md](./docs/04-ui-design-system.md) | **UI 设计规范与双端适配架构**：Dark-First Design Tokens、字体与 `tabular-nums` 规范、图表/组件选型、Desktop + Mobile 响应式布局/表格降维/触控优化与 PWA 体验 |
 
 ## 实施路线速览
 

@@ -21,10 +21,10 @@
 ## Phase 1：极速看盘 MVP（先数据与看板，登录模块后置）
 
 ### 1.1 核心股票池与上游数据适配器（Backend）
-- [x] **P1-01** `[Data]` 维护初始种子配置 `data/seed_sectors.json`（10 大核心赛道：AI芯片/半导体设备/存储/AI基建/光通信/软件云/硬件消费/电力与核电/加密概念/生物医疗 + 大盘/期货/商品/加密基准）
-- [x] **P1-02** `[Backend]` 实现 `YahooMarketProvider`（带限流、重试、批量拉取报价与历史日线，实现 `MarketDataPort`）
-- [x] **P1-03** `[Backend]` 实现 `FredMacroProvider`（支持零 Key 公开 CSV `fredgraph.csv` 自动回退 + 官方 JSON API，拉取高收益债利差等 10 项宏观序列）与 `CnnSentimentProvider`
-- [ ] **P1-04** `[Backend]` 实现 `job_runs` 审计装饰器 + 定时任务：`sync_tier1_quotes`（每 2 分钟）与 `sync_daily_close`（收盘后日线入库 + 宽表预计算）
+- [x] **P1-01** `[Data]` 维护初始种子配置 `data/seed_sectors.json`（12 大核心主题赛道 + 12 项跨资产基准）与 `data/ai_chain.json`（AI 产业链 8 大一级板块 × 43 二级细分赛道）
+- [x] **P1-02** `[Backend]` 实现 `YahooMarketProvider`（分批拉取 573 只美股 1 年日线、5 年 VIX 与缓存市值）与 `sp500_loader.py`（标普 500 自动拉取与本地缓存）
+- [x] **P1-03** `[Backend]` 实现 `FredMacroProvider`（零 Key 公开 CSV `fredgraph.csv` 自动回退，拉取 6 项核心宏观与高收益债利差）与 `CnnSentimentProvider`
+- [ ] **P1-04** `[Backend]` 将手动触发的 `sync_overview` 接入 APScheduler 定时调度（按美股盘前/盘中/盘后自动节拍运行，当前已支持 `/api/v1/dashboard/sync` + `job_runs` 审计落盘）
 
 ### 1.2 纯函数量化领域引擎与单测（Backend `domain/`）
 - [x] **P1-05** `[Domain]` 实现 `sentiment.py`：自算四因子情绪指数（VIX 1Y 分位 + SPX vs MA200 + 宽度 + 高收益债利差，含缺项权重归一化降级）+ 100% 单测
@@ -34,7 +34,7 @@
 ### 1.3 MVP 核心业务页面（PC-First + 移动端抽屉适配）
 - [ ] **P1-08** `[Shared UI]` 封装双端基础组件：`<ResponsiveDrawer>`（桌面右侧 Sheet / 移动底部 Drawer）、`<Sparkline>` SVG 迷你走势、`<InfoPopover>` 口径提示
 - [x] **P1-09** `[Page]` 上线 **市场总览 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
-- [x] **P1-10** `[Page]` 上线 **板块与热力图 (`/sectors`)**：12 大赛道轻量 `d3-hierarchy` Treemap 热力图（4 维度 × 3 权重）、资金轮动热度榜（`1w/1m/3m`）、赛道成分股明细（桌面表 / 移动卡片 + 自选星标）
+- [x] **P1-10** `[Page]` 上线 **板块与热力图 (`/sectors`)**：轻量 `d3-hierarchy` 双视角热力图（AI 产业链 8×43 按市值降序 + 12 核心主题 533 股 2 级大块下钻 + 券商 4+4 色板）、资金轮动热度榜（`1w/1m/3m`）、赛道成分股明细（桌面表 / 移动卡片 + 自选星标）
 - [x] **P1-11** `[Page]` 上线 **自选与点位 (`/watchlist`)**：本地自选增删、573 股自动补全与 Tier 3 任意美股按需拉取、52W 区间进度条与 MA50/MA200 偏离盯盘
 - [ ] **P1-12** `[Page]` 上线 **风控工具箱 (`/tools`)**：回撤修复、仓位压测（本金仅存本地）、波动率仪表、复利计算器
 
@@ -47,10 +47,10 @@
 
 ## Phase 2：全池覆盖、筹码监控与事件日历
 
-### 2.1 标普 500 + 纳指 100 全池与筛选/热力图
-- [ ] **P2-01** `[Backend]` 实现 Tier 2 成分股（标普 500 + 纳指 100，~600 只）盘后日线与基础估值批量同步，写入 `market_snapshots`
-- [ ] **P2-02** `[Page]` 上线 **板块热力图（`/sectors` 内 Tab）**：ECharts 定制暗色 Treemap（桌面双级全景 / 移动先行业大块再下钻）
-- [ ] **P2-03** `[Page]` 上线 **股票筛选器（`/tools` 内 Tab）**：13 项条件过滤 + `TanStack Table` 虚拟滚动（移动端锁定首列横滑）
+### 2.1 标普 500 + AI 产业链全池与筛选/热力图
+- [x] **P2-01** `[Backend]` 实现标普 500 + AI 产业链共 ~573 只美股日线与市值批量同步，写入 `market_snapshots` 并映射至 12 核心主题（533 股）与 561 股市场宽度
+- [x] **P2-02** `[Page]` 上线双视角 **板块热力图（`/sectors`）**：`d3-hierarchy` 轻量 Treemap + 4+4 券商色板 + 2/3 级下钻
+- [ ] **P2-03** `[Page]` 上线 **股票筛选器（`/tools` 内 Tab）**：基于已入库的 573 只美股做多条件过滤与排序（移动端锁定首列横滑）
 
 ### 2.2 财报日历与 FRED 宏观
 - [ ] **P2-04** `[Backend]` 实现财报日历同步任务、`earnings_archive` 归档（含赛后涨跌与背离自动判定）与 `/api/v1/calendar/feed.ics` 订阅流

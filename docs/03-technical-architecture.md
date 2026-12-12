@@ -93,7 +93,7 @@ flowchart LR
 | **任务调度与韧性** | **APScheduler 4 / AsyncIOScheduler + `tenacity` + `structlog`** | 同进程轻量异步调度（小圈子零额外中间件依赖），具备完整重试、限流与任务审计 |
 | **鉴权与安全** | **Argon2id 密码哈希 + HttpOnly Secure Cookie（JWT / Session）+ 邀请码** | 安全且无状态/轻量，杜绝 XSS 窃取 Token，无公开注册入口 |
 | **前端技术栈** | **React 19 + Vite + TypeScript + Tailwind CSS + shadcn/ui** | 纯 SPA 零水合闪烁；配合 Design Tokens 优雅切换深浅色与红绿涨跌 |
-| **前端图表与状态** | **ECharts + TradingView Lightweight Charts + TanStack Query + Zustand** | ECharts 覆盖热力图/旭日图/情绪仪表；Lightweight Charts 呈现专业 K 线与均线；React Query 管服务端状态 |
+| **前端图表与状态** | **`d3-hierarchy` (~4KB) + 纯 React/SVG + Lightweight Charts (Phase 3) + TanStack Query + Zustand** | 放弃 1MB 笨重的 ECharts：用 4KB `d3-hierarchy` 算 Squarified Treemap 坐标 + 原生 DOM 渲染（Retina 锐利、零 Canvas 模糊、原生响应 CSS 变量），手写 30 行 SVG `<Sparkline>`，Phase 3 个股 K 线用 TradingView `lightweight-charts` |
 | **代码质量与构建** | **`uv` + `ruff` + `mypy --strict` + `pytest` ｜ `pnpm` + `biome` + `openapi-typescript`** | 现代极速工具链，确保代码风格、类型安全与可维护性拉满 |
 
 ---
@@ -196,10 +196,12 @@ carlin-dash/
 ## 7. API 契约与部署安全
 
 ### 7.1 核心 API 契约（`/api/v1`）
-- **认证与用户**：`POST /auth/register`（校验邀请码）、`POST /auth/login`、`POST /auth/logout`、`GET /auth/me`、`PATCH /me/preferences`
-- **共享市场数据**：`GET /dashboard/overview`、`GET /sectors/overview`、`GET /heatmap`、`GET /screener`、`GET /calendar`、`GET /calendar/feed.ics`、`GET /chips/{insider|shorts|ownership}`、`GET /stocks/{symbol}`、`GET /wire`
-- **用户私有数据**：`CRUD /me/watchlist`、`CRUD /me/alerts`、`GET /me/alerts/logs`、`POST /tools/stress-test`
-- **Admin 运维**：`CRUD /admin/invites`、`GET /admin/jobs`、`POST /admin/jobs/{job_name}/trigger`
+- **已上线核心接口**：
+  - `GET /api/v1/health` — 系统与 MongoDB 连通性探针
+  - `GET /api/v1/dashboard/overview` & `POST /api/v1/dashboard/sync` — 市场总览聚合快照（含 12 基准、四因子情绪、VIX 5 年分位、561 股宽度、12 赛道、领涨/领跌 Top 5、FRED 6 宏观）与 `Singleflight` 防重同步触发
+  - `GET /api/v1/sectors/workspace` — 双视角板块工作台（AI 产业链 8×43 按市值降序 + 12 核心主题 533 股全覆盖 + `1w/1m/3m` 资金轮动热度榜）
+  - `GET /api/v1/watchlist/quotes` & `GET /api/v1/watchlist/search` — 自选关键点位（含 52W 区间位置与 Tier 3 `Singleflight` 按需拉取）与 573 股实时联想
+- **后续阶段接口（Phase 2–3）**：`GET /screener`、`GET /calendar` & `/calendar/feed.ics`、`GET /chips/{insider|shorts|ownership}`、`GET /stocks/{symbol}`、`GET /wire`、`CRUD /me/alerts`、`POST /auth/*` & `CRUD /admin/invites`
 
 ### 7.2 生产部署与安全基线
 1. **Docker Compose 三件套**：`carlin-app`（FastAPI 托管静态编译后的前端 + 后台调度器）+ `mongodb:7`（持久化卷 + 仅内网暴露端口）+ `caddy`（自动签发 HTTPS 证书 + 反向代理 + 基础 Rate Limit）。

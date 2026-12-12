@@ -48,12 +48,6 @@ export const NAV_GROUPS: NavGroup[] = [
         shortDesc: "赛道回撤 · 轮动 · Treemap",
         icon: Layers,
       },
-      {
-        to: "/watchlist",
-        label: "我的自选",
-        shortDesc: "个人盯盘 · 财报静默期 · 均线位置",
-        icon: Star,
-      },
     ],
   },
   {
@@ -73,6 +67,12 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "研究工具",
     items: [
       { to: "/tools", label: "选股与工具箱", shortDesc: "筛选器 · 回撤/仓位/波动率", icon: Wrench },
+      {
+        to: "/watchlist",
+        label: "我的自选",
+        shortDesc: "个人盯盘 · 财报静默期 · 均线位置",
+        icon: Star,
+      },
     ],
   },
   {

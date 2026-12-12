@@ -397,38 +397,27 @@ export function WatchlistPage() {
         )}
       </section>
 
-      {/* Top KPI Summary Strip (Dynamic to Active Group) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="text-xs text-[var(--text-muted)]">
-            {groupTab === "all"
-              ? "自选标的数"
-              : `${WATCHLIST_GROUPS.find((g) => g.key === groupTab)?.label ?? ""}标的数`}
+      {/* Top KPI Summary Strip (3-Column Single Row, Dynamic to Active Group) */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <span>
+              {groupTab === "all"
+                ? "自选池今日均涨跌"
+                : `${WATCHLIST_GROUPS.find((g) => g.key === groupTab)?.label ?? ""}今日均涨跌`}
+            </span>
+            <span className="font-num">共 {summary.total} 只</span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2 font-num">
-            <span className="text-2xl font-bold">{summary.total}</span>
+          <div className="mt-1.5 flex items-baseline gap-2.5 font-num">
+            <span className={`text-2xl font-bold ${pctTextClass(summary.avgChange)}`}>
+              {formatSignedPct(summary.avgChange)}
+            </span>
             <span className="text-xs text-[var(--up)]">涨 {summary.up}</span>
             <span className="text-xs text-[var(--down)]">跌 {summary.down}</span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="text-xs text-[var(--text-muted)]">当前分组今日均涨跌</div>
-          <div className={`mt-1.5 text-2xl font-bold font-num ${pctTextClass(summary.avgChange)}`}>
-            {formatSignedPct(summary.avgChange)}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="text-xs text-[var(--text-muted)]">距 52W 高点均回撤</div>
-          <div
-            className={`mt-1.5 text-2xl font-bold font-num ${pctTextClass(summary.avgDrawdown)}`}
-          >
-            {formatSignedPct(summary.avgDrawdown)}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
           <div className="text-xs text-[var(--text-muted)]">站上 EMA20 / MA50</div>
           <div className="mt-1.5 flex items-baseline gap-2.5 font-num">
             <span className="text-2xl font-bold">
@@ -437,6 +426,15 @@ export function WatchlistPage() {
             <span className="text-xs text-[var(--text-muted)]">
               MA50 {summary.aboveMa50}/{summary.total}
             </span>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+          <div className="text-xs text-[var(--text-muted)]">距 52W 高点均回撤</div>
+          <div
+            className={`mt-1.5 text-2xl font-bold font-num ${pctTextClass(summary.avgDrawdown)}`}
+          >
+            {formatSignedPct(summary.avgDrawdown)}
           </div>
         </div>
       </section>

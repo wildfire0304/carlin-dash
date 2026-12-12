@@ -769,8 +769,8 @@ export function WatchlistPage() {
                             <Sparkline
                               data={item.sparkline_30d}
                               positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
-                              width={68}
-                              height={22}
+                              width={112}
+                              height={26}
                             />
                             <span
                               className={`text-[10px] font-num ${pctTextClass(item.ret_1m_pct)}`}
@@ -906,9 +906,9 @@ export function WatchlistPage() {
                     onClick={() => setSelectedSymbol(item.symbol)}
                     className="w-full text-left py-3.5 cursor-pointer hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg px-1"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3 sm:gap-5">
                       {/* Left: Symbol + Badges + 2x2 Metrics */}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 shrink-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-num font-semibold text-sm">{item.symbol}</span>
                           {grp !== "watch" && (
@@ -967,13 +967,14 @@ export function WatchlistPage() {
                         </div>
                       </div>
 
-                      {/* Middle: 30D Sparkline + 1M Return */}
-                      <div className="flex flex-col items-center shrink-0 px-1">
+                      {/* Middle: Stretched 30D Sparkline + 1M Return */}
+                      <div className="flex-1 min-w-[84px] max-w-[320px] flex flex-col items-center px-1 sm:px-3">
                         <Sparkline
                           data={item.sparkline_30d}
                           positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
-                          width={74}
-                          height={28}
+                          width={220}
+                          height={36}
+                          className="w-full h-9"
                         />
                         <span
                           className={`mt-1 text-[10px] font-num font-medium ${pctTextClass(item.ret_1m_pct)}`}

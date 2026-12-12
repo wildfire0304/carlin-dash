@@ -5,9 +5,10 @@ interface SparklineProps {
   positive: boolean;
   width?: number;
   height?: number;
+  className?: string;
 }
 
-export function Sparkline({ data, positive, width = 88, height = 28 }: SparklineProps) {
+export function Sparkline({ data, positive, width = 88, height = 28, className }: SparklineProps) {
   const gradId = useId();
 
   if (data.length < 2) {
@@ -31,10 +32,11 @@ export function Sparkline({ data, positive, width = 88, height = 28 }: Sparkline
 
   return (
     <svg
-      width={width}
-      height={height}
+      width={className ? undefined : width}
+      height={className ? undefined : height}
       viewBox={`0 0 ${width} ${height}`}
-      className="overflow-visible shrink-0"
+      preserveAspectRatio="none"
+      className={className ? `overflow-visible ${className}` : "overflow-visible shrink-0"}
       aria-hidden="true"
     >
       <defs>
@@ -49,6 +51,7 @@ export function Sparkline({ data, positive, width = 88, height = 28 }: Sparkline
         fill="none"
         stroke={strokeColor}
         strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

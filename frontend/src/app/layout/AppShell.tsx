@@ -2,8 +2,11 @@ import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferen
 import {
   Activity,
   Calendar,
+  Check,
+  ChevronDown,
   Flame,
   Gauge,
+  Globe,
   Layers,
   Menu,
   Moon,
@@ -80,11 +83,11 @@ export const NAV_GROUPS: NavGroup[] = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
-const TIMEZONE_OPTIONS: { value: TimezoneMode; label: string }[] = [
-  { value: "auto", label: "本地自动" },
-  { value: "America/New_York", label: "美东 ET" },
-  { value: "America/Los_Angeles", label: "美西 PT" },
-  { value: "Asia/Shanghai", label: "北京 CST" },
+const TIMEZONE_OPTIONS: { value: TimezoneMode; label: string; sub: string }[] = [
+  { value: "auto", label: "本地自动", sub: "系统时区" },
+  { value: "America/New_York", label: "美东 ET", sub: "UTC-5 / -4" },
+  { value: "America/Los_Angeles", label: "美西 PT", sub: "UTC-8 / -7" },
+  { value: "Asia/Shanghai", label: "北京 CST", sub: "UTC+8" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -100,9 +103,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = usePreferencesStore();
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [tzMenuOpen, setTzMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const cmdInputRef = useRef<HTMLInputElement>(null);
+  const tzMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -111,12 +116,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
     ) ?? ALL_NAV_ITEMS[0];
 
+  const currentTz = TIMEZONE_OPTIONS.find((opt) => opt.value === timezone) ?? TIMEZONE_OPTIONS[0];
+
   // Focus command palette input when opened
   useEffect(() => {
     if (cmdOpen) {
       cmdInputRef.current?.focus();
     }
   }, [cmdOpen]);
+
+  // Close custom timezone menu when clicking outside
+  useEffect(() => {
+    if (!tzMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (tzMenuRef.current && !tzMenuRef.current.contains(e.target as Node)) {
+        setTzMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [tzMenuOpen]);
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -127,6 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       } else if (e.key === "Escape") {
         setCmdOpen(false);
         setMobileDrawerOpen(false);
+        setTzMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -175,26 +195,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   const renderFooterControls = (collapsed: boolean) => (
-    <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-      <button
-        type="button"
-        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        className="p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
-        title="切换明暗主题"
-      >
-        {theme === "dark" ? (
-          <Sun className="w-4 h-4" strokeWidth={1.5} />
-        ) : (
-          <Moon className="w-4 h-4" strokeWidth={1.5} />
-        )}
-      </button>
-      {!collapsed && (
+    <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-center">
+      {!collapsed ? (
         <button
           type="button"
           onClick={() => setColorScheme(colorScheme === "cn" ? "us" : "cn")}
-          className="px-2.5 py-1 rounded-md text-xs border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+          className="w-full py-1.5 px-3 rounded-lg text-xs border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between"
         >
-          {colorScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}
+          <span>涨跌配色</span>
+          <span className="font-medium text-[var(--text-primary)]">
+            {colorScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setColorScheme(colorScheme === "cn" ? "us" : "cn")}
+          title={colorScheme === "cn" ? "红涨绿跌（点击切换）" : "绿涨红跌（点击切换）"}
+          className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+        >
+          {colorScheme === "cn" ? "红" : "绿"}
         </button>
       )}
     </div>
@@ -318,45 +338,97 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          {/* Right Controls: Ticker Placeholder + Timezone + Search */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden xl:flex items-center gap-3 px-3 py-1 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num text-[var(--text-muted)]">
+          {/* Right Controls: Ticker Strip + Custom Timezone Dropdown + Theme Toggle */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num text-[var(--text-muted)]">
               <span>SPX —</span>
               <span>NDX —</span>
               <span>SOX —</span>
               <span>VIX —</span>
             </div>
 
-            <select
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value as TimezoneMode)}
-              aria-label="选择时区"
-              className="hidden sm:block text-xs px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-brand)]"
-            >
-              {TIMEZONE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            {/* Custom Styled Timezone Dropdown (No ugly native <select>) */}
+            <div ref={tzMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setTzMenuOpen((open) => !open)}
+                className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                aria-haspopup="menu"
+                aria-expanded={tzMenuOpen}
+              >
+                <Globe
+                  className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
+                  strokeWidth={1.5}
+                />
+                <span>{currentTz.label}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-150 ${
+                    tzMenuOpen ? "rotate-180" : ""
+                  }`}
+                  strokeWidth={1.5}
+                />
+              </button>
 
+              {tzMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1.5 z-40"
+                >
+                  {TIMEZONE_OPTIONS.map((opt) => {
+                    const active = opt.value === timezone;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          setTimezone(opt.value);
+                          setTzMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition-colors ${
+                          active
+                            ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        <span className="flex flex-col items-start">
+                          <span>{opt.label}</span>
+                          <span className="text-[10px] font-num text-[var(--text-muted)] font-normal">
+                            {opt.sub}
+                          </span>
+                        </span>
+                        {active && (
+                          <Check
+                            className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0"
+                            strokeWidth={2}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Dark / Light Theme Toggle */}
             <button
               type="button"
-              onClick={() => setCmdOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-              aria-label="搜索"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center"
+              aria-label="切换明暗主题"
+              title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
             >
-              <Search className="w-4 h-4" strokeWidth={1.5} />
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Moon className="w-4 h-4" strokeWidth={1.5} />
+              )}
             </button>
           </div>
         </header>
 
         <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">{children}</main>
-
-        <footer className="px-4 lg:px-6 py-3 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
-          <span>Carlin-Dash · 仅作客观市场数据展示，不构成任何投资建议</span>
-          <span className="font-num">PC-FIRST · RESPONSIVE</span>
-        </footer>
       </div>
 
       {/* Lightweight Cmd+K Command Palette */}

@@ -24,6 +24,9 @@ import {
   ArrowUp,
   ArrowUpDown,
   Bell,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
   PencilLine,
   Plus,
   RefreshCw,
@@ -115,6 +118,7 @@ export function WatchlistPage() {
   const [sortField, setSortField] = useState<SortField>("change_pct");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
 
   const toggleSort = (field: SortField, defaultDir: SortDir = "desc") => {
     if (sortField === field) {
@@ -325,6 +329,73 @@ export function WatchlistPage() {
           </div>
         </section>
       )}
+
+      {/* Indicator Legend Strip (指标说明) */}
+      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+              <HelpCircle className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
+              <span>指标框架：RS 选 → E20 跟 → ADX 滤 → RSI 调</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                健康多头
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                过热 / 防追高
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-slate-400" />
+                震荡 / 中性
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-rose-500" />
+                弱势 / 破位
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLegendOpen((v) => !v)}
+            className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-brand)] hover:underline shrink-0"
+          >
+            <span>{legendOpen ? "收起阈值" : "阈值说明"}</span>
+            {legendOpen ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+
+        {legendOpen && (
+          <div className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px] text-[var(--text-muted)]">
+            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+              <div className="font-semibold text-[var(--text-primary)]">1. RS（相对 QQQ）</div>
+              <div>🟢 &gt; +3% 跑赢大盘 · ⚪ ±3% 跟随 · 🔴 &lt; -3% 跑输弱势</div>
+            </div>
+            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+              <div className="font-semibold text-[var(--text-primary)]">2. E20（EMA20 偏离）</div>
+              <div>
+                🟢 0~+10% 线上多头 · 🟡 &gt;+10% 偏追高 · ⚪ -2.5~0% 贴线 · 🔴 &lt;-2.5% 破位
+              </div>
+            </div>
+            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+              <div className="font-semibold text-[var(--text-primary)]">3. ADX (14) 趋势度</div>
+              <div>
+                ⚪ &lt;25 震荡/萌芽 · 🟢 25~50 且线上多头 · 🔴 25~50 且线下空头 · 🟡 &gt;50 防回撤
+              </div>
+            </div>
+            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+              <div className="font-semibold text-[var(--text-primary)]">4. RSI (14) 情绪温度</div>
+              <div>🟢 45~70 健康企稳 · 🟡 &gt;70 超买防热 · ⚪ 30~45 过渡 · 🔴 &lt;30 超卖极弱</div>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Top KPI Summary Strip (Dynamic to Active Group) */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -694,15 +765,20 @@ export function WatchlistPage() {
                           </span>
                         </td>
 
-                        {/* 30D Sparkline */}
+                        {/* 30D Sparkline + 1M Return */}
                         <td className="py-3">
-                          <div className="flex justify-center">
+                          <div className="flex flex-col items-center gap-0.5">
                             <Sparkline
                               data={item.sparkline_30d}
-                              positive={(item.change_pct ?? 0) >= 0}
+                              positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
                               width={68}
-                              height={24}
+                              height={22}
                             />
+                            <span
+                              className={`text-[10px] font-num ${pctTextClass(item.ret_1m_pct)}`}
+                            >
+                              30日 {formatSignedPct(item.ret_1m_pct)}
+                            </span>
                           </div>
                         </td>
 
@@ -830,10 +906,11 @@ export function WatchlistPage() {
                     key={item.symbol}
                     type="button"
                     onClick={() => setSelectedSymbol(item.symbol)}
-                    className="w-full text-left py-3.5 space-y-2 cursor-pointer"
+                    className="w-full text-left py-3.5 cursor-pointer hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg px-1"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-3">
+                      {/* Left: Symbol + Badges + 2x2 Metrics */}
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-num font-semibold text-sm">{item.symbol}</span>
                           {grp !== "watch" && (
@@ -852,41 +929,63 @@ export function WatchlistPage() {
                             </span>
                           )}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1 font-num text-[10px]">
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsTone(item.rs_vs_qqq_1m))}`}
-                          >
-                            RS {formatSignedPct(item.rs_vs_qqq_1m)}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(ema20Tone(item.dist_ema20_pct))}`}
-                          >
-                            E20 {formatSignedPct(item.dist_ema20_pct)}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(adxTone(item.adx14, item.dist_ema20_pct))}`}
-                          >
-                            ADX{" "}
-                            {item.adx14 !== null && item.adx14 !== undefined
-                              ? item.adx14.toFixed(1)
-                              : "—"}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsiTone(item.rsi14))}`}
-                          >
-                            RSI{" "}
-                            {item.rsi14 !== null && item.rsi14 !== undefined
-                              ? item.rsi14.toFixed(1)
-                              : "—"}
-                          </span>
-                          {item.next_earnings_date && (
-                            <span className="text-[var(--text-muted)] ml-0.5">
-                              财报 {formatShortDate(item.next_earnings_date)}
+                        {/* 2-Row Metrics Grid: Row 1 RS/E20, Row 2 ADX/RSI */}
+                        <div className="mt-1.5 space-y-1 font-num text-[10px]">
+                          <div className="flex items-center gap-1">
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsTone(item.rs_vs_qqq_1m))}`}
+                            >
+                              RS {formatSignedPct(item.rs_vs_qqq_1m)}
                             </span>
-                          )}
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(ema20Tone(item.dist_ema20_pct))}`}
+                            >
+                              E20 {formatSignedPct(item.dist_ema20_pct)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(adxTone(item.adx14, item.dist_ema20_pct))}`}
+                            >
+                              ADX{" "}
+                              {item.adx14 !== null && item.adx14 !== undefined
+                                ? item.adx14.toFixed(1)
+                                : "—"}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsiTone(item.rsi14))}`}
+                            >
+                              RSI{" "}
+                              {item.rsi14 !== null && item.rsi14 !== undefined
+                                ? item.rsi14.toFixed(1)
+                                : "—"}
+                            </span>
+                            {item.next_earnings_date && (
+                              <span className="text-[var(--text-muted)] ml-0.5">
+                                财报 {formatShortDate(item.next_earnings_date)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      <div className="text-right font-num shrink-0">
+
+                      {/* Middle: 30D Sparkline + 1M Return */}
+                      <div className="flex flex-col items-center shrink-0 px-1">
+                        <Sparkline
+                          data={item.sparkline_30d}
+                          positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
+                          width={74}
+                          height={28}
+                        />
+                        <span
+                          className={`mt-1 text-[10px] font-num font-medium ${pctTextClass(item.ret_1m_pct)}`}
+                        >
+                          30日 {formatSignedPct(item.ret_1m_pct)}
+                        </span>
+                      </div>
+
+                      {/* Right: Price + Today Change + Ext Quote */}
+                      <div className="text-right font-num shrink-0 min-w-[88px]">
                         <div className="text-sm font-medium">${formatPrice(item.price)}</div>
                         <span
                           className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(item.change_pct)}`}
@@ -894,7 +993,7 @@ export function WatchlistPage() {
                           {formatSignedPct(item.change_pct)}
                         </span>
                         {item.ext_price !== null && item.ext_price !== undefined && (
-                          <div className="mt-1 text-[10px] text-amber-600 dark:text-amber-300">
+                          <div className="mt-1 text-[10px] text-amber-600 dark:text-amber-300 whitespace-nowrap">
                             {item.ext_session === "pre" ? "盘前" : "盘后"} $
                             {formatPrice(item.ext_price)} {formatSignedPct(item.ext_change_pct)}
                           </div>

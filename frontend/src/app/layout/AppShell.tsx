@@ -1,55 +1,228 @@
-import { usePreferencesStore } from "@/shared/stores/preferences";
+import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import {
   Activity,
   Calendar,
   Flame,
   Gauge,
   Layers,
+  Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
+  Search,
+  ShieldCheck,
   Star,
   Sun,
   Wrench,
+  X,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 interface NavItem {
   to: string;
   label: string;
+  shortDesc: string;
   icon: typeof Gauge;
-  mobilePrimary?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "驾驶舱", icon: Gauge, mobilePrimary: true },
-  { to: "/sectors", label: "板块", icon: Layers, mobilePrimary: true },
-  { to: "/watchlist", label: "自选", icon: Star, mobilePrimary: true },
-  { to: "/calendar", label: "日历", icon: Calendar, mobilePrimary: true },
-  { to: "/chips", label: "筹码", icon: Flame },
-  { to: "/tools", label: "工具箱", icon: Wrench },
-  { to: "/wire", label: "快讯", icon: Radio, mobilePrimary: true },
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    title: "市场与结构",
+    items: [
+      { to: "/", label: "驾驶舱", shortDesc: "大盘 · 恐慌 · 四因子情绪", icon: Gauge },
+      {
+        to: "/sectors",
+        label: "板块与热力图",
+        shortDesc: "赛道回撤 · 轮动 · Treemap",
+        icon: Layers,
+      },
+      { to: "/watchlist", label: "自选与点位", shortDesc: "个人盯盘 · 52W · MA50/200", icon: Star },
+    ],
+  },
+  {
+    title: "事件与筹码",
+    items: [
+      {
+        to: "/calendar",
+        label: "日历与归档",
+        shortDesc: "财报月历 · 宏观 · 背离库",
+        icon: Calendar,
+      },
+      { to: "/chips", label: "筹码与内部人", shortDesc: "Form 4 · 做空 · 13F 变化", icon: Flame },
+      { to: "/wire", label: "AI 快讯与告警", shortDesc: "去噪摘要 · 个人阈值推送", icon: Radio },
+    ],
+  },
+  {
+    title: "研究工具",
+    items: [
+      { to: "/tools", label: "选股与工具箱", shortDesc: "筛选器 · 回撤/仓位/波动率", icon: Wrench },
+    ],
+  },
+  {
+    title: "系统管理",
+    items: [
+      {
+        to: "/admin",
+        label: "系统与邀请码",
+        shortDesc: "任务健康 · 邀请码治理",
+        icon: ShieldCheck,
+      },
+    ],
+  },
+];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+const TIMEZONE_OPTIONS: { value: TimezoneMode; label: string }[] = [
+  { value: "auto", label: "本地自动" },
+  { value: "America/New_York", label: "美东 ET" },
+  { value: "America/Los_Angeles", label: "美西 PT" },
+  { value: "Asia/Shanghai", label: "北京 CST" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { theme, colorScheme, sidebarCollapsed, setTheme, setColorScheme, toggleSidebar } =
-    usePreferencesStore();
+  const {
+    theme,
+    colorScheme,
+    timezone,
+    sidebarCollapsed,
+    setTheme,
+    setColorScheme,
+    setTimezone,
+    toggleSidebar,
+  } = usePreferencesStore();
+
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState("");
+  const cmdInputRef = useRef<HTMLInputElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentNav =
+    ALL_NAV_ITEMS.find((item) =>
+      item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
+    ) ?? ALL_NAV_ITEMS[0];
+
+  // Focus command palette input when opened
+  useEffect(() => {
+    if (cmdOpen) {
+      cmdInputRef.current?.focus();
+    }
+  }, [cmdOpen]);
+
+  // Global Cmd+K / Ctrl+K shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((open) => !open);
+      } else if (e.key === "Escape") {
+        setCmdOpen(false);
+        setMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const filteredItems = ALL_NAV_ITEMS.filter(
+    (item) =>
+      item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()) ||
+      item.shortDesc.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
+  );
+
+  const renderNavGroups = (collapsed: boolean) => (
+    <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.title}>
+          {!collapsed && (
+            <div className="px-2.5 mb-1.5 text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+              {group.title}
+            </div>
+          )}
+          <div className="space-y-0.5">
+            {group.items.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/"}
+                onClick={() => setMobileDrawerOpen(false)}
+                title={collapsed ? label : undefined}
+                className={({ isActive }) =>
+                  `group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                    isActive
+                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] border border-transparent"
+                  } ${collapsed ? "justify-center" : ""}`
+                }
+              >
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                {!collapsed && <span className="truncate">{label}</span>}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const renderFooterControls = (collapsed: boolean) => (
+    <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        className="p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+        title="切换明暗主题"
+      >
+        {theme === "dark" ? (
+          <Sun className="w-4 h-4" strokeWidth={1.5} />
+        ) : (
+          <Moon className="w-4 h-4" strokeWidth={1.5} />
+        )}
+      </button>
+      {!collapsed && (
+        <button
+          type="button"
+          onClick={() => setColorScheme(colorScheme === "cn" ? "us" : "cn")}
+          className="px-2.5 py-1 rounded-md text-xs border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          {colorScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <div className="min-h-dvh flex flex-col lg:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Desktop Collapsible Sidebar */}
+    <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Desktop PC-First Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 ${
-          sidebarCollapsed ? "w-16" : "w-56"
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 ${
+          sidebarCollapsed ? "w-16" : "w-60"
         }`}
       >
-        <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
+        {/* Brand Header */}
+        <div className="h-14 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <Activity className="w-5 h-5 shrink-0 text-[var(--accent-brand)]" strokeWidth={1.75} />
+            <div className="w-7 h-7 rounded-lg bg-[var(--accent-brand)]/15 border border-[var(--accent-brand)]/30 flex items-center justify-center shrink-0">
+              <Activity className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
+            </div>
             {!sidebarCollapsed && (
-              <span className="font-semibold tracking-tight text-sm truncate">Carlin-Dash</span>
+              <div className="truncate">
+                <div className="font-semibold tracking-tight text-sm leading-tight">
+                  Carlin-Dash
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)] tracking-wide">
+                  EQUITY TERMINAL
+                </div>
+              </div>
             )}
           </div>
           <button
@@ -66,105 +239,178 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 p-2 space-y-1">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
-                  isActive
-                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                }`
-              }
-            >
-              <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              {!sidebarCollapsed && <span className="truncate">{label}</span>}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+        {/* Cmd+K Search Trigger */}
+        <div className="px-2.5 pt-3">
           <button
             type="button"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-            title="切换明暗主题"
+            onClick={() => setCmdOpen(true)}
+            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-xs text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)] transition-colors ${
+              sidebarCollapsed ? "justify-center" : "justify-between"
+            }`}
+            title="快速跳转 (Cmd+K)"
           >
-            {theme === "dark" ? (
-              <Sun className="w-4 h-4" strokeWidth={1.5} />
-            ) : (
-              <Moon className="w-4 h-4" strokeWidth={1.5} />
+            <span className="flex items-center gap-2 truncate">
+              <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+              {!sidebarCollapsed && <span>搜索标的 / 目录...</span>}
+            </span>
+            {!sidebarCollapsed && (
+              <kbd className="font-num text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                ⌘K
+              </kbd>
             )}
           </button>
-          {!sidebarCollapsed && (
-            <button
-              type="button"
-              onClick={() => setColorScheme(colorScheme === "cn" ? "us" : "cn")}
-              className="px-2.5 py-1 rounded-md text-xs border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-            >
-              {colorScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}
-            </button>
-          )}
         </div>
+
+        {renderNavGroups(sidebarCollapsed)}
+        {renderFooterControls(sidebarCollapsed)}
       </aside>
+
+      {/* Mobile / Tablet Slide-Out Left Drawer (Unified with PC Sidebar) */}
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <button
+            type="button"
+            aria-label="关闭导航菜单"
+            onClick={() => setMobileDrawerOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          />
+          <aside className="relative z-10 w-72 max-w-[82vw] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl">
+            <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-[var(--accent-brand)]/15 border border-[var(--accent-brand)]/30 flex items-center justify-center">
+                  <Activity className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
+                </div>
+                <span className="font-semibold text-sm tracking-tight">Carlin-Dash</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                aria-label="关闭"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+            {renderNavGroups(false)}
+            {renderFooterControls(false)}
+          </aside>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar (Desktop ticker strip & Mobile header) */}
-        <header className="h-14 px-4 lg:px-6 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-20">
-          <div className="flex items-center gap-2 lg:hidden">
-            <Activity className="w-5 h-5 text-[var(--accent-brand)]" strokeWidth={1.75} />
-            <span className="font-semibold text-sm tracking-tight">Carlin-Dash</span>
-          </div>
-          <div className="hidden lg:flex items-center gap-4 text-xs text-[var(--text-secondary)] font-num">
-            <span>SYS · SHELL READY</span>
-            <span className="text-[var(--text-muted)]">|</span>
-            <span>仅作客观数据展示，不构成投资建议</span>
-          </div>
-          <div className="flex items-center gap-2">
+        {/* Unified Top Header Bar */}
+        <header className="h-14 px-4 lg:px-6 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-20">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="lg:hidden p-2 rounded-lg text-[var(--text-secondary)]"
-              aria-label="切换主题"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="lg:hidden p-2 -ml-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              aria-label="打开导航目录"
             >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4" strokeWidth={1.5} />
-              ) : (
-                <Moon className="w-4 h-4" strokeWidth={1.5} />
-              )}
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+            <div className="flex items-center gap-2 truncate">
+              <span className="font-medium text-sm truncate">{currentNav.label}</span>
+              <span className="hidden md:inline text-xs text-[var(--text-muted)] truncate">
+                · {currentNav.shortDesc}
+              </span>
+            </div>
+          </div>
+
+          {/* Right Controls: Ticker Placeholder + Timezone + Search */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden xl:flex items-center gap-3 px-3 py-1 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num text-[var(--text-muted)]">
+              <span>SPX —</span>
+              <span>NDX —</span>
+              <span>SOX —</span>
+              <span>VIX —</span>
+            </div>
+
+            <select
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value as TimezoneMode)}
+              aria-label="选择时区"
+              className="hidden sm:block text-xs px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-brand)]"
+            >
+              {TIMEZONE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="lg:hidden p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              aria-label="搜索"
+            >
+              <Search className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6 max-w-[1600px] w-full mx-auto">
-          {children}
-        </main>
+        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">{children}</main>
+
+        <footer className="px-4 lg:px-6 py-3 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
+          <span>Carlin-Dash · 仅作客观市场数据展示，不构成任何投资建议</span>
+          <span className="font-num">PC-FIRST · RESPONSIVE</span>
+        </footer>
       </div>
 
-      {/* Mobile Fixed Bottom Tab Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md safe-bottom">
-        <div className="grid grid-cols-5 h-14">
-          {NAV_ITEMS.filter((i) => i.mobilePrimary).map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 text-[11px] ${
-                  isActive ? "text-[var(--accent-brand)] font-medium" : "text-[var(--text-muted)]"
-                }`
-              }
-            >
-              <Icon className="w-4 h-4" strokeWidth={1.5} />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+      {/* Lightweight Cmd+K Command Palette */}
+      {cmdOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4">
+          <button
+            type="button"
+            aria-label="关闭命令面板"
+            onClick={() => setCmdOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          />
+          <div className="relative z-10 w-full max-w-lg rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border-subtle)]">
+              <Search className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <input
+                ref={cmdInputRef}
+                type="text"
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder="输入模块名称快速跳转..."
+                className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              />
+              <kbd className="font-num text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+                ESC
+              </kbd>
+            </div>
+            <div className="max-h-72 overflow-y-auto p-2 space-y-0.5">
+              {filteredItems.map(({ to, label, shortDesc, icon: Icon }) => (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={() => {
+                    navigate(to);
+                    setCmdOpen(false);
+                    setCmdQuery("");
+                  }}
+                  className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
+                    <Icon className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                    <span>{label}</span>
+                  </span>
+                  <span className="text-xs text-[var(--text-muted)] truncate">{shortDesc}</span>
+                </button>
+              ))}
+              {filteredItems.length === 0 && (
+                <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+                  未找到匹配目录
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </nav>
+      )}
     </div>
   );
 }

@@ -59,6 +59,7 @@ export function App() {
             <Route path="/chips" element={<ShellPlaceholder title="筹码与内部人 (待实现)" />} />
             <Route path="/tools" element={<ShellPlaceholder title="选股与工具箱 (待实现)" />} />
             <Route path="/wire" element={<ShellPlaceholder title="AI 快讯与告警 (待实现)" />} />
+            <Route path="/admin" element={<ShellPlaceholder title="系统与邀请码管理 (待实现)" />} />
           </Routes>
         </AppShell>
       </BrowserRouter>

@@ -55,10 +55,9 @@ function formatMarketCap(cap: number | null | undefined): string {
 }
 
 /**
- * Standard brokerage heatmap palette (Futu / Finviz style):
- * - Only exact 0.00% is neutral gray.
- * - Any non-zero move (even ±0.01%) is immediately tinted red or green.
- * - Smoothly deepens across 4 solid tiers: <=1%, <=2.5%, <=5%, >5% (scaled for 1M / 52W).
+ * Clean 4+4 brokerage heatmap palette:
+ * - No muddy dark ends, no dark gray center block.
+ * - Soft pastel tint for mild moves (<=0.8%) -> rich broker red/green for strong moves (>4%).
  */
 function getTileColors(
   val: number,
@@ -66,28 +65,23 @@ function getTileColors(
   scheme: ColorScheme,
   _theme: ThemeMode,
 ): { bg: string; text: string } {
-  if (Math.abs(val) < 0.005) {
-    return { bg: "#475569", text: "#f8fafc" };
-  }
-
-  // Scale thresholds proportionally for wider horizons (1M / 52W drawdown)
   const scale = metric === "drawdown_52w_pct" ? 5 : metric === "ret_1m_pct" ? 2.5 : 1;
   const abs = Math.abs(val) / scale;
 
-  const isUp = val > 0;
+  const isUp = val >= 0;
   const useRed = (isUp && scheme === "cn") || (!isUp && scheme === "us");
 
   if (useRed) {
-    if (abs <= 1.0) return { bg: "#f07178", text: "#ffffff" };
-    if (abs <= 2.5) return { bg: "#e53935", text: "#ffffff" };
-    if (abs <= 5.0) return { bg: "#c62828", text: "#ffffff" };
-    return { bg: "#8e1c1c", text: "#ffffff" };
+    if (abs <= 0.8) return { bg: "#fca5a5", text: "#7f1d1d" };
+    if (abs <= 2.0) return { bg: "#f07178", text: "#ffffff" };
+    if (abs <= 4.0) return { bg: "#e53935", text: "#ffffff" };
+    return { bg: "#c62828", text: "#ffffff" };
   }
 
-  if (abs <= 1.0) return { bg: "#52b788", text: "#ffffff" };
-  if (abs <= 2.5) return { bg: "#2d936c", text: "#ffffff" };
-  if (abs <= 5.0) return { bg: "#1b7a52", text: "#ffffff" };
-  return { bg: "#125438", text: "#ffffff" };
+  if (abs <= 0.8) return { bg: "#86efac", text: "#14532d" };
+  if (abs <= 2.0) return { bg: "#52b788", text: "#ffffff" };
+  if (abs <= 4.0) return { bg: "#2d936c", text: "#ffffff" };
+  return { bg: "#1b7a52", text: "#ffffff" };
 }
 
 interface SectorTreemapProps {

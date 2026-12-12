@@ -174,28 +174,8 @@ export function SectorsPage() {
 
   const legendStops =
     colorScheme === "cn"
-      ? [
-          "#125438",
-          "#1b7a52",
-          "#2d936c",
-          "#52b788",
-          "#475569",
-          "#f07178",
-          "#e53935",
-          "#c62828",
-          "#8e1c1c",
-        ]
-      : [
-          "#8e1c1c",
-          "#c62828",
-          "#e53935",
-          "#f07178",
-          "#475569",
-          "#52b788",
-          "#2d936c",
-          "#1b7a52",
-          "#125438",
-        ];
+      ? ["#1b7a52", "#2d936c", "#52b788", "#86efac", "#fca5a5", "#f07178", "#e53935", "#c62828"]
+      : ["#c62828", "#e53935", "#f07178", "#fca5a5", "#86efac", "#52b788", "#2d936c", "#1b7a52"];
 
   const totalSubsectors = (data.ai_chain ?? []).reduce((acc, s) => acc + s.subsector_count, 0);
 

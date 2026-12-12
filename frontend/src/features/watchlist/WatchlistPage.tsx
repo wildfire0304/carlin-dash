@@ -5,6 +5,13 @@ import {
   useSymbolSearch,
   useWatchlistQuotes,
 } from "@/features/watchlist/api";
+import {
+  adxTone,
+  ema20Tone,
+  rsTone,
+  rsiTone,
+  tonePillClass,
+} from "@/features/watchlist/metricStyles";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import {
@@ -83,20 +90,6 @@ function signalBadgeClass(kind: string | undefined): string {
     return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30";
   }
   return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
-}
-
-function adxTextClass(adx: number | null | undefined): string {
-  if (adx === null || adx === undefined) return "text-[var(--text-muted)]";
-  if (adx > 50) return "text-amber-500 font-medium";
-  if (adx >= 25) return "text-[var(--text-primary)] font-medium";
-  return "text-[var(--text-muted)]";
-}
-
-function rsiTextClass(rsi: number | null | undefined): string {
-  if (rsi === null || rsi === undefined) return "text-[var(--text-muted)]";
-  if (rsi < 30) return "text-emerald-500 font-medium";
-  if (rsi > 70) return "text-rose-500 font-medium";
-  return "text-[var(--text-secondary)]";
 }
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -735,29 +728,33 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
-                        {/* RS -> E20 -> ADX -> RSI */}
+                        {/* RS -> E20 -> ADX -> RSI (color-coded micro-badges) */}
                         <td className="py-3 text-right font-num">
-                          <div className="text-[11px] whitespace-nowrap">
-                            <span className="text-[var(--text-muted)] mr-1">RS</span>
-                            <span className={`font-medium ${pctTextClass(item.rs_vs_qqq_1m)}`}>
-                              {formatSignedPct(item.rs_vs_qqq_1m)}
+                          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${tonePillClass(rsTone(item.rs_vs_qqq_1m))}`}
+                            >
+                              RS {formatSignedPct(item.rs_vs_qqq_1m)}
                             </span>
-                            <span className="mx-1 text-[var(--text-muted)]">·</span>
-                            <span className="text-[var(--text-muted)] mr-1">E20</span>
-                            <span className={`font-medium ${pctTextClass(item.dist_ema20_pct)}`}>
-                              {formatSignedPct(item.dist_ema20_pct)}
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${tonePillClass(ema20Tone(item.dist_ema20_pct))}`}
+                            >
+                              E20 {formatSignedPct(item.dist_ema20_pct)}
                             </span>
                           </div>
-                          <div className="text-[11px] mt-0.5 whitespace-nowrap">
-                            <span className="text-[var(--text-muted)] mr-1">ADX</span>
-                            <span className={adxTextClass(item.adx14)}>
+                          <div className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${tonePillClass(adxTone(item.adx14, item.dist_ema20_pct))}`}
+                            >
+                              ADX{" "}
                               {item.adx14 !== null && item.adx14 !== undefined
                                 ? item.adx14.toFixed(1)
                                 : "—"}
                             </span>
-                            <span className="mx-1 text-[var(--text-muted)]">·</span>
-                            <span className="text-[var(--text-muted)] mr-1">RSI</span>
-                            <span className={rsiTextClass(item.rsi14)}>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${tonePillClass(rsiTone(item.rsi14))}`}
+                            >
+                              RSI{" "}
                               {item.rsi14 !== null && item.rsi14 !== undefined
                                 ? item.rsi14.toFixed(1)
                                 : "—"}
@@ -855,43 +852,37 @@ export function WatchlistPage() {
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] font-num text-[var(--text-muted)] mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                          <span>
-                            RS{" "}
-                            <span className={pctTextClass(item.rs_vs_qqq_1m)}>
-                              {formatSignedPct(item.rs_vs_qqq_1m)}
-                            </span>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1 font-num text-[10px]">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsTone(item.rs_vs_qqq_1m))}`}
+                          >
+                            RS {formatSignedPct(item.rs_vs_qqq_1m)}
                           </span>
-                          <span>·</span>
-                          <span>
-                            E20{" "}
-                            <span className={pctTextClass(item.dist_ema20_pct)}>
-                              {formatSignedPct(item.dist_ema20_pct)}
-                            </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(ema20Tone(item.dist_ema20_pct))}`}
+                          >
+                            E20 {formatSignedPct(item.dist_ema20_pct)}
                           </span>
-                          <span>·</span>
-                          <span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(adxTone(item.adx14, item.dist_ema20_pct))}`}
+                          >
                             ADX{" "}
-                            <span className={adxTextClass(item.adx14)}>
-                              {item.adx14 !== null && item.adx14 !== undefined
-                                ? item.adx14.toFixed(1)
-                                : "—"}
-                            </span>
+                            {item.adx14 !== null && item.adx14 !== undefined
+                              ? item.adx14.toFixed(1)
+                              : "—"}
                           </span>
-                          <span>·</span>
-                          <span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsiTone(item.rsi14))}`}
+                          >
                             RSI{" "}
-                            <span className={rsiTextClass(item.rsi14)}>
-                              {item.rsi14 !== null && item.rsi14 !== undefined
-                                ? item.rsi14.toFixed(1)
-                                : "—"}
-                            </span>
+                            {item.rsi14 !== null && item.rsi14 !== undefined
+                              ? item.rsi14.toFixed(1)
+                              : "—"}
                           </span>
                           {item.next_earnings_date && (
-                            <>
-                              <span>·</span>
-                              <span>财报 {formatShortDate(item.next_earnings_date)}</span>
-                            </>
+                            <span className="text-[var(--text-muted)] ml-0.5">
+                              财报 {formatShortDate(item.next_earnings_date)}
+                            </span>
                           )}
                         </div>
                       </div>

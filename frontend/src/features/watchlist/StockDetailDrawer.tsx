@@ -1,4 +1,11 @@
 import type { WatchlistItem } from "@/features/watchlist/api";
+import {
+  adxTone,
+  ema20Tone,
+  rsTone,
+  rsiTone,
+  toneTextClass,
+} from "@/features/watchlist/metricStyles";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import {
@@ -50,20 +57,6 @@ function signalBadgeClass(kind: string | undefined): string {
     return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30";
   }
   return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
-}
-
-function adxTextClass(adx: number | null | undefined): string {
-  if (adx === null || adx === undefined) return "text-[var(--text-muted)]";
-  if (adx > 50) return "text-amber-500";
-  if (adx >= 25) return "text-[var(--text-primary)]";
-  return "text-[var(--text-muted)]";
-}
-
-function rsiTextClass(rsi: number | null | undefined): string {
-  if (rsi === null || rsi === undefined) return "text-[var(--text-muted)]";
-  if (rsi < 30) return "text-emerald-500";
-  if (rsi > 70) return "text-rose-500";
-  return "text-[var(--text-primary)]";
 }
 
 function windowBadgeClass(status: string | undefined): string {
@@ -238,7 +231,7 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
                 <div className="text-[11px] text-[var(--text-muted)]">1. RS 相对强度 (vs QQQ)</div>
                 <div
-                  className={`mt-1 font-num font-semibold text-sm ${pctTextClass(item.rs_vs_qqq_1m)}`}
+                  className={`mt-1 font-num font-semibold text-sm ${toneTextClass(rsTone(item.rs_vs_qqq_1m))}`}
                 >
                   {formatSignedPct(item.rs_vs_qqq_1m)}
                 </div>
@@ -247,7 +240,7 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 <div className="text-[11px] text-[var(--text-muted)]">2. EMA20 波段线 (偏离)</div>
                 <div className="mt-1 font-num font-medium">
                   {item.ema20 ? `$${formatPrice(item.ema20)}` : "—"}{" "}
-                  <span className={`text-[11px] ${pctTextClass(item.dist_ema20_pct)}`}>
+                  <span className={`text-[11px] ${toneTextClass(ema20Tone(item.dist_ema20_pct))}`}>
                     {formatSignedPct(item.dist_ema20_pct)}
                   </span>
                 </div>
@@ -255,7 +248,9 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
                 <div className="text-[11px] text-[var(--text-muted)]">3. ADX (14) 趋势度</div>
                 <div className="mt-1 flex items-baseline gap-1.5 font-num">
-                  <span className={`font-semibold text-sm ${adxTextClass(item.adx14)}`}>
+                  <span
+                    className={`font-semibold text-sm ${toneTextClass(adxTone(item.adx14, item.dist_ema20_pct))}`}
+                  >
                     {item.adx14 !== null && item.adx14 !== undefined ? item.adx14.toFixed(1) : "—"}
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">{item.adx14_label}</span>
@@ -264,7 +259,7 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
                 <div className="text-[11px] text-[var(--text-muted)]">4. RSI (14) 情绪温度</div>
                 <div className="mt-1 flex items-baseline gap-1.5 font-num">
-                  <span className={`font-semibold text-sm ${rsiTextClass(item.rsi14)}`}>
+                  <span className={`font-semibold text-sm ${toneTextClass(rsiTone(item.rsi14))}`}>
                     {item.rsi14 !== null && item.rsi14 !== undefined ? item.rsi14.toFixed(1) : "—"}
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">{item.rsi14_label}</span>

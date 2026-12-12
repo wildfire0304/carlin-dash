@@ -74,7 +74,7 @@
       "name_en": "Data & AI Models",
       "desc_cn": "前沿大模型、AI 数据平台、向量数据库与模型监控工具链",
       "subsectors": [
-        { "key": "foundation_models", "name_cn": "基础大模型", "symbols": ["ANT", "META"] },
+        { "key": "foundation_models", "name_cn": "基础大模型", "symbols": ["ANT"] },
         { "key": "ai_data_platform", "name_cn": "AI 数据与向量库", "symbols": ["SNOW", "MDB", "CFLT", "ESTC"] },
         { "key": "model_ops", "name_cn": "模型运维与监控", "symbols": ["DT", "GTLB"] },
         { "key": "data_vertical_ai", "name_cn": "企业模型与数据标注", "symbols": ["AI"] }
@@ -102,7 +102,7 @@
       "name_en": "AI Applications",
       "desc_cn": "AI 广告/内容、设计创作、AI 医疗/制药、AI 金融与客服",
       "subsectors": [
-        { "key": "ai_ads_media", "name_cn": "AI 广告与消费平台", "symbols": ["APP", "TTD", "NFLX", "SPOT", "DUOL"] },
+        { "key": "ai_ads_media", "name_cn": "AI 广告与消费平台", "symbols": ["META", "APP", "TTD", "NFLX", "SPOT", "DUOL"] },
         { "key": "ai_creative_ecom", "name_cn": "AI 终端与生态应用", "symbols": ["AAPL", "ADBE", "SHOP"] },
         { "key": "ai_healthcare", "name_cn": "AI 医疗与基因", "symbols": ["LLY", "NVO", "TEM", "TWST", "MRNA"] },
         { "key": "ai_drug_discovery", "name_cn": "AI 药物研发", "symbols": ["RXRX", "SDGR"] },

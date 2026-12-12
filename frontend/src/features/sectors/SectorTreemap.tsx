@@ -7,23 +7,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 export type HeatmapMetric = "change_pct" | "ret_1w_pct" | "ret_1m_pct" | "drawdown_52w_pct";
 export type WeightMode = "balanced" | "mcap" | "equal";
 
-interface LeafNodeData {
+interface TreeNodeData {
   name: string;
+  sectorKey?: string;
+  totalCount?: number;
+  hiddenCount?: number;
   constituent?: SectorConstituent;
   value?: number;
-  children?: LeafNodeData[];
+  children?: TreeNodeData[];
 }
 
 function getMetricValue(c: SectorConstituent, metric: HeatmapMetric): number {
   const raw = c[metric];
   return raw === null || raw === undefined ? 0 : raw;
-}
-
-function getSectorMetricValue(s: SectorDetail, metric: HeatmapMetric): number | null {
-  if (metric === "change_pct") return s.avg_change_pct;
-  if (metric === "ret_1w_pct") return s.avg_ret_1w_pct ?? null;
-  if (metric === "ret_1m_pct") return s.avg_ret_1m_pct ?? null;
-  return s.avg_drawdown_52w_pct;
 }
 
 function getWeightValue(c: SectorConstituent, mode: WeightMode): number {
@@ -71,6 +67,7 @@ function getTileColors(
     return { bg: "#047857", text: "#ffffff" };
   }
 
+  // Dark theme: translucent soft tint for mild moves -> rich saturated tone for strong moves
   if (useRed) {
     if (abs < 0.28) return { bg: "rgba(244, 63, 94, 0.22)", text: "#fda4af" };
     if (abs < 0.6) return { bg: "rgba(225, 29, 72, 0.56)", text: "#fff1f2" };
@@ -81,175 +78,13 @@ function getTileColors(
   return { bg: "#047857", text: "#ffffff" };
 }
 
-interface SectorCardTreemapProps {
-  sector: SectorDetail;
-  metric: HeatmapMetric;
-  weightMode: WeightMode;
-  height: number;
-  expanded: boolean;
-  maxTiles: number;
-  onSelect: () => void;
-  onHover: (item: SectorConstituent | null, clientX?: number, clientY?: number) => void;
-}
-
-function SectorCardTreemap({
-  sector,
-  metric,
-  weightMode,
-  height,
-  expanded,
-  maxTiles,
-  onSelect,
-  onHover,
-}: SectorCardTreemapProps) {
-  const { colorScheme, theme } = usePreferencesStore();
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(300);
-
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (w && w > 0) setWidth(Math.floor(w));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const visibleConstituents = useMemo(
-    () => (expanded ? sector.constituents : sector.constituents.slice(0, maxTiles)),
-    [sector.constituents, expanded, maxTiles],
-  );
-  const hiddenCount = Math.max(0, sector.constituents.length - visibleConstituents.length);
-
-  const leaves = useMemo(() => {
-    const rootData: LeafNodeData = {
-      name: sector.name_cn,
-      children: visibleConstituents.map((c) => ({
-        name: c.symbol,
-        constituent: c,
-        value: getWeightValue(c, weightMode),
-      })),
-    };
-    const root = hierarchy<LeafNodeData>(rootData)
-      .sum((d) => d.value ?? 0)
-      .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
-
-    const tm = treemap<LeafNodeData>()
-      .tile(treemapSquarify.ratio(1.3))
-      .size([width, height])
-      .paddingInner(3)
-      .round(true);
-
-    return tm(root).leaves();
-  }, [sector.name_cn, visibleConstituents, weightMode, width, height]);
-
-  const secVal = getSectorMetricValue(sector, metric);
-  const secValColor =
-    secVal === null
-      ? "text-[var(--text-muted)]"
-      : secVal >= 0
-        ? "text-[var(--up)]"
-        : "text-[var(--down)]";
-
-  return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 overflow-hidden flex flex-col hover:border-[var(--border-strong)] transition-colors">
-      {/* Always-Readable Sector Header */}
-      <button
-        type="button"
-        onClick={onSelect}
-        className="h-9 px-3 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 hover:bg-[var(--bg-hover)] transition-colors text-left"
-        title={
-          expanded ? "点击返回全景" : `点击展开 ${sector.name_cn} 全部 ${sector.stock_count} 只`
-        }
-      >
-        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-          {sector.name_cn}
-        </span>
-        <div className="flex items-center gap-2 shrink-0 font-num text-[11px]">
-          <span className={`font-medium ${secValColor}`}>{formatSignedPct(secVal)}</span>
-          {hiddenCount > 0 ? (
-            <span className="px-1.5 py-0.5 rounded bg-[var(--accent-brand)]/15 text-[var(--accent-brand)] text-[10px] font-medium">
-              +{hiddenCount} 展开
-            </span>
-          ) : (
-            <span className="text-[10px] text-[var(--text-muted)]">{sector.stock_count}股</span>
-          )}
-        </div>
-      </button>
-
-      {/* Per-Sector d3-hierarchy Squarified Treemap */}
-      <div
-        ref={bodyRef}
-        className="relative p-1.5"
-        style={{ height: height + 12 }}
-        onMouseLeave={() => onHover(null)}
-      >
-        <div className="relative w-full h-full">
-          {leaves.map((leaf) => {
-            const c = leaf.data.constituent;
-            if (!c) return null;
-            const lw = leaf.x1 - leaf.x0;
-            const lh = leaf.y1 - leaf.y0;
-            if (lw < 4 || lh < 4) return null;
-
-            const val = getMetricValue(c, metric);
-            const { bg, text } = getTileColors(val, metric, colorScheme, theme);
-            const showSymbol = lw >= 36 && lh >= 22;
-            const showPct = lw >= 48 && lh >= 38;
-            const largeTile = lw >= 100 && lh >= 64;
-
-            return (
-              <button
-                key={c.symbol}
-                type="button"
-                onClick={onSelect}
-                onMouseEnter={(e) => onHover(c, e.clientX, e.clientY)}
-                onMouseMove={(e) => onHover(c, e.clientX, e.clientY)}
-                style={{
-                  left: leaf.x0,
-                  top: leaf.y0,
-                  width: lw,
-                  height: lh,
-                  backgroundColor: bg,
-                  color: text,
-                }}
-                className="absolute rounded-[6px] flex flex-col items-center justify-center px-1 text-center transition-[filter] duration-150 hover:brightness-115 focus:outline-none"
-              >
-                {showSymbol && (
-                  <span
-                    className={`font-num font-semibold leading-tight truncate max-w-full ${
-                      largeTile ? "text-sm" : "text-[11px]"
-                    }`}
-                  >
-                    {c.symbol}
-                  </span>
-                )}
-                {showPct && (
-                  <span
-                    className={`font-num leading-tight opacity-90 ${
-                      largeTile ? "text-xs mt-0.5" : "text-[10px]"
-                    }`}
-                  >
-                    {formatSignedPct(val)}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 interface SectorTreemapProps {
   sectors: SectorDetail[];
   metric: HeatmapMetric;
   weightMode: WeightMode;
   activeSectorKey: string | null;
   onSelectSector: (sectorKey: string | null) => void;
+  /** Max tiles per group in panoramic view; clicking a group expands 100% of its constituents */
   maxTilesPerGroup?: number;
 }
 
@@ -259,76 +94,213 @@ export function SectorTreemap({
   weightMode,
   activeSectorKey,
   onSelectSector,
-  maxTilesPerGroup = 8,
+  maxTilesPerGroup = 10,
 }: SectorTreemapProps) {
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const { colorScheme, theme } = usePreferencesStore();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 960, height: 460 });
   const [hovered, setHovered] = useState<{
     item: SectorConstituent;
     x: number;
     y: number;
   } | null>(null);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0) {
+        const h = rect.width < 640 ? 360 : 480;
+        setSize({ width: Math.floor(rect.width), height: h });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const scopedSectors = useMemo(
     () => (activeSectorKey ? sectors.filter((s) => s.key === activeSectorKey) : sectors),
     [sectors, activeSectorKey],
   );
 
-  const isSingleExpanded = activeSectorKey !== null || scopedSectors.length === 1;
+  const layout = useMemo(() => {
+    const isExpanded = activeSectorKey !== null || scopedSectors.length === 1;
+    const rootData: TreeNodeData = {
+      name: "root",
+      children: scopedSectors.map((sec) => {
+        const visibleConstituents = isExpanded
+          ? sec.constituents
+          : sec.constituents.slice(0, maxTilesPerGroup);
+        const hiddenCount = Math.max(0, sec.constituents.length - visibleConstituents.length);
+        return {
+          name: sec.name_cn,
+          sectorKey: sec.key,
+          totalCount: sec.constituents.length,
+          hiddenCount,
+          children: visibleConstituents.map((c) => ({
+            name: c.symbol,
+            sectorKey: sec.key,
+            constituent: c,
+            value: getWeightValue(c, weightMode),
+          })),
+        };
+      }),
+    };
 
-  const handleHover = (item: SectorConstituent | null, clientX?: number, clientY?: number) => {
-    if (!item || clientX === undefined || clientY === undefined) {
-      setHovered(null);
-      return;
-    }
-    const box = wrapperRef.current?.getBoundingClientRect();
-    if (!box) return;
-    setHovered({
-      item,
-      x: clientX - box.left,
-      y: clientY - box.top,
-    });
-  };
+    const root = hierarchy<TreeNodeData>(rootData)
+      .sum((d) => d.value ?? 0)
+      .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 
-  // Adaptive grid columns: 1 col when expanded, 3-4 cols in panoramic so every sector title is 100% readable
-  const gridColsClass = isSingleExpanded
-    ? "grid-cols-1"
-    : scopedSectors.length <= 4
-      ? "grid-cols-1 sm:grid-cols-2"
-      : scopedSectors.length === 6 || scopedSectors.length === 9
-        ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
-        : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+    const tm = treemap<TreeNodeData>()
+      .tile(treemapSquarify.ratio(1.35))
+      .size([size.width, size.height])
+      .paddingOuter(4)
+      .paddingTop(24)
+      .paddingInner(3)
+      .round(true);
+
+    return tm(root);
+  }, [scopedSectors, activeSectorKey, maxTilesPerGroup, weightMode, size.width, size.height]);
+
+  const sectorNodes = layout.children ?? [];
 
   return (
-    <div ref={wrapperRef} className="relative w-full select-none">
-      <div className={`grid gap-3 ${gridColsClass}`}>
-        {scopedSectors.map((sec) => (
-          <SectorCardTreemap
-            key={sec.key}
-            sector={sec}
-            metric={metric}
-            weightMode={weightMode}
-            height={isSingleExpanded ? 380 : 168}
-            expanded={isSingleExpanded}
-            maxTiles={maxTilesPerGroup}
-            onSelect={() => onSelectSector(activeSectorKey === sec.key ? null : sec.key)}
-            onHover={handleHover}
-          />
-        ))}
+    <div ref={containerRef} className="relative w-full select-none">
+      <div
+        className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80"
+        style={{ width: "100%", height: size.height }}
+        onMouseLeave={() => setHovered(null)}
+      >
+        {sectorNodes.map((secNode) => {
+          const sw = secNode.x1 - secNode.x0;
+          const sh = secNode.y1 - secNode.y0;
+          const secKey = secNode.data.sectorKey ?? null;
+          const hiddenCount = secNode.data.hiddenCount ?? 0;
+          if (sw < 10 || sh < 10) return null;
+
+          return (
+            <div
+              key={secNode.data.name}
+              style={{
+                left: secNode.x0,
+                top: secNode.y0,
+                width: sw,
+                height: sh,
+              }}
+              className="absolute rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 overflow-hidden"
+            >
+              {/* Sector Group Header with +N Expand Badge */}
+              <button
+                type="button"
+                onClick={() => onSelectSector(activeSectorKey === secKey ? null : secKey)}
+                className="w-full h-6 px-2 flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+                title={
+                  activeSectorKey === secKey
+                    ? "点击返回全景"
+                    : `点击展开 ${secNode.data.name} 全部 ${secNode.data.totalCount ?? 0} 只标的`
+                }
+              >
+                <span className="truncate">{secNode.data.name}</span>
+                {sw > 90 && (
+                  <span className="text-[10px] font-num shrink-0">
+                    {hiddenCount > 0 ? (
+                      <span className="px-1.5 py-0.2 rounded bg-[var(--accent-brand)]/15 text-[var(--accent-brand)]">
+                        +{hiddenCount} 展开
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-muted)]">
+                        {secNode.data.totalCount ?? 0}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </button>
+
+              {/* Leaf Stock Tiles */}
+              {(secNode.children ?? []).map((leaf) => {
+                const c = leaf.data.constituent;
+                if (!c) return null;
+                const lx = leaf.x0 - secNode.x0;
+                const ly = leaf.y0 - secNode.y0;
+                const lw = leaf.x1 - leaf.x0;
+                const lh = leaf.y1 - leaf.y0;
+                if (lw < 4 || lh < 4) return null;
+
+                const val = getMetricValue(c, metric);
+                const { bg, text } = getTileColors(val, metric, colorScheme, theme);
+                const showSymbol = lw >= 36 && lh >= 22;
+                const showPct = lw >= 52 && lh >= 38;
+                const largeTile = lw >= 96 && lh >= 64;
+
+                return (
+                  <button
+                    key={`${secNode.data.name}-${c.symbol}`}
+                    type="button"
+                    onClick={() => onSelectSector(secKey)}
+                    onMouseEnter={(e) => {
+                      const box = containerRef.current?.getBoundingClientRect();
+                      if (box) {
+                        setHovered({
+                          item: c,
+                          x: e.clientX - box.left,
+                          y: e.clientY - box.top,
+                        });
+                      }
+                    }}
+                    onMouseMove={(e) => {
+                      const box = containerRef.current?.getBoundingClientRect();
+                      if (box) {
+                        setHovered({
+                          item: c,
+                          x: e.clientX - box.left,
+                          y: e.clientY - box.top,
+                        });
+                      }
+                    }}
+                    style={{
+                      left: lx,
+                      top: ly,
+                      width: lw,
+                      height: lh,
+                      backgroundColor: bg,
+                      color: text,
+                    }}
+                    className="absolute rounded-[5px] flex flex-col items-center justify-center px-1 text-center transition-[filter] duration-150 hover:brightness-115 focus:outline-none"
+                  >
+                    {showSymbol && (
+                      <span
+                        className={`font-num font-semibold leading-tight truncate max-w-full ${
+                          largeTile ? "text-sm" : "text-[11px]"
+                        }`}
+                      >
+                        {c.symbol}
+                      </span>
+                    )}
+                    {showPct && (
+                      <span
+                        className={`font-num leading-tight opacity-90 ${
+                          largeTile ? "text-xs mt-0.5" : "text-[10px]"
+                        }`}
+                      >
+                        {formatSignedPct(val)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
 
       {/* Rich Floating Hover Tooltip */}
       {hovered && (
         <div
-          className="pointer-events-none fixed z-50 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl p-3 text-xs space-y-1.5"
+          className="pointer-events-none absolute z-30 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl p-3 text-xs space-y-1.5"
           style={{
-            left: Math.min(
-              (wrapperRef.current?.getBoundingClientRect().left ?? 0) + hovered.x + 14,
-              window.innerWidth - 224,
-            ),
-            top: Math.max(
-              12,
-              (wrapperRef.current?.getBoundingClientRect().top ?? 0) + hovered.y - 130,
-            ),
+            left: Math.min(hovered.x + 14, Math.max(8, size.width - 220)),
+            top: Math.max(8, hovered.y - 120),
           }}
         >
           <div className="flex items-baseline justify-between">

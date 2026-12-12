@@ -446,6 +446,14 @@ class OverviewSyncService:
             iter(batch_1y.latest_date_by_symbol.values()), now.strftime("%Y-%m-%d")
         )
 
+        cnn_payload: dict[str, Any] | None = asdict(cnn_fg) if cnn_fg else None
+        if cnn_payload is None:
+            prev_with_cnn = await self._db["market_sentiment_daily"].find_one(
+                {"cnn": {"$ne": None}}, sort=[("trade_date", -1)]
+            )
+            if prev_with_cnn and isinstance(prev_with_cnn.get("cnn"), dict):
+                cnn_payload = prev_with_cnn["cnn"]
+
         await self._db["market_sentiment_daily"].update_one(
             {"trade_date": trade_date},
             {
@@ -456,7 +464,7 @@ class OverviewSyncService:
                     "regime_cn": sentiment.regime_cn,
                     "factors": [asdict(f) for f in sentiment.factors],
                     "degraded_factors": sentiment.degraded_factors,
-                    "cnn": asdict(cnn_fg) if cnn_fg else None,
+                    "cnn": cnn_payload,
                     "vix": asdict(vix_stats) if vix_stats else None,
                     "breadth": {
                         "total_tracked": len(equity_docs),

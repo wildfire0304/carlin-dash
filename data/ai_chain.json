@@ -103,7 +103,7 @@
       "desc_cn": "AI 广告/内容、设计创作、AI 医疗/制药、AI 金融与客服",
       "subsectors": [
         { "key": "ai_ads_media", "name_cn": "AI 广告与消费平台", "symbols": ["APP", "TTD", "NFLX", "SPOT", "DUOL"] },
-        { "key": "ai_creative_ecom", "name_cn": "AI 设计与商业化", "symbols": ["ADBE", "SHOP"] },
+        { "key": "ai_creative_ecom", "name_cn": "AI 终端与生态应用", "symbols": ["AAPL", "ADBE", "SHOP"] },
         { "key": "ai_healthcare", "name_cn": "AI 医疗与基因", "symbols": ["LLY", "NVO", "TEM", "TWST", "MRNA"] },
         { "key": "ai_drug_discovery", "name_cn": "AI 药物研发", "symbols": ["RXRX", "SDGR"] },
         { "key": "ai_fintech_service", "name_cn": "AI 金融与智能客服", "symbols": ["HOOD", "COIN", "MSTR", "SOFI", "NICE"] }
@@ -121,7 +121,7 @@
         { "key": "industrial_robots", "name_cn": "工业与医疗机器人", "symbols": ["TER", "ROK", "SYM", "ISRG"] },
         { "key": "smart_mfg_vision", "name_cn": "智能制造与机器视觉", "symbols": ["HON", "CAT", "DE", "CGNX"] },
         { "key": "drones_space", "name_cn": "无人机与商业航天", "symbols": ["SPCX", "RKLB", "ASTS", "AVAV", "KTOS", "LMT", "RTX"] },
-        { "key": "edge_ai", "name_cn": "边缘 AI 芯片与终端", "symbols": ["AAPL", "QCOM"] }
+        { "key": "edge_ai", "name_cn": "边缘 AI 芯片", "symbols": ["QCOM"] }
       ]
     }
   ]

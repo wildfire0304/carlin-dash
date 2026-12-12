@@ -1,14 +1,15 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "benchmarks": [
     { "symbol": "^GSPC", "name": "S&P 500", "name_cn": "标普 500", "category": "index" },
     { "symbol": "^NDX", "name": "Nasdaq 100", "name_cn": "纳斯达克 100", "category": "index" },
     { "symbol": "^IXIC", "name": "Nasdaq Composite", "name_cn": "纳斯达克综合", "category": "index" },
     { "symbol": "^SOX", "name": "PHLX Semiconductor", "name_cn": "费城半导体 SOX", "category": "index" },
     { "symbol": "^VIX", "name": "CBOE Volatility Index", "name_cn": "VIX 恐慌指数", "category": "volatility" },
+    { "symbol": "^TNX", "name": "US 10Y Treasury Yield", "name_cn": "10年美债收益率", "category": "rates" },
+    { "symbol": "DX-Y.NYB", "name": "US Dollar Index", "name_cn": "美元指数 DXY", "category": "fx" },
     { "symbol": "^N225", "name": "Nikkei 225", "name_cn": "日经 225", "category": "index" },
     { "symbol": "GC=F", "name": "Gold Futures", "name_cn": "黄金期货", "category": "commodity" },
-    { "symbol": "SI=F", "name": "Silver Futures", "name_cn": "白银期货", "category": "commodity" },
     { "symbol": "CL=F", "name": "WTI Crude Oil", "name_cn": "WTI 原油", "category": "commodity" },
     { "symbol": "BTC-USD", "name": "Bitcoin", "name_cn": "比特币", "category": "crypto" },
     { "symbol": "ETH-USD", "name": "Ethereum", "name_cn": "以太坊", "category": "crypto" }
@@ -18,7 +19,7 @@
       "key": "ai_chips",
       "name_cn": "AI 芯片",
       "name_en": "AI Chips",
-      "symbols": ["NVDA", "AVGO", "AMD", "TSM", "MRVL", "ARM"]
+      "symbols": ["NVDA", "AVGO", "AMD", "TSM", "MRVL", "ARM", "INTC"]
     },
     {
       "key": "semi_equip",
@@ -36,7 +37,7 @@
       "key": "ai_infra",
       "name_cn": "AI 基建",
       "name_en": "AI Infrastructure",
-      "symbols": ["VRT", "ANET", "SMCI", "DELL", "EQIX", "DLR", "CRWV"]
+      "symbols": ["VRT", "ANET", "SMCI", "DELL", "EQIX", "DLR", "CRWV", "NBIS"]
     },
     {
       "key": "optical",
@@ -60,7 +61,7 @@
       "key": "power_nuclear",
       "name_cn": "电力与核电",
       "name_en": "Power & Nuclear",
-      "symbols": ["CEG", "VST", "GEV", "NRG", "NEE", "OKLO", "SMR", "ETN"]
+      "symbols": ["CEG", "VST", "GEV", "NRG", "NEE", "OKLO", "SMR", "ETN", "BE"]
     },
     {
       "key": "crypto_equity",
@@ -72,7 +73,13 @@
       "key": "biotech_health",
       "name_cn": "生物医疗",
       "name_en": "Biotech & Healthcare",
-      "symbols": ["LLY", "NVO", "UNH", "ISRG", "VRTX", "REGN", "AMGN", "ABBV"]
+      "symbols": ["LLY", "NVO", "UNH", "ISRG", "VRTX", "REGN", "AMGN", "ABBV", "TWST", "MRNA"]
+    },
+    {
+      "key": "frontier_special",
+      "name_cn": "前沿与特别关注",
+      "name_en": "Frontier & Special",
+      "symbols": ["SPCX", "CBRS", "ANT"]
     }
   ]
 }

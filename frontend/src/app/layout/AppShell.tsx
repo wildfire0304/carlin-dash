@@ -1,4 +1,6 @@
+import { useDashboardOverview } from "@/features/dashboard/api";
 import { BrandLogo } from "@/shared/components/BrandLogo";
+import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import {
   Calendar,
@@ -110,6 +112,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tzMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { data: overview } = useDashboardOverview();
+
+  const headerTickers = ["^GSPC", "^NDX", "^SOX", "^VIX"].map((sym) => {
+    const found = overview?.benchmarks.find((b) => b.symbol === sym);
+    const short = sym.replace("^", "").replace("GSPC", "SPX");
+    return {
+      short,
+      price: found ? formatPrice(found.price) : "—",
+      changePct: found?.change_pct ?? null,
+    };
+  });
 
   const currentNav =
     ALL_NAV_ITEMS.find((item) =>
@@ -345,11 +358,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Right Controls: Ticker Strip + Custom Timezone Dropdown + Theme Toggle */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num text-[var(--text-muted)]">
-              <span>SPX —</span>
-              <span>NDX —</span>
-              <span>SOX —</span>
-              <span>VIX —</span>
+            <div className="hidden xl:flex items-center gap-3.5 px-3 py-1.5 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num">
+              {headerTickers.map((t) => (
+                <span key={t.short} className="inline-flex items-center gap-1.5">
+                  <span className="text-[var(--text-muted)]">{t.short}</span>
+                  <span className="text-[var(--text-primary)] font-medium">{t.price}</span>
+                  {t.changePct !== null && (
+                    <span className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}>
+                      {formatSignedPct(t.changePct)}
+                    </span>
+                  )}
+                </span>
+              ))}
             </div>
 
             {/* Custom Styled Timezone Dropdown (No ugly native <select>) */}

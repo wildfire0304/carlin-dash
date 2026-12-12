@@ -22,18 +22,18 @@
 
 ### 1.1 核心股票池与上游数据适配器（Backend）
 - [x] **P1-01** `[Data]` 维护初始种子配置 `data/seed_sectors.json`（10 大核心赛道：AI芯片/半导体设备/存储/AI基建/光通信/软件云/硬件消费/电力与核电/加密概念/生物医疗 + 大盘/期货/商品/加密基准）
-- [ ] **P1-02** `[Backend]` 实现 `YahooMarketProvider`（带限流、重试、批量拉取报价与历史日线，实现 `MarketDataPort`）
-- [ ] **P1-03** `[Backend]` 实现 `FredMacroProvider`（支持零 Key 公开 CSV `fredgraph.csv` 自动回退 + 官方 JSON API，拉取高收益债利差等 10 项宏观序列）与 `CnnSentimentProvider`
+- [x] **P1-02** `[Backend]` 实现 `YahooMarketProvider`（带限流、重试、批量拉取报价与历史日线，实现 `MarketDataPort`）
+- [x] **P1-03** `[Backend]` 实现 `FredMacroProvider`（支持零 Key 公开 CSV `fredgraph.csv` 自动回退 + 官方 JSON API，拉取高收益债利差等 10 项宏观序列）与 `CnnSentimentProvider`
 - [ ] **P1-04** `[Backend]` 实现 `job_runs` 审计装饰器 + 定时任务：`sync_tier1_quotes`（每 2 分钟）与 `sync_daily_close`（收盘后日线入库 + 宽表预计算）
 
 ### 1.2 纯函数量化领域引擎与单测（Backend `domain/`）
-- [ ] **P1-05** `[Domain]` 实现 `sentiment.py`：自算四因子情绪指数（VIX 1Y 分位 + SPX vs MA200 + 宽度 + 高收益债利差，含缺项权重归一化降级）+ 100% 单测
+- [x] **P1-05** `[Domain]` 实现 `sentiment.py`：自算四因子情绪指数（VIX 1Y 分位 + SPX vs MA200 + 宽度 + 高收益债利差，含缺项权重归一化降级）+ 100% 单测
 - [ ] **P1-06** `[Domain]` 实现 `rotation.py`：板块回撤均值/中位数 + 资金轮动热度分（相对强弱 50% + 量能比 25% + MA50 宽度变化 25%）+ 100% 单测
 - [ ] **P1-07** `[Domain]` 实现 `risk.py`：回撤修复矩阵、仓位与 1 年历史最大回撤/最差 21 日压测、VIX 5 年分位与年化波动率 + 100% 单测
 
 ### 1.3 MVP 核心业务页面（PC-First + 移动端抽屉适配）
 - [ ] **P1-08** `[Shared UI]` 封装双端基础组件：`<ResponsiveDrawer>`（桌面右侧 Sheet / 移动底部 Drawer）、`<Sparkline>` SVG 迷你走势、`<InfoPopover>` 口径提示
-- [ ] **P1-09** `[Page]` 上线 **市场总览 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
+- [x] **P1-09** `[Page]` 上线 **市场总览 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
 - [ ] **P1-10** `[Page]` 上线 **板块与热力图 (`/sectors`)**：10 大赛道总览、资金轮动热度榜（`1w/1m/3m`）、板块成分股（桌面表格 / 移动紧凑卡片）
 - [ ] **P1-11** `[Page]` 上线 **自选与点位 (`/watchlist`)**：本地/默认自选增删改分组、52W/MA50/MA200 偏离盯盘、点击打开速览抽屉
 - [ ] **P1-12** `[Page]` 上线 **风控工具箱 (`/tools`)**：回撤修复、仓位压测（本金仅存本地）、波动率仪表、复利计算器

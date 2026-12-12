@@ -1,0 +1,571 @@
+import { useDashboardOverview, useTriggerDashboardSync } from "@/features/dashboard/api";
+import { Sparkline } from "@/shared/components/Sparkline";
+import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import { usePreferencesStore } from "@/shared/stores/preferences";
+import { ArrowRight, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+type AssetFilter = "all" | "index" | "macro_asset";
+
+function pctBadgeClass(val: number | null | undefined): string {
+  if (val === null || val === undefined) {
+    return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+  }
+  return val >= 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
+}
+
+function pctTextStyle(val: number | null | undefined): string {
+  if (val === null || val === undefined) return "text-[var(--text-muted)]";
+  return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
+}
+
+function sentimentColor(score: number): string {
+  if (score < 25) return "#ef4444";
+  if (score < 45) return "#f97316";
+  if (score <= 55) return "#eab308";
+  if (score < 75) return "#22c55e";
+  return "#10b981";
+}
+
+export function DashboardPage() {
+  const { timezone } = usePreferencesStore();
+  const { data, isLoading, isError } = useDashboardOverview();
+  const syncMutation = useTriggerDashboardSync();
+  const [assetFilter, setAssetFilter] = useState<AssetFilter>("all");
+  const [moverTab, setMoverTab] = useState<"gainers" | "losers">("gainers");
+
+  if (isLoading) {
+    return (
+      <div className="space-y-5 animate-pulse">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={`sk-${i.toString()}`}
+              className="h-28 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="h-72 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+          <div className="h-72 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center space-y-3">
+        <div className="text-sm text-[var(--text-secondary)]">无法加载市场总览数据</div>
+        <button
+          type="button"
+          onClick={() => syncMutation.mutate()}
+          className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white"
+        >
+          立即触发同步
+        </button>
+      </div>
+    );
+  }
+
+  if (!data.synced) {
+    return (
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-4">
+        <div className="text-base font-medium">MongoDB 尚未初始化市场快照</div>
+        <p className="text-xs text-[var(--text-secondary)]">
+          点击下方按钮拉取 Yahoo Finance、FRED 宏观与 CNN 情绪并写入本地 MongoDB。
+        </p>
+        <button
+          type="button"
+          disabled={syncMutation.isPending}
+          onClick={() => syncMutation.mutate()}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white disabled:opacity-60"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+          {syncMutation.isPending ? "正在同步全量数据..." : "立即初始化市场数据"}
+        </button>
+      </div>
+    );
+  }
+
+  const visibleBenchmarks = data.benchmarks.filter((b) => {
+    if (b.symbol === "^VIX") return false; // Shown in dedicated VIX card
+    if (assetFilter === "index") return b.category === "index";
+    if (assetFilter === "macro_asset") return b.category !== "index";
+    return true;
+  });
+
+  const drawdownBenchmarks = data.benchmarks.filter((b) =>
+    ["^SOX", "^IXIC", "^NDX", "^GSPC"].includes(b.symbol),
+  );
+
+  const movers = moverTab === "gainers" ? data.top_gainers : data.top_losers;
+
+  return (
+    <div className="space-y-5">
+      {/* Top Status & Controls Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {(
+            [
+              ["all", "全部资产"],
+              ["index", "主要指数"],
+              ["macro_asset", "美债 · 汇率 · 商品 · 加密"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setAssetFilter(key)}
+              className={`px-3 py-1.5 rounded-lg text-xs transition-colors border ${
+                assetFilter === key
+                  ? "bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium"
+                  : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+          <span className="font-num">
+            交易日 {data.trade_date} · 同步于 {formatTimestampInTz(data.updated_at_utc, timezone)}
+          </span>
+          <button
+            type="button"
+            disabled={syncMutation.isPending}
+            onClick={() => syncMutation.mutate()}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`}
+              strokeWidth={1.5}
+            />
+            <span>{syncMutation.isPending ? "同步中" : "刷新数据"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Row 1: Cross-Asset Core Cards */}
+      <section className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
+        {visibleBenchmarks.map((item) => {
+          const isUp = (item.change_pct ?? 0) >= 0;
+          return (
+            <div
+              key={item.symbol}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {item.name_cn}
+                  </div>
+                  <div className="text-[11px] font-num text-[var(--text-muted)]">{item.symbol}</div>
+                </div>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-num font-medium shrink-0 ${pctBadgeClass(item.change_pct)}`}
+                >
+                  {formatSignedPct(item.change_pct)}
+                </span>
+              </div>
+
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <div className="text-lg font-semibold font-num tracking-tight leading-none">
+                    {formatPrice(item.price, item.category)}
+                  </div>
+                  <div className="mt-1.5 text-[11px] font-num text-[var(--text-muted)]">
+                    距52W高{" "}
+                    <span className={pctTextStyle(item.drawdown_52w_pct)}>
+                      {formatSignedPct(item.drawdown_52w_pct)}
+                    </span>
+                  </div>
+                </div>
+                <Sparkline data={item.sparkline_30d} positive={isUp} width={78} height={26} />
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Row 2: 4-Factor Sentiment (Left) + VIX Thermometer & Index Drawdowns (Right) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left: Self-Calculated 4-Factor Market Sentiment */}
+        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="text-xs text-[var(--text-muted)]">自算四因子市场情绪指数</div>
+              <div className="mt-1.5 flex items-baseline gap-3">
+                <span
+                  className="text-4xl font-bold font-num tracking-tight"
+                  style={{
+                    color: sentimentColor(data.sentiment?.composite_score ?? 50),
+                  }}
+                >
+                  {data.sentiment ? Math.round(data.sentiment.composite_score) : "—"}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  {data.sentiment?.regime_cn ?? "—"}
+                </span>
+              </div>
+            </div>
+
+            {data.sentiment?.cnn && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3.5 py-2 text-right">
+                <div className="text-[11px] text-[var(--text-muted)]">CNN 恐惧贪婪对照</div>
+                <div className="mt-0.5 flex items-baseline justify-end gap-2 font-num">
+                  <span className="text-base font-semibold">
+                    {Math.round(data.sentiment.cnn.score)}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    1周前 {data.sentiment.cnn.previous_1_week ?? "—"} · 1月前{" "}
+                    {data.sentiment.cnn.previous_1_month ?? "—"}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 0-100 Gradient Gauge Bar */}
+          <div>
+            <div className="relative h-2 rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500">
+              {data.sentiment && (
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#0b0e14] shadow-md"
+                  style={{ left: `${Math.min(100, Math.max(0, data.sentiment.composite_score))}%` }}
+                />
+              )}
+            </div>
+            <div className="mt-1.5 flex justify-between text-[10px] text-[var(--text-muted)]">
+              <span>0 极度恐惧</span>
+              <span>25 恐惧</span>
+              <span>50 中性</span>
+              <span>75 贪婪</span>
+              <span>100 极度贪婪</span>
+            </div>
+          </div>
+
+          {/* 4 Factor Breakdown */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            {data.sentiment?.factors.map((f) => (
+              <div
+                key={f.key}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-3 space-y-1.5"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {f.label_cn}{" "}
+                    <span className="text-[10px] text-[var(--text-muted)] font-num">
+                      {Math.round(f.weight * 100)}%
+                    </span>
+                  </span>
+                  <span className="font-num font-semibold text-[var(--text-primary)]">
+                    {f.raw_display}
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${f.score ?? 0}%`,
+                      backgroundColor: sentimentColor(f.score ?? 50),
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                  <span className="truncate">{f.detail_cn}</span>
+                  <span className="font-num shrink-0 ml-2">
+                    {f.score !== null ? `${Math.round(f.score)}分` : "缺项"}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: VIX 5Y Thermometer + Major Index Drawdowns + Breadth */}
+        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-5">
+          {/* VIX 5Y Block */}
+          {data.vix && (
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between">
+                <div>
+                  <div className="text-xs text-[var(--text-muted)]">VIX 恐慌温度计（5年分位）</div>
+                  <div className="mt-1 flex items-baseline gap-2.5">
+                    <span className="text-3xl font-bold font-num">
+                      {data.vix.latest.toFixed(2)}
+                    </span>
+                    <span className="text-xs text-[var(--text-secondary)] font-num">
+                      高于近 5 年 {data.vix.percentile_5y.toFixed(0)}% 交易日
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right text-[11px] font-num text-[var(--text-muted)]">
+                  30日均值 {data.vix.avg_30d.toFixed(2)}
+                </div>
+              </div>
+
+              <div className="relative h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--accent-brand)]"
+                  style={{ width: `${Math.min(100, data.vix.percentile_5y)}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-[11px] font-num text-[var(--text-muted)]">
+                <span>中位数 {data.vix.median_5y}</span>
+                <span>75分位 {data.vix.p75_5y}</span>
+                <span>90分位 {data.vix.p90_5y}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Major Index 52W Drawdowns */}
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+            <div className="text-xs font-medium text-[var(--text-secondary)]">
+              大盘距 52 周高点回撤
+            </div>
+            <div className="space-y-2">
+              {drawdownBenchmarks.map((b) => {
+                const absDd = Math.min(100, Math.abs(b.drawdown_52w_pct));
+                return (
+                  <div key={b.symbol} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[var(--text-secondary)]">{b.name_cn}</span>
+                      <span className={`font-num font-medium ${pctTextStyle(b.drawdown_52w_pct)}`}>
+                        {formatSignedPct(b.drawdown_52w_pct)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--down)]/80"
+                        style={{ width: `${Math.min(100, absDd * 2)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Core Pool Breadth */}
+          {data.breadth && (
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--text-secondary)]">
+                  核心池涨跌宽度（{data.breadth.total_tracked} 只）
+                </span>
+                <span className="font-num text-[11px] text-[var(--text-muted)]">
+                  站上 MA50: {data.breadth.above_ma50_count}/{data.breadth.total_tracked} (
+                  {data.breadth.above_ma50_pct}%)
+                </span>
+              </div>
+              <div className="h-2 rounded-full overflow-hidden flex bg-[var(--bg-elevated)]">
+                <div
+                  className="bg-[var(--up)] h-full"
+                  style={{
+                    width: `${(data.breadth.advancers / Math.max(1, data.breadth.total_tracked)) * 100}%`,
+                  }}
+                />
+                <div
+                  className="bg-[var(--down)] h-full ml-auto"
+                  style={{
+                    width: `${(data.breadth.decliners / Math.max(1, data.breadth.total_tracked)) * 100}%`,
+                  }}
+                />
+              </div>
+              <div className="flex justify-between text-[11px] font-num">
+                <span className="text-[var(--up)]">上涨 {data.breadth.advancers}</span>
+                <span className="text-[var(--text-muted)]">平盘 {data.breadth.unchanged}</span>
+                <span className="text-[var(--down)]">下跌 {data.breadth.decliners}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Row 3: 11 Core Sectors Overview (Left 7) + Top Movers Gainers/Losers (Right 5) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left: Sectors */}
+        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+          <div className="flex items-center justify-between mb-3.5">
+            <div>
+              <h2 className="text-sm font-semibold">
+                核心赛道今日热度（{data.sectors.length} 赛道）
+              </h2>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                按等权平均涨跌幅与 52 周回撤追踪主线资金方向
+              </p>
+            </div>
+            <Link
+              to="/sectors"
+              className="inline-flex items-center gap-1 text-xs text-[var(--accent-brand)] hover:underline"
+            >
+              <span>全部板块</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
+                  <th className="pb-2 font-medium">赛道</th>
+                  <th className="pb-2 font-medium text-right">今日均涨跌</th>
+                  <th className="pb-2 font-medium text-right">52W均回撤</th>
+                  <th className="pb-2 font-medium text-right hidden sm:table-cell">领涨龙头</th>
+                  <th className="pb-2 font-medium text-right hidden md:table-cell">领跌标的</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {data.sectors.map((sec) => (
+                  <tr key={sec.key} className="hover:bg-[var(--bg-hover)] transition-colors">
+                    <td className="py-2.5 pr-2">
+                      <span className="font-medium text-[var(--text-primary)]">{sec.name_cn}</span>
+                      <span className="ml-1.5 text-[10px] font-num text-[var(--text-muted)]">
+                        {sec.stock_count}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right font-num">
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-medium ${pctBadgeClass(sec.avg_change_pct)}`}
+                      >
+                        {formatSignedPct(sec.avg_change_pct)}
+                      </span>
+                    </td>
+                    <td
+                      className={`py-2.5 text-right font-num ${pctTextStyle(sec.avg_drawdown_52w_pct)}`}
+                    >
+                      {formatSignedPct(sec.avg_drawdown_52w_pct)}
+                    </td>
+                    <td className="py-2.5 text-right font-num hidden sm:table-cell">
+                      {sec.leader_symbol ? (
+                        <span>
+                          <span className="text-[var(--text-primary)]">{sec.leader_symbol}</span>{" "}
+                          <span className={pctTextStyle(sec.leader_change_pct)}>
+                            {formatSignedPct(sec.leader_change_pct)}
+                          </span>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="py-2.5 text-right font-num hidden md:table-cell">
+                      {sec.laggard_symbol ? (
+                        <span>
+                          <span className="text-[var(--text-secondary)]">{sec.laggard_symbol}</span>{" "}
+                          <span className={pctTextStyle(sec.laggard_change_pct)}>
+                            {formatSignedPct(sec.laggard_change_pct)}
+                          </span>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Right: Top Movers */}
+        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col">
+          <div className="flex items-center justify-between mb-3.5">
+            <h2 className="text-sm font-semibold">核心池今日异动</h2>
+            <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
+              <button
+                type="button"
+                onClick={() => setMoverTab("gainers")}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors ${
+                  moverTab === "gainers"
+                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                <TrendingUp className="w-3 h-3" />
+                <span>领涨 Top 5</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMoverTab("losers")}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors ${
+                  moverTab === "losers"
+                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                <TrendingDown className="w-3 h-3" />
+                <span>领跌 Top 5</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="divide-y divide-[var(--border-subtle)] flex-1">
+            {movers.map((m) => (
+              <div
+                key={m.symbol}
+                className="py-3 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)] -mx-2 px-2 rounded-lg transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="font-num font-semibold text-sm text-[var(--text-primary)]">
+                    {m.symbol}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] truncate">
+                    {m.sector_cn} · 距高 {formatSignedPct(m.drawdown_52w_pct)}
+                  </div>
+                </div>
+
+                <div className="hidden sm:block">
+                  <Sparkline
+                    data={m.sparkline_30d}
+                    positive={m.change_pct >= 0}
+                    width={64}
+                    height={22}
+                  />
+                </div>
+
+                <div className="text-right font-num shrink-0">
+                  <div className="text-sm font-medium">{formatPrice(m.price)}</div>
+                  <span
+                    className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(m.change_pct)}`}
+                  >
+                    {formatSignedPct(m.change_pct)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Row 4: FRED Core Macro Indicators */}
+      {data.macro.length > 0 && (
+        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">美国核心宏观指标（FRED 官方源）</h2>
+            <span className="text-[11px] text-[var(--text-muted)]">最新公布期次与前值变动</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {data.macro.map((m) => (
+              <div
+                key={m.series_id}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-3 space-y-1"
+              >
+                <div className="text-[11px] text-[var(--text-muted)] truncate">{m.label_cn}</div>
+                <div className="text-base font-semibold font-num text-[var(--text-primary)]">
+                  {m.display_value}
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-num text-[var(--text-muted)]">
+                  <span>{m.obs_date}</span>
+                  <span>{m.delta_display}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -13,10 +13,10 @@ import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { ArrowUpDown, ChevronLeft, Cpu, Globe2, Layers, RefreshCw, Star } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 
-type ViewPerspective = "ai_chain" | "sp500" | "themes";
+type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
 type SortField = "change_pct" | "drawdown_52w_pct" | "dist_ma50_pct" | "market_cap";
 
@@ -61,9 +61,6 @@ export function SectorsPage() {
   // Build normalized SectorDetail[] fed into SectorTreemap based on current perspective
   const treemapGroups: SectorDetail[] = useMemo(() => {
     if (!data) return [];
-    if (perspective === "sp500") {
-      return data.sp500_sectors ?? [];
-    }
     if (perspective === "themes") {
       return data.sectors ?? [];
     }
@@ -184,7 +181,6 @@ export function SectorsPage() {
           {(
             [
               ["ai_chain", `AI 产业链全景 (8×${totalSubsectors})`, Cpu],
-              ["sp500", `美股 500 全景 (${data.total_universe_count || 500})`, Globe2],
               ["themes", "12 核心主题赛道", Layers],
             ] as const
           ).map(([key, label, Icon]) => (
@@ -359,7 +355,7 @@ export function SectorsPage() {
           weightMode={weightMode}
           activeSectorKey={activeGroupKey}
           onSelectSector={handleTreemapSelect}
-          maxTilesPerGroup={perspective === "sp500" ? 10 : 8}
+          maxTilesPerGroup={8}
         />
       </section>
 

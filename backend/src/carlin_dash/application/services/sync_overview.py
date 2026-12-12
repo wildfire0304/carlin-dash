@@ -11,7 +11,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from carlin_dash.adapters.providers.cnn import CnnSentimentProvider
 from carlin_dash.adapters.providers.fred import FredMacroProvider
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, load_seed_config
-from carlin_dash.adapters.providers.sp500_loader import load_sp500_constituents
+from carlin_dash.adapters.providers.sp500_loader import Sp500Constituent, load_sp500_constituents
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.core.time import utc_now
 from carlin_dash.domain.metrics import compute_ticker_levels, compute_vix_stats
@@ -221,6 +221,52 @@ class SyncResultResponse(BaseModel):
     processed_symbols: int
     failed_symbols: list[str]
     updated_at_utc: datetime
+
+
+def _classify_sp500_to_theme(item: Sp500Constituent) -> str:
+    """Deterministically map any S&P 500 stock into one of the 12 Core Themes."""
+    sub = item.gics_sub_industry.lower()
+    sec = item.gics_sector.lower()
+
+    if "semiconductor" in sub:
+        return "ai_semiconductors"
+    if "aerospace" in sub or "defense" in sub:
+        return "aerospace_defense"
+    if any(
+        k in sub
+        for k in ("communications equipment", "technology hardware", "electronic", "data center")
+    ):
+        return "datacenter_infra"
+    if any(k in sub for k in ("software", "it consulting", "internet services & infrastructure")):
+        return "cloud_ai_software"
+    if any(
+        k in sub
+        for k in (
+            "automobile",
+            "automotive",
+            "rail",
+            "airline",
+            "freight",
+            "passenger ground",
+            "cargo",
+        )
+    ):
+        return "ev_clean_mobility"
+    if sec in ("utilities", "energy"):
+        return "power_energy_infra"
+    if sec == "real estate":
+        return "datacenter_infra"
+    if sec == "health care":
+        return "biotech_healthcare"
+    if sec == "materials":
+        return "mining_strategic_resources"
+    if sec == "financials":
+        return "finance_fintech"
+    if sec == "industrials":
+        return "industrial_robotics"
+    if sec in ("consumer discretionary", "consumer staples", "communication services"):
+        return "consumer_internet"
+    return "cloud_ai_software"
 
 
 class OverviewSyncService:
@@ -784,12 +830,27 @@ class OverviewSyncService:
         def _avg(vals: list[float]) -> float:
             return round(sum(vals) / len(vals), 2) if vals else 0.0
 
-        # 1. 12 Core Sectors
+        # 1. 12 Core Themes — curated seed symbols + ALL remaining ~500 S&P 500 mapped cleanly
+        curated_theme_by_sym: dict[str, str] = {}
+        theme_symbols: dict[str, list[str]] = {}
+        for sec in seed.sectors:
+            theme_symbols[sec.key] = list(sec.symbols)
+            for sym in sec.symbols:
+                curated_theme_by_sym[sym] = sec.key
+
+        for sp_item in sp500_list:
+            if sp_item.symbol in curated_theme_by_sym:
+                continue
+            target_key = _classify_sp500_to_theme(sp_item)
+            if target_key in theme_symbols:
+                theme_symbols[target_key].append(sp_item.symbol)
+
         sectors_out: list[SectorDetailDTO] = []
         for sec in seed.sectors:
+            dedup_syms = list(dict.fromkeys(theme_symbols.get(sec.key, sec.symbols)))
             constituents = [
                 c
-                for s in sec.symbols
+                for s in dedup_syms
                 if (c := _build_constituent(s, sec.key, sec.name_cn)) is not None
             ]
             if not constituents:

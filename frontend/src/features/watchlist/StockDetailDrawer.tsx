@@ -33,6 +33,14 @@ function pctTextClass(val: number | null | undefined): string {
   return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
 }
 
+function maStructureClass(structure: string | undefined): string {
+  if (structure === "bull_stack") return "bg-emerald-500/15 text-emerald-500";
+  if (structure === "pullback") return "bg-blue-500/15 text-blue-500";
+  if (structure === "weakening") return "bg-amber-500/15 text-amber-500";
+  if (structure === "bear_stack") return "bg-rose-500/15 text-rose-500";
+  return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+}
+
 function windowBadgeClass(status: string | undefined): string {
   if (status === "blackout") {
     return "bg-rose-500/15 text-rose-500 border border-rose-500/30";
@@ -110,10 +118,15 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--border-subtle)]">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-num text-xl font-bold text-[var(--text-primary)]">
                 {item.symbol}
               </h2>
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-medium ${maStructureClass(item.ma_structure)}`}
+              >
+                {item.ma_structure_cn}
+              </span>
               <span className="px-2 py-0.5 rounded text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                 {item.sector_cn}
               </span>
@@ -214,7 +227,16 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">MA50 (偏离)</div>
+                <div className="text-[11px] text-[var(--text-muted)]">EMA20 波段线 (偏离)</div>
+                <div className="mt-1 font-num font-medium">
+                  {item.ema20 ? `$${formatPrice(item.ema20)}` : "—"}{" "}
+                  <span className={`text-[11px] ${pctTextClass(item.dist_ema20_pct)}`}>
+                    {formatSignedPct(item.dist_ema20_pct)}
+                  </span>
+                </div>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">MA50 趋势线 (偏离)</div>
                 <div className="mt-1 font-num font-medium">
                   {item.ma50 ? `$${formatPrice(item.ma50)}` : "—"}{" "}
                   <span className={`text-[11px] ${pctTextClass(item.dist_ma50_pct)}`}>
@@ -223,7 +245,7 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">MA200 (偏离)</div>
+                <div className="text-[11px] text-[var(--text-muted)]">MA200 牛熊线 (偏离)</div>
                 <div className="mt-1 font-num font-medium">
                   {item.ma200 ? `$${formatPrice(item.ma200)}` : "—"}{" "}
                   <span className={`text-[11px] ${pctTextClass(item.dist_ma200_pct)}`}>
@@ -241,12 +263,6 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                   <span className={pctTextClass(item.ret_1m_pct)}>
                     {formatSignedPct(item.ret_1m_pct)}
                   </span>
-                </div>
-              </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">52W 区间位置</div>
-                <div className="mt-1 font-num font-medium">
-                  ${formatPrice(item.low_52w)} – ${formatPrice(item.high_52w)}
                 </div>
               </div>
             </div>

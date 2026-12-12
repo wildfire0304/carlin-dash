@@ -15,10 +15,18 @@ import {
 import { ArrowUpDown, Bell, PencilLine, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-type FilterMode = "all" | "above_ma50" | "below_ma50" | "deep_drawdown" | "events";
+type FilterMode =
+  | "all"
+  | "above_ema20"
+  | "below_ema20"
+  | "above_ma50"
+  | "below_ma50"
+  | "deep_drawdown"
+  | "events";
 type GroupTab = "all" | WatchlistGroup;
 type SortField =
   | "change_pct"
+  | "dist_ema20_pct"
   | "rs_vs_qqq_1m"
   | "drawdown_52w_pct"
   | "dist_ma50_pct"
@@ -53,6 +61,14 @@ function windowBadgeClass(status: string | undefined): string {
     return "text-[var(--text-muted)]";
   }
   return "text-[var(--text-muted)]";
+}
+
+function maStructureClass(structure: string | undefined): string {
+  if (structure === "bull_stack") return "bg-emerald-500/15 text-emerald-500";
+  if (structure === "pullback") return "bg-blue-500/15 text-blue-500";
+  if (structure === "weakening") return "bg-amber-500/15 text-amber-500";
+  if (structure === "bear_stack") return "bg-rose-500/15 text-rose-500";
+  return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
 }
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -151,7 +167,15 @@ export function WatchlistPage() {
 
   const summary = useMemo(() => {
     if (!groupItems.length) {
-      return { total: 0, up: 0, down: 0, avgChange: 0, avgDrawdown: 0, aboveMa50: 0 };
+      return {
+        total: 0,
+        up: 0,
+        down: 0,
+        avgChange: 0,
+        avgDrawdown: 0,
+        aboveEma20: 0,
+        aboveMa50: 0,
+      };
     }
     const up = groupItems.filter((i) => (i.change_pct ?? 0) > 0).length;
     const down = groupItems.filter((i) => (i.change_pct ?? 0) < 0).length;
@@ -159,6 +183,7 @@ export function WatchlistPage() {
       groupItems.reduce((acc, i) => acc + (i.change_pct ?? 0), 0) / groupItems.length;
     const avgDrawdown =
       groupItems.reduce((acc, i) => acc + i.drawdown_52w_pct, 0) / groupItems.length;
+    const aboveEma20 = groupItems.filter((i) => (i.dist_ema20_pct ?? -1) > 0).length;
     const aboveMa50 = groupItems.filter((i) => (i.dist_ma50_pct ?? -1) > 0).length;
     return {
       total: groupItems.length,
@@ -166,12 +191,15 @@ export function WatchlistPage() {
       down,
       avgChange,
       avgDrawdown,
+      aboveEma20,
       aboveMa50,
     };
   }, [groupItems]);
 
   const filteredItems = useMemo(() => {
     const list = groupItems.filter((item) => {
+      if (filter === "above_ema20") return (item.dist_ema20_pct ?? -999) > 0;
+      if (filter === "below_ema20") return (item.dist_ema20_pct ?? 999) <= 0;
       if (filter === "above_ma50") return (item.dist_ma50_pct ?? -999) > 0;
       if (filter === "below_ma50") return (item.dist_ma50_pct ?? 999) <= 0;
       if (filter === "deep_drawdown") return item.drawdown_52w_pct <= -20;
@@ -282,15 +310,13 @@ export function WatchlistPage() {
         </div>
 
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="text-xs text-[var(--text-muted)]">站上 50 日均线</div>
-          <div className="mt-1.5 flex items-baseline gap-2 font-num">
+          <div className="text-xs text-[var(--text-muted)]">站上 EMA20 / MA50</div>
+          <div className="mt-1.5 flex items-baseline gap-2.5 font-num">
             <span className="text-2xl font-bold">
-              {summary.aboveMa50}/{summary.total}
+              {summary.aboveEma20}/{summary.total}
             </span>
             <span className="text-xs text-[var(--text-muted)]">
-              {summary.total > 0
-                ? `${Math.round((summary.aboveMa50 / summary.total) * 100)}%`
-                : "—"}
+              MA50 {summary.aboveMa50}/{summary.total}
             </span>
           </div>
         </div>
@@ -419,6 +445,8 @@ export function WatchlistPage() {
             {(
               [
                 ["all", "全部"],
+                ["above_ema20", "站上 EMA20"],
+                ["below_ema20", "跌破 EMA20"],
                 ["above_ma50", "站上 MA50"],
                 ["below_ma50", "跌破 MA50"],
                 ["deep_drawdown", "回撤 >20%"],
@@ -445,6 +473,7 @@ export function WatchlistPage() {
             {(
               [
                 ["change_pct", "涨跌"],
+                ["dist_ema20_pct", "距EMA20"],
                 ["rs_vs_qqq_1m", "强弱(RS)"],
                 ["drawdown_52w_pct", "回撤"],
                 ["dist_ma50_pct", "距MA50"],
@@ -493,7 +522,7 @@ export function WatchlistPage() {
                     <th className="pb-2.5 font-medium text-right">今日涨跌</th>
                     <th className="pb-2.5 font-medium text-center">30日走势</th>
                     <th className="pb-2.5 font-medium text-center">52W 区间 / 回撤</th>
-                    <th className="pb-2.5 font-medium text-right">MA50 / 强弱(QQQ)</th>
+                    <th className="pb-2.5 font-medium text-right">EMA20 / MA50 / RS</th>
                     <th className="pb-2.5 font-medium text-right">下一次财报 / 窗口</th>
                     <th className="pb-2.5 font-medium text-right pr-1">操作</th>
                   </tr>
@@ -533,6 +562,11 @@ export function WatchlistPage() {
                                 {GROUP_SHORT_LABEL[grp]}
                               </span>
                             )}
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${maStructureClass(item.ma_structure)}`}
+                            >
+                              {item.ma_structure_cn}
+                            </span>
                             {hitStop && (
                               <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-500/15 text-rose-500">
                                 触及止损
@@ -613,16 +647,21 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
-                        {/* MA50 + RS vs QQQ */}
+                        {/* EMA20 + MA50 + RS vs QQQ */}
                         <td className="py-3 text-right font-num">
-                          <div className="text-[11px]">
-                            <span className="text-[var(--text-muted)] mr-1">MA50</span>
+                          <div className="text-[11px] whitespace-nowrap">
+                            <span className="text-[var(--text-muted)] mr-1">E20</span>
+                            <span className={`font-medium ${pctTextClass(item.dist_ema20_pct)}`}>
+                              {formatSignedPct(item.dist_ema20_pct)}
+                            </span>
+                            <span className="mx-1 text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-muted)] mr-1">M50</span>
                             <span className={pctTextClass(item.dist_ma50_pct)}>
                               {formatSignedPct(item.dist_ma50_pct)}
                             </span>
                           </div>
                           <div className="text-[11px] mt-0.5">
-                            <span className="text-[var(--text-muted)] mr-1">RS</span>
+                            <span className="text-[var(--text-muted)] mr-1">RS(QQQ)</span>
                             <span className={`font-medium ${pctTextClass(item.rs_vs_qqq_1m)}`}>
                               {formatSignedPct(item.rs_vs_qqq_1m)}
                             </span>
@@ -708,6 +747,11 @@ export function WatchlistPage() {
                               {GROUP_SHORT_LABEL[grp]}
                             </span>
                           )}
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] ${maStructureClass(item.ma_structure)}`}
+                          >
+                            {item.ma_structure_cn}
+                          </span>
                           {item.insider_window === "blackout" && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500">
                               高管静默期
@@ -715,13 +759,13 @@ export function WatchlistPage() {
                           )}
                         </div>
                         <div className="text-[11px] font-num text-[var(--text-muted)] mt-1">
-                          RS{" "}
+                          E20{" "}
+                          <span className={pctTextClass(item.dist_ema20_pct)}>
+                            {formatSignedPct(item.dist_ema20_pct)}
+                          </span>
+                          {" · "}RS{" "}
                           <span className={pctTextClass(item.rs_vs_qqq_1m)}>
                             {formatSignedPct(item.rs_vs_qqq_1m)}
-                          </span>
-                          {" · "}MA50{" "}
-                          <span className={pctTextClass(item.dist_ma50_pct)}>
-                            {formatSignedPct(item.dist_ma50_pct)}
                           </span>
                           {item.next_earnings_date && (
                             <> · 财报 {formatShortDate(item.next_earnings_date)}</>

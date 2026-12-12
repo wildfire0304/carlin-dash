@@ -1,6 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
+from typing import Literal
+
+MaStructure = Literal["bull_stack", "pullback", "weakening", "bear_stack", "consolidation"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,8 +17,10 @@ class TickerLevels:
     high_52w: float
     low_52w: float
     drawdown_52w_pct: float
+    ema20: float | None
     ma50: float | None
     ma200: float | None
+    dist_ema20_pct: float | None
     dist_ma50_pct: float | None
     dist_ma200_pct: float | None
     vol_ratio_5_20: float | None
@@ -69,11 +74,46 @@ def _above_ma50_at(closes: Sequence[float], days_ago: int) -> bool | None:
     return float(closes[end_idx - 1]) > ma50
 
 
+def compute_ema(closes: Sequence[float], span: int = 20) -> float | None:
+    """Compute standard Exponential Moving Average seeded with initial SMA(span)."""
+    if len(closes) < span or span <= 0:
+        return None
+    k = 2.0 / (span + 1.0)
+    ema = sum(float(x) for x in closes[:span]) / float(span)
+    for val in closes[span:]:
+        ema = float(val) * k + ema * (1.0 - k)
+    return round(ema, 2)
+
+
+def classify_ma_structure(
+    price: float,
+    ema20: float | None,
+    ma50: float | None,
+    ma200: float | None,
+) -> tuple[MaStructure, str]:
+    """Classify 3-line MA regime into an actionable Chinese trend structure tag."""
+    if ema20 is None or ma50 is None or ema20 <= 0:
+        return "consolidation", "震荡整理"
+
+    uptrend_base = price > ma50 and ema20 > ma50 and (ma200 is None or ma50 > ma200)
+    dist_ema20 = (price - ema20) / ema20
+
+    if uptrend_base and abs(dist_ema20) <= 0.025:
+        return "pullback", "强势回踩"
+    if uptrend_base and price > ema20:
+        return "bull_stack", "多头排列"
+    if price < ema20 and price >= ma50:
+        return "weakening", "短期转弱"
+    if price < ema20 and ema20 < ma50 and (ma200 is None or ma50 < ma200):
+        return "bear_stack", "空头排列"
+    return "consolidation", "震荡整理"
+
+
 def compute_ticker_levels(
     closes: Sequence[float],
     volumes: Sequence[float] | None = None,
 ) -> TickerLevels:
-    """Compute 52W levels, drawdown, MA50/MA200, multi-horizon returns, and volume ratio."""
+    """Compute 52W levels, drawdown, EMA20/MA50/MA200, multi-horizon returns, and volume ratio."""
     if not closes:
         raise ValueError("closes must not be empty")
 
@@ -86,9 +126,11 @@ def compute_ticker_levels(
     low_52w = min(window_1y)
     drawdown_52w_pct = round(((latest / high_52w) - 1.0) * 100.0, 2) if high_52w > 0 else 0.0
 
+    ema20 = compute_ema(closes[-120:], span=20)
     ma50 = round(sum(closes[-50:]) / 50.0, 2) if len(closes) >= 50 else None
     ma200 = round(sum(closes[-200:]) / 200.0, 2) if len(closes) >= 200 else None
 
+    dist_ema20 = round(((latest / ema20) - 1.0) * 100.0, 2) if ema20 and ema20 > 0 else None
     dist_ma50 = round(((latest / ma50) - 1.0) * 100.0, 2) if ma50 and ma50 > 0 else None
     dist_ma200 = round(((latest / ma200) - 1.0) * 100.0, 2) if ma200 and ma200 > 0 else None
 
@@ -114,8 +156,10 @@ def compute_ticker_levels(
         high_52w=round(high_52w, 2),
         low_52w=round(low_52w, 2),
         drawdown_52w_pct=drawdown_52w_pct,
+        ema20=ema20,
         ma50=ma50,
         ma200=ma200,
+        dist_ema20_pct=dist_ema20,
         dist_ma50_pct=dist_ma50,
         dist_ma200_pct=dist_ma200,
         vol_ratio_5_20=vol_ratio,

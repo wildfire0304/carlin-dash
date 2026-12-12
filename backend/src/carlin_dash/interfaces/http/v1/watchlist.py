@@ -13,7 +13,12 @@ from pydantic import BaseModel
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
-from carlin_dash.domain.metrics import compute_ticker_levels
+from carlin_dash.domain.metrics import (
+    MaStructure,
+    classify_ma_structure,
+    compute_ema,
+    compute_ticker_levels,
+)
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
@@ -42,10 +47,14 @@ class WatchlistItemDTO(BaseModel):
     low_52w: float
     range_52w_pos_pct: float
     drawdown_52w_pct: float
+    ema20: float | None = None
     ma50: float | None
     ma200: float | None
+    dist_ema20_pct: float | None = None
     dist_ma50_pct: float | None
     dist_ma200_pct: float | None
+    ma_structure: MaStructure = "consolidation"
+    ma_structure_cn: str = "震荡整理"
     market_cap: float | None
     forward_pe: float | None = None
     trailing_pe: float | None = None
@@ -206,6 +215,18 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         else None
     )
 
+    sparkline = d.get("sparkline_30d", [])
+    ema20: float | None = lvls.get("ema20")
+    if ema20 is None and len(sparkline) >= 20:
+        ema20 = compute_ema(sparkline, span=20)
+    dist_ema20_pct: float | None = lvls.get("dist_ema20_pct")
+    if dist_ema20_pct is None and ema20 is not None and ema20 > 0:
+        dist_ema20_pct = round(((price / ema20) - 1.0) * 100.0, 2)
+
+    ma50 = lvls.get("ma50")
+    ma200 = lvls.get("ma200")
+    ma_struct, ma_struct_cn = classify_ma_structure(price, ema20, ma50, ma200)
+
     return WatchlistItemDTO(
         symbol=d["symbol"],
         name=d.get("name") or d["symbol"],
@@ -224,10 +245,14 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         low_52w=lo,
         range_52w_pos_pct=pos_pct,
         drawdown_52w_pct=float(lvls["drawdown_52w_pct"]),
-        ma50=lvls.get("ma50"),
-        ma200=lvls.get("ma200"),
+        ema20=ema20,
+        ma50=ma50,
+        ma200=ma200,
+        dist_ema20_pct=dist_ema20_pct,
         dist_ma50_pct=lvls.get("dist_ma50_pct"),
         dist_ma200_pct=lvls.get("dist_ma200_pct"),
+        ma_structure=ma_struct,
+        ma_structure_cn=ma_struct_cn,
         market_cap=d.get("market_cap"),
         forward_pe=val.get("forward_pe"),
         trailing_pe=val.get("trailing_pe"),
@@ -237,7 +262,7 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         days_to_earnings=days_to_ed,
         insider_window=window_status,
         insider_window_cn=window_cn,
-        sparkline_30d=d.get("sparkline_30d", []),
+        sparkline_30d=sparkline,
         as_of_date=d.get("as_of_date", ""),
     )
 
@@ -272,8 +297,10 @@ async def _fetch_tier3_symbol(db: Any, symbol: str) -> dict[str, Any] | None:
             "high_52w": lvl.high_52w,
             "low_52w": lvl.low_52w,
             "drawdown_52w_pct": lvl.drawdown_52w_pct,
+            "ema20": lvl.ema20,
             "ma50": lvl.ma50,
             "ma200": lvl.ma200,
+            "dist_ema20_pct": lvl.dist_ema20_pct,
             "dist_ma50_pct": lvl.dist_ma50_pct,
             "dist_ma200_pct": lvl.dist_ma200_pct,
             "vol_ratio_5_20": lvl.vol_ratio_5_20,

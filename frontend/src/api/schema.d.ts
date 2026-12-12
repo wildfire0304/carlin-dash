@@ -567,14 +567,29 @@ export interface components {
       range_52w_pos_pct: number;
       /** Drawdown 52W Pct */
       drawdown_52w_pct: number;
+      /** Ema20 */
+      ema20?: number | null;
       /** Ma50 */
       ma50: number | null;
       /** Ma200 */
       ma200: number | null;
+      /** Dist Ema20 Pct */
+      dist_ema20_pct?: number | null;
       /** Dist Ma50 Pct */
       dist_ma50_pct: number | null;
       /** Dist Ma200 Pct */
       dist_ma200_pct: number | null;
+      /**
+       * Ma Structure
+       * @default consolidation
+       * @enum {string}
+       */
+      ma_structure: "bull_stack" | "pullback" | "weakening" | "bear_stack" | "consolidation";
+      /**
+       * Ma Structure Cn
+       * @default 震荡整理
+       */
+      ma_structure_cn: string;
       /** Market Cap */
       market_cap: number | null;
       /** Forward Pe */

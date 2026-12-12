@@ -30,10 +30,13 @@ class AssetCardDTO(BaseModel):
     price: float
     change_pct: float | None
     high_52w: float
+    low_52w: float | None = None
+    pos_52w_pct: float | None = None
     drawdown_52w_pct: float
     ma50: float | None
     ma200: float | None
     dist_ma50_pct: float | None
+    dist_ma200_pct: float | None = None
     sparkline_30d: list[float]
     as_of_date: str
 
@@ -669,19 +672,38 @@ class OverviewSyncService:
             d = bench_docs.get(sym)
             if not d:
                 continue
+            levels = d["levels"]
+            price = float(d["quote"]["price"])
+            high_52w = float(levels["high_52w"])
+            raw_low_52w = levels.get("low_52w")
+            low_52w = float(raw_low_52w) if raw_low_52w is not None else None
+            pos_52w_pct: float | None = None
+            if low_52w is not None and high_52w > low_52w:
+                pos_52w_pct = round(
+                    max(0.0, min(100.0, (price - low_52w) / (high_52w - low_52w) * 100.0)), 1
+                )
+            ma200 = float(levels["ma200"]) if levels.get("ma200") is not None else None
+            dist_ma200_pct = (
+                float(levels["dist_ma200_pct"])
+                if levels.get("dist_ma200_pct") is not None
+                else (round((price / ma200 - 1.0) * 100.0, 2) if ma200 and ma200 > 0 else None)
+            )
             benchmarks.append(
                 AssetCardDTO(
                     symbol=d["symbol"],
                     name=d["name"],
                     name_cn=d["name_cn"],
                     category=d["category"],
-                    price=d["quote"]["price"],
+                    price=price,
                     change_pct=d["quote"]["change_pct"],
-                    high_52w=d["levels"]["high_52w"],
-                    drawdown_52w_pct=d["levels"]["drawdown_52w_pct"],
-                    ma50=d["levels"]["ma50"],
-                    ma200=d["levels"]["ma200"],
-                    dist_ma50_pct=d["levels"]["dist_ma50_pct"],
+                    high_52w=high_52w,
+                    low_52w=low_52w,
+                    pos_52w_pct=pos_52w_pct,
+                    drawdown_52w_pct=levels["drawdown_52w_pct"],
+                    ma50=levels["ma50"],
+                    ma200=ma200,
+                    dist_ma50_pct=levels["dist_ma50_pct"],
+                    dist_ma200_pct=dist_ma200_pct,
                     sparkline_30d=d.get("sparkline_30d", []),
                     as_of_date=d["as_of_date"],
                 )

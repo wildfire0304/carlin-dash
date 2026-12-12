@@ -2,11 +2,17 @@ import { useDashboardOverview, useTriggerDashboardSync } from "@/features/dashbo
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
-import { ArrowRight, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, LayoutGrid, RefreshCw, Table2, TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 type AssetFilter = "all" | "index" | "macro_asset";
+type BenchmarkViewMode = "cards" | "levels";
+
+function maDistClass(val: number | null | undefined): string {
+  if (val === null || val === undefined) return "text-[var(--text-muted)]";
+  return val >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+}
 
 function pctBadgeClass(val: number | null | undefined): string {
   if (val === null || val === undefined) {
@@ -33,6 +39,7 @@ export function DashboardPage() {
   const { data, isLoading, isError } = useDashboardOverview();
   const syncMutation = useTriggerDashboardSync();
   const [assetFilter, setAssetFilter] = useState<AssetFilter>("all");
+  const [viewMode, setViewMode] = useState<BenchmarkViewMode>("cards");
   const [moverTab, setMoverTab] = useState<"gainers" | "losers">("gainers");
 
   if (isLoading) {
@@ -129,8 +136,34 @@ export function DashboardPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
-          <span className="font-num">
+        <div className="flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+          <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
+                viewMode === "cards"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <LayoutGrid className="w-3 h-3" strokeWidth={1.5} />
+              <span>卡片</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("levels")}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
+                viewMode === "levels"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Table2 className="w-3 h-3" strokeWidth={1.5} />
+              <span>点位表</span>
+            </button>
+          </div>
+          <span className="font-num hidden sm:inline">
             交易日 {data.trade_date} · 同步于 {formatTimestampInTz(data.updated_at_utc, timezone)}
           </span>
           <button
@@ -148,47 +181,216 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Row 1: Cross-Asset Core Cards */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
-        {visibleBenchmarks.map((item) => {
-          const isUp = (item.change_pct ?? 0) >= 0;
-          return (
-            <div
-              key={item.symbol}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-2.5"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                    {item.name_cn}
+      {/* Row 1: Cross-Asset Core Cards OR Full Key-Levels Table */}
+      {viewMode === "cards" ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+          {visibleBenchmarks.map((item) => {
+            const isUp = (item.change_pct ?? 0) >= 0;
+            const posPct = item.pos_52w_pct ?? null;
+            return (
+              <div
+                key={item.symbol}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                      {item.name_cn}
+                    </div>
+                    <div className="text-[11px] font-num text-[var(--text-muted)]">
+                      {item.symbol}
+                    </div>
                   </div>
-                  <div className="text-[11px] font-num text-[var(--text-muted)]">{item.symbol}</div>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[11px] font-num font-medium shrink-0 ${pctBadgeClass(item.change_pct)}`}
+                  >
+                    {formatSignedPct(item.change_pct)}
+                  </span>
                 </div>
-                <span
-                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-num font-medium shrink-0 ${pctBadgeClass(item.change_pct)}`}
-                >
-                  {formatSignedPct(item.change_pct)}
-                </span>
-              </div>
 
-              <div className="flex items-end justify-between gap-2">
-                <div>
-                  <div className="text-lg font-semibold font-num tracking-tight leading-none">
-                    {formatPrice(item.price, item.category)}
+                <div className="flex items-end justify-between gap-2">
+                  <div>
+                    <div className="text-lg font-semibold font-num tracking-tight leading-none">
+                      {formatPrice(item.price, item.category)}
+                    </div>
+                    <div className="mt-1.5 text-[11px] font-num text-[var(--text-muted)]">
+                      距52W高{" "}
+                      <span className={pctTextStyle(item.drawdown_52w_pct)}>
+                        {formatSignedPct(item.drawdown_52w_pct)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-1.5 text-[11px] font-num text-[var(--text-muted)]">
-                    距52W高{" "}
-                    <span className={pctTextStyle(item.drawdown_52w_pct)}>
-                      {formatSignedPct(item.drawdown_52w_pct)}
+                  <Sparkline
+                    data={item.sparkline_30d}
+                    positive={isUp}
+                    width={96}
+                    height={28}
+                    className="w-[96px] h-7 shrink-0"
+                  />
+                </div>
+
+                {/* 52W Range Bar */}
+                {posPct !== null && item.low_52w !== null && item.low_52w !== undefined && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-num text-[var(--text-muted)]">
+                      <span>低 {formatPrice(item.low_52w, item.category)}</span>
+                      <span>52W 区间 {Math.round(posPct)}%</span>
+                      <span>高 {formatPrice(item.high_52w, item.category)}</span>
+                    </div>
+                    <div className="relative h-1.5 rounded-full bg-[var(--bg-elevated)]">
+                      <div
+                        className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent-brand)]/40"
+                        style={{ width: `${posPct}%` }}
+                      />
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
+                        style={{ left: `${posPct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* MA50 / MA200 Key Levels */}
+                <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2 text-[11px] font-num">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[var(--text-muted)]">MA50</span>
+                    <span className="text-right">
+                      <span className="text-[var(--text-secondary)]">
+                        {item.ma50 !== null && item.ma50 !== undefined
+                          ? formatPrice(item.ma50, item.category)
+                          : "—"}
+                      </span>
+                      {item.dist_ma50_pct !== null && item.dist_ma50_pct !== undefined && (
+                        <span className={`ml-1 ${maDistClass(item.dist_ma50_pct)}`}>
+                          {formatSignedPct(item.dist_ma50_pct)}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 border-l border-[var(--border-subtle)] pl-2">
+                    <span className="text-[var(--text-muted)]">MA200</span>
+                    <span className="text-right">
+                      <span className="text-[var(--text-secondary)]">
+                        {item.ma200 !== null && item.ma200 !== undefined
+                          ? formatPrice(item.ma200, item.category)
+                          : "—"}
+                      </span>
+                      {item.dist_ma200_pct !== null && item.dist_ma200_pct !== undefined && (
+                        <span className={`ml-1 ${maDistClass(item.dist_ma200_pct)}`}>
+                          {formatSignedPct(item.dist_ma200_pct)}
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
-                <Sparkline data={item.sparkline_30d} positive={isUp} width={78} height={26} />
               </div>
-            </div>
-          );
-        })}
-      </section>
+            );
+          })}
+        </section>
+      ) : (
+        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[11px] font-medium text-[var(--text-muted)]">
+                  <th className="py-2.5 pl-4 pr-3 whitespace-nowrap">标的</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">现价 / 今日</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">近 30 日走势</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">52W 区间 (低 – 高)</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">距 52W 高</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">50 日均线 (偏离)</th>
+                  <th className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap">
+                    200 日均线 (偏离)
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                {visibleBenchmarks.map((item) => {
+                  const isUp = (item.change_pct ?? 0) >= 0;
+                  const posPct = item.pos_52w_pct ?? null;
+                  return (
+                    <tr key={item.symbol} className="hover:bg-[var(--bg-hover)] transition-colors">
+                      <td className="py-2.5 pl-4 pr-3 whitespace-nowrap">
+                        <div className="font-medium text-[var(--text-primary)]">{item.name_cn}</div>
+                        <div className="text-[11px] font-num text-[var(--text-muted)]">
+                          {item.symbol}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap font-num">
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          {formatPrice(item.price, item.category)}
+                        </div>
+                        <div className={`text-[11px] ${pctTextStyle(item.change_pct)}`}>
+                          {formatSignedPct(item.change_pct)}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <Sparkline
+                          data={item.sparkline_30d}
+                          positive={isUp}
+                          width={108}
+                          height={26}
+                          className="w-[108px] h-6"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap min-w-[170px]">
+                        {posPct !== null && item.low_52w !== null && item.low_52w !== undefined ? (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[10px] font-num text-[var(--text-muted)]">
+                              <span>{formatPrice(item.low_52w, item.category)}</span>
+                              <span className="text-[var(--text-secondary)]">
+                                {Math.round(posPct)}%
+                              </span>
+                              <span>{formatPrice(item.high_52w, item.category)}</span>
+                            </div>
+                            <div className="relative h-1.5 rounded-full bg-[var(--bg-elevated)]">
+                              <div
+                                className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent-brand)]/40"
+                                style={{ width: `${posPct}%` }}
+                              />
+                              <div
+                                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
+                                style={{ left: `${posPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-[var(--text-muted)]">—</span>
+                        )}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 text-right whitespace-nowrap font-num font-medium ${pctTextStyle(item.drawdown_52w_pct)}`}
+                      >
+                        {formatSignedPct(item.drawdown_52w_pct)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap font-num">
+                        <div className="text-[var(--text-primary)]">
+                          {item.ma50 !== null && item.ma50 !== undefined
+                            ? formatPrice(item.ma50, item.category)
+                            : "—"}
+                        </div>
+                        <div className={`text-[11px] ${maDistClass(item.dist_ma50_pct)}`}>
+                          {formatSignedPct(item.dist_ma50_pct)}
+                        </div>
+                      </td>
+                      <td className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap font-num">
+                        <div className="text-[var(--text-primary)]">
+                          {item.ma200 !== null && item.ma200 !== undefined
+                            ? formatPrice(item.ma200, item.category)
+                            : "—"}
+                        </div>
+                        <div className={`text-[11px] ${maDistClass(item.dist_ma200_pct)}`}>
+                          {formatSignedPct(item.dist_ma200_pct)}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Row 2: 4-Factor Sentiment (Left) + VIX Thermometer & Index Drawdowns (Right) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">

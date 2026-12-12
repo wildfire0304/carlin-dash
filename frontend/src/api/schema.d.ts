@@ -179,6 +179,10 @@ export interface components {
       change_pct: number | null;
       /** High 52W */
       high_52w: number;
+      /** Low 52W */
+      low_52w?: number | null;
+      /** Pos 52W Pct */
+      pos_52w_pct?: number | null;
       /** Drawdown 52W Pct */
       drawdown_52w_pct: number;
       /** Ma50 */
@@ -187,6 +191,8 @@ export interface components {
       ma200: number | null;
       /** Dist Ma50 Pct */
       dist_ma50_pct: number | null;
+      /** Dist Ma200 Pct */
+      dist_ma200_pct?: number | null;
       /** Sparkline 30D */
       sparkline_30d: number[];
       /** As Of Date */

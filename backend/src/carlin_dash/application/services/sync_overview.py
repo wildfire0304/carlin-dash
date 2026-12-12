@@ -10,7 +10,8 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from carlin_dash.adapters.providers.cnn import CnnSentimentProvider
 from carlin_dash.adapters.providers.fred import FredMacroProvider
-from carlin_dash.adapters.providers.seed_loader import load_seed_config
+from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, load_seed_config
+from carlin_dash.adapters.providers.sp500_loader import load_sp500_constituents
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.core.time import utc_now
 from carlin_dash.domain.metrics import compute_ticker_levels, compute_vix_stats
@@ -173,11 +174,41 @@ class RotationRankDTO(BaseModel):
     regime_tag: str
 
 
+class AiSubsectorDTO(BaseModel):
+    key: str
+    name_cn: str
+    stock_count: int
+    avg_change_pct: float
+    avg_ret_1w_pct: float | None
+    avg_ret_1m_pct: float | None
+    avg_drawdown_52w_pct: float
+    constituents: list[SectorConstituentDTO]
+
+
+class AiStageDTO(BaseModel):
+    key: str
+    order: int
+    type: str
+    name_cn: str
+    name_en: str
+    desc_cn: str
+    stock_count: int
+    subsector_count: int
+    avg_change_pct: float
+    avg_ret_1w_pct: float | None
+    avg_ret_1m_pct: float | None
+    avg_drawdown_52w_pct: float
+    subsectors: list[AiSubsectorDTO]
+
+
 class SectorsWorkspaceResponse(BaseModel):
     synced: bool
     trade_date: str | None
     updated_at_utc: datetime | None
+    total_universe_count: int = 0
     sectors: list[SectorDetailDTO]
+    sp500_sectors: list[SectorDetailDTO] = []
+    ai_chain: list[AiStageDTO] = []
     rotation_1w: list[RotationRankDTO]
     rotation_1m: list[RotationRankDTO]
     rotation_3m: list[RotationRankDTO]
@@ -205,22 +236,44 @@ class OverviewSyncService:
         run_id = uuid4().hex[:12]
         started_at = utc_now()
         seed = load_seed_config()
+        ai_chain = load_ai_chain_config()
+        sp500_list = await load_sp500_constituents()
 
         bench_syms = [b.symbol for b in seed.benchmarks]
         sector_syms = list(dict.fromkeys(s for sec in seed.sectors for s in sec.symbols))
-        all_syms = list(dict.fromkeys([*bench_syms, *sector_syms]))
+        ai_syms = list(
+            dict.fromkeys(
+                s for stage in ai_chain.stages for sub in stage.subsectors for s in sub.symbols
+            )
+        )
+        sp500_syms = [item.symbol for item in sp500_list]
+        equity_universe = list(dict.fromkeys([*sector_syms, *ai_syms, *sp500_syms]))
+        all_syms = list(dict.fromkeys([*bench_syms, *equity_universe]))
 
         symbol_to_sector: dict[str, tuple[str, str]] = {}
         for sec in seed.sectors:
             for sym in sec.symbols:
                 symbol_to_sector[sym] = (sec.key, sec.name_cn)
 
+        sp500_meta = {item.symbol: item for item in sp500_list}
         bench_meta = {b.symbol: b for b in seed.benchmarks}
 
-        # 1. Fetch 1Y OHLCV + 5Y VIX + market caps + FRED macro + CNN
+        # Reuse cached market caps from MongoDB; only fetch missing ones to keep sync fast & polite
+        existing_caps_cursor = self._db["market_snapshots"].find(
+            {"symbol": {"$in": equity_universe}, "market_cap": {"$gt": 0}},
+            {"symbol": 1, "market_cap": 1},
+        )
+        market_caps: dict[str, float] = {
+            d["symbol"]: float(d["market_cap"]) async for d in existing_caps_cursor
+        }
+        missing_cap_syms = [s for s in equity_universe if s not in market_caps]
+
+        # 1. Fetch 1Y OHLCV + 5Y VIX + missing market caps + FRED macro + CNN
         batch_1y = await self._yahoo.fetch_daily_closes(all_syms, period="1y")
         vix_5y_batch = await self._yahoo.fetch_daily_closes(["^VIX"], period="5y")
-        market_caps = await self._yahoo.fetch_market_caps(sector_syms)
+        if missing_cap_syms:
+            fetched_caps = await self._yahoo.fetch_market_caps(missing_cap_syms)
+            market_caps.update(fetched_caps)
         macro_metrics, hy_oas_history = await self._fred.fetch_macro_bundle()
         cnn_fg = await self._cnn.fetch()
 
@@ -237,15 +290,21 @@ class OverviewSyncService:
             as_of_date = batch_1y.latest_date_by_symbol[sym]
             b_meta = bench_meta.get(sym)
             sec_info = symbol_to_sector.get(sym)
+            sp_item = sp500_meta.get(sym)
             mcap = market_caps.get(sym)
 
             doc = {
                 "symbol": sym,
-                "name": b_meta.name if b_meta else sym,
+                "name": b_meta.name if b_meta else (sp_item.name if sp_item else sym),
                 "name_cn": b_meta.name_cn if b_meta else sym,
                 "category": b_meta.category if b_meta else "equity",
                 "sector": sec_info[0] if sec_info else None,
-                "sector_cn": sec_info[1] if sec_info else None,
+                "sector_cn": sec_info[1]
+                if sec_info
+                else (sp_item.gics_sector_cn if sp_item else None),
+                "gics_sector": sp_item.gics_sector if sp_item else None,
+                "gics_sector_cn": sp_item.gics_sector_cn if sp_item else None,
+                "is_sp500": sp_item is not None,
                 "market_cap": mcap,
                 "as_of_date": as_of_date,
                 "quote": {
@@ -303,8 +362,8 @@ class OverviewSyncService:
         # Remove stale sector docs not in current seed taxonomy
         valid_sector_keys = [s.key for s in seed.sectors]
 
-        # 3. Compute Market Breadth across core equity pool
-        equity_docs = [levels_by_symbol[sym] for sym in sector_syms if sym in levels_by_symbol]
+        # 3. Compute Market Breadth across full ~550-stock equity universe
+        equity_docs = [levels_by_symbol[sym] for sym in equity_universe if sym in levels_by_symbol]
         advancers = sum(1 for d in equity_docs if (d["quote"]["change_pct"] or 0.0) > 0)
         decliners = sum(1 for d in equity_docs if (d["quote"]["change_pct"] or 0.0) < 0)
         unchanged = len(equity_docs) - advancers - decliners
@@ -670,15 +729,20 @@ class OverviewSyncService:
         )
 
     async def get_sectors_workspace(self) -> SectorsWorkspaceResponse:
-        """Fast read-only query for the linked Sectors & Heatmap workspace."""
+        """Fast read-only query for AI Chain (8x35), S&P 500 (~550), and 12 Core Sectors."""
         seed = load_seed_config()
+        ai_chain_cfg = load_ai_chain_config()
+        sp500_list = await load_sp500_constituents()
         sent_doc = await self._db["market_sentiment_daily"].find_one({}, sort=[("trade_date", -1)])
         if sent_doc is None:
             return SectorsWorkspaceResponse(
                 synced=False,
                 trade_date=None,
                 updated_at_utc=None,
+                total_universe_count=0,
                 sectors=[],
+                sp500_sectors=[],
+                ai_chain=[],
                 rotation_1w=[],
                 rotation_1m=[],
                 rotation_3m=[],
@@ -687,59 +751,153 @@ class OverviewSyncService:
         trade_date: str = sent_doc["trade_date"]
         updated_at: datetime = sent_doc["updated_at"]
 
-        all_eq_syms = list(dict.fromkeys(s for sec in seed.sectors for s in sec.symbols))
-        snap_cursor = self._db["market_snapshots"].find({"symbol": {"$in": all_eq_syms}})
+        snap_cursor = self._db["market_snapshots"].find({"category": "equity"})
         snaps = {d["symbol"]: d async for d in snap_cursor}
 
+        def _build_constituent(
+            sym: str, sector_key: str, sector_cn: str
+        ) -> SectorConstituentDTO | None:
+            d = snaps.get(sym)
+            if not d:
+                return None
+            rets = d.get("returns") or {}
+            lvls = d.get("levels") or {}
+            return SectorConstituentDTO(
+                symbol=sym,
+                sector_key=sector_key,
+                sector_cn=sector_cn,
+                price=d["quote"]["price"],
+                change_pct=d["quote"]["change_pct"],
+                ret_1w_pct=rets.get("w1"),
+                ret_1m_pct=rets.get("m1"),
+                ret_3m_pct=rets.get("m3"),
+                high_52w=lvls["high_52w"],
+                drawdown_52w_pct=lvls["drawdown_52w_pct"],
+                ma50=lvls.get("ma50"),
+                ma200=lvls.get("ma200"),
+                dist_ma50_pct=lvls.get("dist_ma50_pct"),
+                market_cap=d.get("market_cap"),
+                vol_ratio_5_20=lvls.get("vol_ratio_5_20"),
+                sparkline_30d=d.get("sparkline_30d", []),
+            )
+
+        def _avg(vals: list[float]) -> float:
+            return round(sum(vals) / len(vals), 2) if vals else 0.0
+
+        # 1. 12 Core Sectors
         sectors_out: list[SectorDetailDTO] = []
         for sec in seed.sectors:
-            constituents: list[SectorConstituentDTO] = []
-            for sym in sec.symbols:
-                d = snaps.get(sym)
-                if not d:
-                    continue
-                rets = d.get("returns") or {}
-                lvls = d.get("levels") or {}
-                constituents.append(
-                    SectorConstituentDTO(
-                        symbol=sym,
-                        sector_key=sec.key,
-                        sector_cn=sec.name_cn,
-                        price=d["quote"]["price"],
-                        change_pct=d["quote"]["change_pct"],
-                        ret_1w_pct=rets.get("w1"),
-                        ret_1m_pct=rets.get("m1"),
-                        ret_3m_pct=rets.get("m3"),
-                        high_52w=lvls["high_52w"],
-                        drawdown_52w_pct=lvls["drawdown_52w_pct"],
-                        ma50=lvls.get("ma50"),
-                        ma200=lvls.get("ma200"),
-                        dist_ma50_pct=lvls.get("dist_ma50_pct"),
-                        market_cap=d.get("market_cap"),
-                        vol_ratio_5_20=lvls.get("vol_ratio_5_20"),
-                        sparkline_30d=d.get("sparkline_30d", []),
-                    )
-                )
+            constituents = [
+                c
+                for s in sec.symbols
+                if (c := _build_constituent(s, sec.key, sec.name_cn)) is not None
+            ]
             if not constituents:
                 continue
-
+            constituents.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
             chg_vals = [c.change_pct for c in constituents if c.change_pct is not None]
             w1_vals = [c.ret_1w_pct for c in constituents if c.ret_1w_pct is not None]
             m1_vals = [c.ret_1m_pct for c in constituents if c.ret_1m_pct is not None]
-            dd_vals = [c.drawdown_52w_pct for c in constituents]
-
-            constituents.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
             sectors_out.append(
                 SectorDetailDTO(
                     key=sec.key,
                     name_cn=sec.name_cn,
                     name_en=sec.name_en,
                     stock_count=len(constituents),
-                    avg_change_pct=round(sum(chg_vals) / len(chg_vals), 2) if chg_vals else 0.0,
-                    avg_ret_1w_pct=round(sum(w1_vals) / len(w1_vals), 2) if w1_vals else None,
-                    avg_ret_1m_pct=round(sum(m1_vals) / len(m1_vals), 2) if m1_vals else None,
-                    avg_drawdown_52w_pct=round(sum(dd_vals) / len(dd_vals), 2),
+                    avg_change_pct=_avg(chg_vals),
+                    avg_ret_1w_pct=_avg(w1_vals) if w1_vals else None,
+                    avg_ret_1m_pct=_avg(m1_vals) if m1_vals else None,
+                    avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in constituents]),
                     constituents=constituents,
+                )
+            )
+
+        # 2. S&P 500 (~500+ stocks grouped by 11 GICS sectors)
+        gics_groups: dict[str, tuple[str, list[str]]] = {}
+        for item in sp500_list:
+            key = item.gics_sector.lower().replace(" ", "_")
+            if key not in gics_groups:
+                gics_groups[key] = (item.gics_sector_cn, [])
+            gics_groups[key][1].append(item.symbol)
+
+        sp500_sectors_out: list[SectorDetailDTO] = []
+        for key, (name_cn, syms) in gics_groups.items():
+            constituents = [
+                c for s in syms if (c := _build_constituent(s, key, name_cn)) is not None
+            ]
+            if not constituents:
+                continue
+            constituents.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
+            chg_vals = [c.change_pct for c in constituents if c.change_pct is not None]
+            w1_vals = [c.ret_1w_pct for c in constituents if c.ret_1w_pct is not None]
+            m1_vals = [c.ret_1m_pct for c in constituents if c.ret_1m_pct is not None]
+            sp500_sectors_out.append(
+                SectorDetailDTO(
+                    key=key,
+                    name_cn=name_cn,
+                    name_en=key,
+                    stock_count=len(constituents),
+                    avg_change_pct=_avg(chg_vals),
+                    avg_ret_1w_pct=_avg(w1_vals) if w1_vals else None,
+                    avg_ret_1m_pct=_avg(m1_vals) if m1_vals else None,
+                    avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in constituents]),
+                    constituents=constituents,
+                )
+            )
+        sp500_sectors_out.sort(
+            key=lambda s: sum(c.market_cap or 0.0 for c in s.constituents), reverse=True
+        )
+
+        # 3. AI Industry Chain (8 Primary Stages x 35 Secondary Subsectors)
+        ai_chain_out: list[AiStageDTO] = []
+        for stage in sorted(ai_chain_cfg.stages, key=lambda st: st.order):
+            subs_out: list[AiSubsectorDTO] = []
+            stage_unique: dict[str, SectorConstituentDTO] = {}
+            for sub in stage.subsectors:
+                sub_consts = [
+                    c
+                    for s in sub.symbols
+                    if (c := _build_constituent(s, sub.key, sub.name_cn)) is not None
+                ]
+                if not sub_consts:
+                    continue
+                sub_consts.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
+                for c in sub_consts:
+                    stage_unique[c.symbol] = c
+                sub_chg = [c.change_pct for c in sub_consts if c.change_pct is not None]
+                sub_w1 = [c.ret_1w_pct for c in sub_consts if c.ret_1w_pct is not None]
+                sub_m1 = [c.ret_1m_pct for c in sub_consts if c.ret_1m_pct is not None]
+                subs_out.append(
+                    AiSubsectorDTO(
+                        key=sub.key,
+                        name_cn=sub.name_cn,
+                        stock_count=len(sub_consts),
+                        avg_change_pct=_avg(sub_chg),
+                        avg_ret_1w_pct=_avg(sub_w1) if sub_w1 else None,
+                        avg_ret_1m_pct=_avg(sub_m1) if sub_m1 else None,
+                        avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in sub_consts]),
+                        constituents=sub_consts,
+                    )
+                )
+            all_st = list(stage_unique.values())
+            st_chg = [c.change_pct for c in all_st if c.change_pct is not None]
+            st_w1 = [c.ret_1w_pct for c in all_st if c.ret_1w_pct is not None]
+            st_m1 = [c.ret_1m_pct for c in all_st if c.ret_1m_pct is not None]
+            ai_chain_out.append(
+                AiStageDTO(
+                    key=stage.key,
+                    order=stage.order,
+                    type=stage.type,
+                    name_cn=stage.name_cn,
+                    name_en=stage.name_en,
+                    desc_cn=stage.desc_cn,
+                    stock_count=len(all_st),
+                    subsector_count=len(subs_out),
+                    avg_change_pct=_avg(st_chg),
+                    avg_ret_1w_pct=_avg(st_w1) if st_w1 else None,
+                    avg_ret_1m_pct=_avg(st_m1) if st_m1 else None,
+                    avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in all_st]),
+                    subsectors=subs_out,
                 )
             )
 
@@ -769,7 +927,10 @@ class OverviewSyncService:
             synced=True,
             trade_date=trade_date,
             updated_at_utc=updated_at,
+            total_universe_count=len(snaps),
             sectors=sectors_out,
+            sp500_sectors=sp500_sectors_out,
+            ai_chain=ai_chain_out,
             rotation_1w=await _load_rotation("1w"),
             rotation_1m=await _load_rotation("1m"),
             rotation_3m=await _load_rotation("3m"),

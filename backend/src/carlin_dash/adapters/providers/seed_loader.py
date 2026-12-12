@@ -24,16 +24,41 @@ class SeedConfig(BaseModel):
     sectors: list[SectorSeed]
 
 
-def resolve_seed_path() -> Path:
-    """Locate data/seed_sectors.json relative to the repository root."""
+class AiSubsectorSeed(BaseModel):
+    key: str
+    name_cn: str
+    symbols: list[str]
+
+
+class AiStageSeed(BaseModel):
+    key: str
+    order: int
+    type: str  # "vertical" | "horizontal"
+    name_cn: str
+    name_en: str
+    desc_cn: str
+    subsectors: list[AiSubsectorSeed]
+
+
+class AiChainConfig(BaseModel):
+    version: str
+    stages: list[AiStageSeed]
+
+
+def _resolve_data_file(filename: str) -> Path:
     here = Path(__file__).resolve()
     for parent in here.parents:
-        candidate = parent / "data" / "seed_sectors.json"
+        candidate = parent / "data" / filename
         if candidate.exists():
             return candidate
-    raise FileNotFoundError("Could not locate data/seed_sectors.json")
+    raise FileNotFoundError(f"Could not locate data/{filename}")
 
 
 def load_seed_config() -> SeedConfig:
-    path = resolve_seed_path()
+    path = _resolve_data_file("seed_sectors.json")
     return SeedConfig.model_validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+def load_ai_chain_config() -> AiChainConfig:
+    path = _resolve_data_file("ai_chain.json")
+    return AiChainConfig.model_validate(json.loads(path.read_text(encoding="utf-8")))

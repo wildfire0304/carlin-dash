@@ -76,6 +76,54 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AiStageDTO */
+    AiStageDTO: {
+      /** Key */
+      key: string;
+      /** Order */
+      order: number;
+      /** Type */
+      type: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Name En */
+      name_en: string;
+      /** Desc Cn */
+      desc_cn: string;
+      /** Stock Count */
+      stock_count: number;
+      /** Subsector Count */
+      subsector_count: number;
+      /** Avg Change Pct */
+      avg_change_pct: number;
+      /** Avg Ret 1W Pct */
+      avg_ret_1w_pct: number | null;
+      /** Avg Ret 1M Pct */
+      avg_ret_1m_pct: number | null;
+      /** Avg Drawdown 52W Pct */
+      avg_drawdown_52w_pct: number;
+      /** Subsectors */
+      subsectors: components["schemas"]["AiSubsectorDTO"][];
+    };
+    /** AiSubsectorDTO */
+    AiSubsectorDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct: number;
+      /** Avg Ret 1W Pct */
+      avg_ret_1w_pct: number | null;
+      /** Avg Ret 1M Pct */
+      avg_ret_1m_pct: number | null;
+      /** Avg Drawdown 52W Pct */
+      avg_drawdown_52w_pct: number;
+      /** Constituents */
+      constituents: components["schemas"]["SectorConstituentDTO"][];
+    };
     /** AssetCardDTO */
     AssetCardDTO: {
       /** Symbol */
@@ -324,8 +372,23 @@ export interface components {
       trade_date: string | null;
       /** Updated At Utc */
       updated_at_utc: string | null;
+      /**
+       * Total Universe Count
+       * @default 0
+       */
+      total_universe_count: number;
       /** Sectors */
       sectors: components["schemas"]["SectorDetailDTO"][];
+      /**
+       * Sp500 Sectors
+       * @default []
+       */
+      sp500_sectors: components["schemas"]["SectorDetailDTO"][];
+      /**
+       * Ai Chain
+       * @default []
+       */
+      ai_chain: components["schemas"]["AiStageDTO"][];
       /** Rotation 1W */
       rotation_1w: components["schemas"]["RotationRankDTO"][];
       /** Rotation 1M */

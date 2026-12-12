@@ -4,14 +4,19 @@ import {
   SectorTreemap,
   type WeightMode,
 } from "@/features/sectors/SectorTreemap";
-import { useSectorsWorkspace } from "@/features/sectors/api";
+import {
+  type SectorConstituent,
+  type SectorDetail,
+  useSectorsWorkspace,
+} from "@/features/sectors/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { ArrowUpDown, ChevronLeft, RefreshCw, Star } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, Cpu, Globe2, Layers, RefreshCw, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 
+type ViewPerspective = "ai_chain" | "sp500" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
 type SortField = "change_pct" | "drawdown_52w_pct" | "dist_ma50_pct" | "market_cap";
 
@@ -40,28 +45,84 @@ export function SectorsPage() {
   const { data, isLoading } = useSectorsWorkspace();
   const syncMutation = useTriggerDashboardSync();
 
+  const [perspective, setPerspective] = useState<ViewPerspective>("ai_chain");
   const [metric, setMetric] = useState<HeatmapMetric>("change_pct");
   const [weightMode, setWeightMode] = useState<WeightMode>("balanced");
-  const [activeSectorKey, setActiveSectorKey] = useState<string | null>(null);
+  const [activeAiStageKey, setActiveAiStageKey] = useState<string | null>(null);
+  const [activeGroupKey, setActiveGroupKey] = useState<string | null>(null);
   const [horizon, setHorizon] = useState<RotationHorizon>("1m");
   const [sortField, setSortField] = useState<SortField>("change_pct");
 
-  const selectedSector = useMemo(() => {
-    if (!data?.sectors.length) return null;
-    if (activeSectorKey) {
-      return data.sectors.find((s) => s.key === activeSectorKey) ?? data.sectors[0];
+  const activeAiStage = useMemo(() => {
+    if (!data?.ai_chain?.length || !activeAiStageKey) return null;
+    return data.ai_chain.find((s) => s.key === activeAiStageKey) ?? null;
+  }, [data?.ai_chain, activeAiStageKey]);
+
+  // Build normalized SectorDetail[] fed into SectorTreemap based on current perspective
+  const treemapGroups: SectorDetail[] = useMemo(() => {
+    if (!data) return [];
+    if (perspective === "sp500") {
+      return data.sp500_sectors ?? [];
     }
-    return data.sectors[0];
-  }, [data?.sectors, activeSectorKey]);
+    if (perspective === "themes") {
+      return data.sectors ?? [];
+    }
+    // AI Industry Chain: if a primary stage is selected, show its secondary subsectors;
+    // otherwise show all 8 primary stages (deduped constituents per stage).
+    const stages = data.ai_chain ?? [];
+    if (activeAiStage) {
+      return activeAiStage.subsectors.map((sub) => ({
+        key: sub.key,
+        name_cn: sub.name_cn,
+        name_en: sub.key,
+        stock_count: sub.stock_count,
+        avg_change_pct: sub.avg_change_pct,
+        avg_ret_1w_pct: sub.avg_ret_1w_pct,
+        avg_ret_1m_pct: sub.avg_ret_1m_pct,
+        avg_drawdown_52w_pct: sub.avg_drawdown_52w_pct,
+        constituents: sub.constituents,
+      }));
+    }
+    return stages.map((st) => {
+      const seen = new Map<string, SectorConstituent>();
+      for (const sub of st.subsectors) {
+        for (const c of sub.constituents) {
+          if (!seen.has(c.symbol)) seen.set(c.symbol, c);
+        }
+      }
+      const deduped = Array.from(seen.values()).sort(
+        (a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0),
+      );
+      return {
+        key: st.key,
+        name_cn: `${st.order}. ${st.name_cn}`,
+        name_en: st.name_en,
+        stock_count: deduped.length,
+        avg_change_pct: st.avg_change_pct,
+        avg_ret_1w_pct: st.avg_ret_1w_pct,
+        avg_ret_1m_pct: st.avg_ret_1m_pct,
+        avg_drawdown_52w_pct: st.avg_drawdown_52w_pct,
+        constituents: deduped,
+      };
+    });
+  }, [data, perspective, activeAiStage]);
+
+  const selectedDetailGroup = useMemo(() => {
+    if (!treemapGroups.length) return null;
+    if (activeGroupKey) {
+      return treemapGroups.find((g) => g.key === activeGroupKey) ?? treemapGroups[0];
+    }
+    return treemapGroups[0];
+  }, [treemapGroups, activeGroupKey]);
 
   const sortedConstituents = useMemo(() => {
-    if (!selectedSector) return [];
-    return [...selectedSector.constituents].sort((a, b) => {
+    if (!selectedDetailGroup) return [];
+    return [...selectedDetailGroup.constituents].sort((a, b) => {
       const av = a[sortField] ?? -999999;
       const bv = b[sortField] ?? -999999;
       return sortField === "drawdown_52w_pct" ? av - bv : bv - av;
     });
-  }, [selectedSector, sortField]);
+  }, [selectedDetailGroup, sortField]);
 
   const rotationList = useMemo(() => {
     if (!data) return [];
@@ -70,10 +131,20 @@ export function SectorsPage() {
     return data.rotation_1m;
   }, [data, horizon]);
 
+  const handleTreemapSelect = (key: string | null) => {
+    if (perspective === "ai_chain" && !activeAiStage) {
+      // Drill down from 8 primary stages -> secondary subsectors of that stage
+      setActiveAiStageKey(key);
+      setActiveGroupKey(null);
+      return;
+    }
+    setActiveGroupKey(key);
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-[440px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+        <div className="h-[480px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-5 h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
           <div className="lg:col-span-7 h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
@@ -92,7 +163,7 @@ export function SectorsPage() {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-          立即同步板块数据
+          立即同步全市场数据
         </button>
       </div>
     );
@@ -103,22 +174,118 @@ export function SectorsPage() {
       ? ["#10b981", "#047857", "#1e2433", "#9f1239", "#e11d48"]
       : ["#e11d48", "#9f1239", "#1e2433", "#047857", "#10b981"];
 
+  const totalSubsectors = (data.ai_chain ?? []).reduce((acc, s) => acc + s.subsector_count, 0);
+
   return (
     <div className="space-y-5">
+      {/* Perspective Switcher Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ["ai_chain", `AI 产业链全景 (8×${totalSubsectors})`, Cpu],
+              ["sp500", `美股 500 全景 (${data.total_universe_count || 500})`, Globe2],
+              ["themes", "12 核心主题赛道", Layers],
+            ] as const
+          ).map(([key, label, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setPerspective(key);
+                setActiveAiStageKey(null);
+                setActiveGroupKey(null);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs transition-colors border ${
+                perspective === key
+                  ? "bg-[var(--accent-brand)]/15 border-[var(--accent-brand)]/40 text-[var(--accent-brand)] font-semibold"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <span className="text-[11px] font-num text-[var(--text-muted)]">
+          已覆盖 {data.total_universe_count} 只美股 · 点击任意板块展开全部细分标的
+        </span>
+      </div>
+
+      {/* AI Industry Chain 8-Stage Value Flow Strip (only in AI Chain view) */}
+      {perspective === "ai_chain" && (data.ai_chain?.length ?? 0) > 0 && (
+        <section className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
+          {(data.ai_chain ?? []).map((stage) => {
+            const active = activeAiStageKey === stage.key;
+            return (
+              <button
+                key={stage.key}
+                type="button"
+                onClick={() => {
+                  setActiveAiStageKey(active ? null : stage.key);
+                  setActiveGroupKey(null);
+                }}
+                className={`text-left rounded-xl border p-2.5 transition-colors space-y-1 ${
+                  active
+                    ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+                  <span className="font-num">
+                    {stage.type === "horizontal" ? "横向" : `0${stage.order}`}
+                  </span>
+                  <span className="font-num">{stage.subsector_count} 细分</span>
+                </div>
+                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  {stage.name_cn}
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-num">
+                  <span className={pctTextClass(stage.avg_change_pct)}>
+                    {formatSignedPct(stage.avg_change_pct)}
+                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)]">
+                    {stage.stock_count}股
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
       {/* Heatmap Card */}
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5 space-y-3.5">
-        {/* Controls Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {activeSectorKey && selectedSector && (
+            {(activeAiStageKey || activeGroupKey) && (
               <button
                 type="button"
-                onClick={() => setActiveSectorKey(null)}
+                onClick={() => {
+                  if (activeGroupKey) {
+                    setActiveGroupKey(null);
+                  } else {
+                    setActiveAiStageKey(null);
+                  }
+                }}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:brightness-110"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>全部赛道</span>
+                <span>
+                  {activeGroupKey && activeAiStage ? `返回 ${activeAiStage.name_cn}` : "返回全景"}
+                </span>
               </button>
+            )}
+
+            {activeAiStage && (
+              <span className="text-xs text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">{activeAiStage.name_cn}</strong>
+                <span className="hidden md:inline text-[var(--text-muted)]">
+                  {" "}
+                  · {activeAiStage.desc_cn}
+                </span>
+              </span>
             )}
 
             <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
@@ -134,7 +301,7 @@ export function SectorsPage() {
                   key={key}
                   type="button"
                   onClick={() => setMetric(key)}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
+                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
                     metric === key
                       ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -147,7 +314,6 @@ export function SectorsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Weighting Toggle */}
             <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
               {(
                 [
@@ -160,7 +326,7 @@ export function SectorsPage() {
                   key={key}
                   type="button"
                   onClick={() => setWeightMode(key)}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
+                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
                     weightMode === key
                       ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -171,7 +337,6 @@ export function SectorsPage() {
               ))}
             </div>
 
-            {/* 5-Stop Legend */}
             <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-num text-[var(--text-muted)]">
               <span>{metric === "drawdown_52w_pct" ? "-40%" : "-8%"}</span>
               <div className="flex items-center gap-0.5">
@@ -188,13 +353,13 @@ export function SectorsPage() {
           </div>
         </div>
 
-        {/* Lightweight d3-hierarchy Treemap */}
         <SectorTreemap
-          sectors={data.sectors}
+          sectors={treemapGroups}
           metric={metric}
           weightMode={weightMode}
-          activeSectorKey={activeSectorKey}
-          onSelectSector={setActiveSectorKey}
+          activeSectorKey={activeGroupKey}
+          onSelectSector={handleTreemapSelect}
+          maxTilesPerGroup={perspective === "sp500" ? 10 : 8}
         />
       </section>
 
@@ -204,7 +369,7 @@ export function SectorsPage() {
         <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold">资金轮动热度榜</h2>
+              <h2 className="text-sm font-semibold">12 赛道资金轮动热度榜</h2>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                 相对标普强弱 50% · 量能比 25% · MA50 宽度 25%
               </p>
@@ -233,68 +398,65 @@ export function SectorsPage() {
             </div>
           </div>
 
-          <div className="space-y-2.5">
-            {rotationList.map((r) => {
-              const isSelected = selectedSector?.key === r.sector_key;
-              return (
-                <button
-                  key={r.sector_key}
-                  type="button"
-                  onClick={() => setActiveSectorKey(r.sector_key)}
-                  className={`w-full text-left p-2.5 rounded-lg border transition-colors space-y-1.5 ${
-                    isSelected
-                      ? "border-[var(--accent-brand)]/60 bg-[var(--bg-elevated)]/80"
-                      : "border-transparent hover:bg-[var(--bg-hover)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-[var(--text-primary)] truncate">
-                      {r.name_cn}
+          <div className="space-y-2">
+            {rotationList.map((r) => (
+              <button
+                key={r.sector_key}
+                type="button"
+                onClick={() => {
+                  setPerspective("themes");
+                  setActiveAiStageKey(null);
+                  setActiveGroupKey(r.sector_key);
+                }}
+                className="w-full text-left p-2 rounded-lg border border-transparent hover:bg-[var(--bg-hover)] transition-colors space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[var(--text-primary)] truncate">
+                    {r.name_cn}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`font-num text-[11px] ${pctTextClass(r.rel_return_vs_spx_pct)}`}
+                    >
+                      vs标普 {formatSignedPct(r.rel_return_vs_spx_pct)}
                     </span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`font-num text-[11px] ${pctTextClass(r.rel_return_vs_spx_pct)}`}
-                      >
-                        vs标普 {formatSignedPct(r.rel_return_vs_spx_pct)}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${regimePillClass(r.regime_tag)}`}
-                      >
-                        {r.regime_tag}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${Math.max(4, r.heat_score)}%`,
-                          backgroundColor: r.heat_score >= 50 ? "var(--up)" : "var(--down)",
-                        }}
-                      />
-                    </div>
-                    <span className="w-8 text-right text-xs font-num font-semibold text-[var(--text-primary)]">
-                      {Math.round(r.heat_score)}
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${regimePillClass(r.regime_tag)}`}
+                    >
+                      {r.regime_tag}
                     </span>
                   </div>
-                </button>
-              );
-            })}
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${Math.max(4, r.heat_score)}%`,
+                        backgroundColor: r.heat_score >= 50 ? "var(--up)" : "var(--down)",
+                      }}
+                    />
+                  </div>
+                  <span className="w-8 text-right text-xs font-num font-semibold text-[var(--text-primary)]">
+                    {Math.round(r.heat_score)}
+                  </span>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Right: Sector Constituents Table / Mobile Cards */}
+        {/* Right: Constituents Table / Mobile Cards */}
         <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold">
-                赛道成分股明细 · {selectedSector?.name_cn ?? "—"}
+                成分股明细 · {selectedDetailGroup?.name_cn ?? "—"}
               </h2>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5 font-num">
-                共 {selectedSector?.stock_count ?? 0} 只 · 均涨跌{" "}
-                {formatSignedPct(selectedSector?.avg_change_pct)} · 52W均回撤{" "}
-                {formatSignedPct(selectedSector?.avg_drawdown_52w_pct)}
+                共 {selectedDetailGroup?.stock_count ?? 0} 只 · 均涨跌{" "}
+                {formatSignedPct(selectedDetailGroup?.avg_change_pct)} · 52W均回撤{" "}
+                {formatSignedPct(selectedDetailGroup?.avg_drawdown_52w_pct)}
               </p>
             </div>
 
@@ -312,7 +474,7 @@ export function SectorsPage() {
                   key={field}
                   type="button"
                   onClick={() => setSortField(field)}
-                  className={`px-2 py-1 rounded-md border transition-colors ${
+                  className={`px-2 py-1 rounded-md whitespace-nowrap border transition-colors ${
                     sortField === field
                       ? "bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium"
                       : "border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
@@ -324,31 +486,31 @@ export function SectorsPage() {
             </div>
           </div>
 
-          {/* Sector Quick Switch Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            {data.sectors.map((sec) => {
-              const active = selectedSector?.key === sec.key;
+          {/* Group Quick Switch Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {treemapGroups.map((grp) => {
+              const active = selectedDetailGroup?.key === grp.key;
               return (
                 <button
-                  key={sec.key}
+                  key={grp.key}
                   type="button"
-                  onClick={() => setActiveSectorKey(sec.key)}
+                  onClick={() => setActiveGroupKey(grp.key)}
                   className={`px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors border ${
                     active
                       ? "bg-[var(--accent-brand)]/15 border-[var(--accent-brand)]/40 text-[var(--accent-brand)] font-medium"
                       : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                   }`}
                 >
-                  {sec.name_cn}
+                  {grp.name_cn} ({grp.stock_count})
                 </button>
               );
             })}
           </div>
 
           {/* Desktop High-Density Table */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
             <table className="w-full text-xs">
-              <thead>
+              <thead className="sticky top-0 bg-[var(--bg-surface)] z-10">
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                   <th className="pb-2 font-medium">代码</th>
                   <th className="pb-2 font-medium text-right">现价</th>
@@ -356,7 +518,7 @@ export function SectorsPage() {
                   <th className="pb-2 font-medium text-center">30日走势</th>
                   <th className="pb-2 font-medium text-right">52W回撤</th>
                   <th className="pb-2 font-medium text-right">距MA50</th>
-                  <th className="pb-2 font-medium text-right">自选</th>
+                  <th className="pb-2 font-medium text-right pr-1">自选</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -393,7 +555,7 @@ export function SectorsPage() {
                       <td className={`py-2.5 text-right font-num ${pctTextClass(c.dist_ma50_pct)}`}>
                         {formatSignedPct(c.dist_ma50_pct)}
                       </td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-2.5 text-right pr-1">
                         <button
                           type="button"
                           onClick={() => toggleSymbol(c.symbol)}
@@ -415,7 +577,7 @@ export function SectorsPage() {
           </div>
 
           {/* Mobile Compact Financial Cards */}
-          <div className="md:hidden divide-y divide-[var(--border-subtle)]">
+          <div className="md:hidden divide-y divide-[var(--border-subtle)] max-h-[460px] overflow-y-auto">
             {sortedConstituents.map((c) => {
               const starred = watchlist.includes(c.symbol);
               return (

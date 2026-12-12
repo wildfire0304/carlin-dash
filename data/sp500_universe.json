@@ -1,0 +1,3526 @@
+{
+  "count": 503,
+  "constituents": [
+    {
+      "symbol": "MMM",
+      "name": "3M",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Conglomerates"
+    },
+    {
+      "symbol": "AOS",
+      "name": "A. O. Smith",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "ABT",
+      "name": "Abbott Laboratories",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "ABBV",
+      "name": "AbbVie",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "ACN",
+      "name": "Accenture",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "IT Consulting & Other Services"
+    },
+    {
+      "symbol": "ADBE",
+      "name": "Adobe Inc.",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "AMD",
+      "name": "Advanced Micro Devices",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "AFL",
+      "name": "Aflac",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Life & Health Insurance"
+    },
+    {
+      "symbol": "A",
+      "name": "Agilent Technologies",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "APD",
+      "name": "Air Products",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Industrial Gases"
+    },
+    {
+      "symbol": "ABNB",
+      "name": "Airbnb",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "AKAM",
+      "name": "Akamai Technologies",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Internet Services & Infrastructure"
+    },
+    {
+      "symbol": "ALB",
+      "name": "Albemarle Corporation",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Specialty Chemicals"
+    },
+    {
+      "symbol": "ARE",
+      "name": "Alexandria Real Estate Equities",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Office REITs"
+    },
+    {
+      "symbol": "ALGN",
+      "name": "Align Technology",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Supplies"
+    },
+    {
+      "symbol": "ALLE",
+      "name": "Allegion",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "LNT",
+      "name": "Alliant Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "ALL",
+      "name": "Allstate",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "GOOGL",
+      "name": "Alphabet Inc. (Class A)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Interactive Media & Services"
+    },
+    {
+      "symbol": "GOOG",
+      "name": "Alphabet Inc. (Class C)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Interactive Media & Services"
+    },
+    {
+      "symbol": "MO",
+      "name": "Altria",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Tobacco"
+    },
+    {
+      "symbol": "AMZN",
+      "name": "Amazon",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Broadline Retail"
+    },
+    {
+      "symbol": "AMCR",
+      "name": "Amcor",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Paper & Plastic Packaging Products & Materials"
+    },
+    {
+      "symbol": "AEE",
+      "name": "Ameren",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "AEP",
+      "name": "American Electric Power",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "AXP",
+      "name": "American Express",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Consumer Finance"
+    },
+    {
+      "symbol": "AIG",
+      "name": "American International Group",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Multi-line Insurance"
+    },
+    {
+      "symbol": "AMT",
+      "name": "American Tower",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Telecom Tower REITs"
+    },
+    {
+      "symbol": "AWK",
+      "name": "American Water Works",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Water Utilities"
+    },
+    {
+      "symbol": "AMP",
+      "name": "Ameriprise Financial",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "AME",
+      "name": "Ametek",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Electrical Components & Equipment"
+    },
+    {
+      "symbol": "AMGN",
+      "name": "Amgen",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "APH",
+      "name": "Amphenol",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Components"
+    },
+    {
+      "symbol": "ADI",
+      "name": "Analog Devices",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "AON",
+      "name": "Aon plc",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Insurance Brokers"
+    },
+    {
+      "symbol": "APA",
+      "name": "APA Corporation",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "APO",
+      "name": "Apollo Global Management",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "AAPL",
+      "name": "Apple Inc.",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "AMAT",
+      "name": "Applied Materials",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductor Materials & Equipment"
+    },
+    {
+      "symbol": "APP",
+      "name": "AppLovin",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Advertising"
+    },
+    {
+      "symbol": "APTV",
+      "name": "Aptiv",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automotive Parts & Equipment"
+    },
+    {
+      "symbol": "ACGL",
+      "name": "Arch Capital Group",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "ADM",
+      "name": "Archer Daniels Midland",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Agricultural Products & Services"
+    },
+    {
+      "symbol": "ARES",
+      "name": "Ares Management",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "ANET",
+      "name": "Arista Networks",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Communications Equipment"
+    },
+    {
+      "symbol": "AJG",
+      "name": "Arthur J. Gallagher & Co.",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Insurance Brokers"
+    },
+    {
+      "symbol": "AIZ",
+      "name": "Assurant",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Multi-line Insurance"
+    },
+    {
+      "symbol": "T",
+      "name": "AT&T",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Integrated Telecommunication Services"
+    },
+    {
+      "symbol": "ATO",
+      "name": "Atmos Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Gas Utilities"
+    },
+    {
+      "symbol": "ADSK",
+      "name": "Autodesk",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "ADP",
+      "name": "Automatic Data Processing",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Human Resource & Employment Services"
+    },
+    {
+      "symbol": "AZO",
+      "name": "AutoZone",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automotive Retail"
+    },
+    {
+      "symbol": "AVY",
+      "name": "Avery Dennison",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Paper & Plastic Packaging Products & Materials"
+    },
+    {
+      "symbol": "AXON",
+      "name": "Axon Enterprise",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "BKR",
+      "name": "Baker Hughes",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Equipment & Services"
+    },
+    {
+      "symbol": "BALL",
+      "name": "Ball Corporation",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Metal, Glass & Plastic Containers"
+    },
+    {
+      "symbol": "BAC",
+      "name": "Bank of America",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "BAX",
+      "name": "Baxter International",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "BDX",
+      "name": "Becton Dickinson",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "BRK-B",
+      "name": "Berkshire Hathaway",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Multi-Sector Holdings"
+    },
+    {
+      "symbol": "BBY",
+      "name": "Best Buy",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Computer & Electronics Retail"
+    },
+    {
+      "symbol": "BIIB",
+      "name": "Biogen",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "BLK",
+      "name": "BlackRock",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "BX",
+      "name": "Blackstone Inc.",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "XYZ",
+      "name": "Block, Inc.",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "BE",
+      "name": "Bloom Energy",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Electrical Components & Equipment"
+    },
+    {
+      "symbol": "BNY",
+      "name": "BNY Mellon",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "BA",
+      "name": "Boeing",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "BKNG",
+      "name": "Booking Holdings",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "BSX",
+      "name": "Boston Scientific",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "BMY",
+      "name": "Bristol Myers Squibb",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    },
+    {
+      "symbol": "AVGO",
+      "name": "Broadcom",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "BR",
+      "name": "Broadridge Financial Solutions",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Data Processing & Outsourced Services"
+    },
+    {
+      "symbol": "BRO",
+      "name": "Brown & Brown",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Insurance Brokers"
+    },
+    {
+      "symbol": "BF-B",
+      "name": "Brown–Forman",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Distillers & Vintners"
+    },
+    {
+      "symbol": "BG",
+      "name": "Bunge Global",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Agricultural Products & Services"
+    },
+    {
+      "symbol": "BXP",
+      "name": "BXP, Inc.",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Office REITs"
+    },
+    {
+      "symbol": "CHRW",
+      "name": "C.H. Robinson",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Air Freight & Logistics"
+    },
+    {
+      "symbol": "CDNS",
+      "name": "Cadence Design Systems",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "CPT",
+      "name": "Camden Property Trust",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Multi-Family Residential REITs"
+    },
+    {
+      "symbol": "COF",
+      "name": "Capital One",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Consumer Finance"
+    },
+    {
+      "symbol": "CAH",
+      "name": "Cardinal Health",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Distributors"
+    },
+    {
+      "symbol": "CCL",
+      "name": "Carnival Corporation",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "CARR",
+      "name": "Carrier Global",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "CVNA",
+      "name": "Carvana",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automotive Retail"
+    },
+    {
+      "symbol": "CASY",
+      "name": "Casey's",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Food Retail"
+    },
+    {
+      "symbol": "CAT",
+      "name": "Caterpillar Inc.",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction Machinery & Heavy Transportation Equipment"
+    },
+    {
+      "symbol": "CBOE",
+      "name": "Cboe Global Markets",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "CBRE",
+      "name": "CBRE Group",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Real Estate Services"
+    },
+    {
+      "symbol": "CDW",
+      "name": "CDW Corporation",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Distributors"
+    },
+    {
+      "symbol": "COR",
+      "name": "Cencora",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Distributors"
+    },
+    {
+      "symbol": "CNC",
+      "name": "Centene Corporation",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Managed Health Care"
+    },
+    {
+      "symbol": "CNP",
+      "name": "CenterPoint Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "CF",
+      "name": "CF Industries",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Fertilizers & Agricultural Chemicals"
+    },
+    {
+      "symbol": "CRL",
+      "name": "Charles River Laboratories",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "SCHW",
+      "name": "Charles Schwab Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Investment Banking & Brokerage"
+    },
+    {
+      "symbol": "CHTR",
+      "name": "Charter Communications",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Cable & Satellite"
+    },
+    {
+      "symbol": "CVX",
+      "name": "Chevron Corporation",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Integrated Oil & Gas"
+    },
+    {
+      "symbol": "CMG",
+      "name": "Chipotle Mexican Grill",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Restaurants"
+    },
+    {
+      "symbol": "CB",
+      "name": "Chubb Limited",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "CHD",
+      "name": "Church & Dwight",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Household Products"
+    },
+    {
+      "symbol": "CIEN",
+      "name": "Ciena",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Communications Equipment"
+    },
+    {
+      "symbol": "CI",
+      "name": "Cigna",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Services"
+    },
+    {
+      "symbol": "CINF",
+      "name": "Cincinnati Financial",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "CTAS",
+      "name": "Cintas",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Diversified Support Services"
+    },
+    {
+      "symbol": "CSCO",
+      "name": "Cisco",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Communications Equipment"
+    },
+    {
+      "symbol": "C",
+      "name": "Citigroup",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "CFG",
+      "name": "Citizens Financial Group",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Regional Banks"
+    },
+    {
+      "symbol": "CLX",
+      "name": "Clorox",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Household Products"
+    },
+    {
+      "symbol": "CME",
+      "name": "CME Group",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "CMS",
+      "name": "CMS Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "KO",
+      "name": "Coca-Cola Company (The)",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Soft Drinks & Non-alcoholic Beverages"
+    },
+    {
+      "symbol": "CTSH",
+      "name": "Cognizant",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "IT Consulting & Other Services"
+    },
+    {
+      "symbol": "COHR",
+      "name": "Coherent Corp.",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Components"
+    },
+    {
+      "symbol": "COIN",
+      "name": "Coinbase",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "CL",
+      "name": "Colgate-Palmolive",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Household Products"
+    },
+    {
+      "symbol": "CMCSA",
+      "name": "Comcast",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Cable & Satellite"
+    },
+    {
+      "symbol": "FIX",
+      "name": "Comfort Systems USA",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction & Engineering"
+    },
+    {
+      "symbol": "COP",
+      "name": "ConocoPhillips",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "ED",
+      "name": "Consolidated Edison",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "STZ",
+      "name": "Constellation Brands",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Distillers & Vintners"
+    },
+    {
+      "symbol": "CEG",
+      "name": "Constellation Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "COO",
+      "name": "Cooper Companies (The)",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Supplies"
+    },
+    {
+      "symbol": "CPRT",
+      "name": "Copart",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Diversified Support Services"
+    },
+    {
+      "symbol": "GLW",
+      "name": "Corning Inc.",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Components"
+    },
+    {
+      "symbol": "CPAY",
+      "name": "Corpay",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "CSGP",
+      "name": "CoStar Group",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Real Estate Services"
+    },
+    {
+      "symbol": "COST",
+      "name": "Costco",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Consumer Staples Merchandise Retail"
+    },
+    {
+      "symbol": "CRH",
+      "name": "CRH plc",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Construction Materials"
+    },
+    {
+      "symbol": "CRWD",
+      "name": "CrowdStrike",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "CCI",
+      "name": "Crown Castle",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Telecom Tower REITs"
+    },
+    {
+      "symbol": "CSX",
+      "name": "CSX Corporation",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Rail Transportation"
+    },
+    {
+      "symbol": "CMI",
+      "name": "Cummins",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction Machinery & Heavy Transportation Equipment"
+    },
+    {
+      "symbol": "CVS",
+      "name": "CVS Health",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Services"
+    },
+    {
+      "symbol": "DHR",
+      "name": "Danaher Corporation",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "DRI",
+      "name": "Darden Restaurants",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Restaurants"
+    },
+    {
+      "symbol": "DDOG",
+      "name": "Datadog",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "DVA",
+      "name": "DaVita",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Services"
+    },
+    {
+      "symbol": "DECK",
+      "name": "Deckers Brands",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Footwear"
+    },
+    {
+      "symbol": "DE",
+      "name": "Deere & Company",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Agricultural & Farm Machinery"
+    },
+    {
+      "symbol": "DELL",
+      "name": "Dell Technologies",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "DAL",
+      "name": "Delta Air Lines",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Passenger Airlines"
+    },
+    {
+      "symbol": "DVN",
+      "name": "Devon Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "DXCM",
+      "name": "Dexcom",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "FANG",
+      "name": "Diamondback Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "DLR",
+      "name": "Digital Realty",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Data Center REITs"
+    },
+    {
+      "symbol": "DG",
+      "name": "Dollar General",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Consumer Staples Merchandise Retail"
+    },
+    {
+      "symbol": "DLTR",
+      "name": "Dollar Tree",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Consumer Staples Merchandise Retail"
+    },
+    {
+      "symbol": "D",
+      "name": "Dominion Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "DPZ",
+      "name": "Domino's",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Restaurants"
+    },
+    {
+      "symbol": "DASH",
+      "name": "DoorDash",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Specialized Consumer Services"
+    },
+    {
+      "symbol": "DOV",
+      "name": "Dover Corporation",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "DOW",
+      "name": "Dow Inc.",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Commodity Chemicals"
+    },
+    {
+      "symbol": "DHI",
+      "name": "D. R. Horton",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Homebuilding"
+    },
+    {
+      "symbol": "DTE",
+      "name": "DTE Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "DUK",
+      "name": "Duke Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "DD",
+      "name": "DuPont",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Conglomerates"
+    },
+    {
+      "symbol": "ETN",
+      "name": "Eaton Corporation",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Electrical Components & Equipment"
+    },
+    {
+      "symbol": "EBAY",
+      "name": "eBay Inc.",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Broadline Retail"
+    },
+    {
+      "symbol": "ECHO",
+      "name": "EchoStar",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Wireless Telecommunication Services"
+    },
+    {
+      "symbol": "ECL",
+      "name": "Ecolab",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Specialty Chemicals"
+    },
+    {
+      "symbol": "EIX",
+      "name": "Edison International",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "EW",
+      "name": "Edwards Lifesciences",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "ELV",
+      "name": "Elevance Health",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Managed Health Care"
+    },
+    {
+      "symbol": "EME",
+      "name": "Emcor",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction & Engineering"
+    },
+    {
+      "symbol": "EMR",
+      "name": "Emerson Electric",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Electrical Components & Equipment"
+    },
+    {
+      "symbol": "ETR",
+      "name": "Entergy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "EOG",
+      "name": "EOG Resources",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "EQT",
+      "name": "EQT Corporation",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "EFX",
+      "name": "Equifax",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Research & Consulting Services"
+    },
+    {
+      "symbol": "EQIX",
+      "name": "Equinix",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Data Center REITs"
+    },
+    {
+      "symbol": "ERIE",
+      "name": "Erie Indemnity",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Insurance Brokers"
+    },
+    {
+      "symbol": "ESS",
+      "name": "Essex Property Trust",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Multi-Family Residential REITs"
+    },
+    {
+      "symbol": "EL",
+      "name": "Estée Lauder Companies (The)",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Personal Care Products"
+    },
+    {
+      "symbol": "EG",
+      "name": "Everest Group",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Reinsurance"
+    },
+    {
+      "symbol": "EVRG",
+      "name": "Evergy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "P",
+      "name": "Everpure",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "ES",
+      "name": "Eversource Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "EXC",
+      "name": "Exelon",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "EXE",
+      "name": "Expand Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "EXPE",
+      "name": "Expedia Group",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "EXPD",
+      "name": "Expeditors International",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Air Freight & Logistics"
+    },
+    {
+      "symbol": "EXR",
+      "name": "Extra Space Storage",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Self-Storage REITs"
+    },
+    {
+      "symbol": "XOM",
+      "name": "ExxonMobil",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Integrated Oil & Gas"
+    },
+    {
+      "symbol": "FFIV",
+      "name": "F5, Inc.",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Communications Equipment"
+    },
+    {
+      "symbol": "FDS",
+      "name": "FactSet",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "FICO",
+      "name": "Fair Isaac",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "FAST",
+      "name": "Fastenal",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Trading Companies & Distributors"
+    },
+    {
+      "symbol": "FRT",
+      "name": "Federal Realty Investment Trust",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Retail REITs"
+    },
+    {
+      "symbol": "FDX",
+      "name": "FedEx",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Air Freight & Logistics"
+    },
+    {
+      "symbol": "FDXF",
+      "name": "FedEx Freight",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Cargo Ground Transportation"
+    },
+    {
+      "symbol": "FERG",
+      "name": "Ferguson Enterprises",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Trading Companies & Distributors"
+    },
+    {
+      "symbol": "FIS",
+      "name": "Fidelity National Information Services",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "FITB",
+      "name": "Fifth Third Bancorp",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Regional Banks"
+    },
+    {
+      "symbol": "FSLR",
+      "name": "First Solar",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "FE",
+      "name": "FirstEnergy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "FISV",
+      "name": "Fiserv",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "FLEX",
+      "name": "Flex Ltd.",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Manufacturing Services"
+    },
+    {
+      "symbol": "F",
+      "name": "Ford Motor Company",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automobile Manufacturers"
+    },
+    {
+      "symbol": "FTNT",
+      "name": "Fortinet",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "FTV",
+      "name": "Fortive",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "FOXA",
+      "name": "Fox Corporation (Class A)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Broadcasting"
+    },
+    {
+      "symbol": "FOX",
+      "name": "Fox Corporation (Class B)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Broadcasting"
+    },
+    {
+      "symbol": "BEN",
+      "name": "Franklin Resources",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "FCX",
+      "name": "Freeport-McMoRan",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Copper"
+    },
+    {
+      "symbol": "GRMN",
+      "name": "Garmin",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Consumer Electronics"
+    },
+    {
+      "symbol": "IT",
+      "name": "Gartner",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "IT Consulting & Other Services"
+    },
+    {
+      "symbol": "GE",
+      "name": "GE Aerospace",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "GEHC",
+      "name": "GE HealthCare",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "GEV",
+      "name": "GE Vernova",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Heavy Electrical Equipment"
+    },
+    {
+      "symbol": "GEN",
+      "name": "Gen Digital",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "GNRC",
+      "name": "Generac",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Heavy Electrical Equipment"
+    },
+    {
+      "symbol": "GD",
+      "name": "General Dynamics",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "GIS",
+      "name": "General Mills",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "GM",
+      "name": "General Motors",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automobile Manufacturers"
+    },
+    {
+      "symbol": "GPC",
+      "name": "Genuine Parts Company",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Distributors"
+    },
+    {
+      "symbol": "GILD",
+      "name": "Gilead Sciences",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "GPN",
+      "name": "Global Payments",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "GL",
+      "name": "Globe Life",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Life & Health Insurance"
+    },
+    {
+      "symbol": "GDDY",
+      "name": "GoDaddy",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Internet Services & Infrastructure"
+    },
+    {
+      "symbol": "GS",
+      "name": "Goldman Sachs",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Investment Banking & Brokerage"
+    },
+    {
+      "symbol": "HAL",
+      "name": "Halliburton",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Equipment & Services"
+    },
+    {
+      "symbol": "HIG",
+      "name": "Hartford (The)",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "HAS",
+      "name": "Hasbro",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Leisure Products"
+    },
+    {
+      "symbol": "HCA",
+      "name": "HCA Healthcare",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Facilities"
+    },
+    {
+      "symbol": "DOC",
+      "name": "Healthpeak Properties",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Health Care REITs"
+    },
+    {
+      "symbol": "HSIC",
+      "name": "Henry Schein",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Distributors"
+    },
+    {
+      "symbol": "HSY",
+      "name": "Hershey Company (The)",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "HPE",
+      "name": "Hewlett Packard Enterprise",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "HLT",
+      "name": "Hilton Worldwide",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "HD",
+      "name": "Home Depot (The)",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Home Improvement Retail"
+    },
+    {
+      "symbol": "HONA",
+      "name": "Honeywell Aerospace",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "HON",
+      "name": "Honeywell Technologies",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Conglomerates"
+    },
+    {
+      "symbol": "HRL",
+      "name": "Hormel Foods",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "HST",
+      "name": "Host Hotels & Resorts",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Hotel & Resort REITs"
+    },
+    {
+      "symbol": "HWM",
+      "name": "Howmet Aerospace",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "HPQ",
+      "name": "HP Inc.",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "HUBB",
+      "name": "Hubbell Incorporated",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "HUM",
+      "name": "Humana",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Managed Health Care"
+    },
+    {
+      "symbol": "HBAN",
+      "name": "Huntington Bancshares",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Regional Banks"
+    },
+    {
+      "symbol": "HII",
+      "name": "Huntington Ingalls Industries",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "IBM",
+      "name": "IBM",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "IT Consulting & Other Services"
+    },
+    {
+      "symbol": "IEX",
+      "name": "IDEX Corporation",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "IDXX",
+      "name": "Idexx Laboratories",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "ITW",
+      "name": "Illinois Tool Works",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "ILMN",
+      "name": "Illumina, Inc.",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "INCY",
+      "name": "Incyte",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "IR",
+      "name": "Ingersoll Rand",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "PODD",
+      "name": "Insulet Corporation",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "INTC",
+      "name": "Intel",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "IBKR",
+      "name": "Interactive Brokers",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Investment Banking & Brokerage"
+    },
+    {
+      "symbol": "ICE",
+      "name": "Intercontinental Exchange",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "IFF",
+      "name": "International Flavors & Fragrances",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Specialty Chemicals"
+    },
+    {
+      "symbol": "IP",
+      "name": "International Paper",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Paper & Plastic Packaging Products & Materials"
+    },
+    {
+      "symbol": "INTU",
+      "name": "Intuit",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "ISRG",
+      "name": "Intuitive Surgical",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "IVZ",
+      "name": "Invesco",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "INVH",
+      "name": "Invitation Homes",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Single-Family Residential REITs"
+    },
+    {
+      "symbol": "IQV",
+      "name": "IQVIA",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "IRM",
+      "name": "Iron Mountain",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Other Specialized REITs"
+    },
+    {
+      "symbol": "JBHT",
+      "name": "J.B. Hunt",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Cargo Ground Transportation"
+    },
+    {
+      "symbol": "JBL",
+      "name": "Jabil",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Manufacturing Services"
+    },
+    {
+      "symbol": "JKHY",
+      "name": "Jack Henry & Associates",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "J",
+      "name": "Jacobs Solutions",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction & Engineering"
+    },
+    {
+      "symbol": "JNJ",
+      "name": "Johnson & Johnson",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    },
+    {
+      "symbol": "JCI",
+      "name": "Johnson Controls",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "JPM",
+      "name": "JPMorgan Chase",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "KDP",
+      "name": "Keurig Dr Pepper",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Soft Drinks & Non-alcoholic Beverages"
+    },
+    {
+      "symbol": "KEY",
+      "name": "KeyCorp",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Regional Banks"
+    },
+    {
+      "symbol": "KEYS",
+      "name": "Keysight Technologies",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Equipment & Instruments"
+    },
+    {
+      "symbol": "KMB",
+      "name": "Kimberly-Clark",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Household Products"
+    },
+    {
+      "symbol": "KIM",
+      "name": "Kimco Realty",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Retail REITs"
+    },
+    {
+      "symbol": "KMI",
+      "name": "Kinder Morgan",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Storage & Transportation"
+    },
+    {
+      "symbol": "KKR",
+      "name": "KKR & Co.",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "KLAC",
+      "name": "KLA Corporation",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductor Materials & Equipment"
+    },
+    {
+      "symbol": "KHC",
+      "name": "Kraft Heinz",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "KR",
+      "name": "Kroger",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Food Retail"
+    },
+    {
+      "symbol": "LHX",
+      "name": "L3Harris",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "LH",
+      "name": "Labcorp",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Services"
+    },
+    {
+      "symbol": "LRCX",
+      "name": "Lam Research",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductor Materials & Equipment"
+    },
+    {
+      "symbol": "LVS",
+      "name": "Las Vegas Sands",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Casinos & Gaming"
+    },
+    {
+      "symbol": "LDOS",
+      "name": "Leidos",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Diversified Support Services"
+    },
+    {
+      "symbol": "LEN",
+      "name": "Lennar",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Homebuilding"
+    },
+    {
+      "symbol": "LII",
+      "name": "Lennox International",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "LLY",
+      "name": "Lilly (Eli)",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    },
+    {
+      "symbol": "LIN",
+      "name": "Linde plc",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Industrial Gases"
+    },
+    {
+      "symbol": "LYV",
+      "name": "Live Nation Entertainment",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Movies & Entertainment"
+    },
+    {
+      "symbol": "LMT",
+      "name": "Lockheed Martin",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "L",
+      "name": "Loews Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Multi-line Insurance"
+    },
+    {
+      "symbol": "LOW",
+      "name": "Lowe's",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Home Improvement Retail"
+    },
+    {
+      "symbol": "LULU",
+      "name": "Lululemon Athletica",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Apparel, Accessories & Luxury Goods"
+    },
+    {
+      "symbol": "LITE",
+      "name": "Lumentum",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Communications Equipment"
+    },
+    {
+      "symbol": "LYB",
+      "name": "LyondellBasell",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Specialty Chemicals"
+    },
+    {
+      "symbol": "MTB",
+      "name": "M&T Bank",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Regional Banks"
+    },
+    {
+      "symbol": "MPC",
+      "name": "Marathon Petroleum",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Refining & Marketing"
+    },
+    {
+      "symbol": "MAR",
+      "name": "Marriott International",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "MRSH",
+      "name": "Marsh McLennan",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Insurance Brokers"
+    },
+    {
+      "symbol": "MLM",
+      "name": "Martin Marietta Materials",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Construction Materials"
+    },
+    {
+      "symbol": "MRVL",
+      "name": "Marvell Technology",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "MAS",
+      "name": "Masco",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "MA",
+      "name": "Mastercard",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "MKC",
+      "name": "McCormick & Company",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "MCD",
+      "name": "McDonald's",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Restaurants"
+    },
+    {
+      "symbol": "MCK",
+      "name": "McKesson",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Distributors"
+    },
+    {
+      "symbol": "MDT",
+      "name": "Medtronic",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "MRK",
+      "name": "Merck & Co.",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    },
+    {
+      "symbol": "META",
+      "name": "Meta Platforms",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Interactive Media & Services"
+    },
+    {
+      "symbol": "MET",
+      "name": "MetLife",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Life & Health Insurance"
+    },
+    {
+      "symbol": "MTD",
+      "name": "Mettler Toledo",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "MGM",
+      "name": "MGM Resorts",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Casinos & Gaming"
+    },
+    {
+      "symbol": "MCHP",
+      "name": "Microchip Technology",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "MU",
+      "name": "Micron Technology",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "MSFT",
+      "name": "Microsoft",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "MAA",
+      "name": "Mid-America Apartment Communities",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Multi-Family Residential REITs"
+    },
+    {
+      "symbol": "MRNA",
+      "name": "Moderna",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "MDLZ",
+      "name": "Mondelez International",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "MPWR",
+      "name": "Monolithic Power Systems",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "MNST",
+      "name": "Monster Beverage",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Soft Drinks & Non-alcoholic Beverages"
+    },
+    {
+      "symbol": "MCO",
+      "name": "Moody's Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "MS",
+      "name": "Morgan Stanley",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Investment Banking & Brokerage"
+    },
+    {
+      "symbol": "MOS",
+      "name": "Mosaic Company (The)",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Fertilizers & Agricultural Chemicals"
+    },
+    {
+      "symbol": "MSI",
+      "name": "Motorola Solutions",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Communications Equipment"
+    },
+    {
+      "symbol": "MSCI",
+      "name": "MSCI",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "NDAQ",
+      "name": "Nasdaq, Inc.",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "NTAP",
+      "name": "NetApp",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "NFLX",
+      "name": "Netflix",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Movies & Entertainment"
+    },
+    {
+      "symbol": "NEM",
+      "name": "Newmont",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Gold"
+    },
+    {
+      "symbol": "NWSA",
+      "name": "News Corp (Class A)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Publishing"
+    },
+    {
+      "symbol": "NWS",
+      "name": "News Corp (Class B)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Publishing"
+    },
+    {
+      "symbol": "NEE",
+      "name": "NextEra Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "NKE",
+      "name": "Nike, Inc.",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Apparel, Accessories & Luxury Goods"
+    },
+    {
+      "symbol": "NI",
+      "name": "NiSource",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "NDSN",
+      "name": "Nordson Corporation",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "NSC",
+      "name": "Norfolk Southern",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Rail Transportation"
+    },
+    {
+      "symbol": "NTRS",
+      "name": "Northern Trust",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "NOC",
+      "name": "Northrop Grumman",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "NCLH",
+      "name": "Norwegian Cruise Line Holdings",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "NRG",
+      "name": "NRG Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Independent Power Producers & Energy Traders"
+    },
+    {
+      "symbol": "NUE",
+      "name": "Nucor",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Steel"
+    },
+    {
+      "symbol": "NVDA",
+      "name": "Nvidia",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "NVR",
+      "name": "NVR, Inc.",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Homebuilding"
+    },
+    {
+      "symbol": "NXPI",
+      "name": "NXP Semiconductors",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "ORLY",
+      "name": "O'Reilly Automotive",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automotive Retail"
+    },
+    {
+      "symbol": "OXY",
+      "name": "Occidental Petroleum",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "OKTA",
+      "name": "Okta, Inc.",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "ODFL",
+      "name": "Old Dominion",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Cargo Ground Transportation"
+    },
+    {
+      "symbol": "OMC",
+      "name": "Omnicom Group",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Advertising"
+    },
+    {
+      "symbol": "ON",
+      "name": "ON Semiconductor",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "OKE",
+      "name": "Oneok",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Storage & Transportation"
+    },
+    {
+      "symbol": "ORCL",
+      "name": "Oracle Corporation",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "OTIS",
+      "name": "Otis Worldwide",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "PCAR",
+      "name": "Paccar",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction Machinery & Heavy Transportation Equipment"
+    },
+    {
+      "symbol": "PKG",
+      "name": "Packaging Corporation of America",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Paper & Plastic Packaging Products & Materials"
+    },
+    {
+      "symbol": "PLTR",
+      "name": "Palantir Technologies",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "PANW",
+      "name": "Palo Alto Networks",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "PH",
+      "name": "Parker Hannifin",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "PAYX",
+      "name": "Paychex",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Human Resource & Employment Services"
+    },
+    {
+      "symbol": "PYPL",
+      "name": "PayPal",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "PNR",
+      "name": "Pentair",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "PEP",
+      "name": "PepsiCo",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Soft Drinks & Non-alcoholic Beverages"
+    },
+    {
+      "symbol": "PFE",
+      "name": "Pfizer",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    },
+    {
+      "symbol": "PCG",
+      "name": "PG&E Corporation",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "PM",
+      "name": "Philip Morris International",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Tobacco"
+    },
+    {
+      "symbol": "PSX",
+      "name": "Phillips 66",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Refining & Marketing"
+    },
+    {
+      "symbol": "PNW",
+      "name": "Pinnacle West Capital",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "PNC",
+      "name": "PNC Financial Services",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "PPG",
+      "name": "PPG Industries",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Specialty Chemicals"
+    },
+    {
+      "symbol": "PPL",
+      "name": "PPL Corporation",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "PFG",
+      "name": "Principal Financial Group",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Life & Health Insurance"
+    },
+    {
+      "symbol": "PG",
+      "name": "Procter & Gamble",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Personal Care Products"
+    },
+    {
+      "symbol": "PGR",
+      "name": "Progressive Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "PLD",
+      "name": "Prologis",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Industrial REITs"
+    },
+    {
+      "symbol": "PRU",
+      "name": "Prudential Financial",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Life & Health Insurance"
+    },
+    {
+      "symbol": "PTC",
+      "name": "PTC Inc.",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "PEG",
+      "name": "Public Service Enterprise Group",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "PSA",
+      "name": "Public Storage",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Self-Storage REITs"
+    },
+    {
+      "symbol": "PHM",
+      "name": "PulteGroup",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Homebuilding"
+    },
+    {
+      "symbol": "Q",
+      "name": "Qnity Electronics",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductor Materials & Equipment"
+    },
+    {
+      "symbol": "QCOM",
+      "name": "Qualcomm",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "PWR",
+      "name": "Quanta Services",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction & Engineering"
+    },
+    {
+      "symbol": "DGX",
+      "name": "Quest Diagnostics",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Services"
+    },
+    {
+      "symbol": "RL",
+      "name": "Ralph Lauren Corporation",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Apparel, Accessories & Luxury Goods"
+    },
+    {
+      "symbol": "RJF",
+      "name": "Raymond James Financial",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Investment Banking & Brokerage"
+    },
+    {
+      "symbol": "RDDT",
+      "name": "Reddit",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Interactive Media & Services"
+    },
+    {
+      "symbol": "O",
+      "name": "Realty Income",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Retail REITs"
+    },
+    {
+      "symbol": "REG",
+      "name": "Regency Centers",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Retail REITs"
+    },
+    {
+      "symbol": "REGN",
+      "name": "Regeneron Pharmaceuticals",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "RF",
+      "name": "Regions Financial Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Regional Banks"
+    },
+    {
+      "symbol": "RSG",
+      "name": "Republic Services",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Environmental & Facilities Services"
+    },
+    {
+      "symbol": "RMD",
+      "name": "ResMed",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "RVTY",
+      "name": "Revvity",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "HOOD",
+      "name": "Robinhood Markets",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Investment Banking & Brokerage"
+    },
+    {
+      "symbol": "RKT",
+      "name": "Rocket Companies",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Commercial & Residential Mortgage Finance"
+    },
+    {
+      "symbol": "ROK",
+      "name": "Rockwell Automation",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Electrical Components & Equipment"
+    },
+    {
+      "symbol": "ROL",
+      "name": "Rollins, Inc.",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Environmental & Facilities Services"
+    },
+    {
+      "symbol": "ROP",
+      "name": "Roper Technologies",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Equipment & Instruments"
+    },
+    {
+      "symbol": "ROST",
+      "name": "Ross Stores",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Apparel Retail"
+    },
+    {
+      "symbol": "RCL",
+      "name": "Royal Caribbean Group",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Hotels, Resorts & Cruise Lines"
+    },
+    {
+      "symbol": "RTX",
+      "name": "RTX Corporation",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "SPGI",
+      "name": "S&P Global",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Financial Exchanges & Data"
+    },
+    {
+      "symbol": "CRM",
+      "name": "Salesforce",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "SNDK",
+      "name": "Sandisk",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "SBAC",
+      "name": "SBA Communications",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Telecom Tower REITs"
+    },
+    {
+      "symbol": "SLB",
+      "name": "Schlumberger",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Equipment & Services"
+    },
+    {
+      "symbol": "STX",
+      "name": "Seagate Technology",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "SRE",
+      "name": "Sempra",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "NOW",
+      "name": "ServiceNow",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "SN",
+      "name": "SharkNinja",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Household Appliances"
+    },
+    {
+      "symbol": "SHW",
+      "name": "Sherwin-Williams",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Specialty Chemicals"
+    },
+    {
+      "symbol": "SPG",
+      "name": "Simon Property Group",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Retail REITs"
+    },
+    {
+      "symbol": "SKYD",
+      "name": "Skydance",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Movies & Entertainment"
+    },
+    {
+      "symbol": "SWKS",
+      "name": "Skyworks Solutions",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "SJM",
+      "name": "J.M. Smucker Company (The)",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "SW",
+      "name": "Smurfit Westrock",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Paper & Plastic Packaging Products & Materials"
+    },
+    {
+      "symbol": "SNA",
+      "name": "Snap-on",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "SOLV",
+      "name": "Solventum",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Technology"
+    },
+    {
+      "symbol": "SO",
+      "name": "Southern Company",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "LUV",
+      "name": "Southwest Airlines",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Passenger Airlines"
+    },
+    {
+      "symbol": "SWK",
+      "name": "Stanley Black & Decker",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "SBUX",
+      "name": "Starbucks",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Restaurants"
+    },
+    {
+      "symbol": "STT",
+      "name": "State Street Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "STLD",
+      "name": "Steel Dynamics",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Steel"
+    },
+    {
+      "symbol": "STE",
+      "name": "Steris",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "SYK",
+      "name": "Stryker Corporation",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "SMCI",
+      "name": "Supermicro",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "SYF",
+      "name": "Synchrony Financial",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Consumer Finance"
+    },
+    {
+      "symbol": "SNPS",
+      "name": "Synopsys",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "SYY",
+      "name": "Sysco",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Food Distributors"
+    },
+    {
+      "symbol": "TMUS",
+      "name": "T-Mobile US",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Wireless Telecommunication Services"
+    },
+    {
+      "symbol": "TROW",
+      "name": "T. Rowe Price",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Asset Management & Custody Banks"
+    },
+    {
+      "symbol": "TTWO",
+      "name": "Take-Two Interactive",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Interactive Home Entertainment"
+    },
+    {
+      "symbol": "TPR",
+      "name": "Tapestry, Inc.",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Apparel, Accessories & Luxury Goods"
+    },
+    {
+      "symbol": "TRGP",
+      "name": "Targa Resources",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Storage & Transportation"
+    },
+    {
+      "symbol": "TGT",
+      "name": "Target Corporation",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Consumer Staples Merchandise Retail"
+    },
+    {
+      "symbol": "TEL",
+      "name": "TE Connectivity",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Manufacturing Services"
+    },
+    {
+      "symbol": "TDY",
+      "name": "Teledyne Technologies",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Equipment & Instruments"
+    },
+    {
+      "symbol": "TER",
+      "name": "Teradyne",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductor Materials & Equipment"
+    },
+    {
+      "symbol": "TSLA",
+      "name": "Tesla, Inc.",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Automobile Manufacturers"
+    },
+    {
+      "symbol": "TXN",
+      "name": "Texas Instruments",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Semiconductors"
+    },
+    {
+      "symbol": "TPL",
+      "name": "Texas Pacific Land Corporation",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Exploration & Production"
+    },
+    {
+      "symbol": "TXT",
+      "name": "Textron",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "TMO",
+      "name": "Thermo Fisher Scientific",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "TJX",
+      "name": "TJX Companies",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Apparel Retail"
+    },
+    {
+      "symbol": "TKO",
+      "name": "TKO Group Holdings",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Movies & Entertainment"
+    },
+    {
+      "symbol": "TSCO",
+      "name": "Tractor Supply",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Other Specialty Retail"
+    },
+    {
+      "symbol": "TT",
+      "name": "Trane Technologies",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Building Products"
+    },
+    {
+      "symbol": "TDG",
+      "name": "TransDigm Group",
+      "sector": "aerospace_defense",
+      "gics_sector": "Industrials",
+      "gics_sub": "Aerospace & Defense"
+    },
+    {
+      "symbol": "TRV",
+      "name": "Travelers Companies (The)",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "TRMB",
+      "name": "Trimble Inc.",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "TFC",
+      "name": "Truist Financial",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "TWLO",
+      "name": "Twilio",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Systems Software"
+    },
+    {
+      "symbol": "TYL",
+      "name": "Tyler Technologies",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "TSN",
+      "name": "Tyson Foods",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Packaged Foods & Meats"
+    },
+    {
+      "symbol": "USB",
+      "name": "U.S. Bancorp",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "UBER",
+      "name": "Uber",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Passenger Ground Transportation"
+    },
+    {
+      "symbol": "UDR",
+      "name": "UDR, Inc.",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Multi-Family Residential REITs"
+    },
+    {
+      "symbol": "ULTA",
+      "name": "Ulta Beauty",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Other Specialty Retail"
+    },
+    {
+      "symbol": "UNP",
+      "name": "Union Pacific Corporation",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Rail Transportation"
+    },
+    {
+      "symbol": "UAL",
+      "name": "United Airlines Holdings",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Passenger Airlines"
+    },
+    {
+      "symbol": "UPS",
+      "name": "United Parcel Service",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Air Freight & Logistics"
+    },
+    {
+      "symbol": "URI",
+      "name": "United Rentals",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Trading Companies & Distributors"
+    },
+    {
+      "symbol": "UNH",
+      "name": "UnitedHealth Group",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Managed Health Care"
+    },
+    {
+      "symbol": "UHS",
+      "name": "Universal Health Services",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Facilities"
+    },
+    {
+      "symbol": "VLO",
+      "name": "Valero Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Refining & Marketing"
+    },
+    {
+      "symbol": "VEEV",
+      "name": "Veeva Systems",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Technology"
+    },
+    {
+      "symbol": "VTR",
+      "name": "Ventas",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Health Care REITs"
+    },
+    {
+      "symbol": "VLTO",
+      "name": "Veralto",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Environmental & Facilities Services"
+    },
+    {
+      "symbol": "VRSN",
+      "name": "Verisign",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Internet Services & Infrastructure"
+    },
+    {
+      "symbol": "VRSK",
+      "name": "Verisk Analytics",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Research & Consulting Services"
+    },
+    {
+      "symbol": "VZ",
+      "name": "Verizon",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Integrated Telecommunication Services"
+    },
+    {
+      "symbol": "VRTX",
+      "name": "Vertex Pharmaceuticals",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Biotechnology"
+    },
+    {
+      "symbol": "VRT",
+      "name": "Vertiv",
+      "sector": "ev_clean_mobility",
+      "gics_sector": "Industrials",
+      "gics_sub": "Electrical Components & Equipment"
+    },
+    {
+      "symbol": "VTRS",
+      "name": "Viatris",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    },
+    {
+      "symbol": "VICI",
+      "name": "Vici Properties",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Hotel & Resort REITs"
+    },
+    {
+      "symbol": "V",
+      "name": "Visa Inc.",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Transaction & Payment Processing Services"
+    },
+    {
+      "symbol": "VST",
+      "name": "Vistra Corp.",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "VMRK",
+      "name": "Vivmark Residential",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Multi-Family Residential REITs"
+    },
+    {
+      "symbol": "VMC",
+      "name": "Vulcan Materials Company",
+      "sector": "mining_strategic_resources",
+      "gics_sector": "Materials",
+      "gics_sub": "Construction Materials"
+    },
+    {
+      "symbol": "VYLR",
+      "name": "Vylor",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Agricultural Products & Services"
+    },
+    {
+      "symbol": "WRB",
+      "name": "W. R. Berkley Corporation",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Property & Casualty Insurance"
+    },
+    {
+      "symbol": "GWW",
+      "name": "W. W. Grainger",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "WAB",
+      "name": "Wabtec",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Construction Machinery & Heavy Transportation Equipment"
+    },
+    {
+      "symbol": "WMT",
+      "name": "Walmart",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Staples",
+      "gics_sub": "Consumer Staples Merchandise Retail"
+    },
+    {
+      "symbol": "DIS",
+      "name": "Walt Disney Company (The)",
+      "sector": "consumer_internet",
+      "gics_sector": "Communication Services",
+      "gics_sub": "Movies & Entertainment"
+    },
+    {
+      "symbol": "WM",
+      "name": "Waste Management",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Environmental & Facilities Services"
+    },
+    {
+      "symbol": "WAT",
+      "name": "Waters Corporation",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Life Sciences Tools & Services"
+    },
+    {
+      "symbol": "WEC",
+      "name": "WEC Energy Group",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Electric Utilities"
+    },
+    {
+      "symbol": "WFC",
+      "name": "Wells Fargo",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Diversified Banks"
+    },
+    {
+      "symbol": "WELL",
+      "name": "Welltower",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Health Care REITs"
+    },
+    {
+      "symbol": "WST",
+      "name": "West Pharmaceutical Services",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Supplies"
+    },
+    {
+      "symbol": "WDC",
+      "name": "Western Digital",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Technology Hardware, Storage & Peripherals"
+    },
+    {
+      "symbol": "WY",
+      "name": "Weyerhaeuser",
+      "sector": "datacenter_infra",
+      "gics_sector": "Real Estate",
+      "gics_sub": "Timber REITs"
+    },
+    {
+      "symbol": "WSM",
+      "name": "Williams-Sonoma, Inc.",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Homefurnishing Retail"
+    },
+    {
+      "symbol": "WMB",
+      "name": "Williams Companies",
+      "sector": "power_energy_infra",
+      "gics_sector": "Energy",
+      "gics_sub": "Oil & Gas Storage & Transportation"
+    },
+    {
+      "symbol": "WTW",
+      "name": "Willis Towers Watson",
+      "sector": "finance_fintech",
+      "gics_sector": "Financials",
+      "gics_sub": "Insurance Brokers"
+    },
+    {
+      "symbol": "WDAY",
+      "name": "Workday, Inc.",
+      "sector": "cloud_ai_software",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Application Software"
+    },
+    {
+      "symbol": "WYNN",
+      "name": "Wynn Resorts",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Casinos & Gaming"
+    },
+    {
+      "symbol": "XEL",
+      "name": "Xcel Energy",
+      "sector": "power_energy_infra",
+      "gics_sector": "Utilities",
+      "gics_sub": "Multi-Utilities"
+    },
+    {
+      "symbol": "XYL",
+      "name": "Xylem Inc.",
+      "sector": "industrial_robotics",
+      "gics_sector": "Industrials",
+      "gics_sub": "Industrial Machinery & Supplies & Components"
+    },
+    {
+      "symbol": "YUM",
+      "name": "Yum! Brands",
+      "sector": "consumer_internet",
+      "gics_sector": "Consumer Discretionary",
+      "gics_sub": "Restaurants"
+    },
+    {
+      "symbol": "ZBRA",
+      "name": "Zebra Technologies",
+      "sector": "ai_semiconductors",
+      "gics_sector": "Information Technology",
+      "gics_sub": "Electronic Equipment & Instruments"
+    },
+    {
+      "symbol": "ZBH",
+      "name": "Zimmer Biomet",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Health Care Equipment"
+    },
+    {
+      "symbol": "ZTS",
+      "name": "Zoetis",
+      "sector": "biotech_healthcare",
+      "gics_sector": "Health Care",
+      "gics_sub": "Pharmaceuticals"
+    }
+  ]
+}

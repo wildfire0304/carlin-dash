@@ -91,7 +91,7 @@ def _fetch_single_mcap(symbol: str) -> tuple[str, float | None]:
 
 def _fetch_market_caps_sync(symbols: list[str]) -> dict[str, float]:
     caps: dict[str, float] = {}
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=10) as pool:
         for sym, mcap in pool.map(_fetch_single_mcap, symbols):
             if mcap is not None:
                 caps[sym] = mcap
@@ -101,7 +101,7 @@ def _fetch_market_caps_sync(symbols: list[str]) -> dict[str, float]:
 class YahooMarketProvider:
     """Batch Yahoo Finance daily history & market-cap fetcher with polite chunking."""
 
-    def __init__(self, chunk_size: int = 35, chunk_delay_sec: float = 0.8) -> None:
+    def __init__(self, chunk_size: int = 50, chunk_delay_sec: float = 0.6) -> None:
         self._chunk_size = chunk_size
         self._chunk_delay_sec = chunk_delay_sec
 

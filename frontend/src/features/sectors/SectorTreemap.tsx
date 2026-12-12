@@ -10,6 +10,8 @@ export type WeightMode = "balanced" | "mcap" | "equal";
 interface TreeNodeData {
   name: string;
   sectorKey?: string;
+  totalCount?: number;
+  hiddenCount?: number;
   constituent?: SectorConstituent;
   value?: number;
   children?: TreeNodeData[];
@@ -24,7 +26,7 @@ function getWeightValue(c: SectorConstituent, mode: WeightMode): number {
   if (mode === "equal") return 1;
   const cap = c.market_cap && c.market_cap > 0 ? c.market_cap : 15_000_000_000;
   if (mode === "mcap") return cap;
-  return Math.sqrt(cap); // Visual balanced default
+  return Math.sqrt(cap);
 }
 
 function formatMarketCap(cap: number | null | undefined): string {
@@ -70,6 +72,8 @@ interface SectorTreemapProps {
   weightMode: WeightMode;
   activeSectorKey: string | null;
   onSelectSector: (sectorKey: string | null) => void;
+  /** Max tiles per group in panoramic view; clicking a group expands 100% of its constituents */
+  maxTilesPerGroup?: number;
 }
 
 export function SectorTreemap({
@@ -78,10 +82,11 @@ export function SectorTreemap({
   weightMode,
   activeSectorKey,
   onSelectSector,
+  maxTilesPerGroup = 10,
 }: SectorTreemapProps) {
   const { colorScheme, theme } = usePreferencesStore();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 960, height: 420 });
+  const [size, setSize] = useState({ width: 960, height: 460 });
   const [hovered, setHovered] = useState<{
     item: SectorConstituent;
     x: number;
@@ -94,7 +99,7 @@ export function SectorTreemap({
     const ro = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
       if (rect && rect.width > 0) {
-        const h = rect.width < 640 ? 340 : 440;
+        const h = rect.width < 640 ? 360 : 480;
         setSize({ width: Math.floor(rect.width), height: h });
       }
     });
@@ -108,18 +113,27 @@ export function SectorTreemap({
   );
 
   const layout = useMemo(() => {
+    const isExpanded = activeSectorKey !== null || scopedSectors.length === 1;
     const rootData: TreeNodeData = {
       name: "root",
-      children: scopedSectors.map((sec) => ({
-        name: sec.name_cn,
-        sectorKey: sec.key,
-        children: sec.constituents.map((c) => ({
-          name: c.symbol,
+      children: scopedSectors.map((sec) => {
+        const visibleConstituents = isExpanded
+          ? sec.constituents
+          : sec.constituents.slice(0, maxTilesPerGroup);
+        const hiddenCount = Math.max(0, sec.constituents.length - visibleConstituents.length);
+        return {
+          name: sec.name_cn,
           sectorKey: sec.key,
-          constituent: c,
-          value: getWeightValue(c, weightMode),
-        })),
-      })),
+          totalCount: sec.constituents.length,
+          hiddenCount,
+          children: visibleConstituents.map((c) => ({
+            name: c.symbol,
+            sectorKey: sec.key,
+            constituent: c,
+            value: getWeightValue(c, weightMode),
+          })),
+        };
+      }),
     };
 
     const root = hierarchy<TreeNodeData>(rootData)
@@ -135,7 +149,7 @@ export function SectorTreemap({
       .round(true);
 
     return tm(root);
-  }, [scopedSectors, weightMode, size.width, size.height]);
+  }, [scopedSectors, activeSectorKey, maxTilesPerGroup, weightMode, size.width, size.height]);
 
   const sectorNodes = layout.children ?? [];
 
@@ -150,6 +164,7 @@ export function SectorTreemap({
           const sw = secNode.x1 - secNode.x0;
           const sh = secNode.y1 - secNode.y0;
           const secKey = secNode.data.sectorKey ?? null;
+          const hiddenCount = secNode.data.hiddenCount ?? 0;
           if (sw < 10 || sh < 10) return null;
 
           return (
@@ -163,19 +178,29 @@ export function SectorTreemap({
               }}
               className="absolute rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 overflow-hidden"
             >
-              {/* Sector Group Header */}
+              {/* Sector Group Header with +N Expand Badge */}
               <button
                 type="button"
                 onClick={() => onSelectSector(activeSectorKey === secKey ? null : secKey)}
-                className="w-full h-6 px-2 flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors truncate"
+                className="w-full h-6 px-2 flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
                 title={
-                  activeSectorKey === secKey ? "点击返回全部赛道" : `点击下钻 ${secNode.data.name}`
+                  activeSectorKey === secKey
+                    ? "点击返回全景"
+                    : `点击展开 ${secNode.data.name} 全部 ${secNode.data.totalCount ?? 0} 只标的`
                 }
               >
                 <span className="truncate">{secNode.data.name}</span>
-                {sw > 110 && (
-                  <span className="text-[10px] font-num text-[var(--text-muted)] shrink-0 ml-1">
-                    {secNode.children?.length ?? 0}
+                {sw > 90 && (
+                  <span className="text-[10px] font-num shrink-0">
+                    {hiddenCount > 0 ? (
+                      <span className="px-1.5 py-0.2 rounded bg-[var(--accent-brand)]/15 text-[var(--accent-brand)]">
+                        +{hiddenCount} 展开
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-muted)]">
+                        {secNode.data.totalCount ?? 0}
+                      </span>
+                    )}
                   </span>
                 )}
               </button>
@@ -198,7 +223,7 @@ export function SectorTreemap({
 
                 return (
                   <button
-                    key={c.symbol}
+                    key={`${secNode.data.name}-${c.symbol}`}
                     type="button"
                     onClick={() => onSelectSector(secKey)}
                     onMouseEnter={(e) => {
@@ -270,7 +295,9 @@ export function SectorTreemap({
             <span className="font-num font-bold text-sm text-[var(--text-primary)]">
               {hovered.item.symbol}
             </span>
-            <span className="text-[11px] text-[var(--text-muted)]">{hovered.item.sector_cn}</span>
+            <span className="text-[11px] text-[var(--text-muted)] truncate ml-2">
+              {hovered.item.sector_cn}
+            </span>
           </div>
           <div className="flex items-baseline justify-between font-num">
             <span className="text-[var(--text-secondary)]">现价</span>

@@ -1,0 +1,120 @@
+{
+  "version": "1.0.0",
+  "stages": [
+    {
+      "key": "energy_power",
+      "order": 1,
+      "type": "vertical",
+      "name_cn": "能源与电力",
+      "name_en": "Energy & Power",
+      "desc_cn": "AI 算力尽头是电力：核电、燃气轮机、燃料电池、电网与铀矿",
+      "subsectors": [
+        { "key": "nuclear_smr", "name_cn": "核电与 SMR 小堆", "symbols": ["CEG", "VST", "OKLO", "SMR", "TLN"] },
+        { "key": "uranium_fuel", "name_cn": "铀矿与核燃料", "symbols": ["CCJ", "LEU", "UEC", "NXE"] },
+        { "key": "grid_power_equip", "name_cn": "电网与发电设备", "symbols": ["GEV", "ETN", "PWR", "HUBB", "VRT"] },
+        { "key": "fuel_cell_storage", "name_cn": "燃料电池与储能", "symbols": ["BE", "FLNC", "ENPH", "FSLR"] },
+        { "key": "utilities_ipp", "name_cn": "独立发电商与绿电", "symbols": ["NRG", "NEE", "SO", "DUK", "AEP"] }
+      ]
+    },
+    {
+      "key": "compute_semis",
+      "order": 2,
+      "type": "vertical",
+      "name_cn": "算力硬件与半导体",
+      "name_en": "Compute & Semiconductors",
+      "desc_cn": "GPU/ASIC 算力芯片、晶圆代工、光刻设备、HBM 存储与 EDA",
+      "subsectors": [
+        { "key": "gpu_ai_accel", "name_cn": "GPU 与 AI 加速器", "symbols": ["NVDA", "AMD", "CBRS", "INTC"] },
+        { "key": "custom_asic", "name_cn": "定制 ASIC 与算力芯片", "symbols": ["AVGO", "MRVL", "ARM", "QCOM"] },
+        { "key": "foundry_osat", "name_cn": "晶圆代工与先进封装", "symbols": ["TSM", "GFS", "AMKR"] },
+        { "key": "semi_equipment", "name_cn": "半导体制造设备", "symbols": ["ASML", "AMAT", "LRCX", "KLAC", "TER", "ONTO"] },
+        { "key": "hbm_memory", "name_cn": "HBM 与存储芯片", "symbols": ["MU", "WDC", "STX", "SNDK"] },
+        { "key": "eda_ip", "name_cn": "EDA 与芯片设计 IP", "symbols": ["SNPS", "CDNS"] }
+      ]
+    },
+    {
+      "key": "datacenter_interconnect",
+      "order": 3,
+      "type": "vertical",
+      "name_cn": "数据中心与互联",
+      "name_en": "Data Center & Interconnect",
+      "desc_cn": "AI 服务器、高速交换机、光模块/硅光、液冷热管理与 IDC 地产",
+      "subsectors": [
+        { "key": "ai_servers", "name_cn": "AI 服务器与整机", "symbols": ["SMCI", "DELL", "HPE", "CLS"] },
+        { "key": "networking_switch", "name_cn": "高速网络与交换机", "symbols": ["ANET", "CSCO", "ALAB", "CRDO"] },
+        { "key": "optical_photonics", "name_cn": "光模块与光通信", "symbols": ["COHR", "LITE", "CIEN", "FN", "AAOI", "GLW"] },
+        { "key": "cooling_thermal", "name_cn": "液冷与电源热管理", "symbols": ["VRT", "MOD", "TT", "JCI", "APH"] },
+        { "key": "idc_reits", "name_cn": "数据中心 REITs 与托管", "symbols": ["EQIX", "DLR", "IRM", "APLD"] }
+      ]
+    },
+    {
+      "key": "cloud_neocloud",
+      "order": 4,
+      "type": "vertical",
+      "name_cn": "云平台与算力租赁",
+      "name_en": "Cloud & Neocloud",
+      "desc_cn": "超大规模公有云、AI 专属算力云（Neocloud）与边缘计算",
+      "subsectors": [
+        { "key": "hyperscalers", "name_cn": "超大规模公有云", "symbols": ["MSFT", "AMZN", "GOOGL", "ORCL"] },
+        { "key": "neocloud_gpu", "name_cn": "AI 算力云 (Neocloud)", "symbols": ["CRWV", "NBIS", "IREN", "CIFR", "WULF"] },
+        { "key": "edge_cdn", "name_cn": "边缘计算与加速网络", "symbols": ["NET", "AKAM", "FSLY"] }
+      ]
+    },
+    {
+      "key": "models_infra_sw",
+      "order": 5,
+      "type": "vertical",
+      "name_cn": "大模型与基础软件",
+      "name_en": "Foundation Models & Data Infra",
+      "desc_cn": "前沿大模型、数据湖/向量数据库、AI 开发平台与可观测性",
+      "subsectors": [
+        { "key": "frontier_models", "name_cn": "前沿大模型实验室", "symbols": ["ANT", "META", "GOOGL", "MSFT"] },
+        { "key": "data_warehouse", "name_cn": "云数据平台与数据库", "symbols": ["SNOW", "MDB", "CFLT", "ESTC"] },
+        { "key": "ai_devops_obs", "name_cn": "AI 运维与可观测性", "symbols": ["DDOG", "GTLB", "HCP", "DT"] },
+        { "key": "enterprise_ai_os", "name_cn": "企业级 AI 操作系统", "symbols": ["PLTR", "AI", "PATH"] }
+      ]
+    },
+    {
+      "key": "ai_apps_monetization",
+      "order": 6,
+      "type": "vertical",
+      "name_cn": "AI 应用与商业化",
+      "name_en": "AI Applications & Monetization",
+      "desc_cn": "企业 SaaS 副驾驶、AI 广告推荐、垂直金融/医疗 AI 与终端入口",
+      "subsectors": [
+        { "key": "enterprise_saas", "name_cn": "企业级 AI SaaS", "symbols": ["NOW", "CRM", "ADBE", "INTU", "WDAY", "HUBS"] },
+        { "key": "ai_ads_consumer", "name_cn": "AI 广告与消费平台", "symbols": ["META", "APP", "TTD", "NFLX", "SPOT", "DUOL"] },
+        { "key": "ai_fintech_commerce", "name_cn": "AI 金融科技与电商", "symbols": ["SHOP", "HOOD", "SOFI", "COIN", "MSTR", "AFRM"] },
+        { "key": "ai_biotech_health", "name_cn": "AI 制药与基因医疗", "symbols": ["LLY", "NVO", "ISRG", "TWST", "MRNA", "TEM", "RXRX"] },
+        { "key": "edge_devices", "name_cn": "端侧 AI 终端与生态", "symbols": ["AAPL", "QCOM", "SONY"] }
+      ]
+    },
+    {
+      "key": "security_governance",
+      "order": 7,
+      "type": "horizontal",
+      "name_cn": "数据与网络安全",
+      "name_en": "Data & Cybersecurity",
+      "desc_cn": "横向支撑：零信任、端点防护、身份治理与云安全",
+      "subsectors": [
+        { "key": "endpoint_cloud_sec", "name_cn": "端点与云原生安全", "symbols": ["CRWD", "PANW", "S", "FTNT"] },
+        { "key": "zero_trust_iam", "name_cn": "零信任与身份治理", "symbols": ["ZS", "OKTA", "CYBR", "CHKP"] },
+        { "key": "data_analytics_risk", "name_cn": "数据情报与风控", "symbols": ["FICO", "SPGI", "MCO", "VRSK"] }
+      ]
+    },
+    {
+      "key": "capex_physical_ai",
+      "order": 8,
+      "type": "horizontal",
+      "name_cn": "资本开支与物理 AI",
+      "name_en": "CapEx & Physical AI",
+      "desc_cn": "横向延伸：具身智能机器人、自动驾驶、商业航天与关键矿产",
+      "subsectors": [
+        { "key": "autonomous_ev", "name_cn": "自动驾驶与智能出行", "symbols": ["TSLA", "UBER", "AUR", "MBLY", "RIVN"] },
+        { "key": "humanoid_robotics", "name_cn": "工业自动化与机器人", "symbols": ["SYM", "ROK", "ISRG", "HON", "CAT", "DE"] },
+        { "key": "space_defense_ai", "name_cn": "商业航天与 AI 国防", "symbols": ["SPCX", "RKLB", "ASTS", "LMT", "RTX", "NOC", "KTOS"] },
+        { "key": "critical_minerals", "name_cn": "铜矿与战略关键资源", "symbols": ["FCX", "SCCO", "MP", "NEM", "ALB", "BHP"] }
+      ]
+    }
+  ]
+}

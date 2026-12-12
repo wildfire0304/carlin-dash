@@ -29,14 +29,23 @@
 ### 1.2 纯函数量化领域引擎与单测（Backend `domain/`）
 - [x] **P1-05** `[Domain]` 实现 `sentiment.py`：自算四因子情绪指数（VIX 1Y 分位 + SPX vs MA200 + 宽度 + 高收益债利差，含缺项权重归一化降级）+ 100% 单测
 - [x] **P1-06** `[Domain]` 实现 `rotation.py`：板块回撤均值/中位数 + 资金轮动热度分（相对强弱 50% + 量能比 25% + MA50 宽度变化 25%）+ 100% 单测
-- [ ] **P1-07** `[Domain]` 实现 `risk.py`：回撤修复矩阵、仓位与 1 年历史最大回撤/最差 21 日压测、VIX 5 年分位与年化波动率 + 100% 单测
+- [x] **P1-07** ~~`[Domain]` `risk.py` 风控计算器~~ → **已决策砍掉**（独立回撤/复利/仓位压测工具实战低频，统一移除；不再建设独立 `/levels` 页面）
 
 ### 1.3 MVP 核心业务页面（PC-First + 移动端抽屉适配）
 - [x] **P1-08** `[Shared UI]` 封装双端基础组件：`<Sparkline>` 可拉伸 SVG 迷你走势（`vectorEffect="non-scaling-stroke"`）、右侧 `StockDetailDrawer` 详情抽屉与可折叠「指标说明」图例条
 - [x] **P1-09** `[Page]` 上线 **市场总览 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
 - [x] **P1-10** `[Page]` 上线 **板块与热力图 (`/sectors`)**：轻量 `d3-hierarchy` 双视角热力图（AI 产业链 8×43 按市值降序 + 12 核心主题 533 股 2 级大块下钻 + 券商 4+4 色板）、资金轮动热度榜（`1w/1m/3m`）、赛道成分股明细（桌面表 / 移动卡片 + 自选星标）
 - [x] **P1-11** `[Page]` 上线并升级 **我的自选 (`/watchlist`)**：573 股自动补全 + Tier 3 `Singleflight` 按需拉取、分组管理（核心持仓/准备抄底/观察中）、盘前盘后报价、财报倒计时与高管静默期预警、顶部「站内提醒」与可折叠「指标说明」、**`RS 选 → E20 跟 → ADX 滤 → RSI 调` 四步决策体系**（含真实 OHLC Wilder `ADX(14)` / `RSI(14)` + 语义健康微徽章）、3 列 KPI、拉宽 30 日 Sparkline、以及右侧 `StockDetailDrawer`（估值快照 + 个人交易计划目标价/止损价/备注 + Yahoo/SEC 外链）
-- [ ] **P1-12** `[Page]` 上线 **选股与工具箱 (`/tools`)**：统一承接全池 573 股「关键点位扫描（站上/跌破 MA50、MA200、深回撤快捷预设）+ 多条件选股筛选器」+ 风控计算器（回撤修复、仓位压测、波动率仪表、复利计算器）
+- [ ] **P1-12a** `[Page · 下一优先]` 上线 **统一二级页：个股详情 (`/stock/:symbol`) — Tab 1「盘面与概况」** + 后端 `GET /api/v1/stocks/{symbol}`：
+  - 消灭各模块抽屉重复建设（右侧抽屉保留 3 秒速览 + `完整个股页 ↗` 直达按钮；打通 `/watchlist` 与 `/sectors` 跳转）
+  - TradingView `lightweight-charts` 交互 K 线（1M/3M/6M/1Y + 成交量 + EMA20/MA50/MA200 + 个人目标买入/止损虚线）
+  - 四步右侧体检条（`RS → E20 → ADX → RSI`）+ 个人交易计划（与 `/watchlist` 共享本地存储同步）
+  - 关键指标三栏（估值 / 盈利与成长 / 交易与筹码）+ 华尔街分析师评级分布条与高低均目标价 + 同细分赛道 Peers 对比表（复用 573 股池）
+- [ ] **P1-12b** `[Page · 紧随其后]` 上线 **全池选股 (`/tools`)** + 后端 `GET /api/v1/screener`（彻底砍掉风控工具箱）：
+  - 顶部一键战术预设（`回踩 E20 买点` / `强趋势龙头` / `明显放量` / `跌破 MA50 预警` / `深跌超卖观察` / `全部 573 股`）
+  - 核心 5 项离散分桶过滤（范围/AI 产业链/赛道、市值、均线、52W 回撤、近期量能比 10D/3M）+ 折叠「更多筛选」
+  - 复用 `/watchlist` 表格视觉（`★ 星标加自选` + 30 日 Sparkline + 四步语义徽章 + 点击直达 `/stock/:symbol`）
+- [ ] **P1-12c** `[Page]` 补齐 `/stock/:symbol` **Tab 2「财报与三表」**：近 4–8 季 EPS 实际 vs 预期（Beat/Miss）、季度营收/利润率趋势条形图、年度/季度三大财务报表（Yahoo Finance / SEC EDGAR 免费源）
 
 ### 1.4 邀请制认证与小圈子治理（后置接入，准备对外分享给朋友前启用）
 - [ ] **P1-13** `[Backend]` 实现 `users` / `invite_codes` / `user_preferences` MongoDB Repository、Argon2id + HttpOnly Cookie JWT 会话与 RBAC 依赖
@@ -65,9 +74,9 @@
 
 ## Phase 3：深度个股档案、AI 快讯与主动告警
 
-### 3.1 个股深度档案 (`/stock/:symbol`)
-- [ ] **P3-01** `[Backend]` 实现 Tier 3 按需查股（`Singleflight` + 15 分钟缓存）+ 接入 SEC EDGAR XBRL（或 FMP）季度/年度三大报表与产业链关系数据
-- [ ] **P3-02** `[Page]` 上线 **个股深度页 (`/stock/:symbol`)**：TradingView `lightweight-charts` 1 年 K 线+MA50/200、估值与同行对比、三大报表（移动端首列固定）、个股内部人与个人复盘笔记
+### 3.1 个股深度档案增强（`/stock/:symbol` Tab 3 筹码挂载）
+- [ ] **P3-01** `[Backend]` 将 Phase 2 的 SEC Form 4 高管交易、前十大机构持股与做空回补数据挂载至 `/api/v1/stocks/{symbol}`
+- [ ] **P3-02** `[Page]` 补齐 `/stock/:symbol` **Tab 3「筹码与内部人」**（与 `/chips` 共用组件与数据源）
 
 ### 3.2 AI 去噪快讯流
 - [ ] **P3-03** `[Backend]` 实现精选 RSS + SEC 8-K 采集 + `LlmPort` 批量去噪与中文「大白话」一句话摘要任务，写入 `news_wire`

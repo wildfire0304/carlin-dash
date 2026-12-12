@@ -1,185 +1,207 @@
-# Carlin-Dash 技术架构与工程设计
+# Carlin-Dash 技术架构与高品味工程设计（MongoDB + 邀请制多用户版）
 
-## 1. 核心架构设计原则
+## 1. 为什么选用 MongoDB（客观评估与最佳实践）
 
-针对公网美股看板「页面慢、接口反复卡加载、SSR 水合闪烁崩溃」三大通病，Carlin-Dash 在技术层面确立 4 条铁律：
+在「异构金融档案 + 多用户并发读写 + 时序日线」的组合场景下，**MongoDB 7/8 是一个非常契合的选择**：
 
-1. **读写彻底分离（离线预计算 + 读库秒开）**：前端 **永远不直接等待** 上游 Yahoo/FRED/SEC 接口响应。所有外部数据由后台调度器（Worker）按周期拉取、清洗、预计算并落盘到数据库；Web API 层只负责查库与组装 JSON，目标接口 P99 响应时间 **< 50ms**。
-2. **纯 SPA 零水合闪烁**：个人自用系统无需给搜索引擎做 SSR，前端采用 **React + Vite + TypeScript 纯 SPA**，主题、时区、红涨绿跌、自选筛选状态全部走本地存储 + API 同步，彻底消灭 Next.js SSR/CSR 状态不一致导致的 React Hydration 报错与界面跳动。
-3. **单一轻量持久化（SQLite WAL 模式起步）**：单用户场景下不需要折腾复杂的微服务、Redis、Kafka 或独立集群。采用 **SQLite（开启 WAL 模式）** 即可轻松支撑百万行级日线与事件查询，备份只需拷贝一个 `.db` 文件；未来如需迁移至 PostgreSQL / Supabase，通过 SQLAlchemy / Drizzle ORM 零痛切换。
-4. **数据源可插拔（Provider 抽象层）**：所有外部数据采集统一通过 `BaseMarketProvider` 接口封装，内置速率限制、指数退避重试与降级回退，便于后续无缝切入券商 OpenAPI 或 FMP。
+- **天然适配异构金融文档**：个股深度档案（估值/目标价/产业链/分红）、财报结果卡（多口径备注 + LLM 三要点）、SEC Form 4 / 13F 嵌套明细、AI 快讯与用户偏好，无需强拆十几张外键表或把 JSON 塞进 SQL 文本字段。
+- **原生 Time Series Collections（时序集合）**：MongoDB 5.0+ 的时序集合专为 `daily_bars`（日线 OHLCV）和盘中报价流水设计，底层按列式压缩存储，范围查询极快，且支持 **原生 TTL 自动过期**（盘中快照 7 天自动清理，零手工维护）。
+- **无单写者锁瓶颈**：后台高频采集写库与多个朋友并发修改自选、笔记、告警互不阻塞。
+- **反模式红线（避免踩坑）**：
+  1. **严禁**把 5 年历史日线塞进单只股票的超大嵌套数组里，必须独立存放在 Time Series 集合中。
+  2. 所有批量入库统一走 `bulk_write`（`UpdateOne(..., upsert=True)`），禁止循环逐条写库。
+  3. 启动期由代码幂等确保所有复合索引与唯一索引就绪（`ensure_indexes()`），拒绝无索引全表扫描。
 
 ---
 
-## 2. 总体系统架构图
+## 2. 高技术品味工程原则（Craftsmanship Standards）
+
+为了让 `carlin-dash` 成为一个真正优雅、长期可维护、读代码令人愉悦的工程项目，而非“脚本拼凑品”，全栈贯彻以下 **6 条核心工程原则**：
+
+1. **六边形 / 清晰分层架构（Clean & Hexagonal Architecture）**
+   - `domain/`（纯业务逻辑与量化计算引擎：四因子情绪、轮动热度分、Form 4 异动检测、回撤与波动率公式）——**零数据库、零网络、零框架依赖，100% 纯函数与不可变值对象，单元测试毫秒级跑完**。
+   - `ports/`（`typing.Protocol` 抽象契约：`MarketDataPort`、`MarketRepoPort`、`UserRepoPort`、`NotifierPort`、`LlmPort`）。
+   - `adapters/`（外部实现：MongoDB 异步仓储、Yahoo/FRED/SEC 数据适配器、飞书/Telegram 推送适配器）。
+   - `application/`（用例编排与定时同步管道）。
+   - `interfaces/`（FastAPI HTTP 路由、鉴权依赖与 OpenAPI 契约导出）。
+2. **端到端强类型契约（Single Source of Truth）**
+   - 后端全部采用 **Pydantic v2** 严格校验输入输出与 MongoDB 文档映射。
+   - 前端通过 **`openapi-typescript` + `openapi-fetch`** 直接从 FastAPI 生成的 `openapi.json` 自动产出 TypeScript 类型与请求客户端——**后端改一个字段，前端编译期立即报错**，彻底消灭手写接口类型与 `any`。
+3. **读写分离与离线预计算（Zero Blocking Upstream）**
+   - Web API 永远只读 MongoDB 预计算快照，目标 P99 < 50ms；多人同时刷首页对上游数据源的请求数为 **0**。
+   - 针对 Tier 3 临时查股，内存层实现 **Singleflight（请求合并）+ TTL 缓存**，防止多人同时搜索同一只冷门股打穿上游。
+4. **工程韧性与原子性（Resilience & Observability）**
+   - 上游拉取统一包裹 **Token Bucket 限流 + 指数退避重试（`tenacity`）**。
+   - **永不用脏/空数据覆盖已有好数据**：采集失败只记录到 `job_runs` 审计表并保留上一份有效快照。
+   - 全链路 **结构化 JSON 日志（`structlog`）** + `request_id` / `job_run_id` 贯通。
+5. **时间与精度铁律（UTC-Everywhere & Tabular Nums）**
+   - 后端与 MongoDB 内所有时间戳严格存储 **UTC `datetime(tzinfo=timezone.utc)`**，仅在前端展示层按用户时区（本地/美东/美西/北京）格式化，彻底消灭夏令时错乱。
+   - 前端所有金融数字强制 `font-variant-numeric: tabular-nums`，价格刷新不抖动；交互全部用骨架屏 + 乐观更新，告别生硬的「加载中…」。
+6. **零妥协代码质量门禁（DX & CI）**
+   - 后端：`uv` + `ruff`（lint & format）+ `mypy --strict` + `pytest`（`domain/` 核心公式 100% 单测覆盖）。
+   - 前端：`pnpm` + `biome` + `tsc --noEmit` + Feature-Sliced 模块化目录。
+   - 根目录提供 `justfile` / `Makefile` 一键完成校验、类型生成与本地启动。
+
+---
+
+## 3. 总体系统架构图
 
 ```mermaid
 flowchart LR
-    subgraph External["外部数据源 (可插拔)"]
-        Y["Yahoo Finance / 券商 OpenAPI"]
+    subgraph External["外部数据源 (可插拔 Adapters)"]
+        Y["Yahoo Finance / Polygon / FMP"]
         F["FRED Macro API"]
         S["SEC EDGAR (Form4 / XBRL)"]
         C["CNN Fear & Greed + RSS"]
-        L["LLM API (摘要/去噪)"]
+        L["LLM API (去噪与摘要)"]
     end
 
-    subgraph Worker["后台采集与预计算引擎 (Python + APScheduler)"]
-        J1["高频任务 (1-5m): Tier1 实时报价 + 告警检测"]
-        J2["日频任务 (盘后): 全池日线 + 情绪/轮动/宽度/筛选宽表"]
-        J3["事件任务 (小时/半月/季): Form4 / 财报 / 做空&13F快照 / AI快讯"]
+    subgraph AppCore["后端服务 (Python 3.12 · FastAPI + Clean Architecture)"]
+        SCHED["APScheduler 调度管道\n(Singleflight / 限流 / 重试)"]
+        DOMAIN["Domain 纯量化引擎\n(情绪/轮动/异动/风控)"]
+        API["FastAPI REST API (/api/v1/*)\n邀请制鉴权 + RBAC + OpenAPI"]
+        NOTIFY["多用户 Webhook 告警引擎"]
     end
 
-    subgraph Storage["持久化层 (SQLite WAL)"]
-        DB[("carlin_dash.db\n行情/日线/指标/筹码/归档/自选")]
+    subgraph Storage["MongoDB 7/8 (PyMongo Async / Motor)"]
+        TS[("Time Series 集合\ndaily_bars / quote_ticks")]
+        SHARED[("全站共享集合\nsymbols / metrics / sentiment\ninsider / earnings / wire")]
+        USERDB[("用户私有集合 (按 user_id 隔离)\nusers / invite_codes / watchlists\npreferences / alert_rules")]
+        AUDIT[("运维审计集合\njob_runs / alert_logs")]
     end
 
-    subgraph Backend["API 服务层 (FastAPI)"]
-        API["REST API (/api/v1/*) + .ics 日历流"]
-        ALERT["Webhook 告警推送 (飞书/Telegram/微信)"]
+    subgraph Frontend["前端工作台 (React 19 + Vite + TS · 纯 SPA)"]
+        GEN["openapi-typescript 自动强类型客户端"]
+        UI["7 大工作区 + /stock/:symbol + /admin"]
     end
 
-    subgraph Frontend["前端工作台 (React + Vite + TS)"]
-        UI["7 大工作区 + /stock/:symbol + Cmd+K"]
-    end
-
-    Y & F & S & C --> Worker
-    L --> J3
-    J1 & J2 & J3 --> DB
-    J1 --> ALERT
-    DB --> API
-    API --> UI
+    Y & F & S & C & L --> SCHED
+    SCHED --> DOMAIN --> TS & SHARED & AUDIT
+    SCHED --> NOTIFY --> AUDIT
+    TS & SHARED & USERDB & AUDIT --> API
+    API <--> GEN <--> UI
 ```
 
 ---
 
-## 3. 技术栈选型
+## 4. 技术栈选型
 
 | 层级 | 推荐选型 | 选型理由 |
 | :--- | :--- | :--- |
-| **后端 API & 采集引擎** | **Python 3.12 + FastAPI + APScheduler** | Python 在金融量化生态（`yfinance`、`pandas`/`polars`、`edgartools`、`fredapi`）拥有绝对优势，API 与定时计算共用一套代码库，维护成本最低 |
-| **数据库 & ORM** | **SQLite (WAL 模式) + SQLAlchemy 2.0 + Alembic** | 零运维、单文件便携备份、读写并发足够单人使用；保留平滑升级 PostgreSQL 的能力 |
-| **前端框架** | **React 19 + Vite + TypeScript** | 纯 SPA 极速开发与秒开体验，无 SSR 水合心智负担 |
-| **UI 与图表组件** | **Tailwind CSS + shadcn/ui + ECharts / Lightweight Charts** | ECharts 完美覆盖 Treemap 板块热力图、旭日图（产业链）、仪表盘（情绪）、柱状图（轮动）；TradingView 开源的 `lightweight-charts` 负责个股 K 线与 MA50/200 叠加 |
-| **数据请求与状态** | **TanStack Query (React Query) + Zustand** | 自动管理前端缓存、静默后台刷新、错误重试与乐观更新；Zustand 管理主题/时区/红绿配色偏好 |
-| **部署方式** | **Docker Compose（单容器或前后端双容器）** | 本地 Mac 开机自启，或部署在任意一台 2C2G 轻量云主机（搭配 Caddy/Nginx 自动 HTTPS + Cloudflare Access / Basic Auth 保护） |
+| **后端语言与框架** | **Python 3.12 + FastAPI + Pydantic v2** | 金融量化库生态最强，原生异步 + 自动 OpenAPI 契约驱动前端强类型 |
+| **数据库与驱动** | **MongoDB 7/8 + PyMongo Async（或 Motor）** | 文档模型契合异构金融数据；原生 Time Series + TTL 索引极省心；避免过重 ODM 黑盒，手写轻量强类型 Repository 更干净可控 |
+| **任务调度与韧性** | **APScheduler 4 / AsyncIOScheduler + `tenacity` + `structlog`** | 同进程轻量异步调度（小圈子零额外中间件依赖），具备完整重试、限流与任务审计 |
+| **鉴权与安全** | **Argon2id 密码哈希 + HttpOnly Secure Cookie（JWT / Session）+ 邀请码** | 安全且无状态/轻量，杜绝 XSS 窃取 Token，无公开注册入口 |
+| **前端技术栈** | **React 19 + Vite + TypeScript + Tailwind CSS + shadcn/ui** | 纯 SPA 零水合闪烁；配合 Design Tokens 优雅切换深浅色与红绿涨跌 |
+| **前端图表与状态** | **ECharts + TradingView Lightweight Charts + TanStack Query + Zustand** | ECharts 覆盖热力图/旭日图/情绪仪表；Lightweight Charts 呈现专业 K 线与均线；React Query 管服务端状态 |
+| **代码质量与构建** | **`uv` + `ruff` + `mypy --strict` + `pytest` ｜ `pnpm` + `biome` + `openapi-typescript`** | 现代极速工具链，确保代码风格、类型安全与可维护性拉满 |
 
 ---
 
-## 4. 核心数据表结构设计（SQLite）
+## 5. MongoDB 集合与索引设计
 
-为了支持秒级查询与历史回溯，数据库按「元数据 / 行情 / 预计算指标 / 筹码归档 / 个人配置」划分核心表：
+### 5.1 Time Series 时序集合（高效列存压缩）
+1. **`daily_bars`**（`timeField: "ts"`, `metaField: "symbol"`, `granularity: "hours"`）
+   - 文档：`{ ts: UTCDate, symbol: "NVDA", o, h, l, c, adj_c, v }`
+   - 用途：5 年日线 OHLCV，支撑 MA50/200、52W 回撤、VIX 5 年分位与仓位压力测试。
+2. **`quote_ticks`**（`timeField: "ts"`, `metaField: "symbol"`, `granularity: "minutes"`, **`expireAfterSeconds: 604800`**）
+   - 文档：`{ ts: UTCDate, symbol, price, change_pct, pre_price, post_price, volume, market_state }`
+   - 用途：盘中 2 分钟级轨迹，**7 天后自动 TTL 清理**。
 
-### 4.1 标的与股票池 (`symbols`)
-- `symbol` (PK), `name`, `name_cn`, `sector`, `subsector`, `industry_tag`
-- `tier` (`1`=核心盯盘, `2`=标普/纳指成分, `3`=按需扩展)
-- `is_sp500`, `is_ndx100`, `is_watchlist`, `market_cap`, `updated_at`
+### 5.2 全站共享业务集合（Shared Market Collections）
+3. **`symbols`**：标的元数据与股票池分层
+   - 唯一索引：`{ symbol: 1 }`；复合索引：`{ tier: 1, sector: 1 }`
+   - 字段：`symbol, name, name_cn, sector, subsector, tier, is_sp500, is_ndx100, market_cap, chain_tags[], updated_at`
+4. **`market_snapshots`**（核心预计算宽表，每只标的一份最新快照）
+   - 唯一索引：`{ symbol: 1 }`；筛选器复合索引：`{ sector: 1, market_cap: -1 }`、`{ drawdown_52w_pct: 1 }`、`{ pe_ttm: 1 }`
+   - 字段：`symbol, as_of_date, quote: { price, change_pct, pre, post, fetched_at }, levels: { high_52w, low_52w, drawdown_52w_pct, ma50, ma200, dist_ma50_pct, dist_ma200_pct }, returns: { w1, m1, m3 }, fundamentals: { pe_ttm, pe_fwd, ps_ttm, div_yield }, chips: { short_pct_float, inst_own_pct }`
+5. **`market_sentiment_daily`**：每日四因子情绪 + CNN 对照 + 市场宽度
+   - 唯一索引：`{ trade_date: -1 }`
+6. **`sector_rotation_daily`**：每日板块回撤与资金轮动热度榜
+   - 唯一索引：`{ trade_date: -1, sector_key: 1, horizon: 1 }`
+7. **`insider_trades`**：SEC Form 4 + 国会政客交易
+   - 唯一索引：`{ source_type: 1, external_id: 1 }`；查询索引：`{ filing_date: -1 }`、`{ symbol: 1, filing_date: -1 }`、`{ signal_tags: 1, filing_date: -1 }`
+8. **`short_interest_archive`** & **`institutional_archive`**：半月度做空与季度 13F 永久归档
+   - 唯一索引：`{ symbol: 1, settlement_date: -1 }` / `{ symbol: 1, report_quarter: -1 }`
+9. **`earnings_archive`**：财报日历 + 实际/预期 + 赛后涨跌 + 背离标记 + LLM 三要点
+   - 唯一索引：`{ symbol: 1, report_date: -1 }`；日历查询索引：`{ report_date: 1 }`
+10. **`macro_fred_series`**：FRED 10 项宏观时间序列
+    - 唯一索引：`{ series_id: 1, obs_date: -1 }`
+11. **`news_wire`**：AI 去噪快讯流（可配 180 天 TTL 或永久归档）
+    - 唯一索引：`{ url_hash: 1 }`；查询索引：`{ published_at: -1 }`、`{ symbols: 1, published_at: -1 }`
 
-### 4.2 实时报价快照 (`quotes_latest`)
-- `symbol` (PK), `price`, `change_pct`, `pre_market_price`, `post_market_price`, `volume`, `dollar_volume`, `market_state`, `fetched_at`
-
-### 4.3 历史日线 (`daily_bars`)
-- 联合主键 `(symbol, trade_date)`
-- `open`, `high`, `low`, `close`, `adj_close`, `volume`
-- *索引*：`(symbol, trade_date DESC)`，用于秒算 52W 高低点、回撤、MA50/MA200、波动率与压力测试。
-
-### 4.4 预计算指标宽表 (`daily_metrics_snapshot`)
-- `symbol` (PK), `as_of_date`, `close`, `high_52w`, `low_52w`, `drawdown_52w_pct`, `ma50`, `ma200`, `dist_ma50_pct`, `dist_ma200_pct`, `ret_1w`, `ret_1m`, `ret_3m`, `vol_ratio_5_20`, `pe_ttm`, `pe_fwd`, `ps_ttm`, `div_yield`, `short_pct_float`, `inst_own_pct`
-- *用途*：直接支撑「股票筛选器」「关键点位」「板块回撤」「热力图」，前端查询无需任何实时聚合计算。
-
-### 4.5 每日市场温度与情绪 (`market_sentiment_daily`)
-- `trade_date` (PK), `composite_score`, `regime`, `vix_close`, `vix_score`, `sp500_trend_score`, `breadth_ma50_pct`, `breadth_score`, `hy_oas_value`, `hy_oas_score`, `cnn_score`, `advancers`, `decliners`, `unchanged`
-
-### 4.6 板块轮动预计算 (`sector_rotation_daily`)
-- 联合主键 `(trade_date, sector_key, horizon)`（`horizon` = `1w` / `1m` / `3m`）
-- `stock_count`, `avg_drawdown`, `median_drawdown`, `rel_return_vs_spy`, `vol_change_ratio`, `breadth_delta`, `heat_score`, `regime_tag`, `worst_symbol`
-
-### 4.7 筹码与历史归档表
-- `insider_trades`：`(id, symbol, filing_date, trade_date, insider_name, title, tx_type, shares, price, value_usd, source_type [form4/congress], filing_url, signal_tags)`
-- `short_interest_archive`：`(symbol, settlement_date, short_pct_float, shares_short, days_to_cover)` — 半月度自动归档
-- `institutional_archive`：`(symbol, report_quarter, inst_own_pct, holder_count, top3_holders_json)` — 季度自动归档
-- `earnings_calendar_archive`：`(symbol, report_date, timing [BMO/AMC], eps_est, eps_actual, rev_est, rev_actual, verdict [beat/mixed/miss], post_move_pct, is_divergence, ai_summary_cn, press_release_url)`
-- `macro_fred_series`：`(series_id, obs_date, value, yoy_pct, mom_pct)`
-
-### 4.8 AI 快讯与告警表
-- `news_wire`：`(id, published_at, source, category, symbols_json, title_en, summary_cn, plain_cn, priority, url, is_read)`
-- `alert_rules` & `alert_logs`：规则条件（如 `symbol=^VIX, metric=price, op=>, threshold=25`）、冷却时间（避免重复轰炸）、推送渠道与发送状态。
-
----
-
-## 5. 定时采集与调度引擎设计
-
-所有任务由 `APScheduler`（或系统 Cron）统一编排，严格区分美股交易时段（支持夏令时/冬令时自动识别）：
-
-| 任务名称 | 触发频率 | 执行内容 | 耗时预估 |
-| :--- | :--- | :--- | :---: |
-| `sync_tier1_quotes` | 美股盘前/盘中/盘后每 **2 分钟** | 批量拉取 Tier 1 (~80 只) 实时价更新 `quotes_latest`，并立即跑一遍 `alert_rules` 检测 | ~1–2s |
-| `sync_daily_close` | 每个交易日美东 `16:30`（收盘后 30 分钟） | 批量拉取 Tier 1+2 (~600 只) 当日日线，一次性重算 `daily_metrics_snapshot`、`market_sentiment_daily`、`sector_rotation_daily` | ~15–30s |
-| `sync_macro_fred` | 每日美东 `09:00` & `18:00` | 拉取 FRED 10 项宏观序列 + CNN Fear & Greed | ~3s |
-| `sync_insider_form4` | 每日每 **2 小时** | 增量拉取 SEC EDGAR Form 4（限定 Tier 1+2 公司）并计算 3 类异动标签 | ~5–10s |
-| `sync_earnings_calendar` | 每日 `07:00` & `21:00` | 更新未来 30 天财报日程，盘后核对当日已发财报结果并触发 LLM 生成中文 3 要点 | ~10s |
-| `archive_short_and_13f` | 每月 1 日、16 日（做空）；每季度 13F 窗口（机构） | 将快照永久写入 `short_interest_archive` 与 `institutional_archive` | ~20s |
-| `sync_ai_wire` | 每 **30 分钟** | 抓取精选 RSS + SEC 8-K，过滤掉与股票池无关的噪音，批量调用 LLM 生成中文大白话摘要 | ~5–10s |
+### 5.3 用户私有与治理集合（User-Scoped & Ops Collections）
+12. **`users`**：`{ _id, email, username, password_hash, role ["admin"|"member"], status, last_active_at, created_at }`（唯一索引 `email`, `username`）
+13. **`invite_codes`**：`{ code, created_by, max_uses, used_count, expires_at, revoked }`（唯一索引 `code`）
+14. **`user_watchlists`**：`{ user_id, symbol, group_name, note, sort_order, created_at }`（唯一复合索引 `{ user_id: 1, symbol: 1 }`，并集同步索引 `{ symbol: 1 }`）
+15. **`user_preferences`**：`{ user_id, theme, timezone, color_scheme, default_horizon, notify_channels: { feishu_webhook?, telegram_chat_id?, email? } }`（唯一索引 `user_id`）
+16. **`alert_rules`**：`{ _id, user_id, symbol, metric, op, threshold, cooldown_minutes, enabled, last_triggered_at }`（索引 `{ enabled: 1, symbol: 1 }`, `{ user_id: 1 }`）
+17. **`alert_logs`**：`{ user_id, rule_id, triggered_at, payload, channel, status, error }`（TTL 索引 `triggered_at` 90 天过期）
+18. **`job_runs`**：`{ job_name, run_id, started_at, finished_at, duration_ms, status, processed_count, failed_symbols[], error_message }`（TTL 索引 30 天过期，供 `/admin` 监控）
 
 ---
 
-## 6. REST API 契约概览
-
-统一前缀 `/api/v1`，所有列表接口返回 `updated_at` 与 `data_source` 元信息，前端清晰展示数据新鲜度：
-
-- `GET /api/v1/dashboard/overview` — 驾驶舱聚合接口（大盘、VIX、四因子情绪、大盘回撤、市场宽度、当日焦点财报）
-- `GET /api/v1/sectors/overview?horizon=1m` — 7 大赛道回撤 + 资金轮动热度榜
-- `GET /api/v1/heatmap?universe=sp500` — 市值加权热力图树形结构
-- `GET /api/v1/watchlist` & `POST/DELETE /api/v1/watchlist/{symbol}` — 自选股管理与一页盯盘宽表
-- `GET /api/v1/screener` — 支持市值、PE、回撤、MA50/200 偏离、板块、做空比例等多维过滤与排序
-- `GET /api/v1/calendar?month=2026-12` & `GET /api/v1/calendar/feed.ics` — 财报月历、宏观表与 `.ics` 订阅
-- `GET /api/v1/chips/insider` / `GET /api/v1/chips/shorts` / `GET /api/v1/chips/ownership` — 内部人、做空与 13F 变化榜
-- `GET /api/v1/stocks/{symbol}` — 个股深度档案（概况 + 1 年日线 + 财报 + 内部人 + 产业链）
-- `GET /api/v1/tools/stress-test?symbol=NVDA` — 仓位压力测试与波动率分位计算
-- `GET /api/v1/wire` & `CRUD /api/v1/alerts/rules` — AI 快讯流与告警规则管理
-
----
-
-## 7. 推荐代码仓库目录结构
+## 6. 高品味仓库目录结构
 
 ```text
 carlin-dash/
-├── docs/                           # 策划案、业务架构与技术架构文档
-│   ├── 01-project-proposal.md
-│   ├── 02-business-architecture.md
-│   └── 03-technical-architecture.md
-├── backend/                        # Python FastAPI + 采集调度引擎
-│   ├── app/
-│   │   ├── api/                    # FastAPI 路由层 (v1)
-│   │   ├── core/                   # 配置、日志、时区工具、数据库会话
-│   │   ├── models/                 # SQLAlchemy ORM 模型
-│   │   ├── providers/              # 可插拔数据源 (yahoo.py, fred.py, sec.py, broker.py)
-│   │   ├── services/               # 指标计算引擎 (sentiment.py, rotation.py, insider.py)
-│   │   ├── jobs/                   # APScheduler 定时采集与归档任务
-│   │   └── notifier/               # Webhook 告警推送 (feishu, telegram)
-│   ├── alembic/                    # 数据库迁移脚本
-│   └── pyproject.toml
-├── frontend/                       # React + Vite + TypeScript 纯 SPA
+├── docs/                                # 策划案、业务架构与技术架构文档
+├── backend/                             # Python 3.12 · Clean Architecture
+│   ├── src/carlin_dash/
+│   │   ├── domain/                      # 【纯函数核心】量化模型与业务规则 (零外部依赖)
+│   │   │   ├── sentiment.py             # 四因子情绪算法
+│   │   │   ├── rotation.py              # 资金轮动热度分算法
+│   │   │   ├── insider.py               # Form 4 异动与静默期规则
+│   │   │   ├── risk.py                  # 回撤/仓位压测/波动率公式
+│   │   │   └── models.py                # 不可变领域值对象
+│   │   ├── ports/                       # 抽象协议 (MarketDataPort, RepoPort, NotifierPort)
+│   │   ├── adapters/                    # 外部适配器
+│   │   │   ├── mongo/                   # PyMongo Async 连接、索引初始化与强类型仓储
+│   │   │   ├── providers/               # yahoo.py, fred.py, sec.py, cnn.py, rss.py
+│   │   │   ├── llm/                     # OpenAI/Gemini 兼容摘要适配器
+│   │   │   └── notifiers/               # feishu.py, telegram.py
+│   │   ├── application/                 # 用例编排、Singleflight、定时调度管道
+│   │   │   ├── jobs/                    # 7 个标准定时任务 + job_runs 审计装饰器
+│   │   │   └── services/                # Auth / Watchlist / Screener / Alert 服务
+│   │   ├── interfaces/                  # FastAPI HTTP 层
+│   │   │   └── http/v1/                 # 版本化路由 + Pydantic Schema + RBAC 依赖
+│   │   └── core/                        # Settings (pydantic-settings), structlog, security
+│   ├── tests/                           # unit/ (100% 覆盖 domain/) + integration/
+│   └── pyproject.toml                   # uv + ruff + mypy --strict + pytest
+├── frontend/                            # React 19 + Vite + TS · Feature-Sliced
 │   ├── src/
-│   │   ├── components/             # 通用 UI、图表封装、Cmd+K 搜索、时区/主题切换
-│   │   ├── pages/                  # 7 大工作区 + StockDetailPage
-│   │   ├── hooks/                  # TanStack Query 封装
-│   │   ├── stores/                 # Zustand 全局偏好状态
-│   │   └── lib/                    # 格式化工具 (红涨绿跌、多时区转换)
+│   │   ├── api/                         # 自动生成的 schema.d.ts + openapi-fetch 客户端
+│   │   ├── features/                    # 按业务域内聚 (组件 + hooks + 状态在一起)
+│   │   │   ├── auth/                    # 邀请码注册与登录
+│   │   │   ├── dashboard/               # 驾驶舱
+│   │   │   ├── sectors/                 # 板块回撤、轮动、热力图与产业链
+│   │   │   ├── watchlist/               # 自选股与关键点位
+│   │   │   ├── calendar/                # 财报日历与历史背离归档
+│   │   │   ├── chips/                   # 内部人、做空与 13F
+│   │   │   ├── tools/                   # 筛选器与风控工具箱
+│   │   │   ├── wire/                    # AI 快讯与个人告警配置
+│   │   │   ├── stock-detail/            # /stock/:symbol 深度档案
+│   │   │   └── admin/                   # 邀请码与任务健康监控
+│   │   ├── shared/                      # Design Tokens、基础 UI、图表封装、时区/数字格式化
+│   │   └── app/                         # 路由、QueryClient、Layout、Cmd+K 命令面板
 │   └── package.json
-├── data/                           # 本地 SQLite 数据库与静态配置 (sectors.json, chain.json)
-├── docker-compose.yml              # 一键启动配置
-├── .env.example                    # 环境变量模板 (FRED_API_KEY, LLM_API_KEY, WEBHOOK_URL 等)
+├── docker/                              # Dockerfile (前后端多阶段构建) + Caddyfile
+├── docker-compose.yml                   # App + MongoDB 7 + Caddy 一键编排
+├── justfile                             # 一键命令: dev / check / gen-api / test / deploy
 └── README.md
 ```
 
 ---
 
-## 8. 部署与安全方案
+## 7. API 契约与部署安全
 
-1. **本地开发与自用（零费用）**：
-   - 本机运行 `backend`（`uvicorn` + 内置 `APScheduler`）+ `frontend`（Vite 静态构建由 FastAPI 直接托管），浏览器访问 `http://localhost:8000` 并安装为本地 PWA 桌面应用。
-2. **公网私有化部署（手机随时看盘）**：
-   - 使用 `docker-compose up -d` 部署在任意 2C2G 云服务器（或家庭 NAS + Cloudflare Tunnel）。
-   - **安全防护**：不自建复杂注册登录系统，直接在反向代理层挂载 **Cloudflare Access（邮箱 OTP / GitHub 登录）** 或 Nginx Basic Auth，既零开发成本又极其安全。
-3. **数据备份**：
-   - 每日凌晨通过 SQLite `.backup` 命令将 `carlin_dash.db` 压缩备份至本地目录或对象存储（如 Cloudflare R2 免费档），永久保留自己攒下的做空/13F/财报背离历史档案。
+### 7.1 核心 API 契约（`/api/v1`）
+- **认证与用户**：`POST /auth/register`（校验邀请码）、`POST /auth/login`、`POST /auth/logout`、`GET /auth/me`、`PATCH /me/preferences`
+- **共享市场数据**：`GET /dashboard/overview`、`GET /sectors/overview`、`GET /heatmap`、`GET /screener`、`GET /calendar`、`GET /calendar/feed.ics`、`GET /chips/{insider|shorts|ownership}`、`GET /stocks/{symbol}`、`GET /wire`
+- **用户私有数据**：`CRUD /me/watchlist`、`CRUD /me/alerts`、`GET /me/alerts/logs`、`POST /tools/stress-test`
+- **Admin 运维**：`CRUD /admin/invites`、`GET /admin/jobs`、`POST /admin/jobs/{job_name}/trigger`
+
+### 7.2 生产部署与安全基线
+1. **Docker Compose 三件套**：`carlin-app`（FastAPI 托管静态编译后的前端 + 后台调度器）+ `mongodb:7`（持久化卷 + 仅内网暴露端口）+ `caddy`（自动签发 HTTPS 证书 + 反向代理 + 基础 Rate Limit）。
+2. **隐私与防爬虫**：配置 `robots.txt` 全站 `Disallow: /`，未登录仅展示极简登录页，所有业务 API 默认要求有效会话 Cookie。
+3. **每日自动备份**：Cron 每日凌晨执行 `mongodump --gzip --archive`，保留最近 14 天本地备份并同步一份至对象存储（如 Cloudflare R2 免费档），保障历史归档资产永不丢失。

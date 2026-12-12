@@ -1,0 +1,43 @@
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed runtime configuration loaded from environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Carlin-Dash"
+    app_env: Literal["development", "production", "test"] = "development"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    # HTTP & Security
+    api_prefix: str = "/api/v1"
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    jwt_secret: str = "change-me-in-production"
+    session_cookie_name: str = "carlin_session"
+    session_ttl_days: int = 30
+
+    # MongoDB
+    mongo_uri: str = "mongodb://localhost:27017"
+    mongo_db_name: str = "carlin_dash"
+
+    # External Providers (Optional in Phase 0/1)
+    fred_api_key: str = ""
+    sec_user_agent: str = "CarlinDash/0.1 (contact@example.com)"
+    fmp_api_key: str = ""
+    llm_api_base: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

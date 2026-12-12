@@ -19,6 +19,7 @@
 | [02-business-architecture.md](./docs/02-business-architecture.md) | **业务架构与指标口径**：共享域与用户私有域分层、动态股票池并集与配额护栏、量化公式（四因子情绪/轮动热度/Form 4 异动/背离口径）、合规数据源策略 |
 | [03-technical-architecture.md](./docs/03-technical-architecture.md) | **技术架构与高品味工程设计**：MongoDB 集合与 Time Series/TTL/索引设计、六边形分层架构、端到端强类型契约、Feature-Sliced 前端结构、API 契约与 Docker 部署方案 |
 | [04-ui-design-system.md](./docs/04-ui-design-system.md) | **UI 设计规范与双端适配架构**：Dark-First Design Tokens、字体与 `tabular-nums` 规范、图表/组件选型、Desktop + Mobile 响应式布局/表格降维/触控优化与 PWA 体验 |
+| [05-implementation-roadmap.md](./docs/05-implementation-roadmap.md) | **工程实施任务拆解与 TODO 清单**：按 Phase 0–3 拆解的编号级工程任务、前后端归属与验收标准 |
 
 ## 实施路线速览
 

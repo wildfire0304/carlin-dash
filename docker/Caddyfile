@@ -1,0 +1,5 @@
+# Replace with your actual domain in production
+{$CARLIN_DOMAIN::80} {
+  encode zstd gzip
+  reverse_proxy app:8000
+}

@@ -1,0 +1,65 @@
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { apiClient } from "@/api/client";
+import { AppShell } from "@/app/layout/AppShell";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function ShellPlaceholder({ title }: { title: string }) {
+  const health = useQuery({
+    queryKey: ["system", "health"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/health");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-3">
+      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+        Carlin-Dash · Scaffold Ready
+      </div>
+      <h1 className="text-lg font-semibold">{title}</h1>
+      <p className="text-sm text-[var(--text-secondary)]">
+        当前为 Phase 0 工程骨架占位视图，尚未接入业务模块。
+      </p>
+      <div className="pt-2 text-xs font-num text-[var(--text-muted)]">
+        Backend Health:{" "}
+        {health.isLoading
+          ? "checking..."
+          : health.data
+            ? `${health.data.status} (v${health.data.version}, mongo=${String(health.data.mongo_connected)})`
+            : "offline"}
+      </div>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<ShellPlaceholder title="驾驶舱 (待实现)" />} />
+            <Route path="/sectors" element={<ShellPlaceholder title="板块与热力图 (待实现)" />} />
+            <Route path="/watchlist" element={<ShellPlaceholder title="自选与点位 (待实现)" />} />
+            <Route path="/calendar" element={<ShellPlaceholder title="日历与归档 (待实现)" />} />
+            <Route path="/chips" element={<ShellPlaceholder title="筹码与内部人 (待实现)" />} />
+            <Route path="/tools" element={<ShellPlaceholder title="选股与工具箱 (待实现)" />} />
+            <Route path="/wire" element={<ShellPlaceholder title="AI 快讯与告警 (待实现)" />} />
+          </Routes>
+        </AppShell>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

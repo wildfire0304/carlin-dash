@@ -1,10 +1,17 @@
 {
-  "name": "Carlin-Dash · 美股投研驾驶舱",
+  "name": "Carlin-Dash · 美股行情与投研终端",
   "short_name": "Carlin-Dash",
   "lang": "zh-CN",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0e14",
   "theme_color": "#0b0e14",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
   "description": "面向小圈子的极速美股市场数据与情绪监控工作台"
 }

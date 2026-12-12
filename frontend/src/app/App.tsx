@@ -52,7 +52,7 @@ export function App() {
       <BrowserRouter>
         <AppShell>
           <Routes>
-            <Route path="/" element={<ShellPlaceholder title="驾驶舱 (待实现)" />} />
+            <Route path="/" element={<ShellPlaceholder title="市场总览 (待实现)" />} />
             <Route path="/sectors" element={<ShellPlaceholder title="板块与热力图 (待实现)" />} />
             <Route path="/watchlist" element={<ShellPlaceholder title="自选与点位 (待实现)" />} />
             <Route path="/calendar" element={<ShellPlaceholder title="日历与归档 (待实现)" />} />

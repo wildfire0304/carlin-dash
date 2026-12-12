@@ -1,13 +1,13 @@
+import { BrandLogo } from "@/shared/components/BrandLogo";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import {
-  Activity,
   Calendar,
   Check,
   ChevronDown,
   Flame,
-  Gauge,
   Globe,
   Layers,
+  LayoutDashboard,
   Menu,
   Moon,
   PanelLeftClose,
@@ -27,7 +27,7 @@ interface NavItem {
   to: string;
   label: string;
   shortDesc: string;
-  icon: typeof Gauge;
+  icon: typeof LayoutDashboard;
 }
 
 interface NavGroup {
@@ -39,7 +39,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "市场与结构",
     items: [
-      { to: "/", label: "驾驶舱", shortDesc: "大盘 · 恐慌 · 四因子情绪", icon: Gauge },
+      { to: "/", label: "市场总览", shortDesc: "大盘 · 恐慌 · 四因子情绪", icon: LayoutDashboard },
       {
         to: "/sectors",
         label: "板块与热力图",
@@ -230,10 +230,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {/* Brand Header */}
         <div className="h-14 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-7 h-7 rounded-lg bg-[var(--accent-brand)]/15 border border-[var(--accent-brand)]/30 flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
-            </div>
+          <NavLink to="/" className="flex items-center gap-2.5 overflow-hidden">
+            <BrandLogo size={28} />
             {!sidebarCollapsed && (
               <div className="truncate">
                 <div className="font-semibold tracking-tight text-sm leading-tight">
@@ -244,7 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
               </div>
             )}
-          </div>
+          </NavLink>
           <button
             type="button"
             onClick={toggleSidebar}
@@ -296,12 +294,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
           <aside className="relative z-10 w-72 max-w-[82vw] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl">
             <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[var(--accent-brand)]/15 border border-[var(--accent-brand)]/30 flex items-center justify-center">
-                  <Activity className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
-                </div>
+              <NavLink
+                to="/"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="flex items-center gap-2.5"
+              >
+                <BrandLogo size={28} />
                 <span className="font-semibold text-sm tracking-tight">Carlin-Dash</span>
-              </div>
+              </NavLink>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
@@ -321,7 +321,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Unified Top Header Bar */}
         <header className="h-14 px-4 lg:px-6 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
@@ -330,6 +330,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
+            <NavLink to="/" className="lg:hidden flex items-center gap-2 shrink-0">
+              <BrandLogo size={26} />
+              <span className="font-semibold text-sm tracking-tight">Carlin-Dash</span>
+            </NavLink>
+            <span className="lg:hidden text-[var(--border-strong)]">/</span>
             <div className="flex items-center gap-2 truncate">
               <span className="font-medium text-sm truncate">{currentNav.label}</span>
               <span className="hidden md:inline text-xs text-[var(--text-muted)] truncate">

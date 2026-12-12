@@ -14,37 +14,34 @@
 - [x] **P0-05** 搭建前端 React 19 + Vite + TS + Tailwind v4 骨架、Dark/Light + 红绿配色 Design Tokens、双端响应式 `AppShell`（桌面折叠侧栏 + 移动底部 5 Tab）与 `openapi-fetch` 客户端
 - [x] **P0-06** 配齐 `docker-compose.yml`、`Dockerfile`、`Caddyfile`、`.env.example` 与 `Makefile`
 - [x] **P0-07** 本地执行 `make setup` 与 `make check`，验证 `ruff`、`mypy --strict`、`pytest`、`biome`、`tsc` 全绿通过
-- [ ] **P0-08** 本地启动 MongoDB 7 实例，验证 `/api/v1/health` 返回 `mongo_connected: true` 且全部索引创建成功
+- [x] **P0-08** 本地启动 MongoDB 7 实例，验证 `/api/v1/health` 返回 `mongo_connected: true` 且全部索引创建成功
 
 ---
 
-## Phase 1：邀请制底座 + 极速看盘 MVP
+## Phase 1：极速看盘 MVP（先数据与看板，登录模块后置）
 
-### 1.1 邀请制认证与小圈子治理（Backend + Frontend）
-- [ ] **P1-01** `[Backend]` 实现 `users` / `invite_codes` / `user_preferences` MongoDB Repository
-- [ ] **P1-02** `[Backend]` 实现 Argon2id 密码哈希、HttpOnly Cookie JWT 会话与 RBAC 依赖（`get_current_user` / `require_admin`）
-- [ ] **P1-03** `[Backend]` 暴露 `/api/v1/auth/{register,login,logout,me}`、`/api/v1/me/preferences`、`/api/v1/admin/invites` 接口
-- [ ] **P1-04** `[Backend]` 编写 CLI 初始化脚本（`create-admin` 创建首个站长账号与初始邀请码）
-- [ ] **P1-05** `[Frontend]` 实现极简登录/邀请码注册页、路由守卫与偏好设置静默同步
-- [ ] **P1-06** `[Frontend]` 实现 `/admin` 页面（邀请码发放/吊销 + 定时任务 `job_runs` 健康状态与一键手动触发）
+### 1.1 核心股票池与上游数据适配器（Backend）
+- [x] **P1-01** `[Data]` 维护初始种子配置 `data/seed_sectors.json`（10 大核心赛道：AI芯片/半导体设备/存储/AI基建/光通信/软件云/硬件消费/电力与核电/加密概念/生物医疗 + 大盘/期货/商品/加密基准）
+- [ ] **P1-02** `[Backend]` 实现 `YahooMarketProvider`（带限流、重试、批量拉取报价与历史日线，实现 `MarketDataPort`）
+- [ ] **P1-03** `[Backend]` 实现 `FredMacroProvider`（支持零 Key 公开 CSV `fredgraph.csv` 自动回退 + 官方 JSON API，拉取高收益债利差等 10 项宏观序列）与 `CnnSentimentProvider`
+- [ ] **P1-04** `[Backend]` 实现 `job_runs` 审计装饰器 + 定时任务：`sync_tier1_quotes`（每 2 分钟）与 `sync_daily_close`（收盘后日线入库 + 宽表预计算）
 
-### 1.2 核心股票池与上游数据适配器（Backend）
-- [ ] **P1-07** `[Data]` 维护初始种子配置 `data/seed_sectors.json`（7 大科技赛道 38–50 只核心股 + 大盘/期货/商品/加密基准）
-- [ ] **P1-08** `[Backend]` 实现 `YahooMarketProvider`（带限流、重试、批量拉取报价与历史日线，实现 `MarketDataPort`）
-- [ ] **P1-09** `[Backend]` 实现 `FredMacroProvider`（拉取 `BAMLH0A0HYM2` 高收益债利差等 10 项宏观序列）与 `CnnSentimentProvider`
-- [ ] **P1-10** `[Backend]` 实现 `job_runs` 审计装饰器 + 定时任务：`sync_tier1_quotes`（动态合并活跃用户自选并集，每 2 分钟）与 `sync_daily_close`（收盘后日线入库 + 宽表预计算）
+### 1.2 纯函数量化领域引擎与单测（Backend `domain/`）
+- [ ] **P1-05** `[Domain]` 实现 `sentiment.py`：自算四因子情绪指数（VIX 1Y 分位 + SPX vs MA200 + 宽度 + 高收益债利差，含缺项权重归一化降级）+ 100% 单测
+- [ ] **P1-06** `[Domain]` 实现 `rotation.py`：板块回撤均值/中位数 + 资金轮动热度分（相对强弱 50% + 量能比 25% + MA50 宽度变化 25%）+ 100% 单测
+- [ ] **P1-07** `[Domain]` 实现 `risk.py`：回撤修复矩阵、仓位与 1 年历史最大回撤/最差 21 日压测、VIX 5 年分位与年化波动率 + 100% 单测
 
-### 1.3 纯函数量化领域引擎与单测（Backend `domain/`）
-- [ ] **P1-11** `[Domain]` 实现 `sentiment.py`：自算四因子情绪指数（VIX 1Y 分位 + SPX vs MA200 + 宽度 + 高收益债利差，含缺项权重归一化降级）+ 100% 单测
-- [ ] **P1-12** `[Domain]` 实现 `rotation.py`：板块回撤均值/中位数 + 资金轮动热度分（相对强弱 50% + 量能比 25% + MA50 宽度变化 25%）+ 100% 单测
-- [ ] **P1-13** `[Domain]` 实现 `risk.py`：回撤修复矩阵、仓位与 1 年历史最大回撤/最差 21 日压测、VIX 5 年分位与年化波动率 + 100% 单测
+### 1.3 MVP 核心业务页面（PC-First + 移动端抽屉适配）
+- [ ] **P1-08** `[Shared UI]` 封装双端基础组件：`<ResponsiveDrawer>`（桌面右侧 Sheet / 移动底部 Drawer）、`<Sparkline>` SVG 迷你走势、`<InfoPopover>` 口径提示
+- [ ] **P1-09** `[Page]` 上线 **市场总览 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
+- [ ] **P1-10** `[Page]` 上线 **板块与热力图 (`/sectors`)**：10 大赛道总览、资金轮动热度榜（`1w/1m/3m`）、板块成分股（桌面表格 / 移动紧凑卡片）
+- [ ] **P1-11** `[Page]` 上线 **自选与点位 (`/watchlist`)**：本地/默认自选增删改分组、52W/MA50/MA200 偏离盯盘、点击打开速览抽屉
+- [ ] **P1-12** `[Page]` 上线 **风控工具箱 (`/tools`)**：回撤修复、仓位压测（本金仅存本地）、波动率仪表、复利计算器
 
-### 1.4 MVP 四大高频业务页面（双端适配）
-- [ ] **P1-14** `[Shared UI]` 封装双端基础组件：`<ResponsiveDrawer>`（桌面右侧 Sheet / 移动底部 `vaul` Drawer）、`<Sparkline>` SVG 迷你走势、`<InfoPopover>` 口径提示、`Cmd+K` 全局快捷跳转面板
-- [ ] **P1-15** `[Page]` 上线 **驾驶舱 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
-- [ ] **P1-16** `[Page]` 上线 **板块与回撤 (`/sectors`)**：7 大赛道总览、资金轮动热度榜（`1w/1m/3m`）、板块成分股（桌面表格 / 移动紧凑卡片）
-- [ ] **P1-17** `[Page]` 上线 **自选与关键点位 (`/watchlist`)**：个人自选增删改分组（单人上限 50）、52W/MA50/MA200 偏离盯盘、一键打开右侧/底部速览抽屉
-- [ ] **P1-18** `[Page]` 上线 **风控工具箱 (`/tools`)**：回撤修复、仓位压测（本金仅存本地）、波动率仪表、复利计算器
+### 1.4 邀请制认证与小圈子治理（后置接入，准备对外分享给朋友前启用）
+- [ ] **P1-13** `[Backend]` 实现 `users` / `invite_codes` / `user_preferences` MongoDB Repository、Argon2id + HttpOnly Cookie JWT 会话与 RBAC 依赖
+- [ ] **P1-14** `[Backend]` 暴露 `/api/v1/auth/{register,login,logout,me}`、`/api/v1/admin/invites` 与 `create-admin` 初始化脚本
+- [ ] **P1-15** `[Frontend]` 实现极简邀请码登录/注册页与 `/admin` 管理页（邀请码发放/吊销 + 定时任务 `job_runs` 监控与手动触发）
 
 ---
 

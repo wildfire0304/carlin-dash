@@ -1,0 +1,78 @@
+{
+  "version": "1.0.0",
+  "benchmarks": [
+    { "symbol": "^GSPC", "name": "S&P 500", "name_cn": "标普 500", "category": "index" },
+    { "symbol": "^NDX", "name": "Nasdaq 100", "name_cn": "纳斯达克 100", "category": "index" },
+    { "symbol": "^IXIC", "name": "Nasdaq Composite", "name_cn": "纳斯达克综合", "category": "index" },
+    { "symbol": "^SOX", "name": "PHLX Semiconductor", "name_cn": "费城半导体 SOX", "category": "index" },
+    { "symbol": "^VIX", "name": "CBOE Volatility Index", "name_cn": "VIX 恐慌指数", "category": "volatility" },
+    { "symbol": "^N225", "name": "Nikkei 225", "name_cn": "日经 225", "category": "index" },
+    { "symbol": "GC=F", "name": "Gold Futures", "name_cn": "黄金期货", "category": "commodity" },
+    { "symbol": "SI=F", "name": "Silver Futures", "name_cn": "白银期货", "category": "commodity" },
+    { "symbol": "CL=F", "name": "WTI Crude Oil", "name_cn": "WTI 原油", "category": "commodity" },
+    { "symbol": "BTC-USD", "name": "Bitcoin", "name_cn": "比特币", "category": "crypto" },
+    { "symbol": "ETH-USD", "name": "Ethereum", "name_cn": "以太坊", "category": "crypto" }
+  ],
+  "sectors": [
+    {
+      "key": "ai_chips",
+      "name_cn": "AI 芯片",
+      "name_en": "AI Chips",
+      "symbols": ["NVDA", "AVGO", "AMD", "TSM", "MRVL", "ARM"]
+    },
+    {
+      "key": "semi_equip",
+      "name_cn": "半导体设备",
+      "name_en": "Semi Equipment",
+      "symbols": ["ASML", "AMAT", "LRCX", "KLAC", "TER", "ONTO"]
+    },
+    {
+      "key": "memory",
+      "name_cn": "存储芯片",
+      "name_en": "Memory",
+      "symbols": ["MU", "WDC", "STX"]
+    },
+    {
+      "key": "ai_infra",
+      "name_cn": "AI 基建",
+      "name_en": "AI Infrastructure",
+      "symbols": ["VRT", "ANET", "SMCI", "DELL", "EQIX", "DLR", "CRWV"]
+    },
+    {
+      "key": "optical",
+      "name_cn": "光通信",
+      "name_en": "Optical & Photonics",
+      "symbols": ["COHR", "LITE", "CIEN", "FN", "AAOI"]
+    },
+    {
+      "key": "cloud_saas",
+      "name_cn": "软件与云",
+      "name_en": "Cloud & SaaS",
+      "symbols": ["MSFT", "AMZN", "GOOGL", "META", "ORCL", "PLTR", "NOW", "CRWD", "SNOW"]
+    },
+    {
+      "key": "consumer_hw",
+      "name_cn": "硬件消费",
+      "name_en": "Consumer Hardware",
+      "symbols": ["AAPL", "TSLA"]
+    },
+    {
+      "key": "power_nuclear",
+      "name_cn": "电力与核电",
+      "name_en": "Power & Nuclear",
+      "symbols": ["CEG", "VST", "GEV", "NRG", "NEE", "OKLO", "SMR", "ETN"]
+    },
+    {
+      "key": "crypto_equity",
+      "name_cn": "加密概念",
+      "name_en": "Crypto & Miners",
+      "symbols": ["COIN", "MSTR", "HOOD", "MARA", "RIOT", "CLSK", "IREN"]
+    },
+    {
+      "key": "biotech_health",
+      "name_cn": "生物医疗",
+      "name_en": "Biotech & Healthcare",
+      "symbols": ["LLY", "NVO", "UNH", "ISRG", "VRTX", "REGN", "AMGN", "ABBV"]
+    }
+  ]
+}

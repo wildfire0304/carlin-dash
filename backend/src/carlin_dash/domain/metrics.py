@@ -85,6 +85,41 @@ def compute_ema(closes: Sequence[float], span: int = 20) -> float | None:
     return round(ema, 2)
 
 
+def compute_rsi(closes: Sequence[float], period: int = 14) -> float | None:
+    """Compute Wilder's smoothed RSI(period) from a sequence of closing prices."""
+    if len(closes) <= period or period <= 0:
+        return None
+    deltas = [float(closes[i]) - float(closes[i - 1]) for i in range(1, len(closes))]
+    gains = [max(d, 0.0) for d in deltas]
+    losses = [max(-d, 0.0) for d in deltas]
+
+    avg_gain = sum(gains[:period]) / float(period)
+    avg_loss = sum(losses[:period]) / float(period)
+    for g, loss in zip(gains[period:], losses[period:], strict=True):
+        avg_gain = (avg_gain * (period - 1) + g) / float(period)
+        avg_loss = (avg_loss * (period - 1) + loss) / float(period)
+
+    if avg_loss == 0.0:
+        return 100.0 if avg_gain > 0 else 50.0
+    rs = avg_gain / avg_loss
+    return round(100.0 - (100.0 / (1.0 + rs)), 1)
+
+
+def classify_rsi(rsi: float | None) -> str:
+    """Return concise Chinese zone label for RSI(14)."""
+    if rsi is None:
+        return "—"
+    if rsi < 30.0:
+        return "超卖区间"
+    if rsi < 40.0:
+        return "偏弱区间"
+    if rsi <= 60.0:
+        return "中性区间"
+    if rsi <= 70.0:
+        return "偏强区间"
+    return "超买区间"
+
+
 def classify_ma_structure(
     price: float,
     ema20: float | None,

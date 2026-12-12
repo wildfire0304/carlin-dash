@@ -590,6 +590,13 @@ export interface components {
        * @default 震荡整理
        */
       ma_structure_cn: string;
+      /** Rsi14 */
+      rsi14?: number | null;
+      /**
+       * Rsi14 Label
+       * @default —
+       */
+      rsi14_label: string;
       /** Market Cap */
       market_cap: number | null;
       /** Forward Pe */

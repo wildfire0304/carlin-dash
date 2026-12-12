@@ -12,25 +12,28 @@ import {
   type WatchlistGroup,
   useWatchlistStore,
 } from "@/shared/stores/watchlist";
-import { ArrowUpDown, Bell, PencilLine, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Bell,
+  PencilLine,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
-type FilterMode =
-  | "all"
-  | "above_ema20"
-  | "below_ema20"
-  | "above_ma50"
-  | "below_ma50"
-  | "deep_drawdown"
-  | "events";
+type FilterMode = "all" | "strong_trend" | "oversold" | "events";
 type GroupTab = "all" | WatchlistGroup;
 type SortField =
   | "change_pct"
+  | "drawdown_52w_pct"
   | "dist_ema20_pct"
   | "rs_vs_qqq_1m"
-  | "drawdown_52w_pct"
-  | "dist_ma50_pct"
   | "days_to_earnings";
+type SortDir = "asc" | "desc";
 
 const GROUP_SHORT_LABEL: Record<WatchlistGroup, string> = {
   holding: "持仓",
@@ -92,7 +95,28 @@ export function WatchlistPage() {
   const [groupTab, setGroupTab] = useState<GroupTab>("all");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortField, setSortField] = useState<SortField>("change_pct");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+
+  const toggleSort = (field: SortField, defaultDir: SortDir = "desc") => {
+    if (sortField === field) {
+      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setSortField(field);
+      setSortDir(defaultDir);
+    }
+  };
+
+  const renderSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="w-3 h-3 opacity-35 group-hover:opacity-75" />;
+    }
+    return sortDir === "desc" ? (
+      <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
+    ) : (
+      <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
+    );
+  };
 
   const { data: suggestions } = useSymbolSearch(query);
   const items = data?.items ?? [];
@@ -198,11 +222,16 @@ export function WatchlistPage() {
 
   const filteredItems = useMemo(() => {
     const list = groupItems.filter((item) => {
-      if (filter === "above_ema20") return (item.dist_ema20_pct ?? -999) > 0;
-      if (filter === "below_ema20") return (item.dist_ema20_pct ?? 999) <= 0;
-      if (filter === "above_ma50") return (item.dist_ma50_pct ?? -999) > 0;
-      if (filter === "below_ma50") return (item.dist_ma50_pct ?? 999) <= 0;
-      if (filter === "deep_drawdown") return item.drawdown_52w_pct <= -20;
+      if (filter === "strong_trend") {
+        return (
+          item.ma_structure === "bull_stack" ||
+          item.ma_structure === "pullback" ||
+          (item.dist_ema20_pct ?? -999) > 0
+        );
+      }
+      if (filter === "oversold") {
+        return (item.dist_ma50_pct ?? 999) <= 0 || item.drawdown_52w_pct <= -20;
+      }
       if (filter === "events") {
         return (
           item.insider_window === "blackout" ||
@@ -216,17 +245,18 @@ export function WatchlistPage() {
       return true;
     });
 
+    const mult = sortDir === "desc" ? -1 : 1;
     return [...list].sort((a, b) => {
       if (sortField === "days_to_earnings") {
         const av = a.days_to_earnings ?? 999999;
         const bv = b.days_to_earnings ?? 999999;
-        return av - bv;
+        return (av - bv) * (sortDir === "asc" ? 1 : -1);
       }
-      const av = a[sortField] ?? -999999;
-      const bv = b[sortField] ?? -999999;
-      return sortField === "drawdown_52w_pct" ? av - bv : bv - av;
+      const av = a[sortField] ?? (sortDir === "desc" ? -999999 : 999999);
+      const bv = b[sortField] ?? (sortDir === "desc" ? -999999 : 999999);
+      return (av - bv) * mult;
     });
-  }, [groupItems, filter, sortField]);
+  }, [groupItems, filter, sortField, sortDir]);
 
   const selectedItem: WatchlistItem | null = useMemo(
     () => items.find((i) => i.symbol === selectedSymbol) ?? null,
@@ -439,25 +469,22 @@ export function WatchlistPage() {
           </div>
         </div>
 
-        {/* Row 2: Technical/Event Filter Pills + Sort */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--border-subtle)]">
+        {/* Row 2: Clean 4-Scenario Filter Pills (Desktop sorting moved into clickable table headers) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
           <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs overflow-x-auto">
             {(
               [
                 ["all", "全部"],
-                ["above_ema20", "站上 EMA20"],
-                ["below_ema20", "跌破 EMA20"],
-                ["above_ma50", "站上 MA50"],
-                ["below_ma50", "跌破 MA50"],
-                ["deep_drawdown", "回撤 >20%"],
-                ["events", "静默期/财报临近"],
+                ["strong_trend", "趋势走强"],
+                ["oversold", "深跌 / 破位"],
+                ["events", "财报 / 静默"],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
+                className={`px-3 py-1 rounded-md whitespace-nowrap transition-colors ${
                   filter === key
                     ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                     : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -468,31 +495,31 @@ export function WatchlistPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-1 text-xs overflow-x-auto">
-            <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-            {(
-              [
-                ["change_pct", "涨跌"],
-                ["dist_ema20_pct", "距EMA20"],
-                ["rs_vs_qqq_1m", "强弱(RS)"],
-                ["drawdown_52w_pct", "回撤"],
-                ["dist_ma50_pct", "距MA50"],
-                ["days_to_earnings", "距财报"],
-              ] as const
-            ).map(([field, label]) => (
-              <button
-                key={field}
-                type="button"
-                onClick={() => setSortField(field)}
-                className={`px-2 py-1 rounded-md whitespace-nowrap border transition-colors ${
-                  sortField === field
-                    ? "bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium"
-                    : "border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <span className="hidden lg:inline text-[11px] text-[var(--text-muted)]">
+            点击表头排序 · 点击任意行查看 RSI / 估值与交易计划
+          </span>
+
+          {/* Mobile-only compact sort */}
+          <div className="lg:hidden flex items-center gap-1.5 text-xs">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <select
+              aria-label="排序方式"
+              value={sortField}
+              onChange={(e) => {
+                const next = e.target.value as SortField;
+                setSortField(next);
+                setSortDir(
+                  next === "days_to_earnings" || next === "drawdown_52w_pct" ? "asc" : "desc",
+                );
+              }}
+              className="h-7 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] focus:outline-none"
+            >
+              <option value="change_pct">按今日涨跌</option>
+              <option value="dist_ema20_pct">按距 EMA20</option>
+              <option value="rs_vs_qqq_1m">按相对强弱</option>
+              <option value="drawdown_52w_pct">按回撤幅度</option>
+              <option value="days_to_earnings">按距财报天数</option>
+            </select>
           </div>
         </div>
 
@@ -517,13 +544,49 @@ export function WatchlistPage() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                    <th className="pb-2.5 font-medium">标的 / 交易计划</th>
+                    <th className="pb-2.5 font-medium">标的 / 趋势结构</th>
                     <th className="pb-2.5 font-medium text-right">现价 / 盘后</th>
-                    <th className="pb-2.5 font-medium text-right">今日涨跌</th>
+                    <th className="pb-2.5 font-medium text-right">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort("change_pct", "desc")}
+                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>今日涨跌</span>
+                        {renderSortIcon("change_pct")}
+                      </button>
+                    </th>
                     <th className="pb-2.5 font-medium text-center">30日走势</th>
-                    <th className="pb-2.5 font-medium text-center">52W 区间 / 回撤</th>
-                    <th className="pb-2.5 font-medium text-right">EMA20 / MA50 / RS</th>
-                    <th className="pb-2.5 font-medium text-right">下一次财报 / 窗口</th>
+                    <th className="pb-2.5 font-medium text-center">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort("drawdown_52w_pct", "asc")}
+                        className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>52W 区间 / 回撤</span>
+                        {renderSortIcon("drawdown_52w_pct")}
+                      </button>
+                    </th>
+                    <th className="pb-2.5 font-medium text-right">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort("dist_ema20_pct", "desc")}
+                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>EMA20 / RS</span>
+                        {renderSortIcon("dist_ema20_pct")}
+                      </button>
+                    </th>
+                    <th className="pb-2.5 font-medium text-right">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort("days_to_earnings", "asc")}
+                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>下一次财报 / 窗口</span>
+                        {renderSortIcon("days_to_earnings")}
+                      </button>
+                    </th>
                     <th className="pb-2.5 font-medium text-right pr-1">操作</th>
                   </tr>
                 </thead>

@@ -7,7 +7,7 @@ import {
   type WatchlistGroup,
   useWatchlistStore,
 } from "@/shared/stores/watchlist";
-import { Calendar, Check, ShieldAlert, Trash2, X } from "lucide-react";
+import { Calendar, Check, ExternalLink, ShieldAlert, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface StockDetailDrawerProps {
@@ -39,6 +39,13 @@ function maStructureClass(structure: string | undefined): string {
   if (structure === "weakening") return "bg-amber-500/15 text-amber-500";
   if (structure === "bear_stack") return "bg-rose-500/15 text-rose-500";
   return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+}
+
+function rsiTextClass(rsi: number | null | undefined): string {
+  if (rsi === null || rsi === undefined) return "text-[var(--text-muted)]";
+  if (rsi < 30) return "text-emerald-500";
+  if (rsi > 70) return "text-rose-500";
+  return "text-[var(--text-primary)]";
 }
 
 function windowBadgeClass(status: string | undefined): string {
@@ -219,11 +226,26 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">RSI (14) 情绪温度</div>
+                <div className="mt-1 flex items-baseline gap-1.5 font-num">
+                  <span className={`font-semibold text-sm ${rsiTextClass(item.rsi14)}`}>
+                    {item.rsi14 !== null && item.rsi14 !== undefined ? item.rsi14.toFixed(1) : "—"}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">{item.rsi14_label}</span>
+                </div>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
                 <div className="text-[11px] text-[var(--text-muted)]">距 52W 高点回撤</div>
                 <div
                   className={`mt-1 font-num font-semibold text-sm ${pctTextClass(item.drawdown_52w_pct)}`}
                 >
                   {formatSignedPct(item.drawdown_52w_pct)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">52W 区间</div>
+                <div className="mt-1 font-num font-medium">
+                  ${formatPrice(item.low_52w)} – ${formatPrice(item.high_52w)}
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
@@ -404,8 +426,27 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-          <span className="text-[11px] text-[var(--text-muted)]">点击遮罩或按 Esc 关闭</span>
+        <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 text-xs">
+            <a
+              href={`https://finance.yahoo.com/quote/${encodeURIComponent(item.symbol)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-brand)] hover:underline"
+            >
+              <span>Yahoo Finance</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href={`https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(item.symbol)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--accent-brand)] hover:underline"
+            >
+              <span>SEC EDGAR</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
           <button
             type="button"
             onClick={() => {

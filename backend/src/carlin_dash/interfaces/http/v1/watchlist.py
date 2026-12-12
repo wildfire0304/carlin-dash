@@ -16,7 +16,9 @@ from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import (
     MaStructure,
     classify_ma_structure,
+    classify_rsi,
     compute_ema,
+    compute_rsi,
     compute_ticker_levels,
 )
 
@@ -55,6 +57,8 @@ class WatchlistItemDTO(BaseModel):
     dist_ma200_pct: float | None
     ma_structure: MaStructure = "consolidation"
     ma_structure_cn: str = "震荡整理"
+    rsi14: float | None = None
+    rsi14_label: str = "—"
     market_cap: float | None
     forward_pe: float | None = None
     trailing_pe: float | None = None
@@ -226,6 +230,8 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
     ma50 = lvls.get("ma50")
     ma200 = lvls.get("ma200")
     ma_struct, ma_struct_cn = classify_ma_structure(price, ema20, ma50, ma200)
+    rsi14 = compute_rsi(sparkline, period=14)
+    rsi14_label = classify_rsi(rsi14)
 
     return WatchlistItemDTO(
         symbol=d["symbol"],
@@ -253,6 +259,8 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         dist_ma200_pct=lvls.get("dist_ma200_pct"),
         ma_structure=ma_struct,
         ma_structure_cn=ma_struct_cn,
+        rsi14=rsi14,
+        rsi14_label=rsi14_label,
         market_cap=d.get("market_cap"),
         forward_pe=val.get("forward_pe"),
         trailing_pe=val.get("trailing_pe"),

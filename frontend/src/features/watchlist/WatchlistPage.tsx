@@ -74,6 +74,13 @@ function maStructureClass(structure: string | undefined): string {
   return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
 }
 
+function rsiTextClass(rsi: number | null | undefined): string {
+  if (rsi === null || rsi === undefined) return "text-[var(--text-muted)]";
+  if (rsi < 30) return "text-emerald-500 font-medium";
+  if (rsi > 70) return "text-rose-500 font-medium";
+  return "text-[var(--text-secondary)]";
+}
+
 function formatShortDate(iso: string | null | undefined): string {
   if (!iso || iso.length < 10) return "—";
   return iso.slice(5, 10).replace("-", "/");
@@ -723,11 +730,20 @@ export function WatchlistPage() {
                               {formatSignedPct(item.dist_ma50_pct)}
                             </span>
                           </div>
-                          <div className="text-[11px] mt-0.5">
-                            <span className="text-[var(--text-muted)] mr-1">RS(QQQ)</span>
+                          <div className="text-[11px] mt-0.5 whitespace-nowrap">
+                            <span className="text-[var(--text-muted)] mr-1">RS</span>
                             <span className={`font-medium ${pctTextClass(item.rs_vs_qqq_1m)}`}>
                               {formatSignedPct(item.rs_vs_qqq_1m)}
                             </span>
+                            {item.rsi14 !== null && item.rsi14 !== undefined && (
+                              <>
+                                <span className="mx-1 text-[var(--text-muted)]">·</span>
+                                <span className="text-[var(--text-muted)] mr-1">RSI</span>
+                                <span className={rsiTextClass(item.rsi14)}>
+                                  {item.rsi14.toFixed(1)}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </td>
 
@@ -830,6 +846,14 @@ export function WatchlistPage() {
                           <span className={pctTextClass(item.rs_vs_qqq_1m)}>
                             {formatSignedPct(item.rs_vs_qqq_1m)}
                           </span>
+                          {item.rsi14 !== null && item.rsi14 !== undefined && (
+                            <>
+                              {" · "}RSI{" "}
+                              <span className={rsiTextClass(item.rsi14)}>
+                                {item.rsi14.toFixed(1)}
+                              </span>
+                            </>
+                          )}
                           {item.next_earnings_date && (
                             <> · 财报 {formatShortDate(item.next_earnings_date)}</>
                           )}

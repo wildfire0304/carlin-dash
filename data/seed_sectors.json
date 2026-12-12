@@ -25,7 +25,7 @@
       "key": "cloud_ai_software",
       "name_cn": "云计算与 AI 软件",
       "name_en": "Cloud & AI Software",
-      "symbols": ["MSFT", "GOOGL", "ORCL", "PLTR", "NOW", "SNOW", "CRM", "ANT"]
+      "symbols": ["MSFT", "GOOGL", "GOOG", "AMZN", "META", "ORCL", "PLTR", "NOW", "SNOW", "CRM", "ANT"]
     },
     {
       "key": "power_energy_infra",
@@ -85,7 +85,7 @@
       "key": "consumer_internet",
       "name_cn": "消费与互联网平台",
       "name_en": "Consumer & Internet Platforms",
-      "symbols": ["AAPL", "AMZN", "META", "NFLX", "COST", "WMT", "SPOT"]
+      "symbols": ["AAPL", "NFLX", "COST", "WMT", "SPOT"]
     }
   ]
 }

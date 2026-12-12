@@ -13,7 +13,7 @@
 - [x] **P0-04** 实现基础工程中间件：`RequestIdMiddleware`、`structlog` 结构化日志、`Singleflight` 请求合并、`/api/v1/health`
 - [x] **P0-05** 搭建前端 React 19 + Vite + TS + Tailwind v4 骨架、Dark/Light + 红绿配色 Design Tokens、双端响应式 `AppShell`（桌面折叠侧栏 + 移动底部 5 Tab）与 `openapi-fetch` 客户端
 - [x] **P0-06** 配齐 `docker-compose.yml`、`Dockerfile`、`Caddyfile`、`.env.example` 与 `Makefile`
-- [ ] **P0-07** 本地执行 `make setup` 与 `make check`，验证 `ruff`、`mypy --strict`、`pytest`、`biome`、`tsc` 全绿通过
+- [x] **P0-07** 本地执行 `make setup` 与 `make check`，验证 `ruff`、`mypy --strict`、`pytest`、`biome`、`tsc` 全绿通过
 - [ ] **P0-08** 本地启动 MongoDB 7 实例，验证 `/api/v1/health` 返回 `mongo_connected: true` 且全部索引创建成功
 
 ---

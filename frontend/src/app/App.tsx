@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { apiClient } from "@/api/client";
 import { AppShell } from "@/app/layout/AppShell";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,7 +18,9 @@ function ShellPlaceholder({ title }: { title: string }) {
     queryKey: ["system", "health"],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/api/v1/health");
-      if (error) throw error;
+      if (error || !data) {
+        throw error ?? new Error("Backend health endpoint unavailable");
+      }
       return data;
     },
   });

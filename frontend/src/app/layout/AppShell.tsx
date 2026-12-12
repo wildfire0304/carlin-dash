@@ -1,3 +1,4 @@
+import { usePreferencesStore } from "@/shared/stores/preferences";
 import {
   Activity,
   Calendar,
@@ -14,7 +15,6 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { usePreferencesStore } from "@/shared/stores/preferences";
 
 interface NavItem {
   to: string;

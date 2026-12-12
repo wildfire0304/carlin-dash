@@ -1,3 +1,4 @@
+import contextlib
 from typing import Any
 
 import structlog
@@ -27,7 +28,11 @@ class MongoManager:
         return self._client[self._db_name]
 
     async def connect(self) -> None:
-        self._client = AsyncMongoClient(self._uri, tz_aware=True)
+        self._client = AsyncMongoClient(
+            self._uri,
+            tz_aware=True,
+            serverSelectionTimeoutMS=2000,
+        )
         await self.ping()
         logger.info("mongo.connected", db_name=self._db_name)
 
@@ -49,7 +54,7 @@ class MongoManager:
         existing = set(await db.list_collection_names())
 
         if "daily_bars" not in existing:
-            try:
+            with contextlib.suppress(CollectionInvalid):
                 await db.create_collection(
                     "daily_bars",
                     timeseries={
@@ -58,11 +63,9 @@ class MongoManager:
                         "granularity": "hours",
                     },
                 )
-            except CollectionInvalid:
-                pass
 
         if "quote_ticks" not in existing:
-            try:
+            with contextlib.suppress(CollectionInvalid):
                 await db.create_collection(
                     "quote_ticks",
                     timeseries={
@@ -72,8 +75,6 @@ class MongoManager:
                     },
                     expireAfterSeconds=SEVEN_DAYS_SECONDS,
                 )
-            except CollectionInvalid:
-                pass
 
         # Shared market collections
         await db["symbols"].create_index([("symbol", ASCENDING)], unique=True)

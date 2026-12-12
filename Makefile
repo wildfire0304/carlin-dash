@@ -17,7 +17,7 @@ dev-db:
 	docker compose up -d mongodb
 
 dev-backend:
-	cd backend && uv run uvicorn carlin_dash.main:app --reload --port 8000
+	cd backend && uv run uvicorn carlin_dash.main:app --reload --reload-dir src --host 127.0.0.1 --port 8000
 
 dev-frontend:
 	cd frontend && pnpm dev

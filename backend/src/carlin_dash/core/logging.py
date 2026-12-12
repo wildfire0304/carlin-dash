@@ -8,8 +8,7 @@ def configure_logging(log_level: str = "INFO", json_logs: bool = False) -> None:
     """Configure structured logging across stdlib and structlog."""
     shared_processors: list[structlog.types.Processor] = [
         structlog.contextvars.merge_contextvars,
-        structlog.stdlib.add_log_level,
-        structlog.stdlib.add_logger_name,
+        structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso", utc=True),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.format_exc_info,

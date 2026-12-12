@@ -1,5 +1,6 @@
 from carlin_dash.domain.metrics import compute_ticker_levels, compute_vix_stats
 from carlin_dash.domain.models import MarketRegime
+from carlin_dash.domain.rotation import SectorRotationInput, compute_sector_rotation
 from carlin_dash.domain.sentiment import compute_four_factor_sentiment
 
 
@@ -50,3 +51,38 @@ def test_four_factor_sentiment_full_and_degraded() -> None:
     assert degraded.degraded_factors == ["credit_spread"]
     assert degraded.regime == MarketRegime.EXTREME_GREED
     assert degraded.composite_score > 80.0
+
+
+def test_compute_sector_rotation_ranks_and_tags() -> None:
+    scores = compute_sector_rotation(
+        [
+            SectorRotationInput(
+                sector_key="ai_chips",
+                name_cn="AI 芯片",
+                name_en="AI Chips",
+                stock_count=8,
+                sector_return_pct=12.0,
+                benchmark_return_pct=2.0,
+                avg_vol_ratio_5_20=1.35,
+                breadth_now_pct=80.0,
+                breadth_prev_pct=50.0,
+            ),
+            SectorRotationInput(
+                sector_key="crypto_equity",
+                name_cn="加密概念",
+                name_en="Crypto",
+                stock_count=7,
+                sector_return_pct=-10.0,
+                benchmark_return_pct=2.0,
+                avg_vol_ratio_5_20=0.75,
+                breadth_now_pct=15.0,
+                breadth_prev_pct=45.0,
+            ),
+        ]
+    )
+    assert scores[0].sector_key == "ai_chips"
+    assert scores[0].heat_score == 100.0
+    assert scores[0].regime_tag == "强势放量"
+    assert scores[1].sector_key == "crypto_equity"
+    assert scores[1].heat_score == 0.0
+    assert scores[1].regime_tag == "弱势缩量"

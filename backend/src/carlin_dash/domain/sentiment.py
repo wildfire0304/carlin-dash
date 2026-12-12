@@ -70,9 +70,7 @@ def compute_four_factor_sentiment(
         )
     else:
         degraded.append("vix")
-        factors.append(
-            SentimentFactor("vix", "VIX 情绪", 0.25, None, None, "—", "VIX 数据暂缺")
-        )
+        factors.append(SentimentFactor("vix", "VIX 情绪", 0.25, None, None, "—", "VIX 数据暂缺"))
 
     # 2. S&P 500 vs MA200 linear map [-10%, +10%] -> [0, 100] (25%)
     if spx_close is not None and spx_ma200 is not None and spx_ma200 > 0:
@@ -135,9 +133,7 @@ def compute_four_factor_sentiment(
     else:
         degraded.append("credit_spread")
         factors.append(
-            SentimentFactor(
-                "credit_spread", "信用利差", 0.20, None, None, "—", "FRED 利差暂缺"
-            )
+            SentimentFactor("credit_spread", "信用利差", 0.20, None, None, "—", "FRED 利差暂缺")
         )
 
     valid = [f for f in factors if f.score is not None]

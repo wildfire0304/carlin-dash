@@ -9,9 +9,7 @@ from starlette.responses import Response
 class RequestIdMiddleware(BaseHTTPMiddleware):
     """Attach a trace request_id to every HTTP request and bind it into structlog."""
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get("X-Request-ID") or uuid4().hex
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(

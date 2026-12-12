@@ -1,6 +1,7 @@
 import { apiClient } from "@/api/client";
 import { AppShell } from "@/app/layout/AppShell";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { SectorsPage } from "@/features/sectors/SectorsPage";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -54,7 +55,7 @@ export function App() {
         <AppShell>
           <Routes>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/sectors" element={<ShellPlaceholder title="板块与热力图 (待实现)" />} />
+            <Route path="/sectors" element={<SectorsPage />} />
             <Route path="/watchlist" element={<ShellPlaceholder title="自选与点位 (待实现)" />} />
             <Route path="/calendar" element={<ShellPlaceholder title="日历与归档 (待实现)" />} />
             <Route path="/chips" element={<ShellPlaceholder title="筹码与内部人 (待实现)" />} />

@@ -8,6 +8,9 @@ class TickerLevels:
     latest_close: float
     prev_close: float | None
     change_pct: float | None
+    ret_1w_pct: float | None
+    ret_1m_pct: float | None
+    ret_3m_pct: float | None
     high_52w: float
     low_52w: float
     drawdown_52w_pct: float
@@ -15,6 +18,10 @@ class TickerLevels:
     ma200: float | None
     dist_ma50_pct: float | None
     dist_ma200_pct: float | None
+    vol_ratio_5_20: float | None
+    above_ma50_prev_1w: bool | None
+    above_ma50_prev_1m: bool | None
+    above_ma50_prev_3m: bool | None
     sparkline_30d: list[float]
 
 
@@ -44,8 +51,29 @@ def _quantile(sorted_vals: Sequence[float], q: float) -> float:
     return round(sorted_vals[max(0, min(idx, len(sorted_vals) - 1))], 2)
 
 
-def compute_ticker_levels(closes: Sequence[float]) -> TickerLevels:
-    """Compute 52W levels, drawdown, MA50/MA200, and 30D sparkline from daily closes."""
+def _period_return(closes: Sequence[float], offset: int) -> float | None:
+    if len(closes) <= offset:
+        return None
+    base = float(closes[-1 - offset])
+    if base <= 0:
+        return None
+    return round(((float(closes[-1]) / base) - 1.0) * 100.0, 2)
+
+
+def _above_ma50_at(closes: Sequence[float], days_ago: int) -> bool | None:
+    end_idx = len(closes) - days_ago
+    if end_idx < 50:
+        return None
+    window = closes[end_idx - 50 : end_idx]
+    ma50 = sum(window) / 50.0
+    return float(closes[end_idx - 1]) > ma50
+
+
+def compute_ticker_levels(
+    closes: Sequence[float],
+    volumes: Sequence[float] | None = None,
+) -> TickerLevels:
+    """Compute 52W levels, drawdown, MA50/MA200, multi-horizon returns, and volume ratio."""
     if not closes:
         raise ValueError("closes must not be empty")
 
@@ -64,12 +92,25 @@ def compute_ticker_levels(closes: Sequence[float]) -> TickerLevels:
     dist_ma50 = round(((latest / ma50) - 1.0) * 100.0, 2) if ma50 and ma50 > 0 else None
     dist_ma200 = round(((latest / ma200) - 1.0) * 100.0, 2) if ma200 and ma200 > 0 else None
 
+    vol_ratio: float | None = None
+    if volumes and len(volumes) >= 20 and len(volumes) == len(closes):
+        dollar_vols = [
+            float(c) * float(v) for c, v in zip(closes[-20:], volumes[-20:], strict=True)
+        ]
+        avg20 = sum(dollar_vols) / 20.0
+        avg5 = sum(dollar_vols[-5:]) / 5.0
+        if avg20 > 0:
+            vol_ratio = round(avg5 / avg20, 2)
+
     sparkline = [round(float(x), 2) for x in closes[-30:]]
 
     return TickerLevels(
         latest_close=round(latest, 2),
         prev_close=round(prev, 2) if prev is not None else None,
         change_pct=change_pct,
+        ret_1w_pct=_period_return(closes, 5),
+        ret_1m_pct=_period_return(closes, 21),
+        ret_3m_pct=_period_return(closes, 63),
         high_52w=round(high_52w, 2),
         low_52w=round(low_52w, 2),
         drawdown_52w_pct=drawdown_52w_pct,
@@ -77,6 +118,10 @@ def compute_ticker_levels(closes: Sequence[float]) -> TickerLevels:
         ma200=ma200,
         dist_ma50_pct=dist_ma50,
         dist_ma200_pct=dist_ma200,
+        vol_ratio_5_20=vol_ratio,
+        above_ma50_prev_1w=_above_ma50_at(closes, 5),
+        above_ma50_prev_1m=_above_ma50_at(closes, 21),
+        above_ma50_prev_3m=_above_ma50_at(closes, 63),
         sparkline_30d=sparkline,
     )
 

@@ -1,4 +1,5 @@
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import pandas as pd
@@ -11,33 +12,48 @@ logger = structlog.get_logger(__name__)
 @dataclass(frozen=True, slots=True)
 class YahooHistoryBatch:
     closes_by_symbol: dict[str, list[float]]
+    volumes_by_symbol: dict[str, list[float]]
     latest_date_by_symbol: dict[str, str]
     failed_symbols: list[str]
 
 
-def _extract_closes(df: pd.DataFrame, symbol: str, multi: bool) -> tuple[list[float], str | None]:
+def _extract_ohlcv(
+    df: pd.DataFrame, symbol: str, multi: bool
+) -> tuple[list[float], list[float], str | None]:
     try:
-        series = df[symbol]["Close"] if multi else df["Close"]
-        if isinstance(series, pd.DataFrame):
-            series = series.iloc[:, 0]
-        clean = series.dropna()
-        if clean.empty:
-            return [], None
-        values = [float(v) for v in clean.tolist()]
-        last_idx = clean.index[-1]
+        sub = df[symbol] if multi else df
+        close_s = sub["Close"]
+        if isinstance(close_s, pd.DataFrame):
+            close_s = close_s.iloc[:, 0]
+        clean_close = close_s.dropna()
+        if clean_close.empty:
+            return [], [], None
+
+        values = [float(v) for v in clean_close.tolist()]
+        last_idx = clean_close.index[-1]
         date_str = last_idx.strftime("%Y-%m-%d") if hasattr(last_idx, "strftime") else str(last_idx)
-        return values, date_str
+
+        vol_vals: list[float] = []
+        if "Volume" in sub:
+            vol_s = sub["Volume"]
+            if isinstance(vol_s, pd.DataFrame):
+                vol_s = vol_s.iloc[:, 0]
+            aligned_vol = vol_s.reindex(clean_close.index).fillna(0.0)
+            vol_vals = [float(v) for v in aligned_vol.tolist()]
+
+        return values, vol_vals, date_str
     except Exception:
-        return [], None
+        return [], [], None
 
 
 def _download_chunk_sync(symbols: list[str], period: str) -> YahooHistoryBatch:
     closes_by_symbol: dict[str, list[float]] = {}
+    volumes_by_symbol: dict[str, list[float]] = {}
     latest_date_by_symbol: dict[str, str] = {}
     failed: list[str] = []
 
     if not symbols:
-        return YahooHistoryBatch(closes_by_symbol, latest_date_by_symbol, failed)
+        return YahooHistoryBatch(closes_by_symbol, volumes_by_symbol, latest_date_by_symbol, failed)
 
     multi = len(symbols) > 1
     df = yf.download(
@@ -51,31 +67,48 @@ def _download_chunk_sync(symbols: list[str], period: str) -> YahooHistoryBatch:
     )
 
     if df is None or df.empty:
-        return YahooHistoryBatch({}, {}, list(symbols))
+        return YahooHistoryBatch({}, {}, {}, list(symbols))
 
     for sym in symbols:
-        vals, dt = _extract_closes(df, sym, multi)
+        vals, vols, dt = _extract_ohlcv(df, sym, multi)
         if vals and dt:
             closes_by_symbol[sym] = vals
+            volumes_by_symbol[sym] = vols
             latest_date_by_symbol[sym] = dt
         else:
             failed.append(sym)
 
-    return YahooHistoryBatch(closes_by_symbol, latest_date_by_symbol, failed)
+    return YahooHistoryBatch(closes_by_symbol, volumes_by_symbol, latest_date_by_symbol, failed)
+
+
+def _fetch_single_mcap(symbol: str) -> tuple[str, float | None]:
+    try:
+        mcap = yf.Ticker(symbol).fast_info.get("marketCap")
+        return symbol, float(mcap) if mcap and float(mcap) > 0 else None
+    except Exception:
+        return symbol, None
+
+
+def _fetch_market_caps_sync(symbols: list[str]) -> dict[str, float]:
+    caps: dict[str, float] = {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for sym, mcap in pool.map(_fetch_single_mcap, symbols):
+            if mcap is not None:
+                caps[sym] = mcap
+    return caps
 
 
 class YahooMarketProvider:
-    """Batch Yahoo Finance daily history fetcher with polite chunking."""
+    """Batch Yahoo Finance daily history & market-cap fetcher with polite chunking."""
 
     def __init__(self, chunk_size: int = 35, chunk_delay_sec: float = 0.8) -> None:
         self._chunk_size = chunk_size
         self._chunk_delay_sec = chunk_delay_sec
 
-    async def fetch_daily_closes(
-        self, symbols: list[str], period: str = "1y"
-    ) -> YahooHistoryBatch:
+    async def fetch_daily_closes(self, symbols: list[str], period: str = "1y") -> YahooHistoryBatch:
         unique_syms = list(dict.fromkeys(symbols))
         all_closes: dict[str, list[float]] = {}
+        all_volumes: dict[str, list[float]] = {}
         all_dates: dict[str, str] = {}
         all_failed: list[str] = []
 
@@ -83,6 +116,7 @@ class YahooMarketProvider:
             chunk = unique_syms[idx : idx + self._chunk_size]
             batch = await asyncio.to_thread(_download_chunk_sync, chunk, period)
             all_closes.update(batch.closes_by_symbol)
+            all_volumes.update(batch.volumes_by_symbol)
             all_dates.update(batch.latest_date_by_symbol)
             all_failed.extend(batch.failed_symbols)
             if idx + self._chunk_size < len(unique_syms):
@@ -95,4 +129,10 @@ class YahooMarketProvider:
             succeeded=len(all_closes),
             failed=len(all_failed),
         )
-        return YahooHistoryBatch(all_closes, all_dates, all_failed)
+        return YahooHistoryBatch(all_closes, all_volumes, all_dates, all_failed)
+
+    async def fetch_market_caps(self, symbols: list[str]) -> dict[str, float]:
+        unique_syms = list(dict.fromkeys(symbols))
+        caps = await asyncio.to_thread(_fetch_market_caps_sync, unique_syms)
+        logger.info("yahoo.market_caps_fetched", requested=len(unique_syms), succeeded=len(caps))
+        return caps

@@ -15,6 +15,7 @@ from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.core.time import utc_now
 from carlin_dash.domain.metrics import compute_ticker_levels, compute_vix_stats
 from carlin_dash.domain.models import JobStatus, MarketRegime
+from carlin_dash.domain.rotation import SectorRotationInput, compute_sector_rotation
 from carlin_dash.domain.sentiment import compute_four_factor_sentiment
 
 logger = structlog.get_logger(__name__)
@@ -128,6 +129,60 @@ class DashboardOverviewResponse(BaseModel):
     macro: list[MacroMetricDTO]
 
 
+class SectorConstituentDTO(BaseModel):
+    symbol: str
+    sector_key: str
+    sector_cn: str
+    price: float
+    change_pct: float | None
+    ret_1w_pct: float | None
+    ret_1m_pct: float | None
+    ret_3m_pct: float | None
+    high_52w: float
+    drawdown_52w_pct: float
+    ma50: float | None
+    ma200: float | None
+    dist_ma50_pct: float | None
+    market_cap: float | None
+    vol_ratio_5_20: float | None
+    sparkline_30d: list[float]
+
+
+class SectorDetailDTO(BaseModel):
+    key: str
+    name_cn: str
+    name_en: str
+    stock_count: int
+    avg_change_pct: float
+    avg_ret_1w_pct: float | None
+    avg_ret_1m_pct: float | None
+    avg_drawdown_52w_pct: float
+    constituents: list[SectorConstituentDTO]
+
+
+class RotationRankDTO(BaseModel):
+    sector_key: str
+    name_cn: str
+    name_en: str
+    stock_count: int
+    sector_return_pct: float
+    rel_return_vs_spx_pct: float
+    avg_vol_ratio_5_20: float
+    breadth_delta_pct: float
+    heat_score: float
+    regime_tag: str
+
+
+class SectorsWorkspaceResponse(BaseModel):
+    synced: bool
+    trade_date: str | None
+    updated_at_utc: datetime | None
+    sectors: list[SectorDetailDTO]
+    rotation_1w: list[RotationRankDTO]
+    rotation_1m: list[RotationRankDTO]
+    rotation_3m: list[RotationRankDTO]
+
+
 class SyncResultResponse(BaseModel):
     run_id: str
     status: JobStatus
@@ -138,7 +193,7 @@ class SyncResultResponse(BaseModel):
 
 
 class OverviewSyncService:
-    """Precomputation sync pipeline and fast MongoDB read service for Market Overview."""
+    """Precomputation sync pipeline and fast MongoDB read service."""
 
     def __init__(self, db: AsyncDatabase[dict[str, Any]]) -> None:
         self._db = db
@@ -152,7 +207,7 @@ class OverviewSyncService:
         seed = load_seed_config()
 
         bench_syms = [b.symbol for b in seed.benchmarks]
-        sector_syms = [s for sec in seed.sectors for s in sec.symbols]
+        sector_syms = list(dict.fromkeys(s for sec in seed.sectors for s in sec.symbols))
         all_syms = list(dict.fromkeys([*bench_syms, *sector_syms]))
 
         symbol_to_sector: dict[str, tuple[str, str]] = {}
@@ -162,9 +217,10 @@ class OverviewSyncService:
 
         bench_meta = {b.symbol: b for b in seed.benchmarks}
 
-        # 1. Fetch 1Y daily closes for all symbols + 5Y VIX + FRED macro + CNN in parallel
+        # 1. Fetch 1Y OHLCV + 5Y VIX + market caps + FRED macro + CNN
         batch_1y = await self._yahoo.fetch_daily_closes(all_syms, period="1y")
         vix_5y_batch = await self._yahoo.fetch_daily_closes(["^VIX"], period="5y")
+        market_caps = await self._yahoo.fetch_market_caps(sector_syms)
         macro_metrics, hy_oas_history = await self._fred.fetch_macro_bundle()
         cnn_fg = await self._cnn.fetch()
 
@@ -176,10 +232,12 @@ class OverviewSyncService:
         levels_by_symbol: dict[str, dict[str, Any]] = {}
 
         for sym, closes in batch_1y.closes_by_symbol.items():
-            lvl = compute_ticker_levels(closes)
+            vols = batch_1y.volumes_by_symbol.get(sym)
+            lvl = compute_ticker_levels(closes, vols)
             as_of_date = batch_1y.latest_date_by_symbol[sym]
             b_meta = bench_meta.get(sym)
             sec_info = symbol_to_sector.get(sym)
+            mcap = market_caps.get(sym)
 
             doc = {
                 "symbol": sym,
@@ -188,12 +246,18 @@ class OverviewSyncService:
                 "category": b_meta.category if b_meta else "equity",
                 "sector": sec_info[0] if sec_info else None,
                 "sector_cn": sec_info[1] if sec_info else None,
+                "market_cap": mcap,
                 "as_of_date": as_of_date,
                 "quote": {
                     "price": lvl.latest_close,
                     "prev_close": lvl.prev_close,
                     "change_pct": lvl.change_pct,
                     "fetched_at": now,
+                },
+                "returns": {
+                    "w1": lvl.ret_1w_pct,
+                    "m1": lvl.ret_1m_pct,
+                    "m3": lvl.ret_3m_pct,
                 },
                 "levels": {
                     "high_52w": lvl.high_52w,
@@ -203,6 +267,10 @@ class OverviewSyncService:
                     "ma200": lvl.ma200,
                     "dist_ma50_pct": lvl.dist_ma50_pct,
                     "dist_ma200_pct": lvl.dist_ma200_pct,
+                    "vol_ratio_5_20": lvl.vol_ratio_5_20,
+                    "above_ma50_prev_1w": lvl.above_ma50_prev_1w,
+                    "above_ma50_prev_1m": lvl.above_ma50_prev_1m,
+                    "above_ma50_prev_3m": lvl.above_ma50_prev_3m,
                 },
                 "sparkline_30d": lvl.sparkline_30d,
                 "updated_at": now,
@@ -218,6 +286,7 @@ class OverviewSyncService:
                             "name": doc["name"],
                             "name_cn": doc["name_cn"],
                             "sector": doc["sector"],
+                            "market_cap": mcap,
                             "tier": 1,
                             "updated_at": now,
                         }
@@ -231,10 +300,11 @@ class OverviewSyncService:
         if snapshot_ops:
             await self._db["market_snapshots"].bulk_write(snapshot_ops, ordered=False)
 
+        # Remove stale sector docs not in current seed taxonomy
+        valid_sector_keys = [s.key for s in seed.sectors]
+
         # 3. Compute Market Breadth across core equity pool
-        equity_docs = [
-            levels_by_symbol[sym] for sym in dict.fromkeys(sector_syms) if sym in levels_by_symbol
-        ]
+        equity_docs = [levels_by_symbol[sym] for sym in sector_syms if sym in levels_by_symbol]
         advancers = sum(1 for d in equity_docs if (d["quote"]["change_pct"] or 0.0) > 0)
         decliners = sum(1 for d in equity_docs if (d["quote"]["change_pct"] or 0.0) < 0)
         unchanged = len(equity_docs) - advancers - decliners
@@ -263,9 +333,8 @@ class OverviewSyncService:
             hy_oas_1y_values=hy_oas_history,
         )
 
-        trade_date = (
-            batch_1y.latest_date_by_symbol.get("^GSPC")
-            or next(iter(batch_1y.latest_date_by_symbol.values()), now.strftime("%Y-%m-%d"))
+        trade_date = batch_1y.latest_date_by_symbol.get("^GSPC") or next(
+            iter(batch_1y.latest_date_by_symbol.values()), now.strftime("%Y-%m-%d")
         )
 
         await self._db["market_sentiment_daily"].update_one(
@@ -294,7 +363,10 @@ class OverviewSyncService:
             upsert=True,
         )
 
-        # 5. Compute 11 Sector Summaries
+        # 5. Compute 1d Sector Summaries + 1w/1m/3m Sector Rotation Heat Scores
+        await self._db["sector_rotation_daily"].delete_many(
+            {"trade_date": trade_date, "sector_key": {"$nin": valid_sector_keys}}
+        )
         sector_ops: list[UpdateOne] = []
         for sec in seed.sectors:
             sec_docs = [levels_by_symbol[s] for s in sec.symbols if s in levels_by_symbol]
@@ -330,6 +402,86 @@ class OverviewSyncService:
                     upsert=True,
                 )
             )
+
+        horizon_specs = [
+            ("1w", "w1", "above_ma50_prev_1w"),
+            ("1m", "m1", "above_ma50_prev_1m"),
+            ("3m", "m3", "above_ma50_prev_3m"),
+        ]
+        for horizon, ret_key, prev_b_key in horizon_specs:
+            spx_ret = float((spx_doc["returns"][ret_key] if spx_doc else 0.0) or 0.0)
+            rot_inputs: list[SectorRotationInput] = []
+            for sec in seed.sectors:
+                sec_docs = [levels_by_symbol[s] for s in sec.symbols if s in levels_by_symbol]
+                if not sec_docs:
+                    continue
+                rets = [
+                    float(d["returns"][ret_key])
+                    for d in sec_docs
+                    if d["returns"][ret_key] is not None
+                ]
+                if not rets:
+                    continue
+                vols = [
+                    float(d["levels"]["vol_ratio_5_20"])
+                    for d in sec_docs
+                    if d["levels"]["vol_ratio_5_20"] is not None
+                ]
+                ma50_now_docs = [d for d in sec_docs if d["levels"]["ma50"] is not None]
+                b_now = (
+                    (
+                        sum(
+                            1
+                            for d in ma50_now_docs
+                            if d["quote"]["price"] > float(d["levels"]["ma50"])
+                        )
+                        / len(ma50_now_docs)
+                    )
+                    * 100.0
+                    if ma50_now_docs
+                    else 50.0
+                )
+                prev_flags = [
+                    bool(d["levels"][prev_b_key])
+                    for d in sec_docs
+                    if d["levels"][prev_b_key] is not None
+                ]
+                b_prev = (
+                    (sum(1 for f in prev_flags if f) / len(prev_flags)) * 100.0
+                    if prev_flags
+                    else b_now
+                )
+
+                rot_inputs.append(
+                    SectorRotationInput(
+                        sector_key=sec.key,
+                        name_cn=sec.name_cn,
+                        name_en=sec.name_en,
+                        stock_count=len(sec_docs),
+                        sector_return_pct=sum(rets) / len(rets),
+                        benchmark_return_pct=spx_ret,
+                        avg_vol_ratio_5_20=(sum(vols) / len(vols)) if vols else 1.0,
+                        breadth_now_pct=b_now,
+                        breadth_prev_pct=b_prev,
+                    )
+                )
+
+            for r in compute_sector_rotation(rot_inputs):
+                sector_ops.append(
+                    UpdateOne(
+                        {"trade_date": trade_date, "sector_key": r.sector_key, "horizon": horizon},
+                        {
+                            "$set": {
+                                **asdict(r),
+                                "trade_date": trade_date,
+                                "horizon": horizon,
+                                "updated_at": now,
+                            }
+                        },
+                        upsert=True,
+                    )
+                )
+
         if sector_ops:
             await self._db["sector_rotation_daily"].bulk_write(sector_ops, ordered=False)
 
@@ -346,11 +498,7 @@ class OverviewSyncService:
             await self._db["macro_fred_series"].bulk_write(macro_ops, ordered=False)
 
         duration_ms = int((utc_now() - started_at).total_seconds() * 1000)
-        status = (
-            JobStatus.SUCCEEDED
-            if not batch_1y.failed_symbols
-            else JobStatus.DEGRADED
-        )
+        status = JobStatus.SUCCEEDED if not batch_1y.failed_symbols else JobStatus.DEGRADED
 
         await self._db["job_runs"].insert_one(
             {
@@ -389,9 +537,7 @@ class OverviewSyncService:
         seed = load_seed_config()
         bench_order = [b.symbol for b in seed.benchmarks]
 
-        sent_doc = await self._db["market_sentiment_daily"].find_one(
-            {}, sort=[("trade_date", -1)]
-        )
+        sent_doc = await self._db["market_sentiment_daily"].find_one({}, sort=[("trade_date", -1)])
         if sent_doc is None:
             return DashboardOverviewResponse(
                 synced=False,
@@ -410,7 +556,6 @@ class OverviewSyncService:
         trade_date: str = sent_doc["trade_date"]
         updated_at: datetime = sent_doc["updated_at"]
 
-        # Benchmarks
         bench_cursor = self._db["market_snapshots"].find({"symbol": {"$in": bench_order}})
         bench_docs = {d["symbol"]: d async for d in bench_cursor}
         benchmarks: list[AssetCardDTO] = []
@@ -436,10 +581,9 @@ class OverviewSyncService:
                 )
             )
 
-        # Sectors
         sec_order = {s.key: idx for idx, s in enumerate(seed.sectors)}
         sec_cursor = self._db["sector_rotation_daily"].find(
-            {"trade_date": trade_date, "horizon": "1d"}
+            {"trade_date": trade_date, "horizon": "1d", "sector_key": {"$in": list(sec_order)}}
         )
         raw_sectors = [d async for d in sec_cursor]
         raw_sectors.sort(key=lambda d: sec_order.get(d["sector_key"], 999))
@@ -459,14 +603,15 @@ class OverviewSyncService:
             for d in raw_sectors
         ]
 
-        # Top gainers & losers across core equity pool
+        valid_equity_syms = [s for sec in seed.sectors for s in sec.symbols]
         eq_cursor = self._db["market_snapshots"].find(
-            {"category": "equity", "quote.change_pct": {"$ne": None}}
+            {"symbol": {"$in": valid_equity_syms}, "quote.change_pct": {"$ne": None}}
         )
         equities = [d async for d in eq_cursor]
         equities_sorted = sorted(
             equities, key=lambda d: float(d["quote"]["change_pct"]), reverse=True
         )
+
         def _to_mover(d: dict[str, Any]) -> MoverDTO:
             return MoverDTO(
                 symbol=d["symbol"],
@@ -480,7 +625,6 @@ class OverviewSyncService:
         top_gainers = [_to_mover(d) for d in equities_sorted[:5]]
         top_losers = [_to_mover(d) for d in reversed(equities_sorted[-5:])]
 
-        # Latest macro indicator per series_id
         macro_order = ["DGS10", "DFF", "CPIAUCSL", "UNRATE", "BAMLH0A0HYM2", "UMCSENT"]
         macro: list[MacroMetricDTO] = []
         for sid in macro_order:
@@ -509,9 +653,7 @@ class OverviewSyncService:
             cnn=CnnComparisonDTO(**sent_doc["cnn"]) if sent_doc.get("cnn") else None,
         )
         vix_dto = VixOverviewDTO(**sent_doc["vix"]) if sent_doc.get("vix") else None
-        breadth_dto = (
-            BreadthOverviewDTO(**sent_doc["breadth"]) if sent_doc.get("breadth") else None
-        )
+        breadth_dto = BreadthOverviewDTO(**sent_doc["breadth"]) if sent_doc.get("breadth") else None
 
         return DashboardOverviewResponse(
             synced=True,
@@ -525,4 +667,110 @@ class OverviewSyncService:
             top_gainers=top_gainers,
             top_losers=top_losers,
             macro=macro,
+        )
+
+    async def get_sectors_workspace(self) -> SectorsWorkspaceResponse:
+        """Fast read-only query for the linked Sectors & Heatmap workspace."""
+        seed = load_seed_config()
+        sent_doc = await self._db["market_sentiment_daily"].find_one({}, sort=[("trade_date", -1)])
+        if sent_doc is None:
+            return SectorsWorkspaceResponse(
+                synced=False,
+                trade_date=None,
+                updated_at_utc=None,
+                sectors=[],
+                rotation_1w=[],
+                rotation_1m=[],
+                rotation_3m=[],
+            )
+
+        trade_date: str = sent_doc["trade_date"]
+        updated_at: datetime = sent_doc["updated_at"]
+
+        all_eq_syms = list(dict.fromkeys(s for sec in seed.sectors for s in sec.symbols))
+        snap_cursor = self._db["market_snapshots"].find({"symbol": {"$in": all_eq_syms}})
+        snaps = {d["symbol"]: d async for d in snap_cursor}
+
+        sectors_out: list[SectorDetailDTO] = []
+        for sec in seed.sectors:
+            constituents: list[SectorConstituentDTO] = []
+            for sym in sec.symbols:
+                d = snaps.get(sym)
+                if not d:
+                    continue
+                rets = d.get("returns") or {}
+                lvls = d.get("levels") or {}
+                constituents.append(
+                    SectorConstituentDTO(
+                        symbol=sym,
+                        sector_key=sec.key,
+                        sector_cn=sec.name_cn,
+                        price=d["quote"]["price"],
+                        change_pct=d["quote"]["change_pct"],
+                        ret_1w_pct=rets.get("w1"),
+                        ret_1m_pct=rets.get("m1"),
+                        ret_3m_pct=rets.get("m3"),
+                        high_52w=lvls["high_52w"],
+                        drawdown_52w_pct=lvls["drawdown_52w_pct"],
+                        ma50=lvls.get("ma50"),
+                        ma200=lvls.get("ma200"),
+                        dist_ma50_pct=lvls.get("dist_ma50_pct"),
+                        market_cap=d.get("market_cap"),
+                        vol_ratio_5_20=lvls.get("vol_ratio_5_20"),
+                        sparkline_30d=d.get("sparkline_30d", []),
+                    )
+                )
+            if not constituents:
+                continue
+
+            chg_vals = [c.change_pct for c in constituents if c.change_pct is not None]
+            w1_vals = [c.ret_1w_pct for c in constituents if c.ret_1w_pct is not None]
+            m1_vals = [c.ret_1m_pct for c in constituents if c.ret_1m_pct is not None]
+            dd_vals = [c.drawdown_52w_pct for c in constituents]
+
+            constituents.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
+            sectors_out.append(
+                SectorDetailDTO(
+                    key=sec.key,
+                    name_cn=sec.name_cn,
+                    name_en=sec.name_en,
+                    stock_count=len(constituents),
+                    avg_change_pct=round(sum(chg_vals) / len(chg_vals), 2) if chg_vals else 0.0,
+                    avg_ret_1w_pct=round(sum(w1_vals) / len(w1_vals), 2) if w1_vals else None,
+                    avg_ret_1m_pct=round(sum(m1_vals) / len(m1_vals), 2) if m1_vals else None,
+                    avg_drawdown_52w_pct=round(sum(dd_vals) / len(dd_vals), 2),
+                    constituents=constituents,
+                )
+            )
+
+        async def _load_rotation(horizon: str) -> list[RotationRankDTO]:
+            cur = self._db["sector_rotation_daily"].find(
+                {"trade_date": trade_date, "horizon": horizon}
+            )
+            docs = [d async for d in cur]
+            docs.sort(key=lambda d: float(d.get("heat_score", 0.0)), reverse=True)
+            return [
+                RotationRankDTO(
+                    sector_key=d["sector_key"],
+                    name_cn=d["name_cn"],
+                    name_en=d["name_en"],
+                    stock_count=d["stock_count"],
+                    sector_return_pct=d["sector_return_pct"],
+                    rel_return_vs_spx_pct=d["rel_return_vs_spx_pct"],
+                    avg_vol_ratio_5_20=d["avg_vol_ratio_5_20"],
+                    breadth_delta_pct=d["breadth_delta_pct"],
+                    heat_score=d["heat_score"],
+                    regime_tag=d["regime_tag"],
+                )
+                for d in docs
+            ]
+
+        return SectorsWorkspaceResponse(
+            synced=True,
+            trade_date=trade_date,
+            updated_at_utc=updated_at,
+            sectors=sectors_out,
+            rotation_1w=await _load_rotation("1w"),
+            rotation_1m=await _load_rotation("1m"),
+            rotation_3m=await _load_rotation("3m"),
         )

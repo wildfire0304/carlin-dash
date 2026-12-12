@@ -1,0 +1,299 @@
+import type { SectorConstituent, SectorDetail } from "@/features/sectors/api";
+import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { type ColorScheme, type ThemeMode, usePreferencesStore } from "@/shared/stores/preferences";
+import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+export type HeatmapMetric = "change_pct" | "ret_1w_pct" | "ret_1m_pct" | "drawdown_52w_pct";
+export type WeightMode = "balanced" | "mcap" | "equal";
+
+interface TreeNodeData {
+  name: string;
+  sectorKey?: string;
+  constituent?: SectorConstituent;
+  value?: number;
+  children?: TreeNodeData[];
+}
+
+function getMetricValue(c: SectorConstituent, metric: HeatmapMetric): number {
+  const raw = c[metric];
+  return raw === null || raw === undefined ? 0 : raw;
+}
+
+function getWeightValue(c: SectorConstituent, mode: WeightMode): number {
+  if (mode === "equal") return 1;
+  const cap = c.market_cap && c.market_cap > 0 ? c.market_cap : 15_000_000_000;
+  if (mode === "mcap") return cap;
+  return Math.sqrt(cap); // Visual balanced default
+}
+
+function formatMarketCap(cap: number | null | undefined): string {
+  if (!cap || cap <= 0) return "—";
+  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(2)}T`;
+  if (cap >= 1e9) return `$${(cap / 1e9).toFixed(1)}B`;
+  return `$${(cap / 1e6).toFixed(0)}M`;
+}
+
+/** 7-tier high-contrast financial color scale with neutral dark/light center */
+function getTileColors(
+  val: number,
+  metric: HeatmapMetric,
+  scheme: ColorScheme,
+  theme: ThemeMode,
+): { bg: string; text: string } {
+  const cap = metric === "drawdown_52w_pct" ? 40 : metric === "ret_1m_pct" ? 20 : 8;
+  const norm = Math.max(-1, Math.min(1, val / cap));
+  const abs = Math.abs(norm);
+
+  if (abs < 0.06) {
+    return theme === "dark"
+      ? { bg: "#1e2433", text: "#cbd5e1" }
+      : { bg: "#e2e8f0", text: "#334155" };
+  }
+
+  const isUp = val >= 0;
+  const useRed = (isUp && scheme === "cn") || (!isUp && scheme === "us");
+
+  if (useRed) {
+    if (abs < 0.25) return { bg: "#5b2131", text: "#fecdd3" };
+    if (abs < 0.55) return { bg: "#9f1239", text: "#fff1f2" };
+    return { bg: "#e11d48", text: "#ffffff" };
+  }
+  if (abs < 0.25) return { bg: "#124235", text: "#a7f3d0" };
+  if (abs < 0.55) return { bg: "#047857", text: "#ecfdf5" };
+  return { bg: "#10b981", text: "#ffffff" };
+}
+
+interface SectorTreemapProps {
+  sectors: SectorDetail[];
+  metric: HeatmapMetric;
+  weightMode: WeightMode;
+  activeSectorKey: string | null;
+  onSelectSector: (sectorKey: string | null) => void;
+}
+
+export function SectorTreemap({
+  sectors,
+  metric,
+  weightMode,
+  activeSectorKey,
+  onSelectSector,
+}: SectorTreemapProps) {
+  const { colorScheme, theme } = usePreferencesStore();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 960, height: 420 });
+  const [hovered, setHovered] = useState<{
+    item: SectorConstituent;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0) {
+        const h = rect.width < 640 ? 340 : 440;
+        setSize({ width: Math.floor(rect.width), height: h });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const scopedSectors = useMemo(
+    () => (activeSectorKey ? sectors.filter((s) => s.key === activeSectorKey) : sectors),
+    [sectors, activeSectorKey],
+  );
+
+  const layout = useMemo(() => {
+    const rootData: TreeNodeData = {
+      name: "root",
+      children: scopedSectors.map((sec) => ({
+        name: sec.name_cn,
+        sectorKey: sec.key,
+        children: sec.constituents.map((c) => ({
+          name: c.symbol,
+          sectorKey: sec.key,
+          constituent: c,
+          value: getWeightValue(c, weightMode),
+        })),
+      })),
+    };
+
+    const root = hierarchy<TreeNodeData>(rootData)
+      .sum((d) => d.value ?? 0)
+      .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+
+    const tm = treemap<TreeNodeData>()
+      .tile(treemapSquarify.ratio(1.35))
+      .size([size.width, size.height])
+      .paddingOuter(4)
+      .paddingTop(24)
+      .paddingInner(3)
+      .round(true);
+
+    return tm(root);
+  }, [scopedSectors, weightMode, size.width, size.height]);
+
+  const sectorNodes = layout.children ?? [];
+
+  return (
+    <div ref={containerRef} className="relative w-full select-none">
+      <div
+        className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80"
+        style={{ width: "100%", height: size.height }}
+        onMouseLeave={() => setHovered(null)}
+      >
+        {sectorNodes.map((secNode) => {
+          const sw = secNode.x1 - secNode.x0;
+          const sh = secNode.y1 - secNode.y0;
+          const secKey = secNode.data.sectorKey ?? null;
+          if (sw < 10 || sh < 10) return null;
+
+          return (
+            <div
+              key={secNode.data.name}
+              style={{
+                left: secNode.x0,
+                top: secNode.y0,
+                width: sw,
+                height: sh,
+              }}
+              className="absolute rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 overflow-hidden"
+            >
+              {/* Sector Group Header */}
+              <button
+                type="button"
+                onClick={() => onSelectSector(activeSectorKey === secKey ? null : secKey)}
+                className="w-full h-6 px-2 flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors truncate"
+                title={
+                  activeSectorKey === secKey ? "点击返回全部赛道" : `点击下钻 ${secNode.data.name}`
+                }
+              >
+                <span className="truncate">{secNode.data.name}</span>
+                {sw > 110 && (
+                  <span className="text-[10px] font-num text-[var(--text-muted)] shrink-0 ml-1">
+                    {secNode.children?.length ?? 0}
+                  </span>
+                )}
+              </button>
+
+              {/* Leaf Stock Tiles */}
+              {(secNode.children ?? []).map((leaf) => {
+                const c = leaf.data.constituent;
+                if (!c) return null;
+                const lx = leaf.x0 - secNode.x0;
+                const ly = leaf.y0 - secNode.y0;
+                const lw = leaf.x1 - leaf.x0;
+                const lh = leaf.y1 - leaf.y0;
+                if (lw < 4 || lh < 4) return null;
+
+                const val = getMetricValue(c, metric);
+                const { bg, text } = getTileColors(val, metric, colorScheme, theme);
+                const showSymbol = lw >= 36 && lh >= 22;
+                const showPct = lw >= 52 && lh >= 38;
+                const largeTile = lw >= 96 && lh >= 64;
+
+                return (
+                  <button
+                    key={c.symbol}
+                    type="button"
+                    onClick={() => onSelectSector(secKey)}
+                    onMouseEnter={(e) => {
+                      const box = containerRef.current?.getBoundingClientRect();
+                      if (box) {
+                        setHovered({
+                          item: c,
+                          x: e.clientX - box.left,
+                          y: e.clientY - box.top,
+                        });
+                      }
+                    }}
+                    onMouseMove={(e) => {
+                      const box = containerRef.current?.getBoundingClientRect();
+                      if (box) {
+                        setHovered({
+                          item: c,
+                          x: e.clientX - box.left,
+                          y: e.clientY - box.top,
+                        });
+                      }
+                    }}
+                    style={{
+                      left: lx,
+                      top: ly,
+                      width: lw,
+                      height: lh,
+                      backgroundColor: bg,
+                      color: text,
+                    }}
+                    className="absolute rounded-[5px] flex flex-col items-center justify-center px-1 text-center transition-[filter] duration-150 hover:brightness-115 focus:outline-none"
+                  >
+                    {showSymbol && (
+                      <span
+                        className={`font-num font-semibold leading-tight truncate max-w-full ${
+                          largeTile ? "text-sm" : "text-[11px]"
+                        }`}
+                      >
+                        {c.symbol}
+                      </span>
+                    )}
+                    {showPct && (
+                      <span
+                        className={`font-num leading-tight opacity-90 ${
+                          largeTile ? "text-xs mt-0.5" : "text-[10px]"
+                        }`}
+                      >
+                        {formatSignedPct(val)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Rich Floating Hover Tooltip */}
+      {hovered && (
+        <div
+          className="pointer-events-none absolute z-30 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl p-3 text-xs space-y-1.5"
+          style={{
+            left: Math.min(hovered.x + 14, Math.max(8, size.width - 220)),
+            top: Math.max(8, hovered.y - 120),
+          }}
+        >
+          <div className="flex items-baseline justify-between">
+            <span className="font-num font-bold text-sm text-[var(--text-primary)]">
+              {hovered.item.symbol}
+            </span>
+            <span className="text-[11px] text-[var(--text-muted)]">{hovered.item.sector_cn}</span>
+          </div>
+          <div className="flex items-baseline justify-between font-num">
+            <span className="text-[var(--text-secondary)]">现价</span>
+            <span className="font-semibold text-[var(--text-primary)]">
+              ${formatPrice(hovered.item.price)}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 border-t border-[var(--border-subtle)] text-[11px] font-num">
+            <span className="text-[var(--text-muted)]">今日</span>
+            <span className="text-right">{formatSignedPct(hovered.item.change_pct)}</span>
+            <span className="text-[var(--text-muted)]">近 1 周</span>
+            <span className="text-right">{formatSignedPct(hovered.item.ret_1w_pct)}</span>
+            <span className="text-[var(--text-muted)]">近 1 月</span>
+            <span className="text-right">{formatSignedPct(hovered.item.ret_1m_pct)}</span>
+            <span className="text-[var(--text-muted)]">52W回撤</span>
+            <span className="text-right">{formatSignedPct(hovered.item.drawdown_52w_pct)}</span>
+            <span className="text-[var(--text-muted)]">市值</span>
+            <span className="text-right text-[var(--text-secondary)]">
+              {formatMarketCap(hovered.item.market_cap)}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

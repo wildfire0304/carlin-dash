@@ -86,9 +86,7 @@ class MongoManager:
         )
         await db["market_snapshots"].create_index([("levels.drawdown_52w_pct", ASCENDING)])
 
-        await db["market_sentiment_daily"].create_index(
-            [("trade_date", DESCENDING)], unique=True
-        )
+        await db["market_sentiment_daily"].create_index([("trade_date", DESCENDING)], unique=True)
         await db["sector_rotation_daily"].create_index(
             [("trade_date", DESCENDING), ("sector_key", ASCENDING), ("horizon", ASCENDING)],
             unique=True,

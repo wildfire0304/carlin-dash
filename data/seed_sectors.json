@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "2.0.0",
   "benchmarks": [
     { "symbol": "^GSPC", "name": "S&P 500", "name_cn": "标普 500", "category": "index" },
     { "symbol": "^NDX", "name": "Nasdaq 100", "name_cn": "纳斯达克 100", "category": "index" },
@@ -16,70 +16,76 @@
   ],
   "sectors": [
     {
-      "key": "ai_chips",
-      "name_cn": "AI 芯片",
-      "name_en": "AI Chips",
-      "symbols": ["NVDA", "AVGO", "AMD", "TSM", "MRVL", "ARM", "INTC"]
+      "key": "ai_semiconductors",
+      "name_cn": "AI 算力与半导体",
+      "name_en": "AI Compute & Semiconductors",
+      "symbols": ["NVDA", "AVGO", "AMD", "TSM", "ASML", "AMAT", "LRCX", "KLAC", "MU", "ARM", "MRVL", "INTC", "CBRS"]
     },
     {
-      "key": "semi_equip",
-      "name_cn": "半导体设备",
-      "name_en": "Semi Equipment",
-      "symbols": ["ASML", "AMAT", "LRCX", "KLAC", "TER", "ONTO"]
+      "key": "cloud_ai_software",
+      "name_cn": "云计算与 AI 软件",
+      "name_en": "Cloud & AI Software",
+      "symbols": ["MSFT", "GOOGL", "ORCL", "PLTR", "NOW", "SNOW", "CRM", "ANT"]
     },
     {
-      "key": "memory",
-      "name_cn": "存储芯片",
-      "name_en": "Memory",
-      "symbols": ["MU", "WDC", "STX"]
-    },
-    {
-      "key": "ai_infra",
-      "name_cn": "AI 基建",
-      "name_en": "AI Infrastructure",
-      "symbols": ["VRT", "ANET", "SMCI", "DELL", "EQIX", "DLR", "CRWV", "NBIS"]
-    },
-    {
-      "key": "optical",
-      "name_cn": "光通信",
-      "name_en": "Optical & Photonics",
-      "symbols": ["COHR", "LITE", "CIEN", "FN", "AAOI"]
-    },
-    {
-      "key": "cloud_saas",
-      "name_cn": "软件与云",
-      "name_en": "Cloud & SaaS",
-      "symbols": ["MSFT", "AMZN", "GOOGL", "META", "ORCL", "PLTR", "NOW", "CRWD", "SNOW"]
-    },
-    {
-      "key": "consumer_hw",
-      "name_cn": "硬件消费",
-      "name_en": "Consumer Hardware",
-      "symbols": ["AAPL", "TSLA"]
-    },
-    {
-      "key": "power_nuclear",
-      "name_cn": "电力与核电",
-      "name_en": "Power & Nuclear",
+      "key": "power_energy_infra",
+      "name_cn": "电力与能源基础设施",
+      "name_en": "Power & Energy Infrastructure",
       "symbols": ["CEG", "VST", "GEV", "NRG", "NEE", "OKLO", "SMR", "ETN", "BE"]
     },
     {
-      "key": "crypto_equity",
-      "name_cn": "加密概念",
-      "name_en": "Crypto & Miners",
-      "symbols": ["COIN", "MSTR", "HOOD", "MARA", "RIOT", "CLSK", "IREN"]
+      "key": "datacenter_infra",
+      "name_cn": "数据中心与基础设施",
+      "name_en": "Data Center & Infrastructure",
+      "symbols": ["VRT", "ANET", "SMCI", "DELL", "EQIX", "DLR", "CRWV", "NBIS", "COHR", "LITE", "CIEN", "FN"]
     },
     {
-      "key": "biotech_health",
-      "name_cn": "生物医疗",
+      "key": "aerospace_defense",
+      "name_cn": "航空航天与国防",
+      "name_en": "Aerospace & Defense",
+      "symbols": ["SPCX", "RKLB", "ASTS", "LMT", "RTX", "NOC"]
+    },
+    {
+      "key": "biotech_healthcare",
+      "name_cn": "生物科技与医疗健康",
       "name_en": "Biotech & Healthcare",
       "symbols": ["LLY", "NVO", "UNH", "ISRG", "VRTX", "REGN", "AMGN", "ABBV", "TWST", "MRNA"]
     },
     {
-      "key": "frontier_special",
-      "name_cn": "前沿与特别关注",
-      "name_en": "Frontier & Special",
-      "symbols": ["SPCX", "CBRS", "ANT"]
+      "key": "mining_strategic_resources",
+      "name_cn": "矿业与战略资源",
+      "name_en": "Mining & Strategic Resources",
+      "symbols": ["FCX", "NEM", "SCCO", "MP", "CCJ", "BHP"]
+    },
+    {
+      "key": "finance_fintech",
+      "name_cn": "金融与金融科技",
+      "name_en": "Finance & Fintech",
+      "symbols": ["JPM", "GS", "V", "MA", "COIN", "MSTR", "HOOD", "SOFI", "IREN"]
+    },
+    {
+      "key": "industrial_robotics",
+      "name_cn": "工业自动化与机器人",
+      "name_en": "Industrial Automation & Robotics",
+      "symbols": ["CAT", "DE", "HON", "ROK", "TER", "SYM", "PATH"]
+    },
+    {
+      "key": "cybersecurity",
+      "name_cn": "网络安全与信息安全",
+      "name_en": "Cybersecurity",
+      "symbols": ["CRWD", "PANW", "FTNT", "ZS", "NET", "OKTA"]
+    },
+    {
+      "key": "ev_clean_mobility",
+      "name_cn": "新能源与交通电气化",
+      "name_en": "EV & Clean Mobility",
+      "symbols": ["TSLA", "RIVN", "ENPH", "FSLR", "ALB", "UBER"]
+    },
+    {
+      "key": "consumer_internet",
+      "name_cn": "消费与互联网平台",
+      "name_en": "Consumer & Internet Platforms",
+      "symbols": ["AAPL", "AMZN", "META", "NFLX", "COST", "WMT", "SPOT"]
     }
   ]
 }

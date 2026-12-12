@@ -26,14 +26,14 @@ gen-api:
 	cd frontend && pnpm gen:api
 
 lint:
-	cd backend && uv run ruff check src tests
+	cd backend && uv run --no-sync ruff check src tests
 	cd frontend && pnpm lint
 
 typecheck:
-	cd backend && uv run mypy src
+	cd backend && uv run --no-sync mypy src
 	cd frontend && pnpm typecheck
 
 test:
-	cd backend && uv run pytest
+	cd backend && uv run --no-sync pytest
 
 check: lint typecheck test

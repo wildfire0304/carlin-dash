@@ -55,6 +55,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sectors/workspace": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Sectors Workspace */
+    get: operations["getSectorsWorkspace"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -197,6 +214,85 @@ export interface components {
       /** Sparkline 30D */
       sparkline_30d: number[];
     };
+    /** RotationRankDTO */
+    RotationRankDTO: {
+      /** Sector Key */
+      sector_key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Name En */
+      name_en: string;
+      /** Stock Count */
+      stock_count: number;
+      /** Sector Return Pct */
+      sector_return_pct: number;
+      /** Rel Return Vs Spx Pct */
+      rel_return_vs_spx_pct: number;
+      /** Avg Vol Ratio 5 20 */
+      avg_vol_ratio_5_20: number;
+      /** Breadth Delta Pct */
+      breadth_delta_pct: number;
+      /** Heat Score */
+      heat_score: number;
+      /** Regime Tag */
+      regime_tag: string;
+    };
+    /** SectorConstituentDTO */
+    SectorConstituentDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Sector Key */
+      sector_key: string;
+      /** Sector Cn */
+      sector_cn: string;
+      /** Price */
+      price: number;
+      /** Change Pct */
+      change_pct: number | null;
+      /** Ret 1W Pct */
+      ret_1w_pct: number | null;
+      /** Ret 1M Pct */
+      ret_1m_pct: number | null;
+      /** Ret 3M Pct */
+      ret_3m_pct: number | null;
+      /** High 52W */
+      high_52w: number;
+      /** Drawdown 52W Pct */
+      drawdown_52w_pct: number;
+      /** Ma50 */
+      ma50: number | null;
+      /** Ma200 */
+      ma200: number | null;
+      /** Dist Ma50 Pct */
+      dist_ma50_pct: number | null;
+      /** Market Cap */
+      market_cap: number | null;
+      /** Vol Ratio 5 20 */
+      vol_ratio_5_20: number | null;
+      /** Sparkline 30D */
+      sparkline_30d: number[];
+    };
+    /** SectorDetailDTO */
+    SectorDetailDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Name En */
+      name_en: string;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct: number;
+      /** Avg Ret 1W Pct */
+      avg_ret_1w_pct: number | null;
+      /** Avg Ret 1M Pct */
+      avg_ret_1m_pct: number | null;
+      /** Avg Drawdown 52W Pct */
+      avg_drawdown_52w_pct: number;
+      /** Constituents */
+      constituents: components["schemas"]["SectorConstituentDTO"][];
+    };
     /** SectorSummaryDTO */
     SectorSummaryDTO: {
       /** Key */
@@ -219,6 +315,23 @@ export interface components {
       laggard_symbol: string | null;
       /** Laggard Change Pct */
       laggard_change_pct: number | null;
+    };
+    /** SectorsWorkspaceResponse */
+    SectorsWorkspaceResponse: {
+      /** Synced */
+      synced: boolean;
+      /** Trade Date */
+      trade_date: string | null;
+      /** Updated At Utc */
+      updated_at_utc: string | null;
+      /** Sectors */
+      sectors: components["schemas"]["SectorDetailDTO"][];
+      /** Rotation 1W */
+      rotation_1w: components["schemas"]["RotationRankDTO"][];
+      /** Rotation 1M */
+      rotation_1m: components["schemas"]["RotationRankDTO"][];
+      /** Rotation 3M */
+      rotation_3m: components["schemas"]["RotationRankDTO"][];
     };
     /** SentimentFactorDTO */
     SentimentFactorDTO: {
@@ -349,6 +462,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SyncResultResponse"];
+        };
+      };
+    };
+  };
+  getSectorsWorkspace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SectorsWorkspaceResponse"];
         };
       };
     };

@@ -34,6 +34,7 @@
 ### 1.3 MVP 核心业务页面（PC-First + 移动端抽屉适配）
 - [x] **P1-08** `[Shared UI]` 封装双端基础组件：`<Sparkline>` 可拉伸 SVG 迷你走势（`vectorEffect="non-scaling-stroke"`）、右侧 `StockDetailDrawer` 详情抽屉与可折叠「指标说明」图例条
 - [x] **P1-09** `[Page]` 上线 **市场总览 (`/`)**：大盘/期货条、VIX + 自算四因子情绪仪表盘（含四分项展开与 CNN 对照）、SOX/SPX/IXIC 回撤追踪、市场宽度
+- [ ] **P1-09b** `[Page · 轻量补强]` 补强 **市场总览 (`/`)** 大盘/商品/加密卡片的「关键点位」密度：在卡片内或一键切换明细视图中补全 **MA50 / MA200 具体点位与偏离状态**（站上/跌破）、**52W 高低区间进度条**，彻底吸收原 `/levels` 核心价值
 - [x] **P1-10** `[Page]` 上线 **板块与热力图 (`/sectors`)**：轻量 `d3-hierarchy` 双视角热力图（AI 产业链 8×43 按市值降序 + 12 核心主题 533 股 2 级大块下钻 + 券商 4+4 色板）、资金轮动热度榜（`1w/1m/3m`）、赛道成分股明细（桌面表 / 移动卡片 + 自选星标）
 - [x] **P1-11** `[Page]` 上线并升级 **我的自选 (`/watchlist`)**：573 股自动补全 + Tier 3 `Singleflight` 按需拉取、分组管理（核心持仓/准备抄底/观察中）、盘前盘后报价、财报倒计时与高管静默期预警、顶部「站内提醒」与可折叠「指标说明」、**`RS 选 → E20 跟 → ADX 滤 → RSI 调` 四步决策体系**（含真实 OHLC Wilder `ADX(14)` / `RSI(14)` + 语义健康微徽章）、3 列 KPI、拉宽 30 日 Sparkline、以及右侧 `StockDetailDrawer`（估值快照 + 个人交易计划目标价/止损价/备注 + Yahoo/SEC 外链）
 - [ ] **P1-12a** `[Page · 下一优先]` 上线 **统一二级页：个股详情 (`/stock/:symbol`) — Tab 1「盘面与概况」** + 后端 `GET /api/v1/stocks/{symbol}`：
@@ -46,6 +47,7 @@
   - 核心 5 项离散分桶过滤（范围/AI 产业链/赛道、市值、均线、52W 回撤、近期量能比 10D/3M）+ 折叠「更多筛选」
   - 复用 `/watchlist` 表格视觉（`★ 星标加自选` + 30 日 Sparkline + 四步语义徽章 + 点击直达 `/stock/:symbol`）
 - [ ] **P1-12c** `[Page]` 补齐 `/stock/:symbol` **Tab 2「财报与三表」**：近 4–8 季 EPS 实际 vs 预期（Beat/Miss）、季度营收/利润率趋势条形图、年度/季度三大财务报表（Yahoo Finance / SEC EDGAR 免费源）
+- [ ] **P1-12d** `[Page + Job]` 上线 `/stock/:symbol` **零成本多空观点碰撞卡（Bull vs Bear）**：接入 Google AI Studio（Gemini Free Tier，0 元不绑卡）+ `yfinance`/Google News RSS，200 只热门股 5 天错峰轮询（每日 40 只，存 MongoDB `stock_narratives`）+ 冷门股按需缓存 + 财报/异动（`>=8%`）提前刷新 + 0-Key 纯数据对撞兜底 + `Google Finance ↗` 快捷外链
 
 ### 1.4 邀请制认证与小圈子治理（后置接入，准备对外分享给朋友前启用）
 - [ ] **P1-13** `[Backend]` 实现 `users` / `invite_codes` / `user_preferences` MongoDB Repository、Argon2id + HttpOnly Cookie JWT 会话与 RBAC 依赖

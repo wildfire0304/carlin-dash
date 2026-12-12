@@ -15,8 +15,13 @@ from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import (
     MaStructure,
+    SignalBadgeKind,
+    classify_adx,
     classify_ma_structure,
+    classify_quad_signal,
     classify_rsi,
+    compute_adx,
+    compute_adx_from_closes,
     compute_ema,
     compute_rsi,
     compute_ticker_levels,
@@ -57,8 +62,12 @@ class WatchlistItemDTO(BaseModel):
     dist_ma200_pct: float | None
     ma_structure: MaStructure = "consolidation"
     ma_structure_cn: str = "震荡整理"
+    adx14: float | None = None
+    adx14_label: str = "—"
     rsi14: float | None = None
     rsi14_label: str = "—"
+    signal_kind: SignalBadgeKind = "neutral"
+    signal_label: str = "观察整理"
     market_cap: float | None
     forward_pe: float | None = None
     trailing_pe: float | None = None
@@ -172,6 +181,16 @@ def _fetch_enrichment_single(symbol: str) -> tuple[str, dict[str, Any]]:
                 next_ed = ed_val.strftime("%Y-%m-%d")
         if next_ed:
             result["next_earnings_date"] = next_ed
+
+        # Real OHLC Wilder ADX(14) from 3-month daily bars (cached 6h in MongoDB)
+        hist = t.history(period="3mo")
+        if hist is not None and not hist.empty and len(hist) >= 29:
+            highs = [float(x) for x in hist["High"].dropna().tolist()]
+            lows = [float(x) for x in hist["Low"].dropna().tolist()]
+            closes = [float(x) for x in hist["Close"].dropna().tolist()]
+            adx_val = compute_adx(highs, lows, closes, period=14)
+            if adx_val is not None:
+                result["adx14"] = adx_val
     except Exception as exc:
         logger.debug("watchlist.enrich_failed", symbol=symbol, error=str(exc))
 
@@ -230,8 +249,13 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
     ma50 = lvls.get("ma50")
     ma200 = lvls.get("ma200")
     ma_struct, ma_struct_cn = classify_ma_structure(price, ema20, ma50, ma200)
+    adx14: float | None = d.get("adx14")
+    if adx14 is None and len(sparkline) >= 28:
+        adx14 = compute_adx_from_closes(sparkline, period=14)
+    adx14_label = classify_adx(adx14)
     rsi14 = compute_rsi(sparkline, period=14)
     rsi14_label = classify_rsi(rsi14)
+    signal_kind, signal_label = classify_quad_signal(rs_vs_qqq_1m, dist_ema20_pct, adx14, rsi14)
 
     return WatchlistItemDTO(
         symbol=d["symbol"],
@@ -259,8 +283,12 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         dist_ma200_pct=lvls.get("dist_ma200_pct"),
         ma_structure=ma_struct,
         ma_structure_cn=ma_struct_cn,
+        adx14=adx14,
+        adx14_label=adx14_label,
         rsi14=rsi14,
         rsi14_label=rsi14_label,
+        signal_kind=signal_kind,
+        signal_label=signal_label,
         market_cap=d.get("market_cap"),
         forward_pe=val.get("forward_pe"),
         trailing_pe=val.get("trailing_pe"),
@@ -391,6 +419,8 @@ async def get_watchlist_quotes(
                 }
             if info.get("next_earnings_date"):
                 update_fields["next_earnings_date"] = info["next_earnings_date"]
+            if info.get("adx14") is not None:
+                update_fields["adx14"] = info["adx14"]
             if info.get("short_name") and found[sym].get("name") == sym:
                 update_fields["name"] = info["short_name"]
 

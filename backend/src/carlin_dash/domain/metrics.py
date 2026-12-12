@@ -4,6 +4,15 @@ from statistics import median
 from typing import Literal
 
 MaStructure = Literal["bull_stack", "pullback", "weakening", "bear_stack", "consolidation"]
+SignalBadgeKind = Literal[
+    "pullback_buy",
+    "strong_trend",
+    "overextended",
+    "oversold",
+    "choppy",
+    "bear_trend",
+    "neutral",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,14 +119,143 @@ def classify_rsi(rsi: float | None) -> str:
     if rsi is None:
         return "—"
     if rsi < 30.0:
-        return "超卖区间"
+        return "超卖区"
     if rsi < 40.0:
-        return "偏弱区间"
+        return "偏弱区"
     if rsi <= 60.0:
-        return "中性区间"
+        return "中性区"
     if rsi <= 70.0:
-        return "偏强区间"
-    return "超买区间"
+        return "偏强区"
+    return "超买区"
+
+
+def compute_adx(
+    highs: Sequence[float],
+    lows: Sequence[float],
+    closes: Sequence[float],
+    period: int = 14,
+) -> float | None:
+    """Compute Wilder's ADX(period) from daily High/Low/Close series."""
+    n = min(len(highs), len(lows), len(closes))
+    if n < period * 2 + 1 or period <= 0:
+        return None
+
+    tr_list: list[float] = []
+    plus_dm: list[float] = []
+    minus_dm: list[float] = []
+
+    for i in range(1, n):
+        hi, lo, prev_c = float(highs[i]), float(lows[i]), float(closes[i - 1])
+        prev_hi, prev_lo = float(highs[i - 1]), float(lows[i - 1])
+        tr = max(hi - lo, abs(hi - prev_c), abs(lo - prev_c))
+        up_move = hi - prev_hi
+        down_move = prev_lo - lo
+        tr_list.append(tr)
+        plus_dm.append(up_move if (up_move > down_move and up_move > 0) else 0.0)
+        minus_dm.append(down_move if (down_move > up_move and down_move > 0) else 0.0)
+
+    sm_tr = sum(tr_list[:period])
+    sm_plus = sum(plus_dm[:period])
+    sm_minus = sum(minus_dm[:period])
+
+    dx_list: list[float] = []
+    for i in range(period, len(tr_list)):
+        if i > period:
+            sm_tr = sm_tr - (sm_tr / period) + tr_list[i]
+            sm_plus = sm_plus - (sm_plus / period) + plus_dm[i]
+            sm_minus = sm_minus - (sm_minus / period) + minus_dm[i]
+        if sm_tr <= 0:
+            dx_list.append(0.0)
+            continue
+        pdi = 100.0 * (sm_plus / sm_tr)
+        mdi = 100.0 * (sm_minus / sm_tr)
+        denom = pdi + mdi
+        dx_list.append(100.0 * abs(pdi - mdi) / denom if denom > 0 else 0.0)
+
+    if len(dx_list) < period:
+        return None
+    adx = sum(dx_list[:period]) / float(period)
+    for dx in dx_list[period:]:
+        adx = ((adx * (period - 1)) + dx) / float(period)
+    return round(adx, 1)
+
+
+def compute_adx_from_closes(closes: Sequence[float], period: int = 14) -> float | None:
+    """Fallback directional trend strength proxy (0-100) when only close series is cached."""
+    if len(closes) < period * 2:
+        return None
+    deltas = [float(closes[i]) - float(closes[i - 1]) for i in range(1, len(closes))]
+    ups = [max(d, 0.0) for d in deltas]
+    downs = [max(-d, 0.0) for d in deltas]
+    dx_list: list[float] = []
+    for i in range(period, len(deltas) + 1):
+        u = sum(ups[i - period : i])
+        d = sum(downs[i - period : i])
+        denom = u + d
+        dx_list.append(100.0 * abs(u - d) / denom if denom > 0 else 0.0)
+    if not dx_list:
+        return None
+    return round(sum(dx_list[-period:]) / float(min(len(dx_list), period)), 1)
+
+
+def classify_adx(adx: float | None) -> str:
+    """Return concise Chinese trend strength label for ADX(14)."""
+    if adx is None:
+        return "—"
+    if adx < 20.0:
+        return "震荡无趋势"
+    if adx < 25.0:
+        return "趋势萌芽"
+    if adx <= 50.0:
+        return "趋势确立"
+    return "极强防回撤"
+
+
+def classify_quad_signal(
+    rs_vs_qqq_1m: float | None,
+    dist_ema20_pct: float | None,
+    adx14: float | None,
+    rsi14: float | None,
+) -> tuple[SignalBadgeKind, str]:
+    """Synthesize RS -> EMA20 -> ADX -> RSI into one actionable Chinese signal badge."""
+    rs_strong = (rs_vs_qqq_1m or 0.0) > 0.0
+    above_e20 = (dist_ema20_pct or 0.0) >= 0.0
+
+    # 1. Ideal pullback buy: strong RS + near E20 support + trend active + healthy RSI
+    if (
+        rs_strong
+        and dist_ema20_pct is not None
+        and -2.5 <= dist_ema20_pct <= 3.5
+        and (adx14 is None or adx14 >= 20.0)
+        and (rsi14 is None or 38.0 <= rsi14 <= 62.0)
+    ):
+        return "pullback_buy", "回踩买点"
+
+    # 2. Overextended / overheating warning in uptrend
+    if above_e20 and (
+        (dist_ema20_pct is not None and dist_ema20_pct > 10.0)
+        or (adx14 is not None and adx14 > 50.0)
+        or (rsi14 is not None and rsi14 > 75.0)
+    ):
+        return "overextended", "偏追高"
+
+    # 3. Strong active uptrend
+    if rs_strong and above_e20 and (adx14 is None or adx14 >= 25.0):
+        return "strong_trend", "强趋势"
+
+    # 4. Deep oversold bounce watch
+    if rsi14 is not None and rsi14 < 30.0:
+        return "oversold", "超卖预警"
+
+    # 5. ADX filter: choppy / no clear trend
+    if adx14 is not None and adx14 < 20.0:
+        return "choppy", "震荡过滤"
+
+    # 6. Bearish active downtrend
+    if not above_e20 and (adx14 is None or adx14 >= 25.0):
+        return "bear_trend", "弱势破位"
+
+    return "neutral", "观察整理"
 
 
 def classify_ma_structure(

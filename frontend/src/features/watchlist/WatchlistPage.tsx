@@ -66,12 +66,30 @@ function windowBadgeClass(status: string | undefined): string {
   return "text-[var(--text-muted)]";
 }
 
-function maStructureClass(structure: string | undefined): string {
-  if (structure === "bull_stack") return "bg-emerald-500/15 text-emerald-500";
-  if (structure === "pullback") return "bg-blue-500/15 text-blue-500";
-  if (structure === "weakening") return "bg-amber-500/15 text-amber-500";
-  if (structure === "bear_stack") return "bg-rose-500/15 text-rose-500";
+function signalBadgeClass(kind: string | undefined): string {
+  if (kind === "pullback_buy") {
+    return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
+  }
+  if (kind === "strong_trend") {
+    return "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30";
+  }
+  if (kind === "overextended") {
+    return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30";
+  }
+  if (kind === "oversold") {
+    return "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30";
+  }
+  if (kind === "bear_trend") {
+    return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30";
+  }
   return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+}
+
+function adxTextClass(adx: number | null | undefined): string {
+  if (adx === null || adx === undefined) return "text-[var(--text-muted)]";
+  if (adx > 50) return "text-amber-500 font-medium";
+  if (adx >= 25) return "text-[var(--text-primary)] font-medium";
+  return "text-[var(--text-muted)]";
 }
 
 function rsiTextClass(rsi: number | null | undefined): string {
@@ -577,11 +595,11 @@ export function WatchlistPage() {
                     <th className="pb-2.5 font-medium text-right">
                       <button
                         type="button"
-                        onClick={() => toggleSort("dist_ema20_pct", "desc")}
+                        onClick={() => toggleSort("rs_vs_qqq_1m", "desc")}
                         className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
                       >
-                        <span>EMA20 / RS</span>
-                        {renderSortIcon("dist_ema20_pct")}
+                        <span>RS → E20 → ADX → RSI</span>
+                        {renderSortIcon("rs_vs_qqq_1m")}
                       </button>
                     </th>
                     <th className="pb-2.5 font-medium text-right">
@@ -633,9 +651,9 @@ export function WatchlistPage() {
                               </span>
                             )}
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${maStructureClass(item.ma_structure)}`}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
                             >
-                              {item.ma_structure_cn}
+                              {item.signal_label}
                             </span>
                             {hitStop && (
                               <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-500/15 text-rose-500">
@@ -717,33 +735,33 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
-                        {/* EMA20 + MA50 + RS vs QQQ */}
+                        {/* RS -> E20 -> ADX -> RSI */}
                         <td className="py-3 text-right font-num">
                           <div className="text-[11px] whitespace-nowrap">
-                            <span className="text-[var(--text-muted)] mr-1">E20</span>
-                            <span className={`font-medium ${pctTextClass(item.dist_ema20_pct)}`}>
-                              {formatSignedPct(item.dist_ema20_pct)}
-                            </span>
-                            <span className="mx-1 text-[var(--text-muted)]">·</span>
-                            <span className="text-[var(--text-muted)] mr-1">M50</span>
-                            <span className={pctTextClass(item.dist_ma50_pct)}>
-                              {formatSignedPct(item.dist_ma50_pct)}
-                            </span>
-                          </div>
-                          <div className="text-[11px] mt-0.5 whitespace-nowrap">
                             <span className="text-[var(--text-muted)] mr-1">RS</span>
                             <span className={`font-medium ${pctTextClass(item.rs_vs_qqq_1m)}`}>
                               {formatSignedPct(item.rs_vs_qqq_1m)}
                             </span>
-                            {item.rsi14 !== null && item.rsi14 !== undefined && (
-                              <>
-                                <span className="mx-1 text-[var(--text-muted)]">·</span>
-                                <span className="text-[var(--text-muted)] mr-1">RSI</span>
-                                <span className={rsiTextClass(item.rsi14)}>
-                                  {item.rsi14.toFixed(1)}
-                                </span>
-                              </>
-                            )}
+                            <span className="mx-1 text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-muted)] mr-1">E20</span>
+                            <span className={`font-medium ${pctTextClass(item.dist_ema20_pct)}`}>
+                              {formatSignedPct(item.dist_ema20_pct)}
+                            </span>
+                          </div>
+                          <div className="text-[11px] mt-0.5 whitespace-nowrap">
+                            <span className="text-[var(--text-muted)] mr-1">ADX</span>
+                            <span className={adxTextClass(item.adx14)}>
+                              {item.adx14 !== null && item.adx14 !== undefined
+                                ? item.adx14.toFixed(1)
+                                : "—"}
+                            </span>
+                            <span className="mx-1 text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-muted)] mr-1">RSI</span>
+                            <span className={rsiTextClass(item.rsi14)}>
+                              {item.rsi14 !== null && item.rsi14 !== undefined
+                                ? item.rsi14.toFixed(1)
+                                : "—"}
+                            </span>
                           </div>
                         </td>
 
@@ -827,9 +845,9 @@ export function WatchlistPage() {
                             </span>
                           )}
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] ${maStructureClass(item.ma_structure)}`}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
                           >
-                            {item.ma_structure_cn}
+                            {item.signal_label}
                           </span>
                           {item.insider_window === "blackout" && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500">
@@ -837,25 +855,43 @@ export function WatchlistPage() {
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] font-num text-[var(--text-muted)] mt-1">
-                          E20{" "}
-                          <span className={pctTextClass(item.dist_ema20_pct)}>
-                            {formatSignedPct(item.dist_ema20_pct)}
+                        <div className="text-[11px] font-num text-[var(--text-muted)] mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span>
+                            RS{" "}
+                            <span className={pctTextClass(item.rs_vs_qqq_1m)}>
+                              {formatSignedPct(item.rs_vs_qqq_1m)}
+                            </span>
                           </span>
-                          {" · "}RS{" "}
-                          <span className={pctTextClass(item.rs_vs_qqq_1m)}>
-                            {formatSignedPct(item.rs_vs_qqq_1m)}
+                          <span>·</span>
+                          <span>
+                            E20{" "}
+                            <span className={pctTextClass(item.dist_ema20_pct)}>
+                              {formatSignedPct(item.dist_ema20_pct)}
+                            </span>
                           </span>
-                          {item.rsi14 !== null && item.rsi14 !== undefined && (
-                            <>
-                              {" · "}RSI{" "}
-                              <span className={rsiTextClass(item.rsi14)}>
-                                {item.rsi14.toFixed(1)}
-                              </span>
-                            </>
-                          )}
+                          <span>·</span>
+                          <span>
+                            ADX{" "}
+                            <span className={adxTextClass(item.adx14)}>
+                              {item.adx14 !== null && item.adx14 !== undefined
+                                ? item.adx14.toFixed(1)
+                                : "—"}
+                            </span>
+                          </span>
+                          <span>·</span>
+                          <span>
+                            RSI{" "}
+                            <span className={rsiTextClass(item.rsi14)}>
+                              {item.rsi14 !== null && item.rsi14 !== undefined
+                                ? item.rsi14.toFixed(1)
+                                : "—"}
+                            </span>
+                          </span>
                           {item.next_earnings_date && (
-                            <> · 财报 {formatShortDate(item.next_earnings_date)}</>
+                            <>
+                              <span>·</span>
+                              <span>财报 {formatShortDate(item.next_earnings_date)}</span>
+                            </>
                           )}
                         </div>
                       </div>

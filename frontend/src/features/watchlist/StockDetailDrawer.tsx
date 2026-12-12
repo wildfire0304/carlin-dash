@@ -33,12 +33,30 @@ function pctTextClass(val: number | null | undefined): string {
   return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
 }
 
-function maStructureClass(structure: string | undefined): string {
-  if (structure === "bull_stack") return "bg-emerald-500/15 text-emerald-500";
-  if (structure === "pullback") return "bg-blue-500/15 text-blue-500";
-  if (structure === "weakening") return "bg-amber-500/15 text-amber-500";
-  if (structure === "bear_stack") return "bg-rose-500/15 text-rose-500";
+function signalBadgeClass(kind: string | undefined): string {
+  if (kind === "pullback_buy") {
+    return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
+  }
+  if (kind === "strong_trend") {
+    return "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30";
+  }
+  if (kind === "overextended") {
+    return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30";
+  }
+  if (kind === "oversold") {
+    return "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30";
+  }
+  if (kind === "bear_trend") {
+    return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30";
+  }
   return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+}
+
+function adxTextClass(adx: number | null | undefined): string {
+  if (adx === null || adx === undefined) return "text-[var(--text-muted)]";
+  if (adx > 50) return "text-amber-500";
+  if (adx >= 25) return "text-[var(--text-primary)]";
+  return "text-[var(--text-muted)]";
 }
 
 function rsiTextClass(rsi: number | null | undefined): string {
@@ -130,9 +148,9 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 {item.symbol}
               </h2>
               <span
-                className={`px-2 py-0.5 rounded text-[11px] font-medium ${maStructureClass(item.ma_structure)}`}
+                className={`px-2 py-0.5 rounded text-[11px] font-medium ${signalBadgeClass(item.signal_kind)}`}
               >
-                {item.ma_structure_cn}
+                {item.signal_label}
               </span>
               <span className="px-2 py-0.5 rounded text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                 {item.sector_cn}
@@ -211,14 +229,14 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
             </div>
           </div>
 
-          {/* Key Technical Levels & RS vs QQQ */}
+          {/* 4-Step Decision Framework: RS -> E20 -> ADX -> RSI */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-              关键技术点位与相对强弱
+              四步信号：RS 选 → E20 跟 → ADX 滤 → RSI 调
             </h3>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">相对 QQQ 强弱 (1M)</div>
+                <div className="text-[11px] text-[var(--text-muted)]">1. RS 相对强度 (vs QQQ)</div>
                 <div
                   className={`mt-1 font-num font-semibold text-sm ${pctTextClass(item.rs_vs_qqq_1m)}`}
                 >
@@ -226,30 +244,7 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">RSI (14) 情绪温度</div>
-                <div className="mt-1 flex items-baseline gap-1.5 font-num">
-                  <span className={`font-semibold text-sm ${rsiTextClass(item.rsi14)}`}>
-                    {item.rsi14 !== null && item.rsi14 !== undefined ? item.rsi14.toFixed(1) : "—"}
-                  </span>
-                  <span className="text-[11px] text-[var(--text-muted)]">{item.rsi14_label}</span>
-                </div>
-              </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">距 52W 高点回撤</div>
-                <div
-                  className={`mt-1 font-num font-semibold text-sm ${pctTextClass(item.drawdown_52w_pct)}`}
-                >
-                  {formatSignedPct(item.drawdown_52w_pct)}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">52W 区间</div>
-                <div className="mt-1 font-num font-medium">
-                  ${formatPrice(item.low_52w)} – ${formatPrice(item.high_52w)}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">EMA20 波段线 (偏离)</div>
+                <div className="text-[11px] text-[var(--text-muted)]">2. EMA20 波段线 (偏离)</div>
                 <div className="mt-1 font-num font-medium">
                   {item.ema20 ? `$${formatPrice(item.ema20)}` : "—"}{" "}
                   <span className={`text-[11px] ${pctTextClass(item.dist_ema20_pct)}`}>
@@ -258,28 +253,40 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">MA50 趋势线 (偏离)</div>
-                <div className="mt-1 font-num font-medium">
-                  {item.ma50 ? `$${formatPrice(item.ma50)}` : "—"}{" "}
-                  <span className={`text-[11px] ${pctTextClass(item.dist_ma50_pct)}`}>
-                    {formatSignedPct(item.dist_ma50_pct)}
+                <div className="text-[11px] text-[var(--text-muted)]">3. ADX (14) 趋势度</div>
+                <div className="mt-1 flex items-baseline gap-1.5 font-num">
+                  <span className={`font-semibold text-sm ${adxTextClass(item.adx14)}`}>
+                    {item.adx14 !== null && item.adx14 !== undefined ? item.adx14.toFixed(1) : "—"}
                   </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">{item.adx14_label}</span>
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">MA200 牛熊线 (偏离)</div>
+                <div className="text-[11px] text-[var(--text-muted)]">4. RSI (14) 情绪温度</div>
+                <div className="mt-1 flex items-baseline gap-1.5 font-num">
+                  <span className={`font-semibold text-sm ${rsiTextClass(item.rsi14)}`}>
+                    {item.rsi14 !== null && item.rsi14 !== undefined ? item.rsi14.toFixed(1) : "—"}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">{item.rsi14_label}</span>
+                </div>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
+                <div className="text-[11px] text-[var(--text-muted)]">MA50 / MA200 偏离</div>
                 <div className="mt-1 font-num font-medium">
-                  {item.ma200 ? `$${formatPrice(item.ma200)}` : "—"}{" "}
-                  <span className={`text-[11px] ${pctTextClass(item.dist_ma200_pct)}`}>
+                  <span className={pctTextClass(item.dist_ma50_pct)}>
+                    {formatSignedPct(item.dist_ma50_pct)}
+                  </span>
+                  <span className="mx-1.5 text-[var(--text-muted)]">/</span>
+                  <span className={pctTextClass(item.dist_ma200_pct)}>
                     {formatSignedPct(item.dist_ma200_pct)}
                   </span>
                 </div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] p-2.5">
-                <div className="text-[11px] text-[var(--text-muted)]">近 1 周 / 近 1 月</div>
+                <div className="text-[11px] text-[var(--text-muted)]">52W 回撤 / 近 1 月</div>
                 <div className="mt-1 font-num font-medium">
-                  <span className={pctTextClass(item.ret_1w_pct)}>
-                    {formatSignedPct(item.ret_1w_pct)}
+                  <span className={pctTextClass(item.drawdown_52w_pct)}>
+                    {formatSignedPct(item.drawdown_52w_pct)}
                   </span>
                   <span className="mx-1.5 text-[var(--text-muted)]">/</span>
                   <span className={pctTextClass(item.ret_1m_pct)}>

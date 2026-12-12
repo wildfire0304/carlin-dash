@@ -590,6 +590,13 @@ export interface components {
        * @default 震荡整理
        */
       ma_structure_cn: string;
+      /** Adx14 */
+      adx14?: number | null;
+      /**
+       * Adx14 Label
+       * @default —
+       */
+      adx14_label: string;
       /** Rsi14 */
       rsi14?: number | null;
       /**
@@ -597,6 +604,24 @@ export interface components {
        * @default —
        */
       rsi14_label: string;
+      /**
+       * Signal Kind
+       * @default neutral
+       * @enum {string}
+       */
+      signal_kind:
+        | "pullback_buy"
+        | "strong_trend"
+        | "overextended"
+        | "oversold"
+        | "choppy"
+        | "bear_trend"
+        | "neutral";
+      /**
+       * Signal Label
+       * @default 观察整理
+       */
+      signal_label: string;
       /** Market Cap */
       market_cap: number | null;
       /** Forward Pe */

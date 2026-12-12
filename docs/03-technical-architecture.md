@@ -149,6 +149,7 @@ carlin-dash/
 ├── backend/                             # Python 3.12 · Clean Architecture
 │   ├── src/carlin_dash/
 │   │   ├── domain/                      # 【纯函数核心】量化模型与业务规则 (零外部依赖)
+│   │   │   ├── metrics.py               # EMA20/MA50/MA200、Wilder RSI(14)/ADX(14)、四步信号合成
 │   │   │   ├── sentiment.py             # 四因子情绪算法
 │   │   │   ├── rotation.py              # 资金轮动热度分算法
 │   │   │   ├── insider.py               # Form 4 异动与静默期规则
@@ -200,7 +201,7 @@ carlin-dash/
   - `GET /api/v1/health` — 系统与 MongoDB 连通性探针
   - `GET /api/v1/dashboard/overview` & `POST /api/v1/dashboard/sync` — 市场总览聚合快照（含 12 基准、四因子情绪、VIX 5 年分位、561 股宽度、12 赛道、领涨/领跌 Top 5、FRED 6 宏观）与 `Singleflight` 防重同步触发
   - `GET /api/v1/sectors/workspace` — 双视角板块工作台（AI 产业链 8×43 按市值降序 + 12 核心主题 533 股全覆盖 + `1w/1m/3m` 资金轮动热度榜）
-  - `GET /api/v1/watchlist/quotes` & `GET /api/v1/watchlist/search` — 自选关键点位（含 52W 区间位置与 Tier 3 `Singleflight` 按需拉取）与 573 股实时联想
+  - `GET /api/v1/watchlist/quotes` & `GET /api/v1/watchlist/search` — 自选战术点位（含盘前/盘后报价、财报倒计时与静默期、`RS(vs QQQ 1M) / EMA20 / OHLC Wilder ADX(14) / Wilder RSI(14)` 四步信号、Fwd/TTM PE 与目标价、6h MongoDB 富化缓存、Tier 3 `Singleflight` 按需拉取）与 573 股实时联想
 - **后续阶段接口（Phase 2–3）**：`GET /screener`、`GET /calendar` & `/calendar/feed.ics`、`GET /chips/{insider|shorts|ownership}`、`GET /stocks/{symbol}`、`GET /wire`、`CRUD /me/alerts`、`POST /auth/*` & `CRUD /admin/invites`
 
 ### 7.2 生产部署与安全基线

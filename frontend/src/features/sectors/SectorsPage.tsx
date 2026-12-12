@@ -376,7 +376,9 @@ export function SectorsPage() {
           activeSectorKey={activeGroupKey}
           onSelectSector={handleTreemapSelect}
           maxTilesPerGroup={8}
-          sectorTilesOnlyWhenPanoramic={perspective === "themes"}
+          sectorTilesOnlyWhenPanoramic={
+            perspective === "themes" || (perspective === "ai_chain" && !activeAiStage)
+          }
         />
       </section>
 

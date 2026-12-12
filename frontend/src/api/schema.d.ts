@@ -72,6 +72,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/watchlist/quotes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Watchlist Quotes */
+    get: operations["getWatchlistQuotes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/watchlist/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Search Watchlist Symbols */
+    get: operations["searchWatchlistSymbols"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -202,6 +236,11 @@ export interface components {
       top_losers: components["schemas"]["MoverDTO"][];
       /** Macro */
       macro: components["schemas"]["MacroMetricDTO"][];
+    };
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components["schemas"]["ValidationError"][];
     };
     /** HealthResponse */
     HealthResponse: {
@@ -426,6 +465,20 @@ export interface components {
       degraded_factors: string[];
       cnn?: components["schemas"]["CnnComparisonDTO"] | null;
     };
+    /** SymbolSearchResponse */
+    SymbolSearchResponse: {
+      /** Results */
+      results: components["schemas"]["SymbolSuggestionDTO"][];
+    };
+    /** SymbolSuggestionDTO */
+    SymbolSuggestionDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Sector Cn */
+      sector_cn: string;
+    };
     /** SyncResultResponse */
     SyncResultResponse: {
       /** Run Id */
@@ -443,6 +496,19 @@ export interface components {
        */
       updated_at_utc: string;
     };
+    /** ValidationError */
+    ValidationError: {
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+      /** Input */
+      input?: unknown;
+      /** Context */
+      ctx?: Record<string, never>;
+    };
     /** VixOverviewDTO */
     VixOverviewDTO: {
       /** Latest */
@@ -459,6 +525,52 @@ export interface components {
       avg_30d: number;
       /** Sample Days */
       sample_days: number;
+    };
+    /** WatchlistItemDTO */
+    WatchlistItemDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Sector Cn */
+      sector_cn: string;
+      /** Price */
+      price: number;
+      /** Change Pct */
+      change_pct: number | null;
+      /** Ret 1W Pct */
+      ret_1w_pct: number | null;
+      /** Ret 1M Pct */
+      ret_1m_pct: number | null;
+      /** High 52W */
+      high_52w: number;
+      /** Low 52W */
+      low_52w: number;
+      /** Range 52W Pos Pct */
+      range_52w_pos_pct: number;
+      /** Drawdown 52W Pct */
+      drawdown_52w_pct: number;
+      /** Ma50 */
+      ma50: number | null;
+      /** Ma200 */
+      ma200: number | null;
+      /** Dist Ma50 Pct */
+      dist_ma50_pct: number | null;
+      /** Dist Ma200 Pct */
+      dist_ma200_pct: number | null;
+      /** Market Cap */
+      market_cap: number | null;
+      /** Sparkline 30D */
+      sparkline_30d: number[];
+      /** As Of Date */
+      as_of_date: string;
+    };
+    /** WatchlistQuotesResponse */
+    WatchlistQuotesResponse: {
+      /** Items */
+      items: components["schemas"]["WatchlistItemDTO"][];
+      /** Missing Symbols */
+      missing_symbols: string[];
     };
   };
   responses: never;
@@ -545,6 +657,69 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SectorsWorkspaceResponse"];
+        };
+      };
+    };
+  };
+  getWatchlistQuotes: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated ticker symbols */
+        symbols?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WatchlistQuotesResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  searchWatchlistSymbols: {
+    parameters: {
+      query?: {
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SymbolSearchResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

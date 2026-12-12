@@ -1,6 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/schema";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export type WatchlistItem = components["schemas"]["WatchlistItemDTO"];
 export type SymbolSuggestion = components["schemas"]["SymbolSuggestionDTO"];
@@ -20,6 +20,27 @@ export function useWatchlistQuotes(symbols: string[]) {
       return data;
     },
     refetchInterval: 60_000,
+  });
+}
+
+export function useRefreshWatchlistEvents(symbols: string[]) {
+  const queryClient = useQueryClient();
+  const joined = symbols.join(",");
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!joined) return { items: [], missing_symbols: [] };
+      const { data, error } = await apiClient.GET("/api/v1/watchlist/quotes", {
+        params: { query: { symbols: joined, refresh_events: true } },
+      });
+      if (error || !data) {
+        throw error ?? new Error("Failed to refresh watchlist events");
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(["watchlist", "quotes", joined], data);
+    },
   });
 }
 

@@ -539,14 +539,26 @@ export interface components {
       name: string;
       /** Sector Cn */
       sector_cn: string;
+      /** Ai Chain Stage Cn */
+      ai_chain_stage_cn?: string | null;
+      /** Ai Chain Subsector Cn */
+      ai_chain_subsector_cn?: string | null;
       /** Price */
       price: number;
       /** Change Pct */
       change_pct: number | null;
+      /** Ext Session */
+      ext_session?: ("pre" | "post") | null;
+      /** Ext Price */
+      ext_price?: number | null;
+      /** Ext Change Pct */
+      ext_change_pct?: number | null;
       /** Ret 1W Pct */
       ret_1w_pct: number | null;
       /** Ret 1M Pct */
       ret_1m_pct: number | null;
+      /** Rs Vs Qqq 1M */
+      rs_vs_qqq_1m?: number | null;
       /** High 52W */
       high_52w: number;
       /** Low 52W */
@@ -565,6 +577,29 @@ export interface components {
       dist_ma200_pct: number | null;
       /** Market Cap */
       market_cap: number | null;
+      /** Forward Pe */
+      forward_pe?: number | null;
+      /** Trailing Pe */
+      trailing_pe?: number | null;
+      /** Target Mean Price */
+      target_mean_price?: number | null;
+      /** Analyst Upside Pct */
+      analyst_upside_pct?: number | null;
+      /** Next Earnings Date */
+      next_earnings_date?: string | null;
+      /** Days To Earnings */
+      days_to_earnings?: number | null;
+      /**
+       * Insider Window
+       * @default unknown
+       * @enum {string}
+       */
+      insider_window: "blackout" | "approaching" | "open" | "unknown";
+      /**
+       * Insider Window Cn
+       * @default —
+       */
+      insider_window_cn: string;
       /** Sparkline 30D */
       sparkline_30d: number[];
       /** As Of Date */
@@ -671,6 +706,8 @@ export interface operations {
       query?: {
         /** @description Comma-separated ticker symbols */
         symbols?: string;
+        /** @description Force refresh earnings & ext-hours */
+        refresh_events?: boolean;
       };
       header?: never;
       path?: never;

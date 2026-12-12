@@ -1,28 +1,43 @@
+import asyncio
 import re
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 
+import structlog
+import yfinance as yf
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.application.singleflight import Singleflight
-from carlin_dash.core.time import utc_now
+from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import compute_ticker_levels
 
+logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 _tier3_flight = Singleflight()
 _TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
+ENRICH_TTL = timedelta(hours=6)
+
+InsiderWindowStatus = Literal["blackout", "approaching", "open", "unknown"]
 
 
 class WatchlistItemDTO(BaseModel):
     symbol: str
     name: str
     sector_cn: str
+    ai_chain_stage_cn: str | None = None
+    ai_chain_subsector_cn: str | None = None
     price: float
     change_pct: float | None
+    ext_session: Literal["pre", "post"] | None = None
+    ext_price: float | None = None
+    ext_change_pct: float | None = None
     ret_1w_pct: float | None
     ret_1m_pct: float | None
+    rs_vs_qqq_1m: float | None = None
     high_52w: float
     low_52w: float
     range_52w_pos_pct: float
@@ -32,6 +47,14 @@ class WatchlistItemDTO(BaseModel):
     dist_ma50_pct: float | None
     dist_ma200_pct: float | None
     market_cap: float | None
+    forward_pe: float | None = None
+    trailing_pe: float | None = None
+    target_mean_price: float | None = None
+    analyst_upside_pct: float | None = None
+    next_earnings_date: str | None = None
+    days_to_earnings: int | None = None
+    insider_window: InsiderWindowStatus = "unknown"
+    insider_window_cn: str = "—"
     sparkline_30d: list[float]
     as_of_date: str
 
@@ -51,23 +74,152 @@ class SymbolSearchResponse(BaseModel):
     results: list[SymbolSuggestionDTO]
 
 
-def _doc_to_item(d: dict[str, Any]) -> WatchlistItemDTO:
+def _compute_insider_window(
+    next_earnings_date: str | None, today: date
+) -> tuple[int | None, InsiderWindowStatus, str]:
+    if not next_earnings_date:
+        return None, "unknown", "—"
+    try:
+        ed = date.fromisoformat(next_earnings_date[:10])
+    except ValueError:
+        return None, "unknown", "—"
+
+    days = (ed - today).days
+    if -2 <= days <= 14:
+        return days, "blackout", "高管不能买卖"
+    if 15 <= days <= 21:
+        return days, "approaching", "即将进入静默期"
+    if days > 21:
+        return days, "open", "窗口开放"
+    return days, "unknown", "—"
+
+
+def _fetch_enrichment_single(symbol: str) -> tuple[str, dict[str, Any]]:
+    """Fetch extended-hours quote + next earnings date for one ticker."""
+    result: dict[str, Any] = {}
+    try:
+        t = yf.Ticker(symbol)
+        info = t.info or {}
+
+        # Extended-hours (pre / post)
+        post_p = info.get("postMarketPrice")
+        post_chg = info.get("postMarketChangePercent")
+        reg_p = info.get("regularMarketPrice") or info.get("previousClose")
+        pre_p = info.get("preMarketPrice")
+        pre_chg = info.get("preMarketChangePercent")
+        market_state = str(info.get("marketState") or "").upper()
+
+        def _calc_ext_pct(ext_val: Any, raw_chg: Any) -> float | None:
+            if reg_p and float(reg_p) > 0:
+                return round((float(ext_val) - float(reg_p)) / float(reg_p) * 100.0, 2)
+            return round(float(raw_chg), 2) if raw_chg is not None else None
+
+        if market_state == "PRE" and pre_p:
+            result["ext_session"] = "pre"
+            result["ext_price"] = round(float(pre_p), 2)
+            result["ext_change_pct"] = _calc_ext_pct(pre_p, pre_chg)
+        elif post_p:
+            result["ext_session"] = "post"
+            result["ext_price"] = round(float(post_p), 2)
+            result["ext_change_pct"] = _calc_ext_pct(post_p, post_chg)
+        elif pre_p:
+            result["ext_session"] = "pre"
+            result["ext_price"] = round(float(pre_p), 2)
+            result["ext_change_pct"] = _calc_ext_pct(pre_p, pre_chg)
+
+        if info.get("shortName"):
+            result["short_name"] = str(info["shortName"])
+
+        # Valuation snapshot (zero extra API cost, already in t.info)
+        val: dict[str, float | None] = {}
+        for src_key, dst_key in (
+            ("forwardPE", "forward_pe"),
+            ("trailingPE", "trailing_pe"),
+            ("targetMeanPrice", "target_mean_price"),
+        ):
+            raw = info.get(src_key)
+            if isinstance(raw, (int, float)) and raw > 0 and raw < 100_000:
+                val[dst_key] = round(float(raw), 2)
+        if val:
+            result["valuation"] = val
+
+        # Next earnings date from calendar
+        cal = t.calendar
+        next_ed: str | None = None
+        if isinstance(cal, dict):
+            ed_val = cal.get("Earnings Date")
+            if isinstance(ed_val, list) and ed_val:
+                first = ed_val[0]
+                next_ed = (
+                    first.strftime("%Y-%m-%d")
+                    if isinstance(first, (date, datetime))
+                    else str(first)[:10]
+                )
+            elif isinstance(ed_val, (date, datetime)):
+                next_ed = ed_val.strftime("%Y-%m-%d")
+        if next_ed:
+            result["next_earnings_date"] = next_ed
+    except Exception as exc:
+        logger.debug("watchlist.enrich_failed", symbol=symbol, error=str(exc))
+
+    return symbol, result
+
+
+def _fetch_enrichments_sync(symbols: list[str]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for sym, data in pool.map(_fetch_enrichment_single, symbols):
+            out[sym] = data
+    return out
+
+
+def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> WatchlistItemDTO:
     lvls = d.get("levels") or {}
     rets = d.get("returns") or {}
+    ext = d.get("ext_quote") or {}
+    val = d.get("valuation") or {}
     price = float(d["quote"]["price"])
     hi = float(lvls["high_52w"])
     lo = float(lvls["low_52w"])
     pos_pct = round(((price - lo) / (hi - lo)) * 100.0, 1) if hi > lo else 50.0
     pos_pct = max(0.0, min(100.0, pos_pct))
 
+    next_ed = d.get("next_earnings_date")
+    days_to_ed, window_status, window_cn = _compute_insider_window(next_ed, today)
+
+    ext_sess_raw = ext.get("session")
+    ext_session: Literal["pre", "post"] | None = (
+        ext_sess_raw if ext_sess_raw in ("pre", "post") else None
+    )
+
+    ret_1m = rets.get("m1")
+    rs_vs_qqq_1m: float | None = (
+        round(float(ret_1m) - qqq_ret_1m, 2)
+        if ret_1m is not None and qqq_ret_1m is not None
+        else None
+    )
+
+    target_mean = val.get("target_mean_price")
+    analyst_upside: float | None = (
+        round((float(target_mean) - price) / price * 100.0, 1)
+        if target_mean is not None and price > 0
+        else None
+    )
+
     return WatchlistItemDTO(
         symbol=d["symbol"],
         name=d.get("name") or d["symbol"],
         sector_cn=d.get("sector_cn") or d.get("gics_sector_cn") or "其他",
+        ai_chain_stage_cn=d.get("ai_chain_stage_cn"),
+        ai_chain_subsector_cn=d.get("ai_chain_subsector_cn"),
         price=price,
         change_pct=d["quote"].get("change_pct"),
+        ext_session=ext_session,
+        ext_price=ext.get("price"),
+        ext_change_pct=ext.get("change_pct"),
         ret_1w_pct=rets.get("w1"),
-        ret_1m_pct=rets.get("m1"),
+        ret_1m_pct=ret_1m,
+        rs_vs_qqq_1m=rs_vs_qqq_1m,
         high_52w=hi,
         low_52w=lo,
         range_52w_pos_pct=pos_pct,
@@ -77,6 +229,14 @@ def _doc_to_item(d: dict[str, Any]) -> WatchlistItemDTO:
         dist_ma50_pct=lvls.get("dist_ma50_pct"),
         dist_ma200_pct=lvls.get("dist_ma200_pct"),
         market_cap=d.get("market_cap"),
+        forward_pe=val.get("forward_pe"),
+        trailing_pe=val.get("trailing_pe"),
+        target_mean_price=target_mean,
+        analyst_upside_pct=analyst_upside,
+        next_earnings_date=next_ed,
+        days_to_earnings=days_to_ed,
+        insider_window=window_status,
+        insider_window_cn=window_cn,
         sparkline_30d=d.get("sparkline_30d", []),
         as_of_date=d.get("as_of_date", ""),
     )
@@ -133,6 +293,7 @@ async def _fetch_tier3_symbol(db: Any, symbol: str) -> dict[str, Any] | None:
 async def get_watchlist_quotes(
     request: Request,
     symbols: str = Query(default="", description="Comma-separated ticker symbols"),
+    refresh_events: bool = Query(default=False, description="Force refresh earnings & ext-hours"),
 ) -> WatchlistQuotesResponse:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
@@ -161,7 +322,58 @@ async def get_watchlist_quotes(
             else:
                 missing.append(sym)
 
-    items = [_doc_to_item(found[s]) for s in unique_syms if s in found]
+    # Enrich stale/missing extended-hours & next earnings dates (cached 6h in MongoDB)
+    now = utc_now()
+    to_enrich: list[str] = []
+    for sym in unique_syms:
+        doc = found.get(sym)
+        if not doc:
+            continue
+        enriched_at = doc.get("enriched_at")
+        is_fresh = (
+            isinstance(enriched_at, datetime)
+            and (now - ensure_utc(enriched_at)) < ENRICH_TTL
+            and "valuation" in doc
+        )
+        if refresh_events or not is_fresh:
+            to_enrich.append(sym)
+
+    if to_enrich:
+        enrich_key = f"enrich:{','.join(sorted(to_enrich))}"
+        enriched_map = await _tier3_flight.do(
+            enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, to_enrich)
+        )
+        for sym, info in enriched_map.items():
+            update_fields: dict[str, Any] = {
+                "enriched_at": now,
+                "valuation": info.get("valuation") or {},
+            }
+            if info.get("ext_price") is not None:
+                update_fields["ext_quote"] = {
+                    "session": info.get("ext_session"),
+                    "price": info.get("ext_price"),
+                    "change_pct": info.get("ext_change_pct"),
+                }
+            if info.get("next_earnings_date"):
+                update_fields["next_earnings_date"] = info["next_earnings_date"]
+            if info.get("short_name") and found[sym].get("name") == sym:
+                update_fields["name"] = info["short_name"]
+
+            await mongo.db["market_snapshots"].update_one({"symbol": sym}, {"$set": update_fields})
+            found[sym].update(update_fields)
+
+    # Fetch QQQ 1M return benchmark for RS vs QQQ calculation
+    qqq_doc = found.get("QQQ") or await mongo.db["market_snapshots"].find_one({"symbol": "QQQ"})
+    if qqq_doc is None:
+        qqq_doc = await _tier3_flight.do("tier3:QQQ", partial(_fetch_tier3_symbol, mongo.db, "QQQ"))
+    qqq_ret_1m: float | None = None
+    if qqq_doc and isinstance(qqq_doc.get("returns"), dict):
+        raw_m1 = qqq_doc["returns"].get("m1")
+        if raw_m1 is not None:
+            qqq_ret_1m = float(raw_m1)
+
+    today = now.date()
+    items = [_doc_to_item(found[s], today, qqq_ret_1m) for s in unique_syms if s in found]
     return WatchlistQuotesResponse(items=items, missing_symbols=missing)
 
 

@@ -20,6 +20,12 @@ type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
 type SortField = "change_pct" | "drawdown_52w_pct" | "dist_ma50_pct" | "market_cap";
 
+function formatStageCap(cap: number | undefined): string {
+  if (!cap || cap <= 0) return "—";
+  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(1)}T`;
+  return `$${(cap / 1e9).toFixed(0)}B`;
+}
+
 function pctBadgeClass(val: number | null | undefined): string {
   if (val === null || val === undefined) {
     return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
@@ -92,7 +98,7 @@ export function SectorsPage() {
       );
       return {
         key: st.key,
-        name_cn: `${st.order}. ${st.name_cn}`,
+        name_cn: st.name_cn,
         name_en: st.name_en,
         stock_count: deduped.length,
         avg_change_pct: st.avg_change_pct,
@@ -249,8 +255,8 @@ export function SectorsPage() {
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                  <span className="font-num">
-                    {stage.type === "horizontal" ? "横向" : `0${stage.order}`}
+                  <span className="font-num font-medium text-[var(--text-secondary)]">
+                    {formatStageCap(stage.total_market_cap)}
                   </span>
                   <span className="font-num">{stage.subsector_count} 细分</span>
                 </div>

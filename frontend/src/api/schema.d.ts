@@ -128,6 +128,11 @@ export interface components {
       stock_count: number;
       /** Subsector Count */
       subsector_count: number;
+      /**
+       * Total Market Cap
+       * @default 0
+       */
+      total_market_cap: number;
       /** Avg Change Pct */
       avg_change_pct: number;
       /** Avg Ret 1W Pct */

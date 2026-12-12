@@ -194,6 +194,7 @@ class AiStageDTO(BaseModel):
     desc_cn: str
     stock_count: int
     subsector_count: int
+    total_market_cap: float = 0.0
     avg_change_pct: float
     avg_ret_1w_pct: float | None
     avg_ret_1m_pct: float | None
@@ -944,6 +945,7 @@ class OverviewSyncService:
             st_chg = [c.change_pct for c in all_st if c.change_pct is not None]
             st_w1 = [c.ret_1w_pct for c in all_st if c.ret_1w_pct is not None]
             st_m1 = [c.ret_1m_pct for c in all_st if c.ret_1m_pct is not None]
+            st_mcap = sum(c.market_cap or 0.0 for c in all_st)
             ai_chain_out.append(
                 AiStageDTO(
                     key=stage.key,
@@ -954,6 +956,7 @@ class OverviewSyncService:
                     desc_cn=stage.desc_cn,
                     stock_count=len(all_st),
                     subsector_count=len(subs_out),
+                    total_market_cap=st_mcap,
                     avg_change_pct=_avg(st_chg),
                     avg_ret_1w_pct=_avg(st_w1) if st_w1 else None,
                     avg_ret_1m_pct=_avg(st_m1) if st_m1 else None,
@@ -961,6 +964,7 @@ class OverviewSyncService:
                     subsectors=subs_out,
                 )
             )
+        ai_chain_out.sort(key=lambda st: st.total_market_cap, reverse=True)
 
         async def _load_rotation(horizon: str) -> list[RotationRankDTO]:
             cur = self._db["sector_rotation_daily"].find(

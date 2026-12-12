@@ -36,7 +36,7 @@ function formatMarketCap(cap: number | null | undefined): string {
   return `$${(cap / 1e6).toFixed(0)}M`;
 }
 
-/** 7-tier high-contrast financial color scale with neutral dark/light center */
+/** Monotonic financial color scale: soft/light tint for small moves -> deep rich color for big moves */
 function getTileColors(
   val: number,
   metric: HeatmapMetric,
@@ -49,21 +49,33 @@ function getTileColors(
 
   if (abs < 0.06) {
     return theme === "dark"
-      ? { bg: "#1e2433", text: "#cbd5e1" }
-      : { bg: "#e2e8f0", text: "#334155" };
+      ? { bg: "#1e2433", text: "#94a3b8" }
+      : { bg: "#f1f5f9", text: "#475569" };
   }
 
   const isUp = val >= 0;
   const useRed = (isUp && scheme === "cn") || (!isUp && scheme === "us");
 
-  if (useRed) {
-    if (abs < 0.25) return { bg: "#5b2131", text: "#fecdd3" };
-    if (abs < 0.55) return { bg: "#9f1239", text: "#fff1f2" };
-    return { bg: "#e11d48", text: "#ffffff" };
+  if (theme === "light") {
+    if (useRed) {
+      if (abs < 0.28) return { bg: "#ffe4e6", text: "#be123c" };
+      if (abs < 0.6) return { bg: "#fb7185", text: "#ffffff" };
+      return { bg: "#be123c", text: "#ffffff" };
+    }
+    if (abs < 0.28) return { bg: "#d1fae5", text: "#047857" };
+    if (abs < 0.6) return { bg: "#34d399", text: "#064e3b" };
+    return { bg: "#047857", text: "#ffffff" };
   }
-  if (abs < 0.25) return { bg: "#124235", text: "#a7f3d0" };
-  if (abs < 0.55) return { bg: "#047857", text: "#ecfdf5" };
-  return { bg: "#10b981", text: "#ffffff" };
+
+  // Dark theme: translucent soft tint for mild moves -> rich saturated tone for strong moves
+  if (useRed) {
+    if (abs < 0.28) return { bg: "rgba(244, 63, 94, 0.22)", text: "#fda4af" };
+    if (abs < 0.6) return { bg: "rgba(225, 29, 72, 0.56)", text: "#fff1f2" };
+    return { bg: "#be123c", text: "#ffffff" };
+  }
+  if (abs < 0.28) return { bg: "rgba(16, 185, 129, 0.22)", text: "#6ee7b7" };
+  if (abs < 0.6) return { bg: "rgba(5, 150, 105, 0.56)", text: "#ecfdf5" };
+  return { bg: "#047857", text: "#ffffff" };
 }
 
 interface SectorTreemapProps {

@@ -40,7 +40,7 @@ function regimePillClass(tag: string): string {
 }
 
 export function SectorsPage() {
-  const { colorScheme } = usePreferencesStore();
+  const { colorScheme, theme } = usePreferencesStore();
   const { symbols: watchlist, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useSectorsWorkspace();
   const syncMutation = useTriggerDashboardSync();
@@ -167,9 +167,29 @@ export function SectorsPage() {
   }
 
   const legendStops =
-    colorScheme === "cn"
-      ? ["#10b981", "#047857", "#1e2433", "#9f1239", "#e11d48"]
-      : ["#e11d48", "#9f1239", "#1e2433", "#047857", "#10b981"];
+    theme === "light"
+      ? colorScheme === "cn"
+        ? ["#047857", "#34d399", "#d1fae5", "#f1f5f9", "#ffe4e6", "#fb7185", "#be123c"]
+        : ["#be123c", "#fb7185", "#ffe4e6", "#f1f5f9", "#d1fae5", "#34d399", "#047857"]
+      : colorScheme === "cn"
+        ? [
+            "#047857",
+            "rgba(5, 150, 105, 0.56)",
+            "rgba(16, 185, 129, 0.22)",
+            "#1e2433",
+            "rgba(244, 63, 94, 0.22)",
+            "rgba(225, 29, 72, 0.56)",
+            "#be123c",
+          ]
+        : [
+            "#be123c",
+            "rgba(225, 29, 72, 0.56)",
+            "rgba(244, 63, 94, 0.22)",
+            "#1e2433",
+            "rgba(16, 185, 129, 0.22)",
+            "rgba(5, 150, 105, 0.56)",
+            "#047857",
+          ];
 
   const totalSubsectors = (data.ai_chain ?? []).reduce((acc, s) => acc + s.subsector_count, 0);
 

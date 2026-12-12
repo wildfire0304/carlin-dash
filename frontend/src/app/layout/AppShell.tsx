@@ -48,7 +48,12 @@ export const NAV_GROUPS: NavGroup[] = [
         shortDesc: "赛道回撤 · 轮动 · Treemap",
         icon: Layers,
       },
-      { to: "/watchlist", label: "自选与点位", shortDesc: "个人盯盘 · 52W · MA50/200", icon: Star },
+      {
+        to: "/watchlist",
+        label: "我的自选",
+        shortDesc: "个人盯盘 · 财报静默期 · 均线位置",
+        icon: Star,
+      },
     ],
   },
   {

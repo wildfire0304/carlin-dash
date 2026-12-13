@@ -1,16 +1,22 @@
 export type MetricTone = "healthy" | "warning" | "unhealthy" | "neutral";
 
+/**
+ * Health tones must follow the active 涨跌配色, not a hardcoded emerald/rose
+ * pair: "healthy" means bullish, and in the Chinese scheme bullish is red.
+ * Hardcoding emerald here made a −6.81% E20 pill render red while the same
+ * number in an adjacent column rendered green.
+ */
 const PILL_CLASS: Record<MetricTone, string> = {
-  healthy: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+  healthy: "bg-[var(--up-bg)] text-[var(--up)]",
   warning: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  unhealthy: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+  unhealthy: "bg-[var(--down-bg)] text-[var(--down)]",
   neutral: "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
 };
 
 const TEXT_CLASS: Record<MetricTone, string> = {
-  healthy: "text-emerald-600 dark:text-emerald-400",
+  healthy: "text-[var(--up)]",
   warning: "text-amber-600 dark:text-amber-400",
-  unhealthy: "text-rose-600 dark:text-rose-400",
+  unhealthy: "text-[var(--down)]",
   neutral: "text-[var(--text-muted)]",
 };
 

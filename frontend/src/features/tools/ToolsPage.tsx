@@ -1,32 +1,14 @@
-import { KeyLevelsTab } from "@/features/tools/KeyLevelsTab";
-import { ScreenerTab } from "@/features/tools/ScreenerTab";
 import { StockQuickPeek } from "@/features/tools/StockQuickPeek";
+import { UniverseTable } from "@/features/tools/UniverseTable";
 import { useScreenerUniverse } from "@/features/tools/api";
-import { Layers, RefreshCw, Wrench } from "lucide-react";
+import { RefreshCw, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-
-type ToolsTab = "leaders" | "screener";
 
 export function ToolsPage() {
   const { data, isLoading, isError, refetch, isFetching } = useScreenerUniverse();
-  // Tab is deep-linkable (/tools?tab=screener) so a filtered view can be bookmarked.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tab: ToolsTab = searchParams.get("tab") === "screener" ? "screener" : "leaders";
-  const setTab = (next: ToolsTab) => {
-    setSearchParams(next === "leaders" ? {} : { tab: next }, { replace: true });
-  };
   const [peekSymbol, setPeekSymbol] = useState<string | null>(null);
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
-
-  const leaders = useMemo(
-    () =>
-      items
-        .filter((i) => i.is_core_leader)
-        .sort((a, b) => (a.core_leader_rank ?? 999) - (b.core_leader_rank ?? 999)),
-    [items],
-  );
 
   const peekItem = useMemo(
     () => (peekSymbol ? (items.find((i) => i.symbol === peekSymbol) ?? null) : null),
@@ -58,7 +40,7 @@ export function ToolsPage() {
             点位与选股
           </h1>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            公共池双 Tab 工作台 · 不污染个人自选 —— 扫核心龙头关键点位，或在全池里按战术预设捞鱼
+            公共池单表工作台 · 不污染个人自选 —— 战术预设捞鱼，点位、偏离与技术指标同屏
           </p>
         </div>
 
@@ -92,36 +74,6 @@ export function ToolsPage() {
         </div>
       </section>
 
-      {/* Tab switcher */}
-      <div className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 gap-1">
-        <button
-          type="button"
-          onClick={() => setTab("leaders")}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs transition-colors ${
-            tab === "leaders"
-              ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
-              : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-          }`}
-        >
-          <Wrench className="w-3.5 h-3.5" strokeWidth={1.6} />
-          <span>核心龙头点位</span>
-          <span className="font-num text-[10px] opacity-75">{leaders.length}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("screener")}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs transition-colors ${
-            tab === "screener"
-              ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
-              : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" strokeWidth={1.6} />
-          <span>全池选股</span>
-          <span className="font-num text-[10px] opacity-75">{items.length}</span>
-        </button>
-      </div>
-
       {isLoading ? (
         <div className="space-y-2 animate-pulse">
           <div className="h-24 rounded-xl bg-[var(--bg-elevated)]/60" />
@@ -136,10 +88,8 @@ export function ToolsPage() {
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.06] px-4 py-6 text-center text-xs text-rose-500">
           全池快照读取失败，请确认后端与 MongoDB 正常后点击「刷新」重试。
         </div>
-      ) : tab === "leaders" ? (
-        <KeyLevelsTab leaders={leaders} onPeek={setPeekSymbol} />
       ) : (
-        <ScreenerTab
+        <UniverseTable
           items={items}
           aiStages={data?.ai_stages ?? []}
           sectors={data?.sectors ?? []}

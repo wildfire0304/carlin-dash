@@ -66,7 +66,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "研究工具",
     items: [
-      { to: "/tools", label: "点位与选股", shortDesc: "核心龙头点位 · 全池选股", icon: Wrench },
+      {
+        to: "/tools",
+        label: "点位与选股",
+        shortDesc: "全池点位 · 技术指标 · 战术筛选",
+        icon: Wrench,
+      },
       {
         to: "/watchlist",
         label: "我的自选",

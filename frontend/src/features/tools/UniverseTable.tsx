@@ -1,8 +1,11 @@
 import type { ScreenerFilterOption, ScreenerItem } from "@/features/tools/api";
 import {
+  MaPointCell,
+  MaStrip,
   PriceCell,
   Range52Cell,
   SignalQuad,
+  SortTh,
   SparkCell,
   WatchStar,
   formatCap,
@@ -13,16 +16,7 @@ import {
   volRatioTone,
 } from "@/features/tools/cells";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronDown,
-  ChevronUp,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
 type PresetKey =
@@ -47,7 +41,9 @@ type SortKey =
   | "rs_vs_qqq_1m"
   | "drawdown_52w_pct"
   | "vol_ratio"
-  | "dist_ema20_pct";
+  | "dist_ema20_pct"
+  | "dist_ma50_pct"
+  | "dist_ma200_pct";
 
 interface FilterState {
   preset: PresetKey;
@@ -147,7 +143,9 @@ const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: "asc" | "desc" }[
   { key: "rs_vs_qqq_1m", label: "相对强弱 RS", defaultDir: "desc" },
   { key: "drawdown_52w_pct", label: "52W 回撤", defaultDir: "asc" },
   { key: "vol_ratio", label: "量能比", defaultDir: "desc" },
-  { key: "dist_ema20_pct", label: "距 EMA20 偏离", defaultDir: "desc" },
+  { key: "dist_ema20_pct", label: "距 EMA20 偏离", defaultDir: "asc" },
+  { key: "dist_ma50_pct", label: "距 MA50 偏离", defaultDir: "asc" },
+  { key: "dist_ma200_pct", label: "距 MA200 偏离", defaultDir: "asc" },
 ];
 
 function num(val: number | null | undefined): number | null {
@@ -332,7 +330,7 @@ function BucketRow({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-export function ScreenerTab({
+export function UniverseTable({
   items,
   aiStages,
   sectors,
@@ -437,14 +435,7 @@ export function ScreenerTab({
     setSortDir(option?.defaultDir ?? "desc");
   };
 
-  const renderSortIcon = (key: SortKey) => {
-    if (sort !== key) return <ArrowUpDown className="w-3 h-3 opacity-35 group-hover:opacity-75" />;
-    return sortDir === "desc" ? (
-      <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
-    ) : (
-      <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
-    );
-  };
+  const sortProps = { current: sort, dir: sortDir, onSort: toggleSort };
 
   const activePreset = PRESETS.find((p) => p.key === filters.preset);
 
@@ -698,61 +689,62 @@ export function ScreenerTab({
               <table className="w-full text-xs table-fixed">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                    <th className="pb-2.5 font-medium w-[218px] pl-1">标的 / 细分赛道</th>
-                    <th className="pb-2.5 px-2 font-medium text-right w-[106px]">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("change_pct")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        现价 / 今日 {renderSortIcon("change_pct")}
-                      </button>
-                    </th>
-                    <th className="pb-2.5 px-2 font-medium text-center w-[152px]">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("ret_1m_pct")}
-                        className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        30 日走势 {renderSortIcon("ret_1m_pct")}
-                      </button>
-                    </th>
-                    <th className="pb-2.5 px-3 font-medium text-center w-[184px]">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("drawdown_52w_pct")}
-                        className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        52W 区间 / 回撤 {renderSortIcon("drawdown_52w_pct")}
-                      </button>
-                    </th>
-                    <th className="pb-2.5 px-2 font-medium text-right w-[176px]">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("rs_vs_qqq_1m")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        RS → E20 → ADX → RSI {renderSortIcon("rs_vs_qqq_1m")}
-                      </button>
-                    </th>
-                    <th className="pb-2.5 px-2 font-medium text-center w-[92px]">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("vol_ratio")}
-                        className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        量能比 {renderSortIcon("vol_ratio")}
-                      </button>
-                    </th>
-                    <th className="pb-2.5 pl-2 pr-1 font-medium text-right w-[96px]">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("market_cap")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        市值 {renderSortIcon("market_cap")}
-                      </button>
-                    </th>
+                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[182px]">标的</th>
+                    <SortTh
+                      field="change_pct"
+                      label="现价"
+                      title="按今日涨跌排序"
+                      className="w-[104px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="ret_1m_pct"
+                      label="30 日走势"
+                      align="center"
+                      className="w-[152px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="drawdown_52w_pct"
+                      label="52W 区间 / 回撤"
+                      align="center"
+                      className="w-[184px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="dist_ma50_pct"
+                      label="MA50"
+                      title="按偏离 50 日均线排序"
+                      className="w-[94px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="dist_ma200_pct"
+                      label="MA200"
+                      title="按偏离 200 日均线排序"
+                      className="w-[98px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="rs_vs_qqq_1m"
+                      label="RS → E20 → ADX → RSI"
+                      title="按相对强弱 RS 排序"
+                      className="w-[176px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="vol_ratio"
+                      label="量能比"
+                      align="center"
+                      className="w-[90px]"
+                      {...sortProps}
+                    />
+                    <SortTh
+                      field="market_cap"
+                      label="市值"
+                      className="w-[94px] pl-1 pr-1"
+                      {...sortProps}
+                    />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -799,6 +791,9 @@ export function ScreenerTab({
                       <td className="py-2.5 px-3">
                         <Range52Cell item={item} />
                       </td>
+
+                      <MaPointCell point={item.ma50} dist={item.dist_ma50_pct} />
+                      <MaPointCell point={item.ma200} dist={item.dist_ma200_pct} />
 
                       <td className="py-2.5 px-2 text-right">
                         <SignalQuad item={item} />
@@ -883,12 +878,14 @@ export function ScreenerTab({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="grid grid-cols-2 gap-4">
                     <SparkCell item={item} width={120} height={28} />
-                    <div className="flex-1">
+                    <div className="flex items-center">
                       <Range52Cell item={item} />
                     </div>
                   </div>
+
+                  <MaStrip item={item} />
 
                   <SignalQuad item={item} align="start" cols={4} />
                 </button>

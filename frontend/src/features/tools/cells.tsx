@@ -3,7 +3,7 @@ import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { Star } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Star } from "lucide-react";
 
 export function pctBadgeClass(val: number | null | undefined): string {
   if (val === null || val === undefined) {
@@ -228,15 +228,17 @@ export function SparkCell({
   );
 }
 
-/** 三条均线点位：标签小、点位大、偏离跟色，无边框 */
+/**
+ * 结构均线点位（MA50 / MA200）。EMA20 不在这里：它的偏离已在四步块里，
+ * 再列一遍就是同一个数字印两次。
+ */
 export function MaStrip({ item }: { item: ScreenerItem }) {
   const levels = [
-    { label: "EMA20", point: item.ema20, dist: item.dist_ema20_pct },
     { label: "MA50", point: item.ma50, dist: item.dist_ma50_pct },
     { label: "MA200", point: item.ma200, dist: item.dist_ma200_pct },
   ];
   return (
-    <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-xl bg-[var(--bg-elevated)]/50 py-2.5">
+    <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] rounded-xl bg-[var(--bg-elevated)]/50 py-2.5">
       {levels.map((lv) => (
         <div key={lv.label} className="px-2.5 space-y-0.5">
           <div className="text-[10px] text-[var(--text-muted)] tracking-wide">{lv.label}</div>
@@ -249,5 +251,74 @@ export function MaStrip({ item }: { item: ScreenerItem }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** 均线一格两行：点位在上、偏离在下，和「市场总览 · 点位表」同一语法 */
+export function MaPointCell({
+  point,
+  dist,
+}: {
+  point: number | null | undefined;
+  dist: number | null | undefined;
+}) {
+  return (
+    <td className="py-2.5 px-2 text-right whitespace-nowrap font-num">
+      <div className="leading-tight text-[var(--text-primary)]">
+        {point !== null && point !== undefined ? (
+          point.toFixed(2)
+        ) : (
+          <span className="text-[var(--text-muted)]">—</span>
+        )}
+      </div>
+      <div className={`text-[10px] leading-tight ${pctTextClass(dist)}`}>
+        {formatSignedPct(dist)}
+      </div>
+    </td>
+  );
+}
+
+/** 可排序表头：同一套箭头语义，避免每个表各写一遍 */
+export function SortTh<K extends string>({
+  field,
+  label,
+  align = "right",
+  current,
+  dir,
+  onSort,
+  title,
+  className = "",
+}: {
+  field: K;
+  label: string;
+  align?: "right" | "center" | "left";
+  current: K;
+  dir: "asc" | "desc";
+  onSort: (field: K) => void;
+  title?: string;
+  className?: string;
+}) {
+  const justify =
+    align === "right" ? "justify-end" : align === "center" ? "justify-center" : "justify-start";
+  const alignClass =
+    align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
+  return (
+    <th className={`pb-2 px-2 font-medium whitespace-nowrap ${alignClass} ${className}`}>
+      <button
+        type="button"
+        title={title ?? `按${label}排序`}
+        onClick={() => onSort(field)}
+        className={`group inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors ${justify}`}
+      >
+        <span>{label}</span>
+        {current !== field ? (
+          <ArrowUpDown className="w-3 h-3 opacity-30 group-hover:opacity-70" />
+        ) : dir === "desc" ? (
+          <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
+        ) : (
+          <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
+        )}
+      </button>
+    </th>
   );
 }

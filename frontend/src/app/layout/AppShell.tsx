@@ -66,7 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "研究工具",
     items: [
-      { to: "/tools", label: "选股与工具箱", shortDesc: "筛选器 · 回撤/仓位/波动率", icon: Wrench },
+      { to: "/tools", label: "点位与选股", shortDesc: "核心龙头点位 · 全池选股", icon: Wrench },
       {
         to: "/watchlist",
         label: "我的自选",
@@ -129,10 +129,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   });
 
-  const currentNav =
-    ALL_NAV_ITEMS.find((item) =>
-      item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
-    ) ?? ALL_NAV_ITEMS[0];
+  // /stock/:symbol is a second-level page reached from 点位与选股, so it must
+  // inherit that nav context instead of falling back to 市场总览.
+  const isStockDetail = location.pathname.startsWith("/stock/");
+  const currentNav = isStockDetail
+    ? (ALL_NAV_ITEMS.find((item) => item.to === "/tools") ?? ALL_NAV_ITEMS[0])
+    : (ALL_NAV_ITEMS.find((item) =>
+        item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
+      ) ?? ALL_NAV_ITEMS[0]);
 
   const currentTz = TIMEZONE_OPTIONS.find((opt) => opt.value === timezone) ?? TIMEZONE_OPTIONS[0];
 

@@ -1,0 +1,817 @@
+import { PriceChart } from "@/features/stock-detail/PriceChart";
+import { useStockDetail } from "@/features/stock-detail/api";
+import { formatCap, pctBadgeClass, pctTextClass, signalBadgeClass } from "@/features/tools/cells";
+import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { useWatchlistStore } from "@/shared/stores/watchlist";
+import {
+  ArrowLeft,
+  Building2,
+  CalendarClock,
+  Check,
+  ChevronRight,
+  ExternalLink,
+  Star,
+  Target,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+type TabKey = "overview" | "financials" | "chips";
+
+const TABS: { key: TabKey; label: string; ready: boolean }[] = [
+  { key: "overview", label: "盘面与概况", ready: true },
+  { key: "financials", label: "财报与三表", ready: false },
+  { key: "chips", label: "筹码与内部人", ready: false },
+];
+
+function Metric({
+  label,
+  value,
+  tone,
+  hint,
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+  hint?: string;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 py-1.5">
+      <span className="text-[11px] text-[var(--text-muted)] shrink-0" title={hint}>
+        {label}
+      </span>
+      <span className={`font-num text-[12px] font-medium ${tone ?? "text-[var(--text-primary)]"}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function Card({
+  title,
+  action,
+  children,
+  className = "",
+}: {
+  title?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${className}`}
+    >
+      {title && (
+        <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2">
+          <h2 className="text-xs font-semibold text-[var(--text-secondary)]">{title}</h2>
+          {action}
+        </div>
+      )}
+      <div className={title ? "px-4 pb-3.5" : "p-4"}>{children}</div>
+    </section>
+  );
+}
+
+/** 四步体检：RS 选 → E20 跟 → ADX 滤 → RSI 调，横向带箭头 */
+function QuadStrip({
+  rs,
+  ema20,
+  distEma20,
+  adx,
+  adxLabel,
+  rsi,
+  rsiLabel,
+}: {
+  rs: number | null | undefined;
+  ema20: number | null | undefined;
+  distEma20: number | null | undefined;
+  adx: number | null | undefined;
+  adxLabel: string;
+  rsi: number | null | undefined;
+  rsiLabel: string;
+}) {
+  const steps = [
+    {
+      step: "1",
+      name: "RS 相对强度",
+      sub: "vs QQQ 1M",
+      value: formatSignedPct(rs),
+      tone: pctTextClass(rs),
+    },
+    {
+      step: "2",
+      name: "EMA20 跟随",
+      sub: ema20 ? `$${formatPrice(ema20)}` : "—",
+      value: formatSignedPct(distEma20),
+      tone: pctTextClass(distEma20),
+    },
+    {
+      step: "3",
+      name: "ADX 趋势过滤",
+      sub: adxLabel,
+      value: adx !== null && adx !== undefined ? adx.toFixed(1) : "—",
+      tone: "text-[var(--text-primary)]",
+    },
+    {
+      step: "4",
+      name: "RSI 情绪调节",
+      sub: rsiLabel,
+      value: rsi !== null && rsi !== undefined ? rsi.toFixed(1) : "—",
+      tone: "text-[var(--text-primary)]",
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      {steps.map((s, i) => (
+        <div key={s.step} className="relative">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+              <span className="w-3.5 h-3.5 rounded-full bg-[var(--bg-elevated)] text-[9px] font-num flex items-center justify-center border border-[var(--border-subtle)]">
+                {s.step}
+              </span>
+              <span className="truncate">{s.name}</span>
+            </div>
+            <div className={`mt-1.5 font-num text-[15px] font-semibold ${s.tone}`}>{s.value}</div>
+            <div className="text-[10px] text-[var(--text-muted)] font-num truncate">{s.sub}</div>
+          </div>
+          {i < steps.length - 1 && (
+            <ChevronRight className="hidden lg:block absolute -right-[9px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--border-strong)] z-10" />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function StockDetailPage() {
+  const { symbol = "" } = useParams();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<TabKey>("overview");
+  const { symbols, toggleSymbol, plans, setPlan } = useWatchlistStore();
+
+  const { data, isLoading, isError, error } = useStockDetail(symbol);
+  const upper = symbol.toUpperCase();
+  const inWatchlist = symbols.includes(upper);
+  const plan = plans?.[upper] ?? {};
+
+  const [targetBuy, setTargetBuy] = useState<string>(
+    plan.targetBuy !== undefined ? String(plan.targetBuy) : "",
+  );
+  const [stopLoss, setStopLoss] = useState<string>(
+    plan.stopLoss !== undefined ? String(plan.stopLoss) : "",
+  );
+  const [note, setNote] = useState<string>(plan.note ?? "");
+  const [saved, setSaved] = useState(false);
+
+  const distToBuyPct = useMemo(() => {
+    const t = Number(targetBuy);
+    if (!data || !Number.isFinite(t) || t <= 0) return null;
+    return ((t - data.price) / data.price) * 100;
+  }, [targetBuy, data]);
+
+  const handleSavePlan = () => {
+    setPlan(upper, {
+      group: plan.group,
+      targetBuy: targetBuy ? Number(targetBuy) : undefined,
+      stopLoss: stopLoss ? Number(stopLoss) : undefined,
+      note: note || undefined,
+    });
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 1800);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        <div className="h-24 rounded-xl bg-[var(--bg-surface)] animate-pulse" />
+        <div className="h-[360px] rounded-xl bg-[var(--bg-surface)] animate-pulse" />
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-2">
+        <h1 className="text-sm font-semibold">无法加载 {upper}</h1>
+        <p className="text-xs text-[var(--text-muted)]">
+          {error instanceof Error ? error.message : "该标的不在快照池中，且上游未返回行情。"}
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--accent-brand)] hover:underline"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> 返回上一页
+        </button>
+      </div>
+    );
+  }
+
+  const profile = data.profile;
+  const analyst = data.analyst;
+  const targetSpan =
+    analyst.target_high && analyst.target_low ? analyst.target_high - analyst.target_low : 0;
+  const posOf = (v: number | null | undefined) =>
+    targetSpan > 0 && analyst.target_low && v !== null && v !== undefined
+      ? Math.max(0, Math.min(100, ((v - analyst.target_low) / targetSpan) * 100))
+      : null;
+
+  return (
+    <div className="space-y-3">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+              <Link to="/tools" className="hover:text-[var(--text-secondary)] transition-colors">
+                点位与选股
+              </Link>
+              <ChevronRight className="w-3 h-3" />
+              <span className="font-num text-[var(--text-secondary)]">{upper}</span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => toggleSymbol(upper)}
+                aria-label={inWatchlist ? "移出自选" : "加入自选"}
+                className={`p-0.5 transition-colors ${
+                  inWatchlist ? "text-amber-500" : "text-[var(--text-muted)] hover:text-amber-500"
+                }`}
+              >
+                <Star className="w-4 h-4" fill={inWatchlist ? "currentColor" : "none"} />
+              </button>
+              <h1 className="font-num text-[22px] leading-none font-bold tracking-tight">
+                {data.symbol}
+              </h1>
+              <span className="text-sm text-[var(--text-secondary)] truncate max-w-[240px]">
+                {data.name}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${signalBadgeClass(data.signal_kind)}`}
+              >
+                {data.signal_label}
+              </span>
+              {data.is_core_leader && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--accent-brand)]/15 text-[var(--accent-brand)]">
+                  核心龙头
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap text-[11px] text-[var(--text-muted)]">
+              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)]">
+                {data.ai_chain_subsector_cn ?? data.sector_cn}
+              </span>
+              {data.ai_chain_stage_cn && <span>{data.ai_chain_stage_cn}</span>}
+              <span className="font-num">
+                {formatCap(data.market_cap)} · 截至 {data.as_of_date}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-end gap-6">
+            <div className="text-right">
+              <div className="font-num text-[26px] leading-none font-bold">
+                ${formatPrice(data.price)}
+              </div>
+              <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-num font-medium ${pctBadgeClass(data.change_pct)}`}
+                >
+                  {formatSignedPct(data.change_pct)}
+                </span>
+                <span className="text-[10px] text-[var(--text-muted)]">今日</span>
+              </div>
+              {data.ext_price !== null && data.ext_price !== undefined && (
+                <div className="mt-1 text-[10px] font-num text-[var(--text-muted)]">
+                  {data.ext_session === "pre" ? "盘前" : "盘后"} ${formatPrice(data.ext_price)}{" "}
+                  <span className={pctTextClass(data.ext_change_pct)}>
+                    {formatSignedPct(data.ext_change_pct)}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="w-[150px] space-y-1.5">
+              <div className="flex items-baseline justify-between text-[10px] font-num text-[var(--text-muted)]">
+                <span>52W 分位</span>
+                <span className="text-[var(--text-primary)]">
+                  {data.range_52w_pos_pct.toFixed(0)}%
+                </span>
+              </div>
+              <div className="relative h-1.5 w-full rounded-full bg-[var(--border-strong)]">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent-brand)]/25"
+                  style={{ width: `${Math.max(2, Math.min(100, data.range_52w_pos_pct))}%` }}
+                />
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
+                  style={{ left: `${Math.max(2, Math.min(100, data.range_52w_pos_pct))}%` }}
+                />
+              </div>
+              <div className="flex items-baseline justify-between text-[10px] font-num text-[var(--text-muted)]">
+                <span>{formatPrice(data.low_52w)}</span>
+                <span className={pctTextClass(data.drawdown_52w_pct)}>
+                  {formatSignedPct(data.drawdown_52w_pct)}
+                </span>
+                <span>{formatPrice(data.high_52w)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Tabs ───────────────────────────────────────────────── */}
+      <div className="flex items-center gap-1 border-b border-[var(--border-subtle)] overflow-x-auto">
+        {TABS.map((t) => {
+          const active = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => t.ready && setTab(t.key)}
+              disabled={!t.ready}
+              title={t.ready ? undefined : "数据源尚未接入（P1-12c / P3-02）"}
+              className={`relative shrink-0 whitespace-nowrap px-3 py-2 text-[13px] transition-colors ${
+                active
+                  ? "text-[var(--text-primary)] font-medium"
+                  : t.ready
+                    ? "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                    : "text-[var(--text-muted)]/50 cursor-not-allowed"
+              }`}
+            >
+              {t.label}
+              {!t.ready && (
+                <span className="ml-1.5 text-[9px] px-1 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)]">
+                  待接入
+                </span>
+              )}
+              {active && (
+                <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-[var(--accent-brand)]" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Tab 1 ──────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-3 items-start">
+        <div className="space-y-3 min-w-0">
+          <Card
+            title="日线 K 线与均线结构"
+            action={
+              <span className="text-[10px] font-num text-[var(--text-muted)]">
+                {data.bars.length} 根日线 · {data.bars_source === "cache" ? "本地缓存" : "上游实时"}
+              </span>
+            }
+          >
+            <PriceChart
+              bars={data.bars}
+              targetBuy={plan.targetBuy}
+              stopLoss={plan.stopLoss}
+              height={330}
+            />
+          </Card>
+
+          <Card title="四步体检：RS 选 → E20 跟 → ADX 滤 → RSI 调">
+            <QuadStrip
+              rs={data.rs_vs_qqq_1m}
+              ema20={data.ema20}
+              distEma20={data.dist_ema20_pct}
+              adx={data.adx14}
+              adxLabel={data.adx14_label}
+              rsi={data.rsi14}
+              rsiLabel={data.rsi14_label}
+            />
+            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-3 gap-2 text-center">
+              {[
+                { label: "EMA20", point: data.ema20, dist: data.dist_ema20_pct },
+                { label: "MA50", point: data.ma50, dist: data.dist_ma50_pct },
+                { label: "MA200", point: data.ma200, dist: data.dist_ma200_pct },
+              ].map((lv) => (
+                <div key={lv.label}>
+                  <div className="text-[10px] text-[var(--text-muted)]">{lv.label}</div>
+                  <div className="font-num text-[13px] font-medium mt-0.5">
+                    {lv.point ? `$${formatPrice(lv.point)}` : "—"}
+                  </div>
+                  <div className={`font-num text-[11px] ${pctTextClass(lv.dist)}`}>
+                    {formatSignedPct(lv.dist)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Card title="估值">
+              <div className="divide-y divide-[var(--border-subtle)]">
+                <Metric
+                  label="Fwd PE"
+                  value={profile.forward_pe ? `${profile.forward_pe}x` : "—"}
+                />
+                <Metric
+                  label="TTM PE"
+                  value={profile.trailing_pe ? `${profile.trailing_pe}x` : "—"}
+                />
+                <Metric
+                  label="PS (TTM)"
+                  value={profile.price_to_sales ? `${profile.price_to_sales}x` : "—"}
+                />
+                <Metric
+                  label="EPS (TTM)"
+                  value={profile.trailing_eps ? `$${profile.trailing_eps}` : "—"}
+                />
+                <Metric
+                  label="一致目标价"
+                  value={analyst.target_mean ? `$${formatPrice(analyst.target_mean)}` : "—"}
+                  tone={pctTextClass(analyst.upside_pct)}
+                  hint="分析师目标价均值"
+                />
+              </div>
+            </Card>
+
+            <Card title="盈利与成长">
+              <div className="divide-y divide-[var(--border-subtle)]">
+                <Metric
+                  label="营收增速 YoY"
+                  value={formatSignedPct(profile.revenue_growth_pct)}
+                  tone={pctTextClass(profile.revenue_growth_pct)}
+                />
+                <Metric
+                  label="利润增速 YoY"
+                  value={formatSignedPct(profile.earnings_growth_pct)}
+                  tone={pctTextClass(profile.earnings_growth_pct)}
+                />
+                <Metric
+                  label="净利率"
+                  value={formatSignedPct(profile.profit_margin_pct)}
+                  tone="text-[var(--text-primary)]"
+                />
+                <Metric
+                  label="ROE"
+                  value={formatSignedPct(profile.roe_pct)}
+                  tone="text-[var(--text-primary)]"
+                />
+                <Metric
+                  label="负债权益比"
+                  value={profile.debt_to_equity ? profile.debt_to_equity.toFixed(1) : "—"}
+                />
+              </div>
+            </Card>
+
+            <Card title="交易与筹码">
+              <div className="divide-y divide-[var(--border-subtle)]">
+                <Metric label="Beta" value={profile.beta ? profile.beta.toFixed(2) : "—"} />
+                <Metric
+                  label="股息率"
+                  value={profile.dividend_yield_pct ? `${profile.dividend_yield_pct}%` : "—"}
+                />
+                <Metric
+                  label="短仓占流通"
+                  value={profile.short_pct_float ? `${profile.short_pct_float}%` : "—"}
+                />
+                <Metric
+                  label="回补天数"
+                  value={profile.short_ratio ? profile.short_ratio.toFixed(1) : "—"}
+                />
+                <Metric
+                  label="均量 (3M)"
+                  value={profile.avg_volume ? `${(profile.avg_volume / 1e6).toFixed(1)}M` : "—"}
+                />
+              </div>
+            </Card>
+          </div>
+        </div>
+
+        {/* ── Right rail ───────────────────────────────────────── */}
+        <div className="space-y-3">
+          <Card
+            title="个人交易计划"
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetBuy("");
+                  setStopLoss("");
+                  setNote("");
+                  setPlan(upper, { group: plan.group });
+                }}
+                className="text-[10px] text-[var(--text-muted)] hover:text-rose-400"
+              >
+                清空
+              </button>
+            }
+          >
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[10px] text-[var(--text-muted)]">目标买点 ($)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={targetBuy}
+                    onChange={(e) => setTargetBuy(e.target.value)}
+                    placeholder="如 115.00"
+                    className="w-full h-8 px-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-num text-xs focus:outline-none focus:border-[var(--accent-brand)]"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[10px] text-[var(--text-muted)]">止损位 ($)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={stopLoss}
+                    onChange={(e) => setStopLoss(e.target.value)}
+                    placeholder="如 98.00"
+                    className="w-full h-8 px-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-num text-xs focus:outline-none focus:border-[var(--accent-brand)]"
+                  />
+                </label>
+              </div>
+              {distToBuyPct !== null && (
+                <div className="text-[10px] font-num text-[var(--text-muted)]">
+                  {distToBuyPct >= 0 ? (
+                    <span>距目标买点还差 +{distToBuyPct.toFixed(1)}%</span>
+                  ) : (
+                    <span className="text-[var(--accent-brand)] font-medium">
+                      已跌破目标买点 {Math.abs(distToBuyPct).toFixed(1)}%
+                    </span>
+                  )}
+                </div>
+              )}
+              <label className="block space-y-1">
+                <span className="text-[10px] text-[var(--text-muted)]">投研逻辑 / 备注</span>
+                <textarea
+                  rows={3}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="建仓逻辑、催化剂、止盈纪律…"
+                  className="w-full p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs focus:outline-none focus:border-[var(--accent-brand)] resize-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleSavePlan}
+                className="w-full h-8 rounded-lg bg-[var(--accent-brand)] hover:opacity-90 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-opacity"
+              >
+                {saved ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> 已保存
+                  </>
+                ) : (
+                  "保存交易计划"
+                )}
+              </button>
+              <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
+                与「我的自选」共享同一份本地存储，计划线会画在 K 线上。
+              </p>
+            </div>
+          </Card>
+
+          <Card title="华尔街一致预期">
+            <div className="space-y-2.5">
+              <div className="flex items-baseline justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                  <Target className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
+                  {analyst.recommendation_cn}
+                </span>
+                <span className="text-[10px] font-num text-[var(--text-muted)]">
+                  {analyst.num_analysts ? `${analyst.num_analysts} 位分析师` : "—"}
+                </span>
+              </div>
+
+              {targetSpan > 0 ? (
+                <div className="space-y-1.5">
+                  <div className="relative h-1.5 rounded-full bg-[var(--border-strong)]">
+                    {posOf(analyst.target_median) !== null && (
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--text-secondary)]"
+                        style={{ left: `${posOf(analyst.target_median)}%` }}
+                        title={`中位 $${formatPrice(analyst.target_median ?? 0)}`}
+                      />
+                    )}
+                    {posOf(data.price) !== null && (
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
+                        style={{ left: `${posOf(data.price)}%` }}
+                        title={`现价 $${formatPrice(data.price)}`}
+                      />
+                    )}
+                  </div>
+                  {data.price < (analyst.target_low ?? 0) && (
+                    <div className="text-[10px] text-[var(--accent-brand)]">
+                      现价已低于最低目标价，蓝点为现价（超出区间左端）
+                    </div>
+                  )}
+                  <div className="flex justify-between text-[10px] font-num text-[var(--text-muted)]">
+                    <span>低 ${formatPrice(analyst.target_low ?? 0)}</span>
+                    <span className="text-[var(--text-secondary)]">
+                      均 ${formatPrice(analyst.target_mean ?? 0)}
+                    </span>
+                    <span>高 ${formatPrice(analyst.target_high ?? 0)}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[11px] text-[var(--text-muted)]">暂无分析师目标价覆盖。</p>
+              )}
+
+              {analyst.upside_pct !== null && analyst.upside_pct !== undefined && (
+                <div className="flex items-baseline justify-between text-[11px]">
+                  <span className="text-[var(--text-muted)]">相对一致目标</span>
+                  <span className={`font-num font-medium ${pctTextClass(analyst.upside_pct)}`}>
+                    {formatSignedPct(analyst.upside_pct)}
+                  </span>
+                </div>
+              )}
+              <div className="pt-2 border-t border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)] leading-relaxed">
+                评级分布直方图需接入评级明细源，当前仅展示一致评级与目标价区间。
+              </div>
+            </div>
+          </Card>
+
+          <Card title="事件与静默期">
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)] inline-flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5" /> 下次财报
+                </span>
+                <span className="font-num font-medium">
+                  {data.next_earnings_date ?? "暂未公布"}
+                  {data.days_to_earnings !== null && data.days_to_earnings !== undefined && (
+                    <span className="ml-1 text-[10px] text-[var(--text-muted)]">
+                      {data.days_to_earnings} 天
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">内部人窗口</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                    data.insider_window === "blackout"
+                      ? "bg-rose-500/12 text-rose-500"
+                      : data.insider_window === "approaching"
+                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {data.insider_window_cn}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">均线结构</span>
+                <span className="text-[11px] text-[var(--text-secondary)]">
+                  {data.ma_structure_cn}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">量能比 (5D/20D)</span>
+                <span className="font-num text-[11px]">
+                  {data.vol_ratio !== null && data.vol_ratio !== undefined
+                    ? `${data.vol_ratio.toFixed(2)}x`
+                    : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">区间收益 W/M/3M</span>
+                <span className="font-num text-[11px] flex items-center gap-1.5">
+                  <span className={pctTextClass(data.ret_1w_pct)}>
+                    {formatSignedPct(data.ret_1w_pct)}
+                  </span>
+                  <span className={pctTextClass(data.ret_1m_pct)}>
+                    {formatSignedPct(data.ret_1m_pct)}
+                  </span>
+                  <span className={pctTextClass(data.ret_3m_pct)}>
+                    {formatSignedPct(data.ret_3m_pct)}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="业务定位">
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <Building2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                {profile.sector ?? "—"}
+                {profile.industry && (
+                  <>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <span>{profile.industry}</span>
+                  </>
+                )}
+              </div>
+              {profile.summary ? (
+                <details className="group">
+                  <summary className="text-[11px] text-[var(--text-muted)] cursor-pointer hover:text-[var(--text-secondary)]">
+                    公司简介（英文原文，点击展开）
+                  </summary>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    {profile.summary}
+                  </p>
+                </details>
+              ) : (
+                <p className="text-[11px] text-[var(--text-muted)]">上游未提供公司简介。</p>
+              )}
+              <div className="pt-1 flex items-center gap-3 text-[10px]">
+                <a
+                  href={`https://finance.yahoo.com/quote/${encodeURIComponent(upper)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[var(--accent-brand)] hover:underline"
+                >
+                  Yahoo Finance <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href={`https://www.sec.gov/edgar/browse/?CIK=${encodeURIComponent(upper)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[var(--accent-brand)] hover:underline"
+                >
+                  SEC EDGAR <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Full-width comparison table so the wide right rail gap is used well */}
+      <div className="space-y-3">
+        <Card
+          title={`同赛道对比 · ${data.ai_chain_subsector_cn ?? data.sector_cn}`}
+          action={<span className="text-[10px] text-[var(--text-muted)]">按市值取前 8 名</span>}
+        >
+          {data.peers.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)] py-2">
+              该标的属于指数或暂无同赛道成分股。
+            </p>
+          ) : (
+            <div className="overflow-x-auto -mx-1">
+              <table className="w-full text-xs table-fixed">
+                <thead>
+                  <tr className="text-[10px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                    <th className="text-left font-medium pb-1.5 px-1 w-[24%]">标的</th>
+                    <th className="text-right font-medium pb-1.5 px-1 w-[12%]">现价</th>
+                    <th className="text-right font-medium pb-1.5 px-1 w-[11%]">今日</th>
+                    <th className="text-right font-medium pb-1.5 px-1 w-[11%]">1 月</th>
+                    <th className="text-right font-medium pb-1.5 px-1 w-[13%]">距 MA50</th>
+                    <th className="text-right font-medium pb-1.5 px-1 w-[14%]">距 52W 高</th>
+                    <th className="text-right font-medium pb-1.5 px-1 w-[15%]">市值</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.peers.map((p) => (
+                    <tr
+                      key={p.symbol}
+                      tabIndex={0}
+                      onClick={() => navigate(`/stock/${p.symbol}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") navigate(`/stock/${p.symbol}`);
+                      }}
+                      className="border-b border-[var(--border-subtle)]/60 last:border-0 hover:bg-[var(--bg-hover)] cursor-pointer transition-colors focus:outline-none focus:bg-[var(--bg-hover)]"
+                    >
+                      <td className="py-1.5 px-1">
+                        <div className="flex items-baseline gap-1.5 min-w-0">
+                          <span className="font-num font-medium text-[var(--text-primary)] shrink-0">
+                            {p.symbol}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)] truncate min-w-0 block">
+                            {p.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-1.5 px-1 text-right font-num">${formatPrice(p.price)}</td>
+                      <td
+                        className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.change_pct)}`}
+                      >
+                        {formatSignedPct(p.change_pct)}
+                      </td>
+                      <td
+                        className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.ret_1m_pct)}`}
+                      >
+                        {formatSignedPct(p.ret_1m_pct)}
+                      </td>
+                      <td
+                        className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.dist_ma50_pct)}`}
+                      >
+                        {formatSignedPct(p.dist_ma50_pct)}
+                      </td>
+                      <td
+                        className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.drawdown_52w_pct)}`}
+                      >
+                        {formatSignedPct(p.drawdown_52w_pct)}
+                      </td>
+                      <td className="py-1.5 px-1 text-right font-num text-[var(--text-secondary)]">
+                        {formatCap(p.market_cap)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

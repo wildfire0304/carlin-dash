@@ -1,0 +1,603 @@
+"""Unified stock detail endpoint backing the /stock/:symbol page (P1-12a).
+
+Design notes
+------------
+* **One request per page.** The whole Tab 1 payload (quote, levels, quad signal,
+  valuation, analyst targets, 1Y OHLCV bars, peers) ships in a single response so
+  the page has no request waterfall.
+* **Bars are the source of truth when present.** ``daily_bars`` is the project's
+  time-series collection; it is empty in the current dataset, so bars are fetched
+  from Yahoo on first view and cached for 6h. When bars exist, every price/level
+  on the page is recomputed from them so the chart overlays and the printed MA
+  values can never disagree. Snapshot values remain the fallback.
+* **Zero-cost upstream.** One ``Ticker.history`` call + one ``Ticker.info`` call,
+  both guarded by singleflight and persisted, so a refresh storm costs nothing.
+"""
+
+import asyncio
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+
+import structlog
+import yfinance as yf
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+
+from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config
+from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
+from carlin_dash.core.time import ensure_utc, utc_now
+from carlin_dash.domain.metrics import (
+    MaStructure,
+    SignalBadgeKind,
+    classify_adx,
+    classify_ma_structure,
+    classify_quad_signal,
+    classify_rsi,
+    compute_adx,
+    compute_rsi,
+    compute_ticker_levels,
+)
+from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
+from carlin_dash.interfaces.http.v1.watchlist import _compute_insider_window
+
+logger = structlog.get_logger(__name__)
+router = APIRouter(prefix="/stocks", tags=["stocks"])
+
+_TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
+BARS_TTL = timedelta(hours=6)
+PROFILE_TTL = timedelta(hours=12)
+PEER_LIMIT = 8
+
+InsiderWindowStatus = Literal["blackout", "approaching", "open", "unknown"]
+
+_RECOMMENDATION_CN: dict[str, str] = {
+    "strong_buy": "强力买入",
+    "buy": "买入",
+    "hold": "中性持有",
+    "underperform": "跑输大盘",
+    "sell": "卖出",
+    "none": "无覆盖",
+}
+
+
+class BarDTO(BaseModel):
+    t: str
+    o: float
+    h: float
+    l: float  # noqa: E741 - conventional OHLCV key, consumed verbatim by the chart
+    c: float
+    v: float
+
+
+class ProfileDTO(BaseModel):
+    sector: str | None = None
+    industry: str | None = None
+    summary: str | None = None
+    beta: float | None = None
+    dividend_yield_pct: float | None = None
+    avg_volume: float | None = None
+    short_pct_float: float | None = None
+    short_ratio: float | None = None
+    forward_pe: float | None = None
+    trailing_pe: float | None = None
+    price_to_sales: float | None = None
+    revenue_growth_pct: float | None = None
+    earnings_growth_pct: float | None = None
+    profit_margin_pct: float | None = None
+    roe_pct: float | None = None
+    debt_to_equity: float | None = None
+    trailing_eps: float | None = None
+
+
+class AnalystDTO(BaseModel):
+    recommendation_key: str | None = None
+    recommendation_cn: str = "无覆盖"
+    num_analysts: int | None = None
+    target_low: float | None = None
+    target_mean: float | None = None
+    target_high: float | None = None
+    target_median: float | None = None
+    upside_pct: float | None = None
+
+
+class PeerDTO(BaseModel):
+    symbol: str
+    name: str
+    price: float
+    change_pct: float | None = None
+    ret_1m_pct: float | None = None
+    dist_ma50_pct: float | None = None
+    drawdown_52w_pct: float | None = None
+    market_cap: float | None = None
+
+
+class StockDetailResponse(BaseModel):
+    symbol: str
+    name: str
+    sector_key: str | None = None
+    sector_cn: str
+    gics_sector_cn: str | None = None
+    ai_chain_stage_cn: str | None = None
+    ai_chain_subsector_cn: str | None = None
+    is_core_leader: bool = False
+
+    price: float
+    prev_close: float | None = None
+    change_pct: float | None = None
+    as_of_date: str
+    market_cap: float | None = None
+    ext_session: Literal["pre", "post"] | None = None
+    ext_price: float | None = None
+    ext_change_pct: float | None = None
+
+    high_52w: float
+    low_52w: float
+    range_52w_pos_pct: float
+    drawdown_52w_pct: float
+    ema20: float | None = None
+    ma50: float | None = None
+    ma200: float | None = None
+    dist_ema20_pct: float | None = None
+    dist_ma50_pct: float | None = None
+    dist_ma200_pct: float | None = None
+    vol_ratio: float | None = None
+
+    ret_1w_pct: float | None = None
+    ret_1m_pct: float | None = None
+    ret_3m_pct: float | None = None
+    rs_vs_qqq_1m: float | None = None
+
+    adx14: float | None = None
+    adx14_label: str = "—"
+    rsi14: float | None = None
+    rsi14_label: str = "—"
+    ma_structure: MaStructure = "consolidation"
+    ma_structure_cn: str = "震荡整理"
+    signal_kind: SignalBadgeKind = "neutral"
+    signal_label: str = "观察整理"
+
+    next_earnings_date: str | None = None
+    days_to_earnings: int | None = None
+    insider_window: InsiderWindowStatus = "unknown"
+    insider_window_cn: str = "—"
+
+    profile: ProfileDTO = ProfileDTO()
+    analyst: AnalystDTO = AnalystDTO()
+    bars: list[BarDTO] = []
+    bars_source: Literal["cache", "live", "none"] = "none"
+    peers: list[PeerDTO] = []
+
+
+def _num(raw: Any, *, pct: bool = False, digits: int = 2) -> float | None:
+    """Coerce an upstream value into a sane float, optionally as a percentage."""
+    if not isinstance(raw, (int, float)) or isinstance(raw, bool):
+        return None
+    val = float(raw)
+    if val != val or val in (float("inf"), float("-inf")):
+        return None
+    if pct:
+        val *= 100.0
+    return round(val, digits)
+
+
+def _pct_field(raw: Any, *, ceiling: float, scale: bool = False) -> float | None:
+    """Normalize a Yahoo percentage field and reject implausible values.
+
+    ``dividendYield`` already arrives as a percentage (KO -> 2.25), while
+    ``shortPercentOfFloat`` arrives as a fraction (0.0144) — hence ``scale``.
+    Anything above ``ceiling`` is upstream noise, not a real yield.
+    """
+    val = _num(raw, pct=scale)
+    if val is None or val < 0 or val > ceiling:
+        return None
+    return val
+
+
+def _fetch_bars_sync(symbol: str) -> list[dict[str, Any]]:
+    """Pull 1Y daily OHLCV for one ticker. Runs in a worker thread."""
+    try:
+        hist = yf.Ticker(symbol).history(period="1y", interval="1d", auto_adjust=False)
+    except Exception as exc:  # upstream flakiness must never 500 the page
+        logger.warning("stocks.bars_failed", symbol=symbol, error=str(exc))
+        return []
+    if hist is None or hist.empty:
+        return []
+
+    bars: list[dict[str, Any]] = []
+    for idx, row in hist.iterrows():
+        try:
+            o = float(row["Open"])
+            h = float(row["High"])
+            lo = float(row["Low"])
+            c = float(row["Close"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if any(v != v or v <= 0 for v in (o, h, lo, c)):
+            continue
+        vol_raw = row.get("Volume", 0.0)
+        vol = float(vol_raw) if isinstance(vol_raw, (int, float)) else 0.0
+        ts = idx.to_pydatetime() if hasattr(idx, "to_pydatetime") else idx
+        if not isinstance(ts, datetime):
+            continue
+        if ts.tzinfo is not None:
+            ts = ts.astimezone(UTC).replace(tzinfo=None)
+        bars.append(
+            {
+                "ts": ts,
+                "o": round(o, 4),
+                "h": round(h, 4),
+                "l": round(lo, 4),
+                "c": round(c, 4),
+                "v": round(vol, 2),
+            }
+        )
+    return bars
+
+
+def _fetch_profile_sync(symbol: str) -> dict[str, Any]:
+    """Pull the focused ``Ticker.info`` subset used by the detail page."""
+    try:
+        info = yf.Ticker(symbol).info or {}
+    except Exception as exc:
+        logger.warning("stocks.profile_failed", symbol=symbol, error=str(exc))
+        return {}
+
+    summary = info.get("longBusinessSummary")
+    if isinstance(summary, str):
+        summary = summary.strip() or None
+        if summary and len(summary) > 900:
+            summary = f"{summary[:900].rsplit(' ', 1)[0]}…"
+
+    profile: dict[str, Any] = {
+        "sector": info.get("sector") or None,
+        "industry": info.get("industry") or None,
+        "summary": summary,
+        "beta": _num(info.get("beta")),
+        "dividend_yield_pct": _pct_field(info.get("dividendYield"), ceiling=25.0),
+        "avg_volume": _num(info.get("averageVolume"), digits=0),
+        "short_pct_float": _pct_field(info.get("shortPercentOfFloat"), ceiling=100.0, scale=True),
+        "short_ratio": _num(info.get("shortRatio")),
+        "forward_pe": _num(info.get("forwardPE")),
+        "trailing_pe": _num(info.get("trailingPE")),
+        "price_to_sales": _num(info.get("priceToSalesTrailing12Months")),
+        "revenue_growth_pct": _num(info.get("revenueGrowth"), pct=True),
+        "earnings_growth_pct": _num(info.get("earningsGrowth"), pct=True),
+        "profit_margin_pct": _num(info.get("profitMargins"), pct=True),
+        "roe_pct": _num(info.get("returnOnEquity"), pct=True),
+        "debt_to_equity": _num(info.get("debtToEquity")),
+        "trailing_eps": _num(info.get("trailingEps")),
+    }
+
+    rec_key = info.get("recommendationKey")
+    rec_key = rec_key if isinstance(rec_key, str) else None
+    num_analysts = info.get("numberOfAnalystOpinions")
+    analyst: dict[str, Any] = {
+        "recommendation_key": rec_key,
+        "recommendation_cn": _RECOMMENDATION_CN.get(rec_key or "", "无覆盖"),
+        "num_analysts": int(num_analysts)
+        if isinstance(num_analysts, (int, float)) and num_analysts > 0
+        else None,
+        "target_low": _num(info.get("targetLowPrice")),
+        "target_mean": _num(info.get("targetMeanPrice")),
+        "target_high": _num(info.get("targetHighPrice")),
+        "target_median": _num(info.get("targetMedianPrice")),
+    }
+    return {"profile": profile, "analyst": analyst}
+
+
+async def _load_bars(db: Any, symbol: str) -> tuple[list[dict[str, Any]], str]:
+    """Return (bars, source) with a 6h Mongo cache in ``daily_bars``."""
+    cached = (
+        await db["daily_bars"]
+        .find({"symbol": symbol})
+        .sort("ts", 1)
+        .to_list(length=400)
+    )
+    if cached:
+        fetched_at = cached[-1].get("fetched_at")
+        if isinstance(fetched_at, datetime) and (utc_now() - ensure_utc(fetched_at)) < BARS_TTL:
+            return cached, "cache"
+
+    fresh = await asyncio.to_thread(_fetch_bars_sync, symbol)
+    if not fresh:
+        return cached, "cache" if cached else "none"
+
+    now = utc_now()
+    docs = [{**bar, "symbol": symbol, "fetched_at": now} for bar in fresh]
+    try:
+        await db["daily_bars"].delete_many({"symbol": symbol})
+        await db["daily_bars"].insert_many(docs)
+    except Exception as exc:  # cache write is best-effort, never fatal
+        logger.warning("stocks.bars_cache_write_failed", symbol=symbol, error=str(exc))
+    return docs, "live"
+
+
+def _levels_from_bars(bars: list[dict[str, Any]]) -> Any:
+    closes = [float(b["c"]) for b in bars]
+    volumes = [float(b["v"]) for b in bars]
+    return compute_ticker_levels(closes, volumes)
+
+
+def _bars_to_dto(bars: list[dict[str, Any]]) -> list[BarDTO]:
+    out: list[BarDTO] = []
+    for b in bars:
+        ts = b.get("ts")
+        day = ts.strftime("%Y-%m-%d") if isinstance(ts, datetime) else str(ts)[:10]
+        out.append(
+            BarDTO(
+                t=day,
+                o=float(b["o"]),
+                h=float(b["h"]),
+                l=float(b["l"]),
+                c=float(b["c"]),
+                v=float(b.get("v") or 0.0),
+            )
+        )
+    return out
+
+
+async def _load_profile(db: Any, symbol: str, doc: dict[str, Any]) -> dict[str, Any]:
+    """Return cached profile/analyst blobs, refreshing at most every 12h."""
+    profile_at = doc.get("profile_at")
+    cached_profile = doc.get("profile")
+    cached_analyst = doc.get("analyst")
+    fresh = (
+        isinstance(profile_at, datetime)
+        and (utc_now() - ensure_utc(profile_at)) < PROFILE_TTL
+        and isinstance(cached_profile, dict)
+        and bool(cached_profile)
+    )
+    if fresh:
+        return {"profile": cached_profile, "analyst": cached_analyst or {}}
+
+    fetched = await tier3_flight.do(
+        f"profile:{symbol}", lambda: asyncio.to_thread(_fetch_profile_sync, symbol)
+    )
+    if not fetched:
+        return {"profile": cached_profile or {}, "analyst": cached_analyst or {}}
+
+    update = {
+        "profile": fetched["profile"],
+        "analyst": fetched["analyst"],
+        "profile_at": utc_now(),
+    }
+    await db["market_snapshots"].update_one({"symbol": symbol}, {"$set": update})
+    return fetched
+
+
+def _build_peer(d: dict[str, Any]) -> PeerDTO:
+    quote = d.get("quote") or {}
+    levels = d.get("levels") or {}
+    returns = d.get("returns") or {}
+    return PeerDTO(
+        symbol=str(d["symbol"]),
+        name=str(d.get("name") or d["symbol"]),
+        price=float(quote.get("price") or 0.0),
+        change_pct=_num(quote.get("change_pct")),
+        ret_1m_pct=_num(returns.get("m1")),
+        dist_ma50_pct=_num(levels.get("dist_ma50_pct")),
+        drawdown_52w_pct=_num(levels.get("drawdown_52w_pct")),
+        market_cap=_num(d.get("market_cap")),
+    )
+
+
+async def _load_peers(db: Any, symbol: str, doc: dict[str, Any]) -> list[PeerDTO]:
+    sector = doc.get("sector")
+    query: dict[str, Any] = {"category": "equity", "symbol": {"$ne": symbol}}
+    if sector:
+        query["sector"] = sector
+    elif doc.get("gics_sector"):
+        query["gics_sector"] = doc["gics_sector"]
+    else:
+        return []
+
+    cursor = (
+        db["market_snapshots"]
+        .find(
+            query,
+            {"symbol": 1, "name": 1, "quote": 1, "levels": 1, "returns": 1, "market_cap": 1},
+        )
+        .sort("market_cap", -1)
+        .limit(PEER_LIMIT)
+    )
+    return [_build_peer(d) async for d in cursor]
+
+
+def _ai_chain_lookup(symbol: str) -> tuple[str | None, str | None]:
+    """Resolve (stage_cn, subsector_cn) from the curated AI-chain taxonomy."""
+    cfg = load_ai_chain_config()
+    for stage in cfg.stages:
+        for sub in stage.subsectors:
+            if symbol in sub.symbols:
+                return stage.name_cn, sub.name_cn
+    return None, None
+
+
+@router.get(
+    "/{symbol}",
+    response_model=StockDetailResponse,
+    operation_id="getStockDetail",
+)
+async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse:
+    """Return the full Tab 1 payload for one ticker."""
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    sym = symbol.strip().upper()
+    if not _TICKER_RE.match(sym):
+        raise HTTPException(status_code=400, detail="Invalid ticker symbol")
+
+    doc = await mongo.db["market_snapshots"].find_one({"symbol": sym})
+    if doc is None:
+        doc = await tier3_flight.do(f"tier3:{sym}", lambda: fetch_tier3_symbol(mongo.db, sym))
+    if doc is None:
+        raise HTTPException(status_code=404, detail=f"Unknown symbol: {sym}")
+
+    bars, bars_source = await _load_bars(mongo.db, sym)
+    lvl = _levels_from_bars(bars) if bars else None
+
+    quote = doc.get("quote") or {}
+    levels = doc.get("levels") or {}
+    returns = doc.get("returns") or {}
+    ext = doc.get("ext_quote") or {}
+    snapshot_val = doc.get("valuation") or {}
+
+    # --- Price & levels: bars win when available (keeps chart and numbers aligned)
+    if lvl is not None:
+        price = lvl.latest_close
+        prev_close = lvl.prev_close
+        change_pct = lvl.change_pct
+        high_52w, low_52w = lvl.high_52w, lvl.low_52w
+        drawdown_52w = lvl.drawdown_52w_pct
+        ema20, ma50, ma200 = lvl.ema20, lvl.ma50, lvl.ma200
+        dist_ema20 = lvl.dist_ema20_pct
+        dist_ma50 = lvl.dist_ma50_pct
+        dist_ma200 = lvl.dist_ma200_pct
+        vol_ratio = lvl.vol_ratio_5_20
+        ret_1w, ret_1m, ret_3m = lvl.ret_1w_pct, lvl.ret_1m_pct, lvl.ret_3m_pct
+        as_of_date = bars[-1]["ts"].strftime("%Y-%m-%d") if bars else ""
+    else:
+        price = float(quote.get("price") or 0.0)
+        prev_close = _num(quote.get("prev_close"))
+        change_pct = _num(quote.get("change_pct"))
+        high_52w = float(levels.get("high_52w") or price)
+        low_52w = float(levels.get("low_52w") or price)
+        drawdown_52w = float(levels.get("drawdown_52w_pct") or 0.0)
+        ema20 = _num(levels.get("ema20"))
+        ma50 = _num(levels.get("ma50"))
+        ma200 = _num(levels.get("ma200"))
+        dist_ema20 = _num(levels.get("dist_ema20_pct"))
+        dist_ma50 = _num(levels.get("dist_ma50_pct"))
+        dist_ma200 = _num(levels.get("dist_ma200_pct"))
+        vol_ratio = _num(levels.get("vol_ratio_5_20"))
+        ret_1w = _num(returns.get("w1"))
+        ret_1m = _num(returns.get("m1"))
+        ret_3m = _num(returns.get("m3"))
+        as_of_date = str(doc.get("as_of_date") or "")
+
+    if ema20 is None:
+        ema20 = _num(levels.get("ema20"))
+    if dist_ema20 is None and ema20:
+        dist_ema20 = round((price / ema20 - 1.0) * 100.0, 2)
+
+    span = high_52w - low_52w
+    pos_pct = round(max(0.0, min(100.0, (price - low_52w) / span * 100.0)), 1) if span > 0 else 50.0
+
+    # --- RS vs QQQ
+    qqq_doc = await mongo.db["market_snapshots"].find_one({"symbol": "QQQ"}, {"returns": 1})
+    qqq_ret_1m = _num((qqq_doc or {}).get("returns", {}).get("m1"))
+    rs_vs_qqq = (
+        round(ret_1m - qqq_ret_1m, 2)
+        if ret_1m is not None and qqq_ret_1m is not None
+        else None
+    )
+
+    # --- Quad signal: prefer real OHLC ADX / close RSI from the 1Y bar series
+    closes = [float(b["c"]) for b in bars]
+    if bars:
+        highs = [float(b["h"]) for b in bars]
+        lows = [float(b["l"]) for b in bars]
+        adx14 = compute_adx(highs, lows, closes, period=14)
+    else:
+        adx14 = _num(doc.get("adx14"))
+    rsi14 = compute_rsi(closes, period=14) if len(closes) > 14 else None
+    adx14_label = classify_adx(adx14)
+    rsi14_label = classify_rsi(rsi14)
+    ma_structure, ma_structure_cn = classify_ma_structure(price, ema20, ma50, ma200)
+    signal_kind, signal_label = classify_quad_signal(rs_vs_qqq, dist_ema20, adx14, rsi14)
+
+    # --- Earnings / insider window
+    next_ed = doc.get("next_earnings_date")
+    days_to_ed, window_status, window_cn = _compute_insider_window(next_ed, utc_now().date())
+
+    # --- Profile & analyst targets
+    blob = await _load_profile(mongo.db, sym, doc)
+    profile_raw = blob.get("profile") or {}
+    analyst_raw = blob.get("analyst") or {}
+
+    # Snapshot valuation is the cheaper cached fallback for PE / target mean
+    profile = ProfileDTO(
+        **{
+            **profile_raw,
+            "forward_pe": profile_raw.get("forward_pe") or _num(snapshot_val.get("forward_pe")),
+            "trailing_pe": profile_raw.get("trailing_pe") or _num(snapshot_val.get("trailing_pe")),
+        }
+    )
+    target_mean = analyst_raw.get("target_mean") or _num(snapshot_val.get("target_mean_price"))
+    upside = round((target_mean - price) / price * 100.0, 1) if target_mean and price > 0 else None
+    analyst = AnalystDTO(
+        recommendation_key=analyst_raw.get("recommendation_key"),
+        recommendation_cn=analyst_raw.get("recommendation_cn") or "无覆盖",
+        num_analysts=analyst_raw.get("num_analysts"),
+        target_low=analyst_raw.get("target_low"),
+        target_mean=target_mean,
+        target_high=analyst_raw.get("target_high"),
+        target_median=analyst_raw.get("target_median"),
+        upside_pct=upside,
+    )
+
+    ext_session_raw = ext.get("session")
+    ext_session: Literal["pre", "post"] | None = (
+        ext_session_raw if ext_session_raw in ("pre", "post") else None
+    )
+
+    ai_stage_cn, ai_sub_cn = _ai_chain_lookup(sym)
+    if ai_stage_cn is None:
+        ai_stage_cn = doc.get("ai_chain_stage_cn")
+        ai_sub_cn = doc.get("ai_chain_subsector_cn")
+
+    peers = await _load_peers(mongo.db, sym, doc)
+
+    return StockDetailResponse(
+        symbol=sym,
+        name=str(doc.get("name") or sym),
+        sector_key=doc.get("sector"),
+        sector_cn=str(doc.get("sector_cn") or doc.get("gics_sector_cn") or "美股"),
+        gics_sector_cn=doc.get("gics_sector_cn"),
+        ai_chain_stage_cn=ai_stage_cn,
+        ai_chain_subsector_cn=ai_sub_cn,
+        is_core_leader=sym in CORE_LEADER_SYMBOLS,
+        price=price,
+        prev_close=prev_close,
+        change_pct=change_pct,
+        as_of_date=as_of_date,
+        market_cap=_num(doc.get("market_cap")),
+        ext_session=ext_session,
+        ext_price=_num(ext.get("price")),
+        ext_change_pct=_num(ext.get("change_pct")),
+        high_52w=high_52w,
+        low_52w=low_52w,
+        range_52w_pos_pct=pos_pct,
+        drawdown_52w_pct=drawdown_52w,
+        ema20=ema20,
+        ma50=ma50,
+        ma200=ma200,
+        dist_ema20_pct=dist_ema20,
+        dist_ma50_pct=dist_ma50,
+        dist_ma200_pct=dist_ma200,
+        vol_ratio=vol_ratio,
+        ret_1w_pct=ret_1w,
+        ret_1m_pct=ret_1m,
+        ret_3m_pct=ret_3m,
+        rs_vs_qqq_1m=rs_vs_qqq,
+        adx14=adx14,
+        adx14_label=adx14_label,
+        rsi14=rsi14,
+        rsi14_label=rsi14_label,
+        ma_structure=ma_structure,
+        ma_structure_cn=ma_structure_cn,
+        signal_kind=signal_kind,
+        signal_label=signal_label,
+        next_earnings_date=next_ed,
+        days_to_earnings=days_to_ed,
+        insider_window=window_status,
+        insider_window_cn=window_cn,
+        profile=profile,
+        analyst=analyst,
+        bars=_bars_to_dto(bars),
+        bars_source=bars_source,
+        peers=peers,
+    )
+

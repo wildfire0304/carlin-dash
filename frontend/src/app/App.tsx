@@ -2,6 +2,8 @@ import { apiClient } from "@/api/client";
 import { AppShell } from "@/app/layout/AppShell";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { SectorsPage } from "@/features/sectors/SectorsPage";
+import { StockDetailPage } from "@/features/stock-detail/StockDetailPage";
+import { ToolsPage } from "@/features/tools/ToolsPage";
 import { WatchlistPage } from "@/features/watchlist/WatchlistPage";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -60,7 +62,8 @@ export function App() {
             <Route path="/watchlist" element={<WatchlistPage />} />
             <Route path="/calendar" element={<ShellPlaceholder title="日历与归档 (待实现)" />} />
             <Route path="/chips" element={<ShellPlaceholder title="筹码与内部人 (待实现)" />} />
-            <Route path="/tools" element={<ShellPlaceholder title="选股与工具箱 (待实现)" />} />
+            <Route path="/tools" element={<ToolsPage />} />
+            <Route path="/stock/:symbol" element={<StockDetailPage />} />
             <Route path="/wire" element={<ShellPlaceholder title="AI 快讯与告警 (待实现)" />} />
             <Route path="/admin" element={<ShellPlaceholder title="系统与邀请码管理 (待实现)" />} />
           </Routes>

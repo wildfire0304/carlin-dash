@@ -92,7 +92,7 @@
 | **高性能表格** | **TanStack Table v8 + TanStack Virtual** | 600 行筛选器虚拟滚动无卡顿，支持固定首列、排序、表内迷你进度条与热力背景 |
 | **热力图引擎** | **`d3-hierarchy` (~4KB) + 纯 React DOM 渲染** | 放弃笨重的 ECharts：4KB 算 Squarified Treemap 坐标，原生 DOM 渲染保证 Retina 字体锐利、圆角细腻、Hover 浮层可控、明暗与红绿配色零延迟切换 |
 | **迷你走势图** | **手写轻量 SVG `<Sparkline>`** | 表格与卡片内嵌带渐变的 30 日折线，零第三方依赖，列表渲染极度丝滑 |
-| **专业 K 线图** | **TradingView `lightweight-charts`（Phase 3）** | 仅在个股深度页引入（~45KB），Canvas 渲染 1 年日线 + MA50/MA200 均线 |
+| **专业 K 线图** | **手写 SVG 蜡烛图（已落地）** | 原计划 `lightweight-charts`（~45KB）已弃用：Canvas 渲染非 Retina 屏字体发虚、红绿配色切换需整图重建。改为纯 SVG 渲染 1Y 日线 + 成交量 + EMA20/MA50/MA200 + 计划线 + 十字光标，直接复用设计 token，主题/配色切换零延迟（与热力图弃 ECharts 同理） |
 | **时区与命令面板** | **自定义浮层菜单 + 内置 `⌘K` 快捷面板** | 拒绝浏览器丑陋的原生 `<select>` 下拉框；顶栏右侧配自定义时区浮层 + 明暗主题切换按钮，去掉底部冗余免责底栏 |
 | **品牌标识** | **定制 SVG Favicon + 双端常驻 `<BrandLogo>`** | 桌面端常驻侧栏顶部（折叠保留图标），移动端常驻顶栏左上角，保持强品牌识别 |
 | **克制微动效** | **Motion（原 Framer Motion）** | 仅用于 Tab 滑动指示条（`layoutId`）、抽屉过渡、价格跳动时的极淡 `300ms` 背景闪烁（Tick Flash） |

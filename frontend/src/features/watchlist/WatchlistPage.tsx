@@ -5,15 +5,9 @@ import {
   useSymbolSearch,
   useWatchlistQuotes,
 } from "@/features/watchlist/api";
-import {
-  adxTone,
-  ema20Tone,
-  rsTone,
-  rsiTone,
-  tonePillClass,
-} from "@/features/watchlist/metricStyles";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import {
   WATCHLIST_GROUPS,
   type WatchlistGroup,

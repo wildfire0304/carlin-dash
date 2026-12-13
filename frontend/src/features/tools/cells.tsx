@@ -1,0 +1,253 @@
+import type { ScreenerItem } from "@/features/tools/api";
+import { Sparkline } from "@/shared/components/Sparkline";
+import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
+import { useWatchlistStore } from "@/shared/stores/watchlist";
+import { Star } from "lucide-react";
+
+export function pctBadgeClass(val: number | null | undefined): string {
+  if (val === null || val === undefined) {
+    return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+  }
+  return val >= 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
+}
+
+export function pctTextClass(val: number | null | undefined): string {
+  if (val === null || val === undefined) return "text-[var(--text-muted)]";
+  return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
+}
+
+/** Soft tinted pill, no border — tint carries the semantics, not the outline. */
+export function signalBadgeClass(kind: string | undefined): string {
+  if (kind === "pullback_buy") return "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400";
+  if (kind === "strong_trend") return "bg-sky-500/12 text-sky-600 dark:text-sky-400";
+  if (kind === "overextended") return "bg-amber-500/14 text-amber-600 dark:text-amber-400";
+  if (kind === "oversold") return "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400";
+  if (kind === "bear_trend") return "bg-rose-500/12 text-rose-600 dark:text-rose-400";
+  return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+}
+
+export function formatCap(val: number | null | undefined): string {
+  if (!val || val <= 0) return "—";
+  if (val >= 1e12) return `$${(val / 1e12).toFixed(2)}T`;
+  if (val >= 1e9) return `$${(val / 1e9).toFixed(0)}B`;
+  return `$${(val / 1e6).toFixed(0)}M`;
+}
+
+/** 近期量能比：5 日均量 / 20 日均量（数据层 `levels.vol_ratio_5_20` 口径） */
+export function volRatioTone(val: number | null | undefined): string {
+  if (val === null || val === undefined) return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+  if (val >= 1.5) return "bg-rose-500/12 text-rose-600 dark:text-rose-400";
+  if (val >= 1.2) return "bg-amber-500/12 text-amber-600 dark:text-amber-400";
+  if (val >= 0.8) return "bg-[var(--bg-elevated)] text-[var(--text-secondary)]";
+  return "bg-sky-500/10 text-sky-600 dark:text-sky-400";
+}
+
+export function volRatioLabel(val: number | null | undefined): string {
+  if (val === null || val === undefined) return "无量能";
+  if (val >= 1.5) return "明显放量";
+  if (val >= 1.2) return "温和放量";
+  if (val >= 0.8) return "常态";
+  return "缩量";
+}
+
+export function WatchStar({ symbol }: { symbol: string }) {
+  const { symbols, toggleSymbol } = useWatchlistStore();
+  const active = symbols.includes(symbol);
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleSymbol(symbol);
+      }}
+      aria-label={active ? `移出自选 ${symbol}` : `加入自选 ${symbol}`}
+      title={active ? "移出自选" : "加入自选"}
+      className={`p-1.5 rounded-md transition-colors ${
+        active
+          ? "text-amber-400 hover:bg-amber-500/10"
+          : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
+      }`}
+    >
+      <Star className="w-3.5 h-3.5" fill={active ? "currentColor" : "none"} strokeWidth={1.6} />
+    </button>
+  );
+}
+
+/**
+ * 现价单元格（表格用）：收盘价 → 今日涨跌。
+ * 一格只表达一件事：第二行永远是「今日涨跌」，不会某行突然变成盘后报价。
+ * 有盘前/盘后数据时，价格右上角点一颗琥珀小点，hover 可看具体报价。
+ */
+export function PriceCell({ item }: { item: ScreenerItem }) {
+  const hasExt = item.ext_price !== null && item.ext_price !== undefined;
+  const extTip = hasExt
+    ? `${item.ext_session === "pre" ? "盘前" : "盘后"} ${formatPrice(item.ext_price as number)} ${formatSignedPct(item.ext_change_pct)}`
+    : undefined;
+
+  return (
+    <div className="text-right font-num whitespace-nowrap" title={extTip}>
+      <div className="flex items-center justify-end gap-1 leading-tight">
+        {hasExt && (
+          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-amber-500/80 shrink-0" />
+        )}
+        <span className="text-[13px] font-medium text-[var(--text-primary)]">
+          ${formatPrice(item.price)}
+        </span>
+      </div>
+      <div className="mt-0.5">
+        <span
+          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(item.change_pct)}`}
+        >
+          {formatSignedPct(item.change_pct)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** 52W 区间滑轨：一条轨道 + 一个圆点，比三格数字更好读 */
+export function RangeBar({
+  pos,
+  className = "h-1.5",
+  dotClass = "w-2.5 h-2.5",
+}: {
+  pos: number;
+  className?: string;
+  dotClass?: string;
+}) {
+  const clamped = Math.max(2, Math.min(100, pos));
+  return (
+    <div className={`relative w-full rounded-full bg-[var(--border-strong)] ${className}`}>
+      <div
+        className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent-brand)]/25"
+        style={{ width: `${clamped}%` }}
+      />
+      <div
+        className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)] ${dotClass}`}
+        style={{ left: `${clamped}%` }}
+      />
+    </div>
+  );
+}
+
+/** 桌面表格用的紧凑版：滑轨 + 低–高 + 距高点 */
+export function Range52Cell({ item }: { item: ScreenerItem }) {
+  return (
+    <div className="w-full space-y-2">
+      <RangeBar pos={item.range_52w_pos_pct} className="h-1.5" dotClass="w-2.5 h-2.5" />
+      <div className="flex items-baseline justify-between gap-2 text-[10px] font-num">
+        <span className="text-[var(--text-muted)]">
+          {formatPrice(item.low_52w)}–{formatPrice(item.high_52w)}
+        </span>
+        <span className={`font-medium ${pctTextClass(item.drawdown_52w_pct)}`}>
+          {formatSignedPct(item.drawdown_52w_pct)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** 四步决策：RS 选 → E20 跟 → ADX 滤 → RSI 调（2×2 网格，四枚胶囊对齐不散） */
+export function SignalQuad({
+  item,
+  align = "end",
+  cols = 2,
+}: {
+  item: ScreenerItem;
+  align?: "end" | "start";
+  cols?: 2 | 4;
+}) {
+  const pills = [
+    {
+      key: "rs",
+      text: `RS ${formatSignedPct(item.rs_vs_qqq_1m)}`,
+      tone: rsTone(item.rs_vs_qqq_1m),
+    },
+    {
+      key: "e20",
+      text: `E20 ${formatSignedPct(item.dist_ema20_pct)}`,
+      tone: ema20Tone(item.dist_ema20_pct),
+    },
+    {
+      key: "adx",
+      text: `ADX ${item.adx14 !== null && item.adx14 !== undefined ? item.adx14.toFixed(1) : "—"}`,
+      tone: adxTone(item.adx14, item.dist_ema20_pct),
+    },
+    {
+      key: "rsi",
+      text: `RSI ${item.rsi14 !== null && item.rsi14 !== undefined ? item.rsi14.toFixed(1) : "—"}`,
+      tone: rsiTone(item.rsi14),
+    },
+  ];
+
+  return (
+    <div
+      className={`grid gap-1 ${cols === 2 ? "grid-cols-2 w-[142px]" : "grid-cols-4 w-full"} ${
+        align === "end" ? "ml-auto" : ""
+      }`}
+    >
+      {pills.map((pill) => (
+        <span
+          key={pill.key}
+          className={`px-1 py-0.5 rounded-full text-[10px] font-medium text-center whitespace-nowrap tabular-nums ${tonePillClass(pill.tone)}`}
+        >
+          {pill.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** 30 日走势 + 近 1 月收益 */
+export function SparkCell({
+  item,
+  width = 112,
+  height = 26,
+  stretch = false,
+}: {
+  item: ScreenerItem;
+  width?: number;
+  height?: number;
+  /** 表格里让迷你走势撑满整列，不留两侧空白 */
+  stretch?: boolean;
+}) {
+  return (
+    <div className={`flex flex-col items-center gap-0.5 ${stretch ? "w-full" : ""}`}>
+      <Sparkline
+        data={item.sparkline_30d}
+        positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
+        width={width}
+        height={height}
+        className={stretch ? "w-full h-[26px]" : undefined}
+      />
+      <span className={`text-[10px] font-num ${pctTextClass(item.ret_1m_pct)}`}>
+        30日 {formatSignedPct(item.ret_1m_pct)}
+      </span>
+    </div>
+  );
+}
+
+/** 三条均线点位：标签小、点位大、偏离跟色，无边框 */
+export function MaStrip({ item }: { item: ScreenerItem }) {
+  const levels = [
+    { label: "EMA20", point: item.ema20, dist: item.dist_ema20_pct },
+    { label: "MA50", point: item.ma50, dist: item.dist_ma50_pct },
+    { label: "MA200", point: item.ma200, dist: item.dist_ma200_pct },
+  ];
+  return (
+    <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] rounded-xl bg-[var(--bg-elevated)]/50 py-2.5">
+      {levels.map((lv) => (
+        <div key={lv.label} className="px-2.5 space-y-0.5">
+          <div className="text-[10px] text-[var(--text-muted)] tracking-wide">{lv.label}</div>
+          <div className="font-num text-[12px] text-[var(--text-primary)] leading-tight">
+            {lv.point ? formatPrice(lv.point) : "—"}
+          </div>
+          <div className={`font-num text-[10px] leading-tight ${pctTextClass(lv.dist)}`}>
+            {formatSignedPct(lv.dist)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

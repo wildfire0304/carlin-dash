@@ -10,8 +10,7 @@ import yfinance as yf
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
-from carlin_dash.application.singleflight import Singleflight
+from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import (
     MaStructure,
@@ -24,12 +23,10 @@ from carlin_dash.domain.metrics import (
     compute_adx_from_closes,
     compute_ema,
     compute_rsi,
-    compute_ticker_levels,
 )
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
-_tier3_flight = Singleflight()
 _TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
 ENRICH_TTL = timedelta(hours=6)
 
@@ -303,51 +300,6 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
     )
 
 
-async def _fetch_tier3_symbol(db: Any, symbol: str) -> dict[str, Any] | None:
-    provider = YahooMarketProvider(chunk_size=1, chunk_delay_sec=0.0)
-    batch = await provider.fetch_daily_closes([symbol], period="1y")
-    closes = batch.closes_by_symbol.get(symbol)
-    if not closes:
-        return None
-    vols = batch.volumes_by_symbol.get(symbol)
-    lvl = compute_ticker_levels(closes, vols)
-    caps = await provider.fetch_market_caps([symbol])
-    now = utc_now()
-    doc: dict[str, Any] = {
-        "symbol": symbol,
-        "name": symbol,
-        "name_cn": symbol,
-        "category": "equity",
-        "sector": None,
-        "sector_cn": "自选扩展",
-        "market_cap": caps.get(symbol),
-        "as_of_date": batch.latest_date_by_symbol.get(symbol, now.strftime("%Y-%m-%d")),
-        "quote": {
-            "price": lvl.latest_close,
-            "prev_close": lvl.prev_close,
-            "change_pct": lvl.change_pct,
-            "fetched_at": now,
-        },
-        "returns": {"w1": lvl.ret_1w_pct, "m1": lvl.ret_1m_pct, "m3": lvl.ret_3m_pct},
-        "levels": {
-            "high_52w": lvl.high_52w,
-            "low_52w": lvl.low_52w,
-            "drawdown_52w_pct": lvl.drawdown_52w_pct,
-            "ema20": lvl.ema20,
-            "ma50": lvl.ma50,
-            "ma200": lvl.ma200,
-            "dist_ema20_pct": lvl.dist_ema20_pct,
-            "dist_ma50_pct": lvl.dist_ma50_pct,
-            "dist_ma200_pct": lvl.dist_ma200_pct,
-            "vol_ratio_5_20": lvl.vol_ratio_5_20,
-        },
-        "sparkline_30d": lvl.sparkline_30d,
-        "updated_at": now,
-    }
-    await db["market_snapshots"].update_one({"symbol": symbol}, {"$set": doc}, upsert=True)
-    return doc
-
-
 @router.get(
     "/quotes",
     response_model=WatchlistQuotesResponse,
@@ -377,8 +329,8 @@ async def get_watchlist_quotes(
     missing: list[str] = []
     for sym in unique_syms:
         if sym not in found:
-            fetched = await _tier3_flight.do(
-                f"tier3:{sym}", partial(_fetch_tier3_symbol, mongo.db, sym)
+            fetched = await tier3_flight.do(
+                f"tier3:{sym}", partial(fetch_tier3_symbol, mongo.db, sym)
             )
             if fetched is not None:
                 found[sym] = fetched
@@ -403,7 +355,7 @@ async def get_watchlist_quotes(
 
     if to_enrich:
         enrich_key = f"enrich:{','.join(sorted(to_enrich))}"
-        enriched_map = await _tier3_flight.do(
+        enriched_map = await tier3_flight.do(
             enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, to_enrich)
         )
         for sym, info in enriched_map.items():
@@ -430,7 +382,7 @@ async def get_watchlist_quotes(
     # Fetch QQQ 1M return benchmark for RS vs QQQ calculation
     qqq_doc = found.get("QQQ") or await mongo.db["market_snapshots"].find_one({"symbol": "QQQ"})
     if qqq_doc is None:
-        qqq_doc = await _tier3_flight.do("tier3:QQQ", partial(_fetch_tier3_symbol, mongo.db, "QQQ"))
+        qqq_doc = await tier3_flight.do("tier3:QQQ", partial(fetch_tier3_symbol, mongo.db, "QQQ"))
     qqq_ret_1m: float | None = None
     if qqq_doc and isinstance(qqq_doc.get("returns"), dict):
         raw_m1 = qqq_doc["returns"].get("m1")

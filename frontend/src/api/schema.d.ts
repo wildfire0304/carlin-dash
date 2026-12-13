@@ -106,6 +106,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/screener/universe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Screener Universe
+     * @description Return precomputed 573-stock universe for Key Leaders & Multi-Factor Screener.
+     */
+    get: operations["getScreenerUniverse"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/stocks/{symbol}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Stock Detail
+     * @description Return the full Tab 1 payload for one ticker.
+     */
+    get: operations["getStockDetail"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -163,6 +203,28 @@ export interface components {
       /** Constituents */
       constituents: components["schemas"]["SectorConstituentDTO"][];
     };
+    /** AnalystDTO */
+    AnalystDTO: {
+      /** Recommendation Key */
+      recommendation_key?: string | null;
+      /**
+       * Recommendation Cn
+       * @default 无覆盖
+       */
+      recommendation_cn: string;
+      /** Num Analysts */
+      num_analysts?: number | null;
+      /** Target Low */
+      target_low?: number | null;
+      /** Target Mean */
+      target_mean?: number | null;
+      /** Target High */
+      target_high?: number | null;
+      /** Target Median */
+      target_median?: number | null;
+      /** Upside Pct */
+      upside_pct?: number | null;
+    };
     /** AssetCardDTO */
     AssetCardDTO: {
       /** Symbol */
@@ -185,10 +247,14 @@ export interface components {
       pos_52w_pct?: number | null;
       /** Drawdown 52W Pct */
       drawdown_52w_pct: number;
+      /** Ema20 */
+      ema20?: number | null;
       /** Ma50 */
       ma50: number | null;
       /** Ma200 */
       ma200: number | null;
+      /** Dist Ema20 Pct */
+      dist_ema20_pct?: number | null;
       /** Dist Ma50 Pct */
       dist_ma50_pct: number | null;
       /** Dist Ma200 Pct */
@@ -197,6 +263,21 @@ export interface components {
       sparkline_30d: number[];
       /** As Of Date */
       as_of_date: string;
+    };
+    /** BarDTO */
+    BarDTO: {
+      /** T */
+      t: string;
+      /** O */
+      o: number;
+      /** H */
+      h: number;
+      /** L */
+      l: number;
+      /** C */
+      c: number;
+      /** V */
+      v: number;
     };
     /** BreadthOverviewDTO */
     BreadthOverviewDTO: {
@@ -247,6 +328,15 @@ export interface components {
       top_losers: components["schemas"]["MoverDTO"][];
       /** Macro */
       macro: components["schemas"]["MacroMetricDTO"][];
+    };
+    /** FilterOptionDTO */
+    FilterOptionDTO: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Count */
+      count: number;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -312,6 +402,62 @@ export interface components {
       /** Sparkline 30D */
       sparkline_30d: number[];
     };
+    /** PeerDTO */
+    PeerDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Price */
+      price: number;
+      /** Change Pct */
+      change_pct?: number | null;
+      /** Ret 1M Pct */
+      ret_1m_pct?: number | null;
+      /** Dist Ma50 Pct */
+      dist_ma50_pct?: number | null;
+      /** Drawdown 52W Pct */
+      drawdown_52w_pct?: number | null;
+      /** Market Cap */
+      market_cap?: number | null;
+    };
+    /** ProfileDTO */
+    ProfileDTO: {
+      /** Sector */
+      sector?: string | null;
+      /** Industry */
+      industry?: string | null;
+      /** Summary */
+      summary?: string | null;
+      /** Beta */
+      beta?: number | null;
+      /** Dividend Yield Pct */
+      dividend_yield_pct?: number | null;
+      /** Avg Volume */
+      avg_volume?: number | null;
+      /** Short Pct Float */
+      short_pct_float?: number | null;
+      /** Short Ratio */
+      short_ratio?: number | null;
+      /** Forward Pe */
+      forward_pe?: number | null;
+      /** Trailing Pe */
+      trailing_pe?: number | null;
+      /** Price To Sales */
+      price_to_sales?: number | null;
+      /** Revenue Growth Pct */
+      revenue_growth_pct?: number | null;
+      /** Earnings Growth Pct */
+      earnings_growth_pct?: number | null;
+      /** Profit Margin Pct */
+      profit_margin_pct?: number | null;
+      /** Roe Pct */
+      roe_pct?: number | null;
+      /** Debt To Equity */
+      debt_to_equity?: number | null;
+      /** Trailing Eps */
+      trailing_eps?: number | null;
+    };
     /** RotationRankDTO */
     RotationRankDTO: {
       /** Sector Key */
@@ -334,6 +480,114 @@ export interface components {
       heat_score: number;
       /** Regime Tag */
       regime_tag: string;
+    };
+    /** ScreenerItemDTO */
+    ScreenerItemDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Sector Key */
+      sector_key?: string | null;
+      /** Sector Cn */
+      sector_cn: string;
+      /** Ai Chain Stage Key */
+      ai_chain_stage_key?: string | null;
+      /** Ai Chain Stage Cn */
+      ai_chain_stage_cn?: string | null;
+      /** Ai Chain Subsector Cn */
+      ai_chain_subsector_cn?: string | null;
+      /** Is Core Leader */
+      is_core_leader: boolean;
+      /** Core Leader Rank */
+      core_leader_rank?: number | null;
+      /** Price */
+      price: number;
+      /** Change Pct */
+      change_pct?: number | null;
+      /** Ext Session */
+      ext_session?: ("pre" | "post") | null;
+      /** Ext Price */
+      ext_price?: number | null;
+      /** Ext Change Pct */
+      ext_change_pct?: number | null;
+      /** Ret 1W Pct */
+      ret_1w_pct?: number | null;
+      /** Ret 1M Pct */
+      ret_1m_pct?: number | null;
+      /** Ret 3M Pct */
+      ret_3m_pct?: number | null;
+      /** Rs Vs Qqq 1M */
+      rs_vs_qqq_1m?: number | null;
+      /** High 52W */
+      high_52w: number;
+      /** Low 52W */
+      low_52w: number;
+      /** Range 52W Pos Pct */
+      range_52w_pos_pct: number;
+      /** Drawdown 52W Pct */
+      drawdown_52w_pct: number;
+      /** Ema20 */
+      ema20?: number | null;
+      /** Ma50 */
+      ma50?: number | null;
+      /** Ma200 */
+      ma200?: number | null;
+      /** Dist Ema20 Pct */
+      dist_ema20_pct?: number | null;
+      /** Dist Ma50 Pct */
+      dist_ma50_pct?: number | null;
+      /** Dist Ma200 Pct */
+      dist_ma200_pct?: number | null;
+      /** Adx14 */
+      adx14?: number | null;
+      /** Rsi14 */
+      rsi14?: number | null;
+      /**
+       * Signal Kind
+       * @default neutral
+       * @enum {string}
+       */
+      signal_kind:
+        | "pullback_buy"
+        | "strong_trend"
+        | "overextended"
+        | "oversold"
+        | "choppy"
+        | "bear_trend"
+        | "neutral";
+      /**
+       * Signal Label
+       * @default 观察整理
+       */
+      signal_label: string;
+      /** Vol Ratio */
+      vol_ratio?: number | null;
+      /** Market Cap */
+      market_cap?: number | null;
+      /** Forward Pe */
+      forward_pe?: number | null;
+      /** Trailing Pe */
+      trailing_pe?: number | null;
+      /** Sparkline 30D */
+      sparkline_30d: number[];
+      /** As Of Date */
+      as_of_date: string;
+    };
+    /** ScreenerUniverseResponse */
+    ScreenerUniverseResponse: {
+      /** Total Count */
+      total_count: number;
+      /** Core Leader Count */
+      core_leader_count: number;
+      /** As Of Date */
+      as_of_date?: string | null;
+      /** Sectors */
+      sectors: components["schemas"]["FilterOptionDTO"][];
+      /** Ai Stages */
+      ai_stages: components["schemas"]["FilterOptionDTO"][];
+      /** Items */
+      items: components["schemas"]["ScreenerItemDTO"][];
     };
     /** SectorConstituentDTO */
     SectorConstituentDTO: {
@@ -475,6 +729,156 @@ export interface components {
       /** Degraded Factors */
       degraded_factors: string[];
       cnn?: components["schemas"]["CnnComparisonDTO"] | null;
+    };
+    /** StockDetailResponse */
+    StockDetailResponse: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Sector Key */
+      sector_key?: string | null;
+      /** Sector Cn */
+      sector_cn: string;
+      /** Gics Sector Cn */
+      gics_sector_cn?: string | null;
+      /** Ai Chain Stage Cn */
+      ai_chain_stage_cn?: string | null;
+      /** Ai Chain Subsector Cn */
+      ai_chain_subsector_cn?: string | null;
+      /**
+       * Is Core Leader
+       * @default false
+       */
+      is_core_leader: boolean;
+      /** Price */
+      price: number;
+      /** Prev Close */
+      prev_close?: number | null;
+      /** Change Pct */
+      change_pct?: number | null;
+      /** As Of Date */
+      as_of_date: string;
+      /** Market Cap */
+      market_cap?: number | null;
+      /** Ext Session */
+      ext_session?: ("pre" | "post") | null;
+      /** Ext Price */
+      ext_price?: number | null;
+      /** Ext Change Pct */
+      ext_change_pct?: number | null;
+      /** High 52W */
+      high_52w: number;
+      /** Low 52W */
+      low_52w: number;
+      /** Range 52W Pos Pct */
+      range_52w_pos_pct: number;
+      /** Drawdown 52W Pct */
+      drawdown_52w_pct: number;
+      /** Ema20 */
+      ema20?: number | null;
+      /** Ma50 */
+      ma50?: number | null;
+      /** Ma200 */
+      ma200?: number | null;
+      /** Dist Ema20 Pct */
+      dist_ema20_pct?: number | null;
+      /** Dist Ma50 Pct */
+      dist_ma50_pct?: number | null;
+      /** Dist Ma200 Pct */
+      dist_ma200_pct?: number | null;
+      /** Vol Ratio */
+      vol_ratio?: number | null;
+      /** Ret 1W Pct */
+      ret_1w_pct?: number | null;
+      /** Ret 1M Pct */
+      ret_1m_pct?: number | null;
+      /** Ret 3M Pct */
+      ret_3m_pct?: number | null;
+      /** Rs Vs Qqq 1M */
+      rs_vs_qqq_1m?: number | null;
+      /** Adx14 */
+      adx14?: number | null;
+      /**
+       * Adx14 Label
+       * @default —
+       */
+      adx14_label: string;
+      /** Rsi14 */
+      rsi14?: number | null;
+      /**
+       * Rsi14 Label
+       * @default —
+       */
+      rsi14_label: string;
+      /**
+       * Ma Structure
+       * @default consolidation
+       * @enum {string}
+       */
+      ma_structure: "bull_stack" | "pullback" | "weakening" | "bear_stack" | "consolidation";
+      /**
+       * Ma Structure Cn
+       * @default 震荡整理
+       */
+      ma_structure_cn: string;
+      /**
+       * Signal Kind
+       * @default neutral
+       * @enum {string}
+       */
+      signal_kind:
+        | "pullback_buy"
+        | "strong_trend"
+        | "overextended"
+        | "oversold"
+        | "choppy"
+        | "bear_trend"
+        | "neutral";
+      /**
+       * Signal Label
+       * @default 观察整理
+       */
+      signal_label: string;
+      /** Next Earnings Date */
+      next_earnings_date?: string | null;
+      /** Days To Earnings */
+      days_to_earnings?: number | null;
+      /**
+       * Insider Window
+       * @default unknown
+       * @enum {string}
+       */
+      insider_window: "blackout" | "approaching" | "open" | "unknown";
+      /**
+       * Insider Window Cn
+       * @default —
+       */
+      insider_window_cn: string;
+      /** @default {} */
+      profile: components["schemas"]["ProfileDTO"];
+      /**
+       * @default {
+       *       "recommendation_cn": "无覆盖"
+       *     }
+       */
+      analyst: components["schemas"]["AnalystDTO"];
+      /**
+       * Bars
+       * @default []
+       */
+      bars: components["schemas"]["BarDTO"][];
+      /**
+       * Bars Source
+       * @default none
+       * @enum {string}
+       */
+      bars_source: "cache" | "live" | "none";
+      /**
+       * Peers
+       * @default []
+       */
+      peers: components["schemas"]["PeerDTO"][];
     };
     /** SymbolSearchResponse */
     SymbolSearchResponse: {
@@ -806,6 +1210,57 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SymbolSearchResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getScreenerUniverse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScreenerUniverseResponse"];
+        };
+      };
+    };
+  };
+  getStockDetail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockDetailResponse"];
         };
       };
       /** @description Validation Error */

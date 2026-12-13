@@ -1,0 +1,513 @@
+import type { StockBar } from "@/features/stock-detail/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+/**
+ * Hand-rolled SVG candlestick chart.
+ *
+ * Why not `lightweight-charts`: it renders to canvas, which means text stops
+ * being crisp on non-Retina displays and the 红涨绿跌 / 绿涨红跌 switch needs a
+ * full chart re-init. The design system's stated preference (see
+ * docs/04-ui-design-system.md §3) is native rendering with instant theme
+ * switching — the same reasoning that made the treemap pure DOM. This chart is
+ * ~4KB of layout math and inherits every design token directly.
+ */
+
+const RANGES = [
+  { key: "1M", label: "1M", count: 22 },
+  { key: "3M", label: "3M", count: 64 },
+  { key: "6M", label: "6M", count: 127 },
+  { key: "1Y", label: "1Y", count: Number.POSITIVE_INFINITY },
+] as const;
+
+type RangeKey = (typeof RANGES)[number]["key"];
+
+const EMA_SPECS = [
+  { span: 20, label: "EMA20", color: "var(--accent-brand)" },
+  { span: 50, label: "MA50", color: "#a855f7" },
+  { span: 200, label: "MA200", color: "#f59e0b" },
+] as const;
+
+const PAD_TOP = 10;
+const PAD_RIGHT = 52;
+const PAD_LEFT = 2;
+const PAD_BOTTOM = 20;
+const VOL_RATIO = 0.18;
+
+function emaSeries(values: number[], span: number): (number | null)[] {
+  const out: (number | null)[] = new Array(values.length).fill(null);
+  if (values.length < span || span <= 0) return out;
+  const k = 2 / (span + 1);
+  let prev = values.slice(0, span).reduce((a, b) => a + b, 0) / span;
+  out[span - 1] = prev;
+  for (let i = span; i < values.length; i++) {
+    prev = values[i] * k + prev * (1 - k);
+    out[i] = prev;
+  }
+  return out;
+}
+
+function smaSeries(values: number[], span: number): (number | null)[] {
+  const out: (number | null)[] = new Array(values.length).fill(null);
+  if (values.length < span) return out;
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= span) sum -= values[i - span];
+    if (i >= span - 1) out[i] = sum / span;
+  }
+  return out;
+}
+
+function useContainerWidth<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.getBoundingClientRect().width);
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) setWidth(entry.contentRect.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return [ref, width] as const;
+}
+
+function fmtPrice(v: number): string {
+  if (v >= 1000) return v.toFixed(0);
+  if (v >= 100) return v.toFixed(1);
+  return v.toFixed(2);
+}
+
+interface PriceChartProps {
+  bars: StockBar[];
+  targetBuy?: number;
+  stopLoss?: number;
+  height?: number;
+}
+
+export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceChartProps) {
+  const [range, setRange] = useState<RangeKey>("6M");
+  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
+
+  const closes = useMemo(() => bars.map((b) => b.c), [bars]);
+
+  // Averages are computed over the FULL series then sliced, so a 1M view still
+  // shows a properly warmed-up MA200 instead of a truncated one.
+  const overlays = useMemo(
+    () =>
+      EMA_SPECS.map((spec) => ({
+        ...spec,
+        series: spec.span === 50 ? smaSeries(closes, 50) : emaSeries(closes, spec.span),
+      })),
+    [closes],
+  );
+
+  const visibleCount = RANGES.find((r) => r.key === range)?.count ?? Number.POSITIVE_INFINITY;
+  const start = Math.max(0, bars.length - visibleCount);
+  const view = useMemo(() => bars.slice(start), [bars, start]);
+  const n = view.length;
+
+  const geo = useMemo(() => {
+    if (width <= 0 || n === 0) return null;
+
+    const plotW = Math.max(10, width - PAD_LEFT - PAD_RIGHT);
+    const plotH = height - PAD_TOP - PAD_BOTTOM;
+    const volH = plotH * VOL_RATIO;
+    const priceH = plotH - volH - 10;
+    const priceTop = PAD_TOP;
+    const priceBottom = PAD_TOP + priceH;
+    const volTop = priceBottom + 10;
+
+    let hi = Number.NEGATIVE_INFINITY;
+    let lo = Number.POSITIVE_INFINITY;
+    for (const b of view) {
+      if (b.h > hi) hi = b.h;
+      if (b.l < lo) lo = b.l;
+    }
+    for (const ov of overlays) {
+      for (let i = start; i < bars.length; i++) {
+        const v = ov.series[i];
+        if (v === null) continue;
+        if (v > hi) hi = v;
+        if (v < lo) lo = v;
+      }
+    }
+
+    // Only draw plan lines that sit near the visible band; a target 80% away
+    // would otherwise squash the whole chart into a flat strip.
+    const band = hi - lo || hi * 0.02;
+    const planLines: { value: number; label: string; color: string }[] = [];
+    for (const [value, label, color] of [
+      [targetBuy, "目标", "var(--accent-brand)"],
+      [stopLoss, "止损", "var(--accent-warn)"],
+    ] as const) {
+      if (value && value > lo - band * 0.35 && value < hi + band * 0.35) {
+        planLines.push({ value, label, color });
+        if (value > hi) hi = value;
+        if (value < lo) lo = value;
+      }
+    }
+
+    const pad = (hi - lo) * 0.06 || hi * 0.01 || 1;
+    hi += pad;
+    lo -= pad;
+    const span = hi - lo || 1;
+
+    const step = plotW / n;
+    const bodyW = Math.max(1.2, Math.min(11, step * 0.62));
+    const xOf = (i: number) => PAD_LEFT + (i + 0.5) * step;
+    const yOf = (v: number) => priceBottom - ((v - lo) / span) * priceH;
+
+    const volMax = view.reduce((m, b) => Math.max(m, b.v), 0) || 1;
+
+    // Axis labels step aside for plan lines so the 52px gutter never collides.
+    const planYs = planLines.map((line) => yOf(line.value));
+    const ticks = [0, 0.25, 0.5, 0.75, 1]
+      .map((t) => {
+        const value = hi - (hi - lo) * t;
+        return { value, y: yOf(value) };
+      })
+      .filter((tick) => planYs.every((py) => Math.abs(py - tick.y) > 9));
+
+    const dateTickCount = Math.max(2, Math.min(5, Math.floor(plotW / 90)));
+    const dateTicks = Array.from({ length: dateTickCount }, (_, k) => {
+      const i = Math.round((k * (n - 1)) / (dateTickCount - 1));
+      return { i, x: xOf(i), label: view[i]?.t.slice(5) ?? "" };
+    });
+
+    const linePath = (series: (number | null)[]) => {
+      let d = "";
+      let open = false;
+      for (let i = start; i < bars.length; i++) {
+        const v = series[i];
+        if (v === null) {
+          open = false;
+          continue;
+        }
+        const px = xOf(i - start).toFixed(1);
+        const py = yOf(v).toFixed(1);
+        d += `${open ? " L" : " M"} ${px},${py}`;
+        open = true;
+      }
+      return d.trim();
+    };
+
+    return {
+      plotW,
+      priceTop,
+      priceBottom,
+      volTop,
+      volH,
+      hi,
+      lo,
+      step,
+      bodyW,
+      xOf,
+      yOf,
+      volMax,
+      ticks,
+      dateTicks,
+      planLines,
+      linePath,
+      last: view[n - 1],
+      lastY: yOf(view[n - 1].c),
+    };
+  }, [width, height, n, view, bars.length, start, overlays, targetBuy, stopLoss]);
+
+  const lastChange = useMemo(() => {
+    if (n === 0) return 0;
+    const prev = n > 1 ? view[n - 2].c : view[0].o;
+    return prev > 0 ? ((view[n - 1].c - prev) / prev) * 100 : 0;
+  }, [view, n]);
+
+  const hovered = hover && view[hover.i] ? view[hover.i] : null;
+  const hoveredPrev = hover && hover.i > 0 ? view[hover.i - 1].c : hovered?.o;
+
+  if (bars.length === 0) {
+    return (
+      <div className="h-[240px] flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50">
+        暂无日线数据（上游未返回该标的的历史行情）
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3.5 text-[11px] font-num text-[var(--text-muted)]">
+          {overlays
+            .filter((ov) => ov.series.some((v) => v !== null))
+            .map((ov) => (
+              <span key={ov.label} className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block w-3.5 h-[2px] rounded-full"
+                  style={{ backgroundColor: ov.color }}
+                />
+                {ov.label}
+              </span>
+            ))}
+          {geo?.planLines.map((line) => (
+            <span key={line.label} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block w-3.5 h-0 border-t border-dashed"
+                style={{ borderColor: line.color }}
+              />
+              {line.label}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
+          {RANGES.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              onClick={() => setRange(r.key)}
+              className={`px-2 py-1 rounded-md text-[11px] font-num transition-colors ${
+                range === r.key
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div ref={wrapRef} className="relative select-none">
+        {geo && (
+          <svg
+            width={width}
+            height={height}
+            className="font-num block"
+            role="img"
+            aria-label={`${bars.length} 日日线蜡烛图`}
+            onPointerMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = e.clientX - rect.left;
+              const y = e.clientY - rect.top;
+              const i = Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / geo.step)));
+              setHover({ i, x, y });
+            }}
+            onPointerLeave={() => setHover(null)}
+          >
+            {/* Horizontal grid + right-hand price axis */}
+            {geo.ticks.map((t) => (
+              <g key={t.value}>
+                <line
+                  x1={PAD_LEFT}
+                  x2={PAD_LEFT + geo.plotW}
+                  y1={t.y}
+                  y2={t.y}
+                  stroke="var(--border-subtle)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={PAD_LEFT + geo.plotW + 6}
+                  y={t.y + 3}
+                  fontSize={10}
+                  fill="var(--text-muted)"
+                >
+                  {fmtPrice(t.value)}
+                </text>
+              </g>
+            ))}
+
+            {/* Volume histogram */}
+            {view.map((b, i) => {
+              const up = b.c >= b.o;
+              const h = Math.max(0.5, (b.v / geo.volMax) * geo.volH);
+              return (
+                <rect
+                  key={`v-${b.t}-${i}`}
+                  x={geo.xOf(i) - geo.bodyW / 2}
+                  y={geo.volTop + geo.volH - h}
+                  width={geo.bodyW}
+                  height={h}
+                  fill={up ? "var(--up)" : "var(--down)"}
+                  opacity={0.22}
+                />
+              );
+            })}
+
+            {/* Candles */}
+            {view.map((b, i) => {
+              const up = b.c >= b.o;
+              const color = up ? "var(--up)" : "var(--down)";
+              const x = geo.xOf(i);
+              const yOpen = geo.yOf(b.o);
+              const yClose = geo.yOf(b.c);
+              const top = Math.min(yOpen, yClose);
+              const bodyH = Math.max(1, Math.abs(yClose - yOpen));
+              return (
+                <g key={`c-${b.t}-${i}`}>
+                  <line
+                    x1={x}
+                    x2={x}
+                    y1={geo.yOf(b.h)}
+                    y2={geo.yOf(b.l)}
+                    stroke={color}
+                    strokeWidth={1}
+                    opacity={0.75}
+                  />
+                  <rect
+                    x={x - geo.bodyW / 2}
+                    y={top}
+                    width={geo.bodyW}
+                    height={bodyH}
+                    fill={color}
+                    opacity={up ? 0.92 : 0.92}
+                    rx={geo.bodyW > 3 ? 0.5 : 0}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Moving averages */}
+            {overlays.map((ov) => {
+              const d = geo.linePath(ov.series);
+              if (!d) return null;
+              return (
+                <path
+                  key={ov.label}
+                  d={d}
+                  fill="none"
+                  stroke={ov.color}
+                  strokeWidth={1.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={0.9}
+                />
+              );
+            })}
+
+            {/* Personal plan lines */}
+            {geo.planLines.map((line) => {
+              const y = geo.yOf(line.value);
+              return (
+                <g key={line.label}>
+                  <line
+                    x1={PAD_LEFT}
+                    x2={PAD_LEFT + geo.plotW}
+                    y1={y}
+                    y2={y}
+                    stroke={line.color}
+                    strokeWidth={1}
+                    strokeDasharray="4 4"
+                    opacity={0.75}
+                  />
+                  <text x={PAD_LEFT + geo.plotW + 6} y={y + 3} fontSize={9} fill={line.color}>
+                    {fmtPrice(line.value)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Last close marker */}
+            <line
+              x1={PAD_LEFT}
+              x2={PAD_LEFT + geo.plotW}
+              y1={geo.lastY}
+              y2={geo.lastY}
+              stroke={lastChange >= 0 ? "var(--up)" : "var(--down)"}
+              strokeWidth={1}
+              strokeDasharray="2 3"
+              opacity={0.5}
+            />
+
+            {/* Date axis */}
+            {geo.dateTicks.map((t) => (
+              <text
+                key={`d-${t.i}`}
+                x={t.x}
+                y={height - 6}
+                fontSize={10}
+                fill="var(--text-muted)"
+                textAnchor={t.i === 0 ? "start" : t.i === n - 1 ? "end" : "middle"}
+              >
+                {t.label}
+              </text>
+            ))}
+
+            {/* Crosshair */}
+            {hover && (
+              <g pointerEvents="none">
+                <line
+                  x1={geo.xOf(hover.i)}
+                  x2={geo.xOf(hover.i)}
+                  y1={PAD_TOP}
+                  y2={geo.volTop + geo.volH}
+                  stroke="var(--border-strong)"
+                  strokeWidth={1}
+                  strokeDasharray="3 3"
+                />
+                <line
+                  x1={PAD_LEFT}
+                  x2={PAD_LEFT + geo.plotW}
+                  y1={hover.y}
+                  y2={hover.y}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                  strokeDasharray="3 3"
+                  opacity={0.55}
+                />
+              </g>
+            )}
+          </svg>
+        )}
+
+        {/* OHLC tooltip — real DOM so the type stays crisp and tokens apply */}
+        {hovered && hover && (
+          <div
+            className="pointer-events-none absolute z-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-sm px-2.5 py-2 shadow-xl font-num text-[11px] leading-relaxed whitespace-nowrap"
+            style={{
+              left: Math.min(Math.max(hover.x + 14, 8), Math.max(8, width - 168)),
+              top: 8,
+            }}
+          >
+            <div className="text-[var(--text-muted)] mb-0.5">{hovered.t}</div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+              <span className="text-[var(--text-muted)]">开</span>
+              <span className="text-right text-[var(--text-primary)]">{hovered.o.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">高</span>
+              <span className="text-right text-[var(--text-primary)]">{hovered.h.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">低</span>
+              <span className="text-right text-[var(--text-primary)]">{hovered.l.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">收</span>
+              <span
+                className="text-right font-medium"
+                style={{
+                  color: hovered.c >= hovered.o ? "var(--up)" : "var(--down)",
+                }}
+              >
+                {hovered.c.toFixed(2)}
+              </span>
+              <span className="text-[var(--text-muted)]">涨跌</span>
+              <span
+                className="text-right"
+                style={{
+                  color: hovered.c >= (hoveredPrev ?? hovered.o) ? "var(--up)" : "var(--down)",
+                }}
+              >
+                {hoveredPrev && hoveredPrev > 0
+                  ? `${(((hovered.c - hoveredPrev) / hoveredPrev) * 100).toFixed(2)}%`
+                  : "—"}
+              </span>
+              <span className="text-[var(--text-muted)]">量</span>
+              <span className="text-right text-[var(--text-secondary)]">
+                {hovered.v >= 1e6
+                  ? `${(hovered.v / 1e6).toFixed(1)}M`
+                  : `${(hovered.v / 1e3).toFixed(0)}K`}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

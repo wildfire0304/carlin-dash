@@ -9,11 +9,6 @@ import { Link } from "react-router-dom";
 type AssetFilter = "all" | "index" | "macro_asset";
 type BenchmarkViewMode = "cards" | "levels";
 
-function maDistClass(val: number | null | undefined): string {
-  if (val === null || val === undefined) return "text-[var(--text-muted)]";
-  return val >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-}
-
 function pctBadgeClass(val: number | null | undefined): string {
   if (val === null || val === undefined) {
     return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
@@ -24,6 +19,28 @@ function pctBadgeClass(val: number | null | undefined): string {
 function pctTextStyle(val: number | null | undefined): string {
   if (val === null || val === undefined) return "text-[var(--text-muted)]";
   return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
+}
+
+/** 点位表一格 = 均线点位 + 偏离百分比，和 /tools 点位页保持同一语法 */
+function LevelCell({
+  point,
+  dist,
+  category,
+  className = "px-3",
+}: {
+  point: number | null | undefined;
+  dist: number | null | undefined;
+  category: string;
+  className?: string;
+}) {
+  return (
+    <td className={`py-2.5 text-right whitespace-nowrap font-num ${className}`}>
+      <div className="text-[var(--text-primary)]">
+        {point !== null && point !== undefined ? formatPrice(point, category) : "—"}
+      </div>
+      <div className={`text-[11px] ${pctTextStyle(dist)}`}>{formatSignedPct(dist)}</div>
+    </td>
+  );
 }
 
 function sentimentColor(score: number): string {
@@ -103,9 +120,9 @@ export function DashboardPage() {
     return true;
   });
 
-  const drawdownBenchmarks = data.benchmarks.filter((b) =>
-    ["^SOX", "^IXIC", "^NDX", "^GSPC"].includes(b.symbol),
-  );
+  const drawdownBenchmarks = data.benchmarks
+    .filter((b) => ["^SOX", "^IXIC", "^NDX", "^GSPC"].includes(b.symbol))
+    .sort((a, b) => Math.abs(a.drawdown_52w_pct) - Math.abs(b.drawdown_52w_pct));
 
   const movers = moverTab === "gainers" ? data.top_gainers : data.top_losers;
 
@@ -250,38 +267,34 @@ export function DashboardPage() {
                   </div>
                 )}
 
-                {/* MA50 / MA200 Key Levels */}
-                <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2 text-[11px] font-num">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[var(--text-muted)]">MA50</span>
-                    <span className="text-right">
-                      <span className="text-[var(--text-secondary)]">
-                        {item.ma50 !== null && item.ma50 !== undefined
-                          ? formatPrice(item.ma50, item.category)
+                {/* EMA20 / MA50 / MA200 Key Levels */}
+                <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-3 text-[11px] font-num">
+                  {[
+                    { label: "EMA20", point: item.ema20, dist: item.dist_ema20_pct },
+                    { label: "MA50", point: item.ma50, dist: item.dist_ma50_pct },
+                    { label: "MA200", point: item.ma200, dist: item.dist_ma200_pct },
+                  ].map((lv, idx) => (
+                    <div
+                      key={lv.label}
+                      className={
+                        idx === 0
+                          ? "pr-2 space-y-0.5"
+                          : "pl-2 space-y-0.5 border-l border-[var(--border-subtle)]"
+                      }
+                    >
+                      <div className="text-[10px] text-[var(--text-muted)] tracking-wide">
+                        {lv.label}
+                      </div>
+                      <div className="text-[var(--text-secondary)] leading-tight">
+                        {lv.point !== null && lv.point !== undefined
+                          ? formatPrice(lv.point, item.category)
                           : "—"}
-                      </span>
-                      {item.dist_ma50_pct !== null && item.dist_ma50_pct !== undefined && (
-                        <span className={`ml-1 ${maDistClass(item.dist_ma50_pct)}`}>
-                          {formatSignedPct(item.dist_ma50_pct)}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-1 border-l border-[var(--border-subtle)] pl-2">
-                    <span className="text-[var(--text-muted)]">MA200</span>
-                    <span className="text-right">
-                      <span className="text-[var(--text-secondary)]">
-                        {item.ma200 !== null && item.ma200 !== undefined
-                          ? formatPrice(item.ma200, item.category)
-                          : "—"}
-                      </span>
-                      {item.dist_ma200_pct !== null && item.dist_ma200_pct !== undefined && (
-                        <span className={`ml-1 ${maDistClass(item.dist_ma200_pct)}`}>
-                          {formatSignedPct(item.dist_ma200_pct)}
-                        </span>
-                      )}
-                    </span>
-                  </div>
+                      </div>
+                      <div className={`text-[10px] leading-tight ${pctTextStyle(lv.dist)}`}>
+                        {formatSignedPct(lv.dist)}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             );
@@ -290,18 +303,19 @@ export function DashboardPage() {
       ) : (
         <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse table-fixed">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[11px] font-medium text-[var(--text-muted)]">
-                  <th className="py-2.5 pl-4 pr-3 whitespace-nowrap">标的</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">现价 / 今日</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">近 30 日走势</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">52W 区间 (低 – 高)</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">距 52W 高</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">50 日均线 (偏离)</th>
-                  <th className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap">
-                    200 日均线 (偏离)
+                  <th className="py-2.5 pl-4 pr-3 whitespace-nowrap w-[168px]">标的</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap w-[116px]">
+                    现价 / 今日
                   </th>
+                  <th className="py-2.5 px-3 whitespace-nowrap w-[132px]">近 30 日走势</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap w-[190px]">52W 区间 (低 – 高)</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap w-[84px]">距 52W 高</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap w-[90px]">EMA20</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap w-[90px]">MA50</th>
+                  <th className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap w-[98px]">MA200</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -323,14 +337,14 @@ export function DashboardPage() {
                         <div className={`text-[11px] ${pctTextStyle(item.change_pct)}`}>
                           {formatSignedPct(item.change_pct)}
                         </div>
-                      </td>
+                      </td>{" "}
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <Sparkline
                           data={item.sparkline_30d}
                           positive={isUp}
-                          width={108}
+                          width={120}
                           height={26}
-                          className="w-[108px] h-6"
+                          className="w-full h-6"
                         />
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap min-w-[170px]">
@@ -363,26 +377,22 @@ export function DashboardPage() {
                       >
                         {formatSignedPct(item.drawdown_52w_pct)}
                       </td>
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap font-num">
-                        <div className="text-[var(--text-primary)]">
-                          {item.ma50 !== null && item.ma50 !== undefined
-                            ? formatPrice(item.ma50, item.category)
-                            : "—"}
-                        </div>
-                        <div className={`text-[11px] ${maDistClass(item.dist_ma50_pct)}`}>
-                          {formatSignedPct(item.dist_ma50_pct)}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap font-num">
-                        <div className="text-[var(--text-primary)]">
-                          {item.ma200 !== null && item.ma200 !== undefined
-                            ? formatPrice(item.ma200, item.category)
-                            : "—"}
-                        </div>
-                        <div className={`text-[11px] ${maDistClass(item.dist_ma200_pct)}`}>
-                          {formatSignedPct(item.dist_ma200_pct)}
-                        </div>
-                      </td>
+                      <LevelCell
+                        point={item.ema20}
+                        dist={item.dist_ema20_pct}
+                        category={item.category}
+                      />
+                      <LevelCell
+                        point={item.ma50}
+                        dist={item.dist_ma50_pct}
+                        category={item.category}
+                      />
+                      <LevelCell
+                        point={item.ma200}
+                        dist={item.dist_ma200_pct}
+                        category={item.category}
+                        className="pl-3 pr-4"
+                      />
                     </tr>
                   );
                 })}
@@ -525,8 +535,9 @@ export function DashboardPage() {
 
           {/* Major Index 52W Drawdowns */}
           <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">
-              大盘距 52 周高点回撤
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[var(--text-secondary)]">大盘距 52 周高点回撤</span>
+              <span className="text-[11px] font-num text-[var(--text-muted)]">满格 -100%</span>
             </div>
             <div className="space-y-2">
               {drawdownBenchmarks.map((b) => {
@@ -542,7 +553,7 @@ export function DashboardPage() {
                     <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                       <div
                         className="h-full rounded-full bg-[var(--down)]/80"
-                        style={{ width: `${Math.min(100, absDd * 2)}%` }}
+                        style={{ width: `${absDd}%` }}
                       />
                     </div>
                   </div>

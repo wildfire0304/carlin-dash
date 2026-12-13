@@ -1,21 +1,16 @@
 import type { WatchlistItem } from "@/features/watchlist/api";
-import {
-  adxTone,
-  ema20Tone,
-  rsTone,
-  rsiTone,
-  toneTextClass,
-} from "@/features/watchlist/metricStyles";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { adxTone, ema20Tone, rsTone, rsiTone, toneTextClass } from "@/shared/lib/metricStyles";
 import {
   type TradingPlan,
   WATCHLIST_GROUPS,
   type WatchlistGroup,
   useWatchlistStore,
 } from "@/shared/stores/watchlist";
-import { Calendar, Check, ExternalLink, ShieldAlert, Trash2, X } from "lucide-react";
+import { Calendar, Check, ExternalLink, PanelRight, ShieldAlert, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 interface StockDetailDrawerProps {
   item: WatchlistItem | null;
@@ -448,6 +443,14 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
               <span>SEC EDGAR</span>
               <ExternalLink className="w-3 h-3" />
             </a>
+            <Link
+              to={`/stock/${encodeURIComponent(item.symbol)}`}
+              onClick={onClose}
+              className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--accent-brand)] transition-colors"
+            >
+              <span>完整个股页</span>
+              <PanelRight className="w-3 h-3" />
+            </Link>
           </div>
           <button
             type="button"

@@ -14,7 +14,7 @@ from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, loa
 from carlin_dash.adapters.providers.sp500_loader import Sp500Constituent, load_sp500_constituents
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.core.time import utc_now
-from carlin_dash.domain.metrics import compute_ticker_levels, compute_vix_stats
+from carlin_dash.domain.metrics import compute_ema, compute_ticker_levels, compute_vix_stats
 from carlin_dash.domain.models import JobStatus, MarketRegime
 from carlin_dash.domain.rotation import SectorRotationInput, compute_sector_rotation
 from carlin_dash.domain.sentiment import compute_four_factor_sentiment
@@ -33,8 +33,10 @@ class AssetCardDTO(BaseModel):
     low_52w: float | None = None
     pos_52w_pct: float | None = None
     drawdown_52w_pct: float
+    ema20: float | None = None
     ma50: float | None
     ma200: float | None
+    dist_ema20_pct: float | None = None
     dist_ma50_pct: float | None
     dist_ma200_pct: float | None = None
     sparkline_30d: list[float]
@@ -372,8 +374,10 @@ class OverviewSyncService:
                     "high_52w": lvl.high_52w,
                     "low_52w": lvl.low_52w,
                     "drawdown_52w_pct": lvl.drawdown_52w_pct,
+                    "ema20": lvl.ema20,
                     "ma50": lvl.ma50,
                     "ma200": lvl.ma200,
+                    "dist_ema20_pct": lvl.dist_ema20_pct,
                     "dist_ma50_pct": lvl.dist_ma50_pct,
                     "dist_ma200_pct": lvl.dist_ma200_pct,
                     "vol_ratio_5_20": lvl.vol_ratio_5_20,
@@ -696,6 +700,18 @@ class OverviewSyncService:
                 if levels.get("dist_ma200_pct") is not None
                 else (round((price / ma200 - 1.0) * 100.0, 2) if ma200 and ma200 > 0 else None)
             )
+            # 老快照没有写 ema20，回落到 30 日收盘序列自算，保证点位表三线齐全
+            raw_ema20 = levels.get("ema20")
+            ema20 = (
+                float(raw_ema20)
+                if raw_ema20 is not None
+                else compute_ema(d.get("sparkline_30d") or [], 20)
+            )
+            dist_ema20_pct = (
+                float(levels["dist_ema20_pct"])
+                if levels.get("dist_ema20_pct") is not None
+                else (round((price / ema20 - 1.0) * 100.0, 2) if ema20 and ema20 > 0 else None)
+            )
             benchmarks.append(
                 AssetCardDTO(
                     symbol=d["symbol"],
@@ -708,8 +724,10 @@ class OverviewSyncService:
                     low_52w=low_52w,
                     pos_52w_pct=pos_52w_pct,
                     drawdown_52w_pct=levels["drawdown_52w_pct"],
+                    ema20=ema20,
                     ma50=levels["ma50"],
                     ma200=ma200,
+                    dist_ema20_pct=dist_ema20_pct,
                     dist_ma50_pct=levels["dist_ma50_pct"],
                     dist_ma200_pct=dist_ma200_pct,
                     sparkline_30d=d.get("sparkline_30d", []),

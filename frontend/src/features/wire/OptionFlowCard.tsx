@@ -48,7 +48,7 @@ export function parseOptionFlowText(text: string): ParsedOptionFlow | null {
     window: extractField(/统计窗口[：:]\s*([^\n·]+)/),
     premium: extractField(/权利金[：:]\s*([^\n·]+)/),
     avgPrice: extractField(/平均成交价[：:]\s*([^\n·]+)/),
-    volume: extractField(/区间成交量[：:]\s*([^\n·]+)/),
+    volume: extractField(/(?:区间)?成交量[：:]\s*([^\n·]+)/),
     oi: extractField(/未平仓量[：:]\s*([^\n·]+)/),
     volOiRatio: extractField(/成交量[／/]未平仓量[：:]\s*([^\n·]+)/),
     otmPct: extractField(/价外程度[：:]\s*([^\n·]+)/),
@@ -58,8 +58,18 @@ export function parseOptionFlowText(text: string): ParsedOptionFlow | null {
   };
 }
 
+export function formatOptionFlowOneLiner(flow: ParsedOptionFlow): string {
+  const parts = [
+    flow.contract,
+    flow.side,
+    flow.expiry ? `${flow.expiry} 到期` : "",
+    flow.premium !== "—" ? `权利金 ${flow.premium}` : "",
+    flow.volOiRatio !== "—" ? `Vol/OI ${flow.volOiRatio}` : "",
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
 export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
-  const isCall = flow.optionType === "Call";
   const bid = flow.bidPct ?? 0;
   const ask = flow.askPct ?? 0;
   const totalPct = Math.max(1, bid + ask);
@@ -73,20 +83,14 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={`/stock/${flow.symbol}`}
-            className="font-mono text-sm font-bold text-sky-500 hover:underline"
+            className="font-mono text-sm font-bold text-[var(--text-primary)] hover:text-sky-500"
           >
             ${flow.symbol}
           </Link>
-          <span
-            className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${
-              isCall
-                ? "bg-[var(--up-bg)] text-[var(--up)]"
-                : "bg-[var(--down-bg)] text-[var(--down)]"
-            }`}
-          >
+          <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--text-primary)]">
             {flow.contract}
           </span>
-          <span className="font-mono text-xs text-[var(--text-primary)]">{flow.expiry} 到期</span>
+          <span className="font-mono text-xs text-[var(--text-muted)]">{flow.expiry} 到期</span>
           {flow.dte && (
             <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
               {flow.dte}
@@ -129,7 +133,7 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
         </div>
       </div>
 
-      {/* Bid / Ask Ratio Bar */}
+      {/* Bid / Ask Ratio Bar (neutral contrast so it never clashes with Bullish/Bearish) */}
       {flow.bidPct !== null && flow.askPct !== null && (
         <div className="space-y-1">
           <div className="flex items-center justify-between font-mono text-[10px]">
@@ -140,8 +144,11 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
             <span className="text-[var(--text-muted)]">Ask {flow.askPct}%</span>
           </div>
           <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-            <div className="bg-[var(--down)]/75" style={{ width: `${bidWidth}%` }} />
-            <div className="bg-[var(--up)]/85" style={{ width: `${askWidth}%` }} />
+            <div
+              className="bg-slate-400/70 dark:bg-slate-500/70"
+              style={{ width: `${bidWidth}%` }}
+            />
+            <div className="bg-sky-500/80" style={{ width: `${askWidth}%` }} />
           </div>
         </div>
       )}

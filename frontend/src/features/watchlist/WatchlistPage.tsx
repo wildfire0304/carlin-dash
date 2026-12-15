@@ -5,6 +5,7 @@ import {
   useSymbolSearch,
   useWatchlistQuotes,
 } from "@/features/watchlist/api";
+import { formatOptionFlowOneLiner, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
@@ -218,11 +219,14 @@ export function WatchlistPage() {
       }
       const matched = w.symbols.find((s) => symbolSet.has(s.toUpperCase()));
       if (!matched) continue;
-      const snippet = w.text.replace(/\s+/g, " ").slice(0, 34);
+      const optFlow = parseOptionFlowText(w.text);
+      const label = optFlow
+        ? `${matched} 期权: ${formatOptionFlowOneLiner(optFlow)}`
+        : `${matched} ${w.category === "sec_8k" ? "8-K" : "快讯"}: ${w.text.replace(/\s+/g, " ").slice(0, 34)}${w.text.length > 34 ? "…" : ""}`;
       out.push({
         symbol: matched,
         kind: w.sentiment === "bearish" ? "wire_bear" : "wire_bull",
-        label: `${matched} ${w.category === "sec_8k" ? "8-K" : "快讯"}: ${snippet}${w.text.length > 34 ? "…" : ""}`,
+        label,
       });
       wireAdded += 1;
     }

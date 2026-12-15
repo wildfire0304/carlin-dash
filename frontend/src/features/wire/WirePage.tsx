@@ -455,11 +455,9 @@ export function WirePage() {
                               </span>
                               <span
                                 className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                                  optionFlow
-                                    ? "bg-orange-500/15 text-orange-500"
-                                    : isSec
-                                      ? "bg-amber-500/15 text-amber-500"
-                                      : "bg-sky-500/10 text-sky-500"
+                                  isSec
+                                    ? "bg-amber-500/15 text-amber-500"
+                                    : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
                                 }`}
                               >
                                 {optionFlow ? "期权异动" : isSec ? "SEC 8-K" : "市场快讯"}
@@ -553,7 +551,6 @@ export function WirePage() {
                                     }`}
                                   >
                                     ${sym}
-                                    {inWatchlist && <span className="ml-1 text-[10px]">★</span>}
                                   </Link>
                                 );
                               })}

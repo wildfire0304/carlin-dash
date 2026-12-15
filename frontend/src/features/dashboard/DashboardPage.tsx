@@ -1,4 +1,5 @@
 import { useDashboardOverview, useTriggerDashboardSync } from "@/features/dashboard/api";
+import { formatOptionFlowOneLiner, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
@@ -830,49 +831,56 @@ function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
         </div>
       ) : (
         <div className="divide-y divide-[var(--border-subtle)]">
-          {latest.map((item) => (
-            <div key={item.external_id} className="py-2.5 flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2 text-[11px]">
-                  <span className="font-mono text-[var(--text-muted)]">
-                    {formatTimestampInTz(item.published_at, timezone)}
-                  </span>
-                  <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
-                    {item.category === "sec_8k"
-                      ? "SEC 8-K"
-                      : item.category === "macro"
-                        ? "宏观"
-                        : "异动"}
-                  </span>
-                  {item.symbols.slice(0, 3).map((sym) => (
-                    <Link
-                      key={sym}
-                      to={`/stock/${sym}`}
-                      className="font-mono text-[11px] font-medium text-sky-500 hover:underline"
-                    >
-                      ${sym}
-                    </Link>
-                  ))}
+          {latest.map((item) => {
+            const optFlow = parseOptionFlowText(item.text);
+            return (
+              <div key={item.external_id} className="py-2.5 flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span className="font-mono text-[var(--text-muted)]">
+                      {formatTimestampInTz(item.published_at, timezone)}
+                    </span>
+                    <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                      {optFlow
+                        ? "期权"
+                        : item.category === "sec_8k"
+                          ? "SEC 8-K"
+                          : item.category === "macro"
+                            ? "宏观"
+                            : "异动"}
+                    </span>
+                    {item.symbols.slice(0, 3).map((sym) => (
+                      <Link
+                        key={sym}
+                        to={`/stock/${sym}`}
+                        className="font-mono text-[11px] font-medium text-sky-500 hover:underline"
+                      >
+                        ${sym}
+                      </Link>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[var(--text-primary)] line-clamp-2">
+                    {optFlow ? formatOptionFlowOneLiner(optFlow) : item.text}
+                  </p>
                 </div>
-                <p className="text-xs text-[var(--text-primary)] line-clamp-2">{item.text}</p>
-              </div>
-              <span
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                  item.sentiment === "bullish"
-                    ? "bg-[var(--up-bg)] text-[var(--up)]"
+                <span
+                  className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                    item.sentiment === "bullish"
+                      ? "bg-[var(--up-bg)] text-[var(--up)]"
+                      : item.sentiment === "bearish"
+                        ? "bg-[var(--down-bg)] text-[var(--down)]"
+                        : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                  }`}
+                >
+                  {item.sentiment === "bullish"
+                    ? "偏多"
                     : item.sentiment === "bearish"
-                      ? "bg-[var(--down-bg)] text-[var(--down)]"
-                      : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
-                }`}
-              >
-                {item.sentiment === "bullish"
-                  ? "偏多"
-                  : item.sentiment === "bearish"
-                    ? "偏空"
-                    : "中性"}
-              </span>
-            </div>
-          ))}
+                      ? "偏空"
+                      : "中性"}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

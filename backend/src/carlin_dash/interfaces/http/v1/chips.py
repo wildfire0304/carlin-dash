@@ -364,6 +364,7 @@ def _fetch_chips_single(symbol: str) -> tuple[str, dict[str, Any]]:
 
         inst_own_pct = _pct_norm(info.get("heldPercentInstitutions"))
         insider_own_pct = _pct_norm(info.get("heldPercentInsiders"))
+        shares_out = info.get("sharesOutstanding")
 
         top_holders: list[dict[str, Any]] = []
         top3_sum = 0.0
@@ -374,8 +375,19 @@ def _fetch_chips_single(symbol: str) -> tuple[str, dict[str, Any]]:
                 for _idx, row in ih.head(5).iterrows():
                     holder_name = str(row.get("Holder") or "").strip()
                     pct_raw = row.get("pctHeld") if "pctHeld" in row else row.get("% Out")
-                    pct_val = _pct_norm(pct_raw)
                     shares_val = row.get("Shares")
+                    # Prefer Shares / sharesOutstanding to avoid Yahoo split-denominator bugs
+                    if (
+                        shares_out
+                        and float(shares_out) > 0
+                        and shares_val
+                        and float(shares_val) > 0
+                    ):
+                        pct_val: float | None = round(
+                            float(shares_val) / float(shares_out) * 100.0, 2
+                        )
+                    else:
+                        pct_val = _pct_norm(pct_raw)
                     if holder_name:
                         top_holders.append(
                             {

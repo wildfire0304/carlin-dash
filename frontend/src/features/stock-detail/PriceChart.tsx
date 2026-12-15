@@ -339,10 +339,32 @@ export function PriceChart({
     return map;
   }, [activeBars]);
 
+  const barTimes = useMemo(() => activeBars.map((b) => Date.parse(b.t)), [activeBars]);
+
+  const resolveBarIndex = (t: string): number | null => {
+    const exact = indexByT.get(t);
+    if (exact !== undefined) return exact;
+    const targetMs = Date.parse(t);
+    if (Number.isNaN(targetMs) || barTimes.length === 0) return null;
+    let bestIdx = -1;
+    let bestDiff = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < barTimes.length; i++) {
+      const bt = barTimes[i];
+      if (Number.isNaN(bt)) continue;
+      const diff = Math.abs(bt - targetMs);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    const maxGapMs = isIntraday ? 12 * 3600_000 : 7 * 86_400_000;
+    return bestIdx >= 0 && bestDiff <= maxGapMs ? bestIdx : null;
+  };
+
   const xForAnchor = (t: string): number | null => {
     if (!geo) return null;
-    const idx = indexByT.get(t);
-    if (idx === undefined) return null;
+    const idx = resolveBarIndex(t);
+    if (idx === null) return null;
     return geo.xOf(idx - start);
   };
 
@@ -768,8 +790,8 @@ export function PriceChart({
                 const ry = Math.min(y1, y2);
                 const rw = Math.max(2, Math.abs(x2 - x1));
                 const rh = Math.max(2, Math.abs(y2 - y1));
-                const i1 = indexByT.get(d.p1.t) ?? 0;
-                const i2 = indexByT.get(d.p2.t) ?? 0;
+                const i1 = resolveBarIndex(d.p1.t) ?? 0;
+                const i2 = resolveBarIndex(d.p2.t) ?? 0;
                 const barsCnt = Math.abs(i2 - i1) + 1;
 
                 return (

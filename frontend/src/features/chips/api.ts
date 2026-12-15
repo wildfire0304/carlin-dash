@@ -6,6 +6,25 @@ export type InsiderTradeItem = components["schemas"]["InsiderTradeDTO"];
 export type InsiderListResponse = components["schemas"]["InsiderListResponse"];
 export type ShortInterestItem = components["schemas"]["ShortInterestItemDTO"];
 export type OwnershipItem = components["schemas"]["OwnershipItemDTO"];
+export type StockChipsResponse = components["schemas"]["StockChipsResponse"];
+
+export function useStockChips(symbol: string | undefined) {
+  return useQuery({
+    queryKey: ["chips", "stock", symbol?.toUpperCase() ?? ""],
+    enabled: Boolean(symbol),
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/chips/stock/{symbol}", {
+        params: { path: { symbol: symbol ?? "" } },
+      });
+      if (error || !data) {
+        throw error ?? new Error("Failed to load stock chips");
+      }
+      return data;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
 
 export function useInsiderTrades(symbol?: string) {
   return useQuery({

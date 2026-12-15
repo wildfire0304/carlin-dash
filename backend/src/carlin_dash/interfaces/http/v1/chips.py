@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 from pymongo import UpdateOne
 
+from carlin_dash.adapters.providers.congress_trades import CongressTradesProvider
 from carlin_dash.adapters.providers.sec_form4 import SecForm4Provider
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import utc_now
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/chips", tags=["chips"])
 _insider_sync_flight = Singleflight()
 _ownership_sync_flight = Singleflight()
 _sec_provider = SecForm4Provider()
+_congress_provider = CongressTradesProvider()
 
 
 class InsiderTradeDTO(BaseModel):
@@ -28,6 +30,7 @@ class InsiderTradeDTO(BaseModel):
     symbol: str
     name: str | None = None
     sector_cn: str | None = None
+    source_type: Literal["form4", "congress"] = "form4"
     filing_date: str
     transaction_date: str
     insider_name: str
@@ -36,6 +39,7 @@ class InsiderTradeDTO(BaseModel):
     shares: float
     price: float
     value_usd: float
+    amount_label: str | None = None
     fill_count: int = 1
     signal_tags: list[SignalTag]
     sec_url: str
@@ -45,6 +49,7 @@ class InsiderListResponse(BaseModel):
     total_trades: int
     buy_count: int
     sell_count: int
+    congress_count: int
     cluster_buy_count: int
     cluster_sell_count: int
     exec_buy_count: int
@@ -74,7 +79,7 @@ async def get_insider_trades(
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    query: dict[str, Any] = {"source_type": "form4"}
+    query: dict[str, Any] = {"source_type": {"$in": ["form4", "congress"]}}
     if symbol:
         query["symbol"] = symbol.strip().upper()
 
@@ -94,16 +99,24 @@ async def get_insider_trades(
         async for m in m_cursor:
             meta_map[str(m["symbol"])] = (m.get("name"), m.get("sector_cn"))
 
-    # Merge split fills on the same (symbol, transaction_date, insider_name, transaction_code)
-    grouped: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    # Merge split Form 4 fills on (symbol, transaction_date, insider_name, transaction_code);
+    # keep Congress (STOCK Act) rows as-is.
+    grouped: dict[tuple[str, str, str, str, str], dict[str, Any]] = {}
     last_synced: datetime | None = None
 
     for d in docs:
+        src: Literal["form4", "congress"] = (
+            "congress" if d.get("source_type") == "congress" else "form4"
+        )
         code: Literal["P", "S"] = "P" if d.get("transaction_code") == "P" else "S"
         sym = str(d["symbol"])
         tx_date = str(d.get("transaction_date") or "")
         insider_name = str(d.get("insider_name") or "")
-        key = (sym, tx_date, insider_name.strip().upper(), code)
+        key = (
+            (src, sym, tx_date, insider_name.strip().upper(), code)
+            if src == "form4"
+            else (src, str(d["external_id"]), "", "", "")
+        )
 
         updated = d.get("updated_at")
         if isinstance(updated, datetime) and (last_synced is None or updated > last_synced):
@@ -121,8 +134,13 @@ async def get_insider_trades(
 
         if key not in grouped:
             grouped[key] = {
-                "external_id": f"{sym}:{tx_date}:{insider_name.strip().upper()}:{code}",
+                "external_id": (
+                    f"{sym}:{tx_date}:{insider_name.strip().upper()}:{code}"
+                    if src == "form4"
+                    else str(d["external_id"])
+                ),
                 "symbol": sym,
+                "source_type": src,
                 "filing_date": str(d.get("filing_date") or ""),
                 "transaction_date": tx_date,
                 "insider_name": insider_name,
@@ -130,6 +148,7 @@ async def get_insider_trades(
                 "code": code,
                 "shares": shares,
                 "value_usd": value_usd,
+                "amount_label": d.get("amount_label"),
                 "fill_count": 1,
                 "tags": norm_tags,
                 "sec_url": str(d.get("sec_url") or ""),
@@ -145,6 +164,7 @@ async def get_insider_trades(
     merged_items: list[InsiderTradeDTO] = []
     buy_count = 0
     sell_count = 0
+    congress_count = 0
     cluster_buy_count = 0
     cluster_sell_count = 0
     exec_buy_count = 0
@@ -152,6 +172,7 @@ async def get_insider_trades(
 
     for g in grouped.values():
         code_val: Literal["P", "S"] = g["code"]
+        src_val: Literal["form4", "congress"] = g["source_type"]
         tags = [t for t in tag_order if t in g["tags"]]
         total_shares = round(float(g["shares"]), 2)
         total_val = round(float(g["value_usd"]), 2)
@@ -159,6 +180,8 @@ async def get_insider_trades(
             round(total_val / total_shares, 2) if total_shares > 0 and total_val > 0 else 0.0
         )
 
+        if src_val == "congress":
+            congress_count += 1
         if code_val == "P":
             buy_count += 1
         else:
@@ -180,6 +203,7 @@ async def get_insider_trades(
                 symbol=sym,
                 name=m_name,
                 sector_cn=m_sec,
+                source_type=src_val,
                 filing_date=str(g["filing_date"]),
                 transaction_date=str(g["transaction_date"]),
                 insider_name=str(g["insider_name"]),
@@ -188,6 +212,7 @@ async def get_insider_trades(
                 shares=total_shares,
                 price=avg_price,
                 value_usd=total_val,
+                amount_label=g.get("amount_label"),
                 fill_count=int(g["fill_count"]),
                 signal_tags=tags,
                 sec_url=str(g["sec_url"]),
@@ -199,6 +224,7 @@ async def get_insider_trades(
         total_trades=len(merged_items),
         buy_count=buy_count,
         sell_count=sell_count,
+        congress_count=congress_count,
         cluster_buy_count=cluster_buy_count,
         cluster_sell_count=cluster_sell_count,
         exec_buy_count=exec_buy_count,
@@ -206,12 +232,6 @@ async def get_insider_trades(
         last_synced_at=last_synced,
         items=merged_items[:limit],
     )
-
-
-async def _get_universe_symbols(db: Any) -> list[str]:
-    cursor = db["market_snapshots"].find({"category": "equity"}, {"symbol": 1})
-    syms = [str(d["symbol"]) async for d in cursor if d.get("symbol")]
-    return syms if syms else list(CORE_LEADER_SYMBOLS)
 
 
 @router.post(
@@ -222,7 +242,7 @@ async def _get_universe_symbols(db: Any) -> list[str]:
 async def sync_insider_trades(
     request: Request,
     symbols: str = Query(
-        default="", description="Optional comma-separated symbols; defaults to full equity universe"
+        default="", description="Optional comma-separated symbols; defaults to core leaders"
     ),
     lookback_days: int = Query(default=60, ge=7, le=180),
 ) -> InsiderSyncResponse:
@@ -233,13 +253,12 @@ async def sync_insider_trades(
     target_syms = (
         [s.strip().upper() for s in symbols.split(",") if s.strip()]
         if symbols.strip()
-        else await _get_universe_symbols(mongo.db)
+        else list(CORE_LEADER_SYMBOLS)
     )
-    max_filings = 3 if len(target_syms) > 60 else 5
 
     async def _do_sync() -> InsiderSyncResponse:
         records: list[InsiderTradeRecord] = await _sec_provider.fetch_recent_trades(
-            target_syms, lookback_days=lookback_days, max_filings_per_symbol=max_filings
+            target_syms, lookback_days=lookback_days, max_filings_per_symbol=5
         )
         tags_map = classify_insider_signals(records)
         now = utc_now()
@@ -263,15 +282,48 @@ async def sync_insider_trades(
             res = await mongo.db["insider_trades"].bulk_write(ops, ordered=False)
             upserted = int(res.upserted_count + res.modified_count)
 
+        # Also sync US Congress / STOCK Act trades for our tracked universe
+        allowed_set = (
+            set(target_syms)
+            if symbols.strip()
+            else {
+                str(d["symbol"])
+                async for d in mongo.db["market_snapshots"].find(
+                    {"category": "equity"}, {"symbol": 1}
+                )
+            }
+        )
+        congress_recs = await _congress_provider.fetch_recent(allowed_symbols=allowed_set)
+        c_ops = [
+            UpdateOne(
+                {"source_type": "congress", "external_id": cr.external_id},
+                {
+                    "$set": {
+                        **asdict(cr),
+                        "source_type": "congress",
+                        "shares": 0.0,
+                        "price": 0.0,
+                        "signal_tags": [],
+                        "updated_at": now,
+                    }
+                },
+                upsert=True,
+            )
+            for cr in congress_recs
+        ]
+        if c_ops:
+            cres = await mongo.db["insider_trades"].bulk_write(c_ops, ordered=False)
+            upserted += int(cres.upserted_count + cres.modified_count)
+
         logger.info(
             "chips.insider_synced",
             symbols=len(target_syms),
-            fetched=len(records),
+            fetched=len(records) + len(congress_recs),
             upserted=upserted,
         )
         return InsiderSyncResponse(
             synced_symbols=len(target_syms),
-            fetched_trades=len(records),
+            fetched_trades=len(records) + len(congress_recs),
             upserted_trades=upserted,
             synced_at=now,
         )
@@ -429,18 +481,11 @@ def _fetch_chips_single(symbol: str) -> tuple[str, dict[str, Any]]:
 
 
 def _fetch_chips_batch_sync(symbols: list[str]) -> dict[str, dict[str, Any]]:
-    import time
-
     out: dict[str, dict[str, Any]] = {}
-    chunk_size = 60
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for i in range(0, len(symbols), chunk_size):
-            chunk = symbols[i : i + chunk_size]
-            for sym, payload in pool.map(_fetch_chips_single, chunk):
-                if payload:
-                    out[sym] = payload
-            if i + chunk_size < len(symbols):
-                time.sleep(0.5)
+        for sym, payload in pool.map(_fetch_chips_single, symbols):
+            if payload:
+                out[sym] = payload
     return out
 
 
@@ -585,7 +630,7 @@ async def get_institutional_ownership(request: Request) -> OwnershipListResponse
 async def sync_chips_ownership(
     request: Request,
     symbols: str = Query(
-        default="", description="Optional comma-separated symbols; defaults to full equity universe"
+        default="", description="Optional comma-separated symbols; defaults to core leaders"
     ),
 ) -> OwnershipSyncResponse:
     mongo = getattr(request.app.state, "mongo", None)
@@ -595,7 +640,7 @@ async def sync_chips_ownership(
     target_syms = (
         [s.strip().upper() for s in symbols.split(",") if s.strip()]
         if symbols.strip()
-        else await _get_universe_symbols(mongo.db)
+        else list(CORE_LEADER_SYMBOLS)
     )
 
     async def _do_sync() -> OwnershipSyncResponse:
@@ -642,4 +687,83 @@ async def sync_chips_ownership(
 
     return await _ownership_sync_flight.do(
         f"ownership_sync:{','.join(sorted(target_syms))}", _do_sync
+    )
+
+
+class StockChipsResponse(BaseModel):
+    symbol: str
+    short_interest: ShortInterestItemDTO | None = None
+    ownership: OwnershipItemDTO | None = None
+    insider_trades: list[InsiderTradeDTO]
+
+
+@router.get(
+    "/stock/{symbol}",
+    response_model=StockChipsResponse,
+    operation_id="getStockChips",
+)
+async def get_stock_chips(symbol: str, request: Request) -> StockChipsResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    sym = symbol.strip().upper()
+    insider_res = await get_insider_trades(request=request, symbol=sym, limit=60)
+
+    snap = await mongo.db["market_snapshots"].find_one(
+        {"symbol": sym}, {"symbol": 1, "name": 1, "sector_cn": 1, "chips": 1}
+    )
+    short_dto: ShortInterestItemDTO | None = None
+    owner_dto: OwnershipItemDTO | None = None
+    if snap and isinstance(snap.get("chips"), dict):
+        c = snap["chips"]
+        short_pct = c.get("short_pct_float")
+        shares_s = c.get("shares_short")
+        shares_p = c.get("shares_short_prior")
+        short_delta_pp: float | None = None
+        if short_pct is not None and shares_s and shares_p and float(shares_s) > 0:
+            prev_pct = float(short_pct) * (float(shares_p) / float(shares_s))
+            short_delta_pp = round(float(short_pct) - prev_pct, 2)
+
+        if short_pct is not None or c.get("short_ratio") is not None:
+            short_dto = ShortInterestItemDTO(
+                symbol=sym,
+                name=snap.get("name"),
+                sector_cn=snap.get("sector_cn"),
+                short_pct_float=short_pct,
+                shares_short=shares_s,
+                shares_short_prior=shares_p,
+                short_delta_pct=c.get("short_delta_pct"),
+                short_delta_pp=short_delta_pp,
+                short_ratio=c.get("short_ratio"),
+                short_date=c.get("short_date"),
+            )
+
+        if c.get("inst_own_pct") is not None or c.get("top_holders"):
+            holders = [
+                TopHolderDTO(
+                    holder=str(h.get("holder") or ""),
+                    pct_held=h.get("pct_held"),
+                    shares=h.get("shares"),
+                )
+                for h in (c.get("top_holders") or [])
+            ]
+            owner_dto = OwnershipItemDTO(
+                symbol=sym,
+                name=snap.get("name"),
+                sector_cn=snap.get("sector_cn"),
+                inst_own_pct=c.get("inst_own_pct"),
+                prev_inst_own_pct=None,
+                inst_delta_pct=None,
+                insider_own_pct=c.get("insider_own_pct"),
+                top3_pct=c.get("top3_pct"),
+                top_holders=holders,
+                period_date=c.get("period_date"),
+            )
+
+    return StockChipsResponse(
+        symbol=sym,
+        short_interest=short_dto,
+        ownership=owner_dto,
+        insider_trades=insider_res.items,
     )

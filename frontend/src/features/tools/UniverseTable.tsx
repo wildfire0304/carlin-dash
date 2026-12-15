@@ -15,6 +15,7 @@ import {
   volRatioLabel,
   volRatioTone,
 } from "@/features/tools/cells";
+import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -399,7 +400,7 @@ export function UniverseTable({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("market_cap");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [visibleCount, setVisibleCount] = useState(60);
+  const [visibleCount, setVisibleCount] = useState(20);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -432,7 +433,7 @@ export function UniverseTable({
 
   const patch = (next: Partial<FilterState>) => {
     setFilters((prev) => ({ ...prev, ...next }));
-    setVisibleCount(60);
+    setVisibleCount(20);
   };
 
   const resetFilters = () => {
@@ -440,7 +441,7 @@ export function UniverseTable({
     setQuery("");
     setSort("market_cap");
     setSortDir("desc");
-    setVisibleCount(60);
+    setVisibleCount(20);
     setOpenMenu(null);
   };
 
@@ -611,7 +612,7 @@ export function UniverseTable({
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                setVisibleCount(60);
+                setVisibleCount(20);
               }}
               placeholder="代码 / 名称 / 赛道..."
               className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
@@ -1108,18 +1109,12 @@ export function UniverseTable({
               ))}
             </div>
 
-            {visibleCount < rows.length && (
-              <div className="pt-3 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount((c) => c + 80)}
-                  className="px-4 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-xs text-[var(--text-secondary)] transition-colors"
-                >
-                  再显示 {Math.min(80, rows.length - visibleCount)} 只（剩余{" "}
-                  {rows.length - visibleCount} 只）
-                </button>
-              </div>
-            )}
+            <InfiniteScrollSentinel
+              visibleCount={visibleCount}
+              totalCount={rows.length}
+              step={20}
+              onLoadMore={() => setVisibleCount((c) => c + 20)}
+            />
           </>
         )}
       </div>

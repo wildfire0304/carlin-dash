@@ -231,6 +231,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chips/stock/{symbol}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Stock Chips */
+    get: operations["getStockChips"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -453,6 +470,8 @@ export interface components {
       buy_count: number;
       /** Sell Count */
       sell_count: number;
+      /** Congress Count */
+      congress_count: number;
       /** Cluster Buy Count */
       cluster_buy_count: number;
       /** Cluster Sell Count */
@@ -490,6 +509,12 @@ export interface components {
       name?: string | null;
       /** Sector Cn */
       sector_cn?: string | null;
+      /**
+       * Source Type
+       * @default form4
+       * @enum {string}
+       */
+      source_type: "form4" | "congress";
       /** Filing Date */
       filing_date: string;
       /** Transaction Date */
@@ -509,6 +534,8 @@ export interface components {
       price: number;
       /** Value Usd */
       value_usd: number;
+      /** Amount Label */
+      amount_label?: string | null;
       /**
        * Fill Count
        * @default 1
@@ -966,6 +993,15 @@ export interface components {
       last_synced_at?: string | null;
       /** Items */
       items: components["schemas"]["ShortInterestItemDTO"][];
+    };
+    /** StockChipsResponse */
+    StockChipsResponse: {
+      /** Symbol */
+      symbol: string;
+      short_interest?: components["schemas"]["ShortInterestItemDTO"] | null;
+      ownership?: components["schemas"]["OwnershipItemDTO"] | null;
+      /** Insider Trades */
+      insider_trades: components["schemas"]["InsiderTradeDTO"][];
     };
     /** StockDetailResponse */
     StockDetailResponse: {
@@ -1645,6 +1681,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OwnershipSyncResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getStockChips: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockChipsResponse"];
         };
       };
       /** @description Validation Error */

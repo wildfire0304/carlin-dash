@@ -6,6 +6,7 @@ import {
   useSyncChipsOwnership,
   useSyncInsiderTrades,
 } from "@/features/chips/api";
+import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatPrice, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
@@ -26,6 +27,7 @@ type InsiderFilter =
   | "all"
   | "buy"
   | "sell"
+  | "congress"
   | "cluster_buy"
   | "exec_buy"
   | "large_buy"
@@ -102,6 +104,7 @@ export function ChipsPage() {
   const [expandedOwner, setExpandedOwner] = useState<string | null>(null);
   const [onlyWatchlist, setOnlyWatchlist] = useState(false);
   const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(20);
 
   const {
     data: insiderData,
@@ -117,6 +120,7 @@ export function ChipsPage() {
   const switchTab = (next: ChipsTab) => {
     setTab(next);
     setQuery("");
+    setVisibleCount(20);
   };
 
   const insiderItems = useMemo(() => insiderData?.items ?? [], [insiderData?.items]);
@@ -125,6 +129,7 @@ export function ChipsPage() {
     return insiderItems.filter((it: InsiderTradeItem) => {
       if (filter === "buy" && it.transaction_code !== "P") return false;
       if (filter === "sell" && it.transaction_code !== "S") return false;
+      if (filter === "congress" && it.source_type !== "congress") return false;
       if (filter === "cluster_buy" && !it.signal_tags.includes("cluster_buy")) return false;
       if (filter === "cluster_sell" && !it.signal_tags.includes("cluster_sell")) return false;
       if (filter === "exec_buy" && !it.signal_tags.includes("exec_buy")) return false;
@@ -286,6 +291,7 @@ export function ChipsPage() {
                   { key: "all", label: "全部", count: insiderData?.total_trades ?? 0 },
                   { key: "buy", label: "仅看买入", count: insiderData?.buy_count ?? 0 },
                   { key: "sell", label: "仅看卖出", count: insiderData?.sell_count ?? 0 },
+                  { key: "congress", label: "政客披露", count: insiderData?.congress_count ?? 0 },
                   {
                     key: "cluster_buy",
                     label: "扎堆买入",
@@ -310,7 +316,10 @@ export function ChipsPage() {
                   <button
                     key={f.key}
                     type="button"
-                    onClick={() => setFilter(f.key)}
+                    onClick={() => {
+                      setFilter(f.key);
+                      setVisibleCount(20);
+                    }}
                     className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                       active
                         ? "bg-[var(--accent-brand)] text-white font-medium"
@@ -402,7 +411,7 @@ export function ChipsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
-                      {filteredInsider.map((it) => {
+                      {filteredInsider.slice(0, visibleCount).map((it) => {
                         const inWatch = watchSymbols.includes(it.symbol);
                         return (
                           <tr
@@ -440,27 +449,42 @@ export function ChipsPage() {
                               </div>
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
-                              <span
-                                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${dirBadge(it.transaction_code)}`}
-                              >
-                                {it.transaction_code === "P" ? "买入" : "卖出"}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-num whitespace-nowrap">
-                              <div className="text-[var(--text-primary)]">
-                                {formatShares(it.shares)} 股
-                                {it.fill_count > 1 && (
-                                  <span className="ml-1 text-[10px] text-[var(--text-muted)]">
-                                    ({it.fill_count}笔)
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${dirBadge(it.transaction_code)}`}
+                                >
+                                  {it.transaction_code === "P" ? "买入" : "卖出"}
+                                </span>
+                                {it.source_type === "congress" && (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/15 text-indigo-500 dark:text-indigo-400">
+                                    政客
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[10px] text-[var(--text-muted)]">
-                                {it.price > 0 ? `$${formatPrice(it.price)}` : "—"}
-                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-num whitespace-nowrap">
+                              {it.source_type === "congress" ? (
+                                <span className="text-[11px] text-[var(--text-muted)]">
+                                  披露区间
+                                </span>
+                              ) : (
+                                <>
+                                  <div className="text-[var(--text-primary)]">
+                                    {formatShares(it.shares)} 股
+                                    {it.fill_count > 1 && (
+                                      <span className="ml-1 text-[10px] text-[var(--text-muted)]">
+                                        ({it.fill_count}笔)
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-[var(--text-muted)]">
+                                    {it.price > 0 ? `$${formatPrice(it.price)}` : "—"}
+                                  </div>
+                                </>
+                              )}
                             </td>
                             <td className="py-2.5 px-3 text-right font-num font-medium whitespace-nowrap">
-                              {formatTradeUsd(it.value_usd)}
+                              {it.amount_label ? it.amount_label : formatTradeUsd(it.value_usd)}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
                               <div className="flex items-center gap-1 flex-wrap">
@@ -501,7 +525,7 @@ export function ChipsPage() {
 
                 {/* Mobile cards */}
                 <div className="lg:hidden divide-y divide-[var(--border-subtle)]/70">
-                  {filteredInsider.map((it) => (
+                  {filteredInsider.slice(0, visibleCount).map((it) => (
                     <div key={it.external_id} className="py-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -529,7 +553,7 @@ export function ChipsPage() {
                           })}
                         </div>
                         <span className="font-num font-semibold text-xs shrink-0">
-                          {formatTradeUsd(it.value_usd)}
+                          {it.amount_label ? it.amount_label : formatTradeUsd(it.value_usd)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
@@ -542,6 +566,12 @@ export function ChipsPage() {
                     </div>
                   ))}
                 </div>
+                <InfiniteScrollSentinel
+                  visibleCount={visibleCount}
+                  totalCount={filteredInsider.length}
+                  step={20}
+                  onLoadMore={() => setVisibleCount((c) => c + 20)}
+                />
               </>
             )}
           </div>
@@ -717,7 +747,7 @@ export function ChipsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {filteredShorts.map((it) => {
+                    {filteredShorts.slice(0, visibleCount).map((it) => {
                       const pp = it.short_delta_pp;
                       const pct = it.short_delta_pct;
                       const val = pp ?? pct;
@@ -778,6 +808,12 @@ export function ChipsPage() {
                     })}
                   </tbody>
                 </table>
+                <InfiniteScrollSentinel
+                  visibleCount={visibleCount}
+                  totalCount={filteredShorts.length}
+                  step={20}
+                  onLoadMore={() => setVisibleCount((c) => c + 20)}
+                />
               </div>
             )}
           </div>
@@ -898,7 +934,7 @@ export function ChipsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {filteredOwnership.map((it) => {
+                    {filteredOwnership.slice(0, visibleCount).map((it) => {
                       const top1 = it.top_holders[0];
                       const isOpen = expandedOwner === it.symbol;
                       return (
@@ -1003,6 +1039,12 @@ export function ChipsPage() {
                     })}
                   </tbody>
                 </table>
+                <InfiniteScrollSentinel
+                  visibleCount={visibleCount}
+                  totalCount={filteredOwnership.length}
+                  step={20}
+                  onLoadMore={() => setVisibleCount((c) => c + 20)}
+                />
               </div>
             )}
           </div>

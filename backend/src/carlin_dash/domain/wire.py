@@ -492,7 +492,17 @@ def classify_category(text: str, source: str = "bubbleseek") -> WireCategory:
 
 
 def classify_sentiment(text: str) -> WireSentiment:
-    """Determine bullish / bearish / neutral sentiment via keyword scoring."""
+    """Determine bullish / bearish / neutral sentiment via keyword & option-flow scoring."""
+    if "#期权" in text or "期权异动" in text:
+        if "Call" in text and "Ask侧" in text:
+            return "bullish"
+        if "Put" in text and "Ask侧" in text:
+            return "bearish"
+        if "Call" in text and "Bid侧" in text:
+            return "bearish"
+        if "Put" in text and "Bid侧" in text:
+            return "bullish"
+
     lowered = text.lower()
     bull_score = sum(1 for kw in _BULLISH_KEYWORDS if kw.lower() in lowered)
     bear_score = sum(1 for kw in _BEARISH_KEYWORDS if kw.lower() in lowered)

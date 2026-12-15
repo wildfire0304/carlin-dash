@@ -1,3 +1,4 @@
+import { OptionFlowCard, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import {
   type WireItem,
   useSyncWireFeed,
@@ -426,6 +427,7 @@ export function WirePage() {
                             ? "border-l-2 border-l-purple-500"
                             : "";
 
+                      const optionFlow = parseOptionFlowText(item.text);
                       const { headline, body } = splitHeadlineAndBody(item.text);
                       const isLong = body.length > 130 || body.split("\n").length > 3;
                       const expanded = expandedIds.has(item.external_id);
@@ -453,16 +455,25 @@ export function WirePage() {
                               </span>
                               <span
                                 className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                                  isSec
-                                    ? "bg-amber-500/15 text-amber-500"
-                                    : "bg-sky-500/10 text-sky-500"
+                                  optionFlow
+                                    ? "bg-orange-500/15 text-orange-500"
+                                    : isSec
+                                      ? "bg-amber-500/15 text-amber-500"
+                                      : "bg-sky-500/10 text-sky-500"
                                 }`}
                               >
-                                {isSec ? "SEC 8-K" : "市场快讯"}
+                                {optionFlow ? "期权异动" : isSec ? "SEC 8-K" : "市场快讯"}
                               </span>
-                              <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
-                                {CATEGORY_LABEL[item.category]}
-                              </span>
+                              {!optionFlow && (
+                                <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+                                  {CATEGORY_LABEL[item.category]}
+                                </span>
+                              )}
+                              {optionFlow?.side && (
+                                <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                                  {optionFlow.side}
+                                </span>
+                              )}
                               {item.sentiment !== "neutral" && (
                                 <span
                                   className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${sentMeta.badgeClass}`}
@@ -485,45 +496,49 @@ export function WirePage() {
                             )}
                           </div>
 
-                          <div className="mt-2 space-y-1">
-                            <div
-                              className={`text-sm leading-snug text-[var(--text-primary)] ${
-                                body ? "font-semibold" : ""
-                              }`}
-                            >
-                              {headline}
-                            </div>
-                            {body && (
-                              <div>
-                                <p
-                                  className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-muted)] ${
-                                    isLong && !expanded ? "line-clamp-3" : ""
-                                  }`}
-                                >
-                                  {body}
-                                </p>
-                                {isLong && (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleExpand(item.external_id)}
-                                    className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-sky-500 hover:underline"
-                                  >
-                                    {expanded ? (
-                                      <>
-                                        收起 <ChevronUp className="h-3 w-3" />
-                                      </>
-                                    ) : (
-                                      <>
-                                        展开全文 <ChevronDown className="h-3 w-3" />
-                                      </>
-                                    )}
-                                  </button>
-                                )}
+                          {optionFlow ? (
+                            <OptionFlowCard flow={optionFlow} />
+                          ) : (
+                            <div className="mt-2 space-y-1">
+                              <div
+                                className={`text-sm leading-snug text-[var(--text-primary)] ${
+                                  body ? "font-semibold" : ""
+                                }`}
+                              >
+                                {headline}
                               </div>
-                            )}
-                          </div>
+                              {body && (
+                                <div>
+                                  <p
+                                    className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-muted)] ${
+                                      isLong && !expanded ? "line-clamp-3" : ""
+                                    }`}
+                                  >
+                                    {body}
+                                  </p>
+                                  {isLong && (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleExpand(item.external_id)}
+                                      className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-sky-500 hover:underline"
+                                    >
+                                      {expanded ? (
+                                        <>
+                                          收起 <ChevronUp className="h-3 w-3" />
+                                        </>
+                                      ) : (
+                                        <>
+                                          展开全文 <ChevronDown className="h-3 w-3" />
+                                        </>
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
 
-                          {item.symbols.length > 0 && (
+                          {!optionFlow && item.symbols.length > 0 && (
                             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                               {item.symbols.map((sym) => {
                                 const inWatchlist = watchlistSet.has(sym);

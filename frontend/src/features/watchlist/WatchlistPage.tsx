@@ -366,23 +366,33 @@ export function WatchlistPage() {
                 </button>
 
                 {(al.optionFlow || al.detail) && (
-                  <div
-                    role="tooltip"
-                    className="pointer-events-none invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 w-[330px] sm:w-[420px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
-                  >
-                    {al.title && (
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                        <span className="font-medium text-[var(--text-secondary)]">{al.title}</span>
-                        <span>点击直达 →</span>
-                      </div>
-                    )}
-                    {al.optionFlow ? (
-                      <OptionFlowCard flow={al.optionFlow} />
-                    ) : (
-                      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">
-                        {al.detail}
-                      </p>
-                    )}
+                  <div className="invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute left-0 top-full pt-1.5 z-50 w-[330px] sm:w-[420px]">
+                    <div
+                      role="tooltip"
+                      className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
+                    >
+                      {al.title && (
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                          <span className="font-medium text-[var(--text-secondary)]">
+                            {al.title}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openStock(al.symbol)}
+                            className="shrink-0 font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
+                          >
+                            点击直达 →
+                          </button>
+                        </div>
+                      )}
+                      {al.optionFlow ? (
+                        <OptionFlowCard flow={al.optionFlow} />
+                      ) : (
+                        <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">
+                          {al.detail}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

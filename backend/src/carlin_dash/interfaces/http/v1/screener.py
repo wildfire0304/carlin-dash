@@ -21,6 +21,7 @@ from carlin_dash.interfaces.http.v1.watchlist import _fetch_enrichments_sync
 
 router = APIRouter(prefix="/screener", tags=["screener"])
 _leader_ext_flight = Singleflight()
+_bg_tasks: set[asyncio.Task[None]] = set()
 EXT_QUOTE_TTL = timedelta(minutes=5)
 
 # Curated 45 high-attention bellwether US stocks for Tab 1 (核心龙头点位)
@@ -352,7 +353,9 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
                     {"symbol": sym}, {"$set": update_fields}
                 )
 
-        asyncio.create_task(_refresh_leaders_bg())
+        task = asyncio.create_task(_refresh_leaders_bg())
+        _bg_tasks.add(task)
+        task.add_done_callback(_bg_tasks.discard)
 
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}

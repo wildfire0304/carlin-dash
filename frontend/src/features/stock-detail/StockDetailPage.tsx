@@ -443,6 +443,7 @@ export function StockDetailPage() {
                 }
               >
                 <PriceChart
+                  symbol={data.symbol}
                   bars={data.bars}
                   targetBuy={plan.targetBuy}
                   stopLoss={plan.stopLoss}

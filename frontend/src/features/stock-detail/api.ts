@@ -8,6 +8,27 @@ export type StockProfile = components["schemas"]["ProfileDTO"];
 export type StockAnalyst = components["schemas"]["AnalystDTO"];
 export type StockPeer = components["schemas"]["PeerDTO"];
 export type StockFinancials = components["schemas"]["StockFinancialsResponse"];
+export type StockIntraday = components["schemas"]["IntradayResponse"];
+
+export function useStockIntraday(symbol: string, enabled = true) {
+  const upper = symbol.trim().toUpperCase();
+  return useQuery({
+    queryKey: ["stock-intraday", upper],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/stocks/{symbol}/intraday", {
+        params: { path: { symbol: upper } },
+      });
+      if (error || !data) {
+        throw error ?? new Error(`Failed to load intraday for ${upper}`);
+      }
+      return data;
+    },
+    enabled: enabled && upper.length > 0,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    retry: 0,
+  });
+}
 
 export function useStockFinancials(symbol: string, enabled = true) {
   const upper = symbol.trim().toUpperCase();

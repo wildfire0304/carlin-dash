@@ -1,4 +1,8 @@
-import type { StockBar } from "@/features/stock-detail/api";
+import { type StockBar, useStockIntraday } from "@/features/stock-detail/api";
+import { formatTimestampInTz } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
+import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
+import { Skeleton } from "@/shared/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
@@ -13,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
  */
 
 const RANGES = [
+  { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
   { key: "1M", label: "1M", count: 22 },
   { key: "3M", label: "3M", count: 64 },
   { key: "6M", label: "6M", count: 127 },
@@ -20,6 +25,12 @@ const RANGES = [
 ] as const;
 
 type RangeKey = (typeof RANGES)[number]["key"];
+
+function formatIntradayAxis(iso: string, tz: TimezoneMode): string {
+  if (iso.length <= 10) return iso.slice(5);
+  const full = formatTimestampInTz(iso, tz);
+  return full.slice(-5);
+}
 
 const EMA_SPECS = [
   { span: 20, label: "EMA20", color: "var(--accent-brand)" },
@@ -83,18 +94,29 @@ function fmtPrice(v: number): string {
 }
 
 interface PriceChartProps {
+  symbol?: string;
   bars: StockBar[];
   targetBuy?: number;
   stopLoss?: number;
   height?: number;
 }
 
-export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceChartProps) {
-  const [range, setRange] = useState<RangeKey>("6M");
+export function PriceChart({
+  symbol = "",
+  bars,
+  targetBuy,
+  stopLoss,
+  height = 320,
+}: PriceChartProps) {
+  const timezone = usePreferencesStore((s) => s.timezone);
+  const [range, setRange] = useUrlParam<RangeKey>("range", "6M", ["1D", "1M", "3M", "6M", "1Y"]);
+  const isIntraday = range === "1D";
+  const intradayQuery = useStockIntraday(symbol, isIntraday && symbol.length > 0);
+  const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : bars;
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
   const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
 
-  const closes = useMemo(() => bars.map((b) => b.c), [bars]);
+  const closes = useMemo(() => activeBars.map((b) => b.c), [activeBars]);
 
   // Averages are computed over the FULL series then sliced, so a 1M view still
   // shows a properly warmed-up MA200 instead of a truncated one.
@@ -108,8 +130,8 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
   );
 
   const visibleCount = RANGES.find((r) => r.key === range)?.count ?? Number.POSITIVE_INFINITY;
-  const start = Math.max(0, bars.length - visibleCount);
-  const view = useMemo(() => bars.slice(start), [bars, start]);
+  const start = Math.max(0, activeBars.length - visibleCount);
+  const view = useMemo(() => activeBars.slice(start), [activeBars, start]);
   const n = view.length;
 
   const geo = useMemo(() => {
@@ -130,7 +152,7 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
       if (b.l < lo) lo = b.l;
     }
     for (const ov of overlays) {
-      for (let i = start; i < bars.length; i++) {
+      for (let i = start; i < activeBars.length; i++) {
         const v = ov.series[i];
         if (v === null) continue;
         if (v > hi) hi = v;
@@ -176,14 +198,19 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
 
     const dateTickCount = Math.max(2, Math.min(5, Math.floor(plotW / 90)));
     const dateTicks = Array.from({ length: dateTickCount }, (_, k) => {
-      const i = Math.round((k * (n - 1)) / (dateTickCount - 1));
-      return { i, x: xOf(i), label: view[i]?.t.slice(5) ?? "" };
+      const i = Math.round((k * (n - 1)) / Math.max(1, dateTickCount - 1));
+      const rawT = view[i]?.t ?? "";
+      return {
+        i,
+        x: xOf(i),
+        label: isIntraday ? formatIntradayAxis(rawT, timezone) : rawT.slice(5),
+      };
     });
 
     const linePath = (series: (number | null)[]) => {
       let d = "";
       let open = false;
-      for (let i = start; i < bars.length; i++) {
+      for (let i = start; i < activeBars.length; i++) {
         const v = series[i];
         if (v === null) {
           open = false;
@@ -217,7 +244,19 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
       last: view[n - 1],
       lastY: yOf(view[n - 1].c),
     };
-  }, [width, height, n, view, bars.length, start, overlays, targetBuy, stopLoss]);
+  }, [
+    width,
+    height,
+    n,
+    view,
+    activeBars.length,
+    start,
+    overlays,
+    targetBuy,
+    stopLoss,
+    isIntraday,
+    timezone,
+  ]);
 
   const lastChange = useMemo(() => {
     if (n === 0) return 0;
@@ -228,7 +267,7 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
   const hovered = hover && view[hover.i] ? view[hover.i] : null;
   const hoveredPrev = hover && hover.i > 0 ? view[hover.i - 1].c : hovered?.o;
 
-  if (bars.length === 0) {
+  if (!isIntraday && bars.length === 0) {
     return (
       <div className="h-[240px] flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50">
         暂无日线数据（上游未返回该标的的历史行情）
@@ -280,7 +319,17 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
       </div>
 
       <div ref={wrapRef} className="relative select-none">
-        {geo && (
+        {isIntraday && intradayQuery.isLoading ? (
+          <Skeleton className="h-[320px] w-full rounded-lg" />
+        ) : isIntraday && activeBars.length === 0 ? (
+          <div
+            style={{ height }}
+            className="flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50"
+          >
+            暂无最近交易日 5 分钟分时数据
+          </div>
+        ) : null}
+        {!(isIntraday && (intradayQuery.isLoading || activeBars.length === 0)) && geo && (
           <svg
             width={width}
             height={height}
@@ -470,7 +519,9 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
               top: 8,
             }}
           >
-            <div className="text-[var(--text-muted)] mb-0.5">{hovered.t}</div>
+            <div className="text-[var(--text-muted)] mb-0.5">
+              {isIntraday ? formatTimestampInTz(hovered.t, timezone) : hovered.t}
+            </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
               <span className="text-[var(--text-muted)]">开</span>
               <span className="text-right text-[var(--text-primary)]">{hovered.o.toFixed(2)}</span>

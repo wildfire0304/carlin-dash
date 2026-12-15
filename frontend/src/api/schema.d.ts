@@ -163,6 +163,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/stocks/{symbol}/intraday": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Stock Intraday
+     * @description Return latest session 5-minute intraday OHLCV bars (2m cache).
+     */
+    get: operations["getStockIntraday"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/chips/insider": {
     parameters: {
       query?: never;
@@ -947,6 +967,25 @@ export interface components {
       signal_tags: ("cluster_buy" | "cluster_sell" | "exec_buy" | "large_buy")[];
       /** Sec Url */
       sec_url: string;
+    };
+    /** IntradayResponse */
+    IntradayResponse: {
+      /** Symbol */
+      symbol: string;
+      /**
+       * Interval
+       * @default 5m
+       */
+      interval: string;
+      /** As Of Date */
+      as_of_date: string;
+      /** Bars */
+      bars: components["schemas"]["BarDTO"][];
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "live" | "cache" | "none";
     };
     /**
      * JobStatus
@@ -2198,6 +2237,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StockFinancialsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getStockIntraday: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IntradayResponse"];
         };
       };
       /** @description Validation Error */

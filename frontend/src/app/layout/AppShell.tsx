@@ -1,4 +1,5 @@
 import { useDashboardOverview } from "@/features/dashboard/api";
+import { useSymbolSearch } from "@/features/watchlist/api";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
@@ -118,6 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [tzMenuOpen, setTzMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
+  const { data: cmdSymbolMatches } = useSymbolSearch(cmdOpen ? cmdQuery : "");
   const cmdInputRef = useRef<HTMLInputElement>(null);
   const tzMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -189,11 +191,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const trimmedCmd = cmdQuery.trim();
+  const upperCmd = trimmedCmd.toUpperCase();
+  const isDirectTicker = /^[A-Z]{1,5}([.-][A-Z])?$/.test(upperCmd);
+  const symbolResults = cmdSymbolMatches ?? [];
+  const hasExactSymbol = symbolResults.some((s) => s.symbol === upperCmd);
+
   const filteredItems = ALL_NAV_ITEMS.filter(
     (item) =>
-      item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()) ||
-      item.shortDesc.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
+      item.label.toLowerCase().includes(trimmedCmd.toLowerCase()) ||
+      item.shortDesc.toLowerCase().includes(trimmedCmd.toLowerCase()),
   );
+
+  const jumpTo = (to: string) => {
+    navigate(to);
+    setCmdOpen(false);
+    setCmdQuery("");
+  };
 
   const renderNavGroups = (collapsed: boolean) => (
     <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
@@ -496,35 +510,96 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="text"
                 value={cmdQuery}
                 onChange={(e) => setCmdQuery(e.target.value)}
-                placeholder="输入模块名称快速跳转..."
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  if (symbolResults[0]) {
+                    jumpTo(`/stock/${encodeURIComponent(symbolResults[0].symbol)}`);
+                  } else if (isDirectTicker) {
+                    jumpTo(`/stock/${encodeURIComponent(upperCmd)}`);
+                  } else if (filteredItems[0]) {
+                    jumpTo(filteredItems[0].to);
+                  }
+                }}
+                placeholder="输入代码 / 公司名（如 NVDA、英伟达）或目录..."
                 className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
               <kbd className="font-num text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)]">
                 ESC
               </kbd>
             </div>
-            <div className="max-h-72 overflow-y-auto p-2 space-y-0.5">
-              {filteredItems.map(({ to, label, shortDesc, icon: Icon }) => (
-                <button
-                  key={to}
-                  type="button"
-                  onClick={() => {
-                    navigate(to);
-                    setCmdOpen(false);
-                    setCmdQuery("");
-                  }}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
-                >
-                  <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
-                    <Icon className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
-                    <span>{label}</span>
-                  </span>
-                  <span className="text-xs text-[var(--text-muted)] truncate">{shortDesc}</span>
-                </button>
-              ))}
-              {filteredItems.length === 0 && (
+            <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+              {trimmedCmd.length > 0 && (symbolResults.length > 0 || isDirectTicker) && (
+                <div className="space-y-0.5 pb-1.5 border-b border-[var(--border-subtle)]">
+                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    个股直达
+                  </div>
+                  {symbolResults.slice(0, 6).map((item) => (
+                    <button
+                      key={item.symbol}
+                      type="button"
+                      onClick={() => jumpTo(`/stock/${encodeURIComponent(item.symbol)}`)}
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)] min-w-0">
+                        <span className="font-num font-bold text-[var(--accent-brand)] shrink-0">
+                          {item.symbol}
+                        </span>
+                        <span className="truncate text-xs text-[var(--text-secondary)]">
+                          {item.name}
+                        </span>
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                        {item.sector_cn}
+                      </span>
+                    </button>
+                  ))}
+                  {isDirectTicker && !hasExactSymbol && (
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(`/stock/${encodeURIComponent(upperCmd)}`)}
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                    >
+                      <span className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+                        <span className="font-num font-bold text-[var(--accent-brand)]">
+                          {upperCmd}
+                        </span>
+                        <span className="text-xs text-[var(--text-secondary)]">
+                          直达美股个股详情页
+                        </span>
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)]">Enter ↵</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {filteredItems.length > 0 && (
+                <div className="space-y-0.5">
+                  {trimmedCmd.length > 0 && (
+                    <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      功能目录
+                    </div>
+                  )}
+                  {filteredItems.map(({ to, label, shortDesc, icon: Icon }) => (
+                    <button
+                      key={to}
+                      type="button"
+                      onClick={() => jumpTo(to)}
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
+                        <Icon className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                        <span>{label}</span>
+                      </span>
+                      <span className="text-xs text-[var(--text-muted)] truncate">{shortDesc}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {filteredItems.length === 0 && symbolResults.length === 0 && !isDirectTicker && (
                 <div className="py-6 text-center text-xs text-[var(--text-muted)]">
-                  未找到匹配目录
+                  未找到匹配的标的或目录
                 </div>
               )}
             </div>

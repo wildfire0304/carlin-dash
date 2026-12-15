@@ -28,6 +28,7 @@ from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/calendar", tags=["calendar"])
 _calendar_sync_flight = Singleflight()
+_bg_tasks: set[asyncio.Task[None]] = set()
 
 BeatMissStatus = Literal["beat", "miss", "meet", "reported"]
 DivergenceKind = Literal["beat_drop", "miss_rally", "aligned", "unknown"]
@@ -381,6 +382,14 @@ async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
     return len(items)
 
 
+def _shift_month(ym: str, delta: int) -> str:
+    year_s, mon_s = ym.split("-")
+    year, mon = int(year_s), int(mon_s)
+    total = year * 12 + (mon - 1) + delta
+    ny, nm = divmod(total, 12)
+    return f"{ny:04d}-{nm + 1:02d}"
+
+
 async def _ensure_nasdaq_month_synced(mongo: Any, target_month: str, today: date) -> None:
     cache_doc = await mongo.db["calendar_month_sync"].find_one({"_id": target_month})
     if (
@@ -396,6 +405,18 @@ async def _ensure_nasdaq_month_synced(mongo: Any, target_month: str, today: date
         )
     except Exception as exc:
         logger.warning("nasdaq_month_sync_failed", month=target_month, error=str(exc))
+
+
+def _prewarm_future_months(mongo: Any, target_month: str, today: date, ahead: int = 2) -> None:
+    for offset in range(1, ahead + 1):
+        fut_month = _shift_month(target_month, offset)
+
+        async def _job(m: str = fut_month) -> None:
+            await _ensure_nasdaq_month_synced(mongo, m, today)
+
+        task = asyncio.create_task(_job())
+        _bg_tasks.add(task)
+        task.add_done_callback(_bg_tasks.discard)
 
 
 @router.get(
@@ -417,6 +438,7 @@ async def get_calendar_earnings(
     )
 
     await _ensure_nasdaq_month_synced(mongo, target_month, today)
+    _prewarm_future_months(mongo, target_month, today, ahead=2)
 
     arch_count = await mongo.db["earnings_archive"].count_documents({})
     if arch_count == 0:
@@ -734,14 +756,15 @@ async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
     cur_month = today.strftime("%Y-%m")
 
     async def _full_sync() -> CalendarSyncResponse:
-        nasdaq_res, arch_res = await asyncio.gather(
-            _sync_nasdaq_month(mongo, cur_month, today),
+        months = [_shift_month(cur_month, offset) for offset in range(3)]
+        nasdaq_counts, arch_res = await asyncio.gather(
+            asyncio.gather(*[_sync_nasdaq_month(mongo, m, today) for m in months]),
             _run_calendar_sync(mongo, list(CORE_LEADER_SYMBOLS)),
         )
         return CalendarSyncResponse(
             synced_symbols=arch_res.synced_symbols,
             upserted_archive=arch_res.upserted_archive,
-            updated_upcoming=arch_res.updated_upcoming + nasdaq_res,
+            updated_upcoming=arch_res.updated_upcoming + sum(nasdaq_counts),
             synced_at=arch_res.synced_at,
         )
 

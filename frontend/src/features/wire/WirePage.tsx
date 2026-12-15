@@ -350,7 +350,7 @@ export function WirePage() {
                         </span>
                       </div>
 
-                      {item.url && (
+                      {item.url && item.source !== "bubbleseek" && (
                         <a
                           href={item.url}
                           target="_blank"

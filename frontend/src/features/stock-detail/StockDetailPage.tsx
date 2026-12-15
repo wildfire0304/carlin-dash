@@ -901,7 +901,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
                         : "中性"}
                   </span>
                 </div>
-                {item.url && (
+                {item.url && item.source !== "bubbleseek" && (
                   <a
                     href={item.url}
                     target="_blank"

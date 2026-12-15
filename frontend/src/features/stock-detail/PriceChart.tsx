@@ -55,6 +55,12 @@ const EMA_SPECS = [
   { span: 200, label: "MA200", color: "#f59e0b" },
 ] as const;
 
+const DRAWING_COLORS = {
+  hline: "#06b6d4",
+  trendline: "#ec4899",
+  arrow: "#f97316",
+} as const;
+
 const PAD_TOP = 10;
 const PAD_RIGHT = 52;
 const PAD_LEFT = 2;
@@ -621,7 +627,7 @@ export function PriceChart({
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-brand)" />
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={DRAWING_COLORS.arrow} />
               </marker>
               <marker
                 id={arrowSelMarkerId}
@@ -751,7 +757,13 @@ export function PriceChart({
             <g clipPath={`url(#${clipId})`}>
               {visibleDrawings.map((d: ChartDrawing) => {
                 const isSel = d.id === selectedId;
-                const stroke = isSel ? "var(--accent-warn)" : "var(--accent-brand)";
+                const baseColor =
+                  d.kind === "hline"
+                    ? DRAWING_COLORS.hline
+                    : d.kind === "trendline"
+                      ? DRAWING_COLORS.trendline
+                      : DRAWING_COLORS.arrow;
+                const stroke = isSel ? "var(--accent-warn)" : baseColor;
                 if (d.kind === "hline") {
                   const y = geo.yOf(d.price);
                   return (
@@ -875,7 +887,7 @@ export function PriceChart({
                   x2={PAD_LEFT + geo.plotW}
                   y1={hover.y}
                   y2={hover.y}
-                  stroke="var(--accent-brand)"
+                  stroke={DRAWING_COLORS.hline}
                   strokeWidth={1.2}
                   strokeDasharray="4 4"
                   opacity={0.75}
@@ -897,7 +909,7 @@ export function PriceChart({
                         y1={y1}
                         x2={x2}
                         y2={y2}
-                        stroke="var(--accent-brand)"
+                        stroke={tool === "arrow" ? DRAWING_COLORS.arrow : DRAWING_COLORS.trendline}
                         strokeWidth={1.5}
                         strokeDasharray="5 3"
                         opacity={0.85}
@@ -949,7 +961,7 @@ export function PriceChart({
                   y={y + 3}
                   fontSize={9}
                   fontWeight={600}
-                  fill={isSel ? "var(--accent-warn)" : "var(--accent-brand)"}
+                  fill={isSel ? "var(--accent-warn)" : DRAWING_COLORS.hline}
                 >
                   {fmtPrice(d.price)}
                 </text>

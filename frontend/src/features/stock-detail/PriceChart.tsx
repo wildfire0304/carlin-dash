@@ -28,7 +28,7 @@ const EMPTY_MAS: string[] = [];
 
 const RANGES = [
   { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
-  { key: "1m", label: "近100分", count: 100 },
+  { key: "1m", label: "当日 1m", count: 100 },
   { key: "1M", label: "1M", count: 22 },
   { key: "3M", label: "3M", count: 64 },
   { key: "6M", label: "6M", count: 127 },

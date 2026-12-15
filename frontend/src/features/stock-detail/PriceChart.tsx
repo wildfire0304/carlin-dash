@@ -28,7 +28,7 @@ const EMPTY_MAS: string[] = [];
 
 const RANGES = [
   { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
-  { key: "1m", label: "当日 1m", count: Number.POSITIVE_INFINITY },
+  { key: "1m", label: "近100分", count: 100 },
   { key: "1M", label: "1M", count: 22 },
   { key: "3M", label: "3M", count: 64 },
   { key: "6M", label: "6M", count: 127 },
@@ -136,6 +136,7 @@ export function PriceChart({
     "1Y",
   ]);
   const isIntraday = range === "1D" || range === "1m";
+  const isFullSession = range === "1D";
   const intradayInterval = range === "1m" ? "1m" : "5m";
   const intradayQuery = useStockIntraday(symbol, intradayInterval, isIntraday && symbol.length > 0);
   const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : bars;
@@ -247,22 +248,18 @@ export function PriceChart({
     lo -= pad;
     const span = hi - lo || 1;
 
-    const intervalMins = range === "1m" ? 1 : 5;
-    const totalSlots = isIntraday ? Math.round(390 / intervalMins) : n;
+    const totalSlots = isFullSession ? 78 : range === "1m" ? Math.max(n, 100) + 20 : n;
     const step = plotW / Math.max(1, totalSlots);
     const bodyW = Math.max(1.2, Math.min(11, step * 0.62));
     const xOf = (i: number) => {
-      if (!isIntraday) return PAD_LEFT + (i + 0.5) * step;
+      if (!isFullSession) return PAD_LEFT + (i + 0.5) * step;
       const bar = view[i];
       if (!bar) return PAD_LEFT + (i + 0.5) * step;
-      const slot = Math.min(
-        totalSlots - 1,
-        Math.max(0, Math.round(etMinutesFromOpen(bar.t) / intervalMins)),
-      );
+      const slot = Math.min(totalSlots - 1, Math.max(0, Math.round(etMinutesFromOpen(bar.t) / 5)));
       return PAD_LEFT + (slot + 0.5) * step;
     };
     const indexFromX = (x: number) => {
-      if (!isIntraday) {
+      if (!isFullSession) {
         return Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / step)));
       }
       let best = 0;
@@ -292,7 +289,7 @@ export function PriceChart({
       .filter((tick) => planYs.every((py) => Math.abs(py - tick.y) > 9));
 
     const dateTicks = (() => {
-      if (isIntraday && view[0]?.t.length >= 19) {
+      if (isFullSession && view[0]?.t.length >= 19) {
         const datePrefix = view[0].t.slice(0, 10);
         const tzOffset = view[0].t.slice(19) || "-05:00";
         const sessionMarks = [
@@ -371,6 +368,7 @@ export function PriceChart({
     targetBuy,
     stopLoss,
     isIntraday,
+    isFullSession,
     range,
     timezone,
   ]);

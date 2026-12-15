@@ -1,8 +1,16 @@
 import {
-  type CalendarEarningsEvent,
-  useCalendarEarnings,
-  useSyncCalendarEarnings,
-} from "@/features/calendar/api";
+  AgendaCalendarView,
+  DayDetailModal,
+  MonthCalendarView,
+  WeekCalendarView,
+} from "@/features/calendar/CalendarViews";
+import { useCalendarEarnings, useSyncCalendarEarnings } from "@/features/calendar/api";
+import {
+  type CalendarViewMode,
+  type DaySummary,
+  type EventKind,
+  buildUnifiedItems,
+} from "@/features/calendar/types";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
@@ -15,19 +23,24 @@ import {
   Copy,
   Download,
   RefreshCw,
-  Sparkles,
   Star,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-type CalendarTab = "month" | "archive";
-type ScopeFilter = "all" | "universe";
 type ArchiveFilter = "all" | "watchlist" | "beat_drop" | "miss_rally";
 
 function getCurrentMonth(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getMondayOfWeek(d: Date): Date {
+  const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = copy.getDay();
+  const diff = (day + 6) % 7;
+  copy.setDate(copy.getDate() - diff);
+  return copy;
 }
 
 function shiftMonth(ym: string, delta: number): string {
@@ -40,7 +53,6 @@ function buildMonthGrid(ym: string): { dateStr: string; day: number; inMonth: bo
   const [y, m] = ym.split("-").map(Number);
   const first = new Date(y, (m || 1) - 1, 1);
   const daysInMonth = new Date(y, m || 1, 0).getDate();
-  // Monday = 0 ... Sunday = 6
   const startOffset = (first.getDay() + 6) % 7;
 
   const cells: { dateStr: string; day: number; inMonth: boolean }[] = [];
@@ -48,8 +60,7 @@ function buildMonthGrid(ym: string): { dateStr: string; day: number; inMonth: bo
     cells.push({ dateStr: `pad-start-${i}`, day: 0, inMonth: false });
   }
   for (let day = 1; day <= daysInMonth; day += 1) {
-    const dateStr = `${ym}-${String(day).padStart(2, "0")}`;
-    cells.push({ dateStr, day, inMonth: true });
+    cells.push({ dateStr: `${ym}-${String(day).padStart(2, "0")}`, day, inMonth: true });
   }
   while (cells.length % 7 !== 0) {
     cells.push({ dateStr: `pad-end-${cells.length}`, day: 0, inMonth: false });
@@ -57,10 +68,31 @@ function buildMonthGrid(ym: string): { dateStr: string; day: number; inMonth: bo
   return cells;
 }
 
+function formatWeekDays(monday: Date): { dateStr: string; label: string }[] {
+  const names = ["周一", "周二", "三", "四", "五", "周末"];
+  const labels = ["周一", "周二", "周三", "周四", "周五", "周六"];
+  void names;
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { dateStr: iso, label: `${labels[i]} ${d.getMonth() + 1}/${d.getDate()}` };
+  });
+}
+
 export function CalendarPage() {
   const [month, setMonth] = useState(getCurrentMonth);
-  const [activeTab, setActiveTab] = useState<CalendarTab>("month");
-  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
+  const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
+  const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
+  const [onlyWatchlist, setOnlyWatchlist] = useState(false);
+  const [onlyUniverse, setOnlyUniverse] = useState(false);
+  const [showSignals, setShowSignals] = useState(true);
+  const [enabledKinds, setEnabledKinds] = useState<Record<EventKind, boolean>>({
+    earnings: true,
+    macro: true,
+    sec_8k: true,
+  });
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
   const [visibleArchive, setVisibleArchive] = useState(20);
   const [copiedIcs, setCopiedIcs] = useState(false);
@@ -72,48 +104,61 @@ export function CalendarPage() {
     [watchlistSymbols],
   );
 
-  const calQuery = useCalendarEarnings(month);
+  const queryMonth =
+    viewMode === "week"
+      ? `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}`
+      : month;
+
+  const calQuery = useCalendarEarnings(queryMonth);
   const syncMutation = useSyncCalendarEarnings();
 
-  const eventsByDate = useMemo(() => {
-    const map = new Map<string, CalendarEarningsEvent[]>();
-    for (const ev of calQuery.data?.events ?? []) {
-      if (scopeFilter === "universe" && !ev.in_universe && !watchlistSet.has(ev.symbol)) {
-        continue;
+  const unifiedItems = useMemo(
+    () =>
+      buildUnifiedItems(
+        calQuery.data?.events ?? [],
+        calQuery.data?.macro_events ?? [],
+        calQuery.data?.company_events ?? [],
+        watchlistSet,
+        enabledKinds,
+        onlyWatchlist,
+        onlyUniverse,
+      ),
+    [
+      calQuery.data?.events,
+      calQuery.data?.macro_events,
+      calQuery.data?.company_events,
+      watchlistSet,
+      enabledKinds,
+      onlyWatchlist,
+      onlyUniverse,
+    ],
+  );
+
+  const dayMap = useMemo(() => {
+    const map = new Map<string, DaySummary>();
+    const ensure = (d: string): DaySummary => {
+      let s = map.get(d);
+      if (!s) {
+        s = { items: [], notices: [] };
+        map.set(d, s);
       }
-      const list = map.get(ev.report_date) ?? [];
-      list.push(ev);
-      map.set(ev.report_date, list);
+      return s;
+    };
+    for (const item of unifiedItems) {
+      ensure(item.reportDate).items.push(item);
     }
-    // Pin watchlist symbols first inside each day cell
-    for (const [key, list] of map.entries()) {
-      list.sort((a, b) => {
-        const aw = watchlistSet.has(a.symbol) ? 1 : 0;
-        const bw = watchlistSet.has(b.symbol) ? 1 : 0;
-        if (aw !== bw) return bw - aw;
-        return (b.market_cap ?? 0) - (a.market_cap ?? 0);
-      });
-      map.set(key, list);
+    for (const sig of calQuery.data?.daily_signals ?? []) {
+      ensure(sig.report_date).signals = sig;
+    }
+    for (const notice of calQuery.data?.market_notices ?? []) {
+      ensure(notice.report_date).notices.push(notice);
     }
     return map;
-  }, [calQuery.data?.events, scopeFilter, watchlistSet]);
+  }, [unifiedItems, calQuery.data?.daily_signals, calQuery.data?.market_notices]);
 
-  const upcoming7dSorted = useMemo(() => {
-    const list = (calQuery.data?.upcoming_7d ?? []).filter((ev) => {
-      if (scopeFilter === "universe" && !ev.in_universe && !watchlistSet.has(ev.symbol)) {
-        return false;
-      }
-      return true;
-    });
-    list.sort((a, b) => {
-      const aw = watchlistSet.has(a.symbol) ? 1 : 0;
-      const bw = watchlistSet.has(b.symbol) ? 1 : 0;
-      if (aw !== bw) return bw - aw;
-      if (a.days_until !== b.days_until) return a.days_until - b.days_until;
-      return (b.market_cap ?? 0) - (a.market_cap ?? 0);
-    });
-    return list;
-  }, [calQuery.data?.upcoming_7d, scopeFilter, watchlistSet]);
+  const monthGrid = useMemo(() => buildMonthGrid(month), [month]);
+  const weekDays = useMemo(() => formatWeekDays(weekStart), [weekStart]);
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   const archiveItems = calQuery.data?.archive ?? [];
   const filteredArchive = useMemo(() => {
@@ -129,9 +174,6 @@ export function CalendarPage() {
     () => filteredArchive.slice(0, visibleArchive),
     [filteredArchive, visibleArchive],
   );
-
-  const monthGrid = useMemo(() => buildMonthGrid(month), [month]);
-  const todayStr = new Date().toISOString().slice(0, 10);
 
   const icsUrl = useMemo(() => {
     const base = `${window.location.origin}/api/v1/calendar/feed.ics`;
@@ -151,30 +193,120 @@ export function CalendarPage() {
     }
   };
 
+  const toggleKind = (kind: EventKind) => {
+    setEnabledKinds((prev) => ({ ...prev, [kind]: !prev[kind] }));
+  };
+
+  const counts = useMemo(() => {
+    const earningsCount = calQuery.data?.events.length ?? 0;
+    const macroCount = calQuery.data?.macro_events.length ?? 0;
+    const secCount = calQuery.data?.company_events.length ?? 0;
+    const sigCount = (calQuery.data?.daily_signals ?? []).reduce((acc, s) => acc + s.count, 0);
+    return {
+      total: earningsCount + macroCount + secCount,
+      earnings: earningsCount,
+      macro: macroCount,
+      sec_8k: secCount,
+      signals: sigCount,
+    };
+  }, [calQuery.data]);
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5">
+      {/* Top Bar: Month/Week Navigation + View Switcher + Subscribe */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="h-5 w-5 text-sky-500" />
-            <h1 className="text-2xl font-bold tracking-tight">日历与归档</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <CalendarIcon className="h-5 w-5 text-sky-500" />
+              <h1 className="font-mono text-2xl font-bold tracking-tight">
+                {viewMode === "week"
+                  ? `${weekDays[0]?.dateStr ?? ""} ~ ${weekDays[5]?.dateStr ?? ""}`
+                  : month}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewMode === "week") {
+                    const d = new Date(weekStart);
+                    d.setDate(d.getDate() - 7);
+                    setWeekStart(d);
+                  } else {
+                    setMonth((m) => shiftMonth(m, -1));
+                  }
+                }}
+                className="rounded-lg border border-border bg-card p-1.5 hover:bg-muted"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewMode === "week") {
+                    const d = new Date(weekStart);
+                    d.setDate(d.getDate() + 7);
+                    setWeekStart(d);
+                  } else {
+                    setMonth((m) => shiftMonth(m, 1));
+                  }
+                }}
+                className="rounded-lg border border-border bg-card p-1.5 hover:bg-muted"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMonth(getCurrentMonth());
+                  setWeekStart(getMondayOfWeek(new Date()));
+                }}
+                className="ml-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
+              >
+                今天
+              </button>
+            </div>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            财报月历（自选股置顶标亮）· 未来 7 天焦点榜 · 历史财报后涨跌与背离归档 · .ics 日历订阅
+
+          <p className="mt-1 text-xs text-muted-foreground">
+            共 {counts.total} 事件 · {counts.earnings} 财报 · {counts.macro} 宏观 · {counts.sec_8k}{" "}
+            8-K · {counts.signals} 筹码异动
+            {calQuery.data?.last_synced_at &&
+              ` · 同步于 ${formatTimestampInTz(calQuery.data.last_synced_at, timezone)}`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {calQuery.data?.last_synced_at && (
-            <span className="text-xs text-muted-foreground">
-              同步于 {formatTimestampInTz(calQuery.data.last_synced_at, timezone)}
-            </span>
-          )}
+          <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1 text-xs">
+            {(
+              [
+                ["month", "月视图"],
+                ["week", "周视图"],
+                ["agenda", "议程"],
+                ["archive", "背离归档"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                  viewMode === mode
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={handleCopyIcs}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
             title={icsUrl}
           >
             {copiedIcs ? (
@@ -182,271 +314,142 @@ export function CalendarPage() {
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedIcs ? "已复制 .ics 订阅链接" : "复制自选 .ics 订阅"}
+            {copiedIcs ? "已复制 .ics" : "订阅自选 .ics"}
           </button>
+
           <a
             href="/api/v1/calendar/feed.ics"
             download="carlin-earnings.ics"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+            title="导出全池 .ics"
           >
             <Download className="h-3.5 w-3.5" />
-            导出全池 .ics
           </a>
+
           <button
             type="button"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-            {syncMutation.isPending ? "同步中..." : "同步排期与归档"}
+            {syncMutation.isPending ? "同步中..." : "同步"}
           </button>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab("month")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-            activeTab === "month"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <CalendarIcon className="h-4 w-4" />
-          财报月历与 7 日焦点
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">
-            {calQuery.data?.events.length ?? 0}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("archive")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-            activeTab === "archive"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Sparkles className="h-4 w-4" />
-          财报背离历史归档
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">
-            {archiveItems.length}
-          </span>
-        </button>
-      </div>
+      {/* Filter Bar (HuliCalendar style) */}
+      {viewMode !== "archive" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-sm text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setOnlyWatchlist(false)}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  !onlyWatchlist ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                }`}
+              >
+                全部标的
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyWatchlist(true)}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  onlyWatchlist ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                }`}
+              >
+                仅自选 ({watchlistSymbols.length})
+              </button>
+            </div>
 
-      {activeTab === "month" ? (
-        <div className="space-y-6">
-          {/* 未来 7 天焦点榜 */}
-          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold">未来 7 天财报焦点</h2>
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-500">
-                  {upcoming7dSorted.length} 家
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs">
+            {(
+              [
+                ["earnings", "财报", counts.earnings],
+                ["macro", "宏观", counts.macro],
+                ["sec_8k", "8-K 公告", counts.sec_8k],
+              ] as const
+            ).map(([kind, label, cnt]) => {
+              const active = enabledKinds[kind];
+              return (
                 <button
+                  key={kind}
                   type="button"
-                  onClick={() => setScopeFilter("all")}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    scopeFilter === "all"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  onClick={() => toggleKind(kind)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
+                    active
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border bg-muted/30 text-muted-foreground"
                   }`}
                 >
-                  含全市场大盘
+                  <span>{active ? "✓" : "○"}</span>
+                  <span>{label}</span>
+                  <span className="font-mono opacity-75">{cnt}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setScopeFilter("universe")}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    scopeFilter === "universe"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  仅池内与自选
-                </button>
-              </div>
-            </div>
+              );
+            })}
+          </div>
 
-            {upcoming7dSorted.length === 0 ? (
-              <div className="py-4 text-xs text-muted-foreground">
-                未来 7 天内暂无已排期标的（可点击右上角「同步排期与归档」拉取最新日程）。
-              </div>
-            ) : (
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {upcoming7dSorted.slice(0, 12).map((ev) => {
-                  const isWatch = watchlistSet.has(ev.symbol);
-                  return (
-                    <Link
-                      key={`${ev.symbol}-${ev.report_date}`}
-                      to={`/stock/${ev.symbol}`}
-                      className={`rounded-lg border p-3 transition hover:border-primary ${
-                        isWatch
-                          ? "border-amber-500/40 bg-amber-500/[0.06]"
-                          : "border-border bg-muted/20"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 font-mono text-sm font-semibold">
-                          {isWatch && (
-                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                          )}
-                          <span>{ev.symbol}</span>
-                        </div>
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
-                          {ev.days_until === 0 ? "今日" : `${ev.days_until} 天后`}
-                        </span>
-                      </div>
-                      <div className="mt-1 truncate text-xs text-muted-foreground">
-                        {ev.name} · {ev.sector_cn}
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-                        <span>
-                          {ev.report_date}
-                          {ev.report_time === "pre"
-                            ? " · 盘前"
-                            : ev.report_time === "post"
-                              ? " · 盘后"
-                              : ""}
-                        </span>
-                        {ev.eps_forecast ? (
-                          <span>预期 {ev.eps_forecast}</span>
-                        ) : ev.change_pct !== null && ev.change_pct !== undefined ? (
-                          <span
-                            className={ev.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}
-                          >
-                            {formatSignedPct(ev.change_pct)}
-                          </span>
-                        ) : null}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* 月历网格 */}
-          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMonth((m) => shiftMonth(m, -1))}
-                  className="rounded-lg border border-border p-1.5 hover:bg-muted"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="min-w-[92px] text-center font-mono text-sm font-semibold">
-                  {month}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMonth((m) => shiftMonth(m, 1))}
-                  className="rounded-lg border border-border p-1.5 hover:bg-muted"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMonth(getCurrentMonth())}
-                  className="ml-2 rounded-lg border border-border px-2.5 py-1 text-xs hover:bg-muted"
-                >
-                  本月
-                </button>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                  我的自选
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-muted-foreground pb-2">
-              {["周一", "周二", "周三", "周四", "周五", "周六", "周日"].map((d) => (
-                <div key={d}>{d}</div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-7 gap-1.5">
-              {monthGrid.map((cell) => {
-                if (!cell.inMonth) {
-                  return (
-                    <div
-                      key={cell.dateStr}
-                      className="min-h-[92px] rounded-lg border border-border/30 bg-muted/10"
-                    />
-                  );
-                }
-                const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
-                const isToday = cell.dateStr === todayStr;
-                return (
-                  <div
-                    key={cell.dateStr}
-                    className={`min-h-[96px] rounded-lg border p-1.5 text-xs ${
-                      isToday
-                        ? "border-primary bg-primary/[0.04]"
-                        : "border-border bg-background/60"
-                    }`}
-                  >
-                    <div className="mb-1 flex items-center justify-between">
-                      <span
-                        className={`font-mono text-[11px] font-semibold ${
-                          isToday ? "text-primary" : "text-muted-foreground"
-                        }`}
-                      >
-                        {cell.day}
-                      </span>
-                      {dayEvents.length > 0 && (
-                        <span className="text-[10px] text-muted-foreground">
-                          {dayEvents.length}
-                        </span>
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      {dayEvents.slice(0, 4).map((ev) => {
-                        const isWatch = watchlistSet.has(ev.symbol);
-                        return (
-                          <Link
-                            key={ev.symbol}
-                            to={`/stock/${ev.symbol}`}
-                            className={`flex items-center justify-between rounded px-1.5 py-0.5 font-mono text-[11px] transition hover:opacity-80 ${
-                              isWatch
-                                ? "bg-amber-500/20 font-semibold text-amber-600 dark:text-amber-300"
-                                : "bg-muted text-foreground"
-                            }`}
-                            title={`${ev.name} (${ev.sector_cn})`}
-                          >
-                            <span className="truncate">{ev.symbol}</span>
-                            {isWatch && (
-                              <Star className="h-2.5 w-2.5 shrink-0 fill-amber-400 text-amber-400" />
-                            )}
-                          </Link>
-                        );
-                      })}
-                      {dayEvents.length > 4 && (
-                        <div className="px-1 text-[10px] text-muted-foreground">
-                          +{dayEvents.length - 4} 更多
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOnlyUniverse((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1 font-medium transition ${
+                onlyUniverse
+                  ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
+                  : "border-border bg-muted/30 text-muted-foreground"
+              }`}
+            >
+              {onlyUniverse ? "仅池内 582 股" : "含全市场大盘 ≥$1B"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSignals((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1 font-medium transition ${
+                showSignals
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  : "border-border bg-muted/30 text-muted-foreground"
+              }`}
+            >
+              Signals {showSignals ? "开" : "关"}
+            </button>
+          </div>
         </div>
-      ) : (
+      )}
+
+      {/* Active View */}
+      {viewMode === "month" && (
+        <MonthCalendarView
+          monthGrid={monthGrid}
+          todayStr={todayStr}
+          dayMap={dayMap}
+          showSignals={showSignals}
+          onSelectDay={setSelectedDay}
+        />
+      )}
+
+      {viewMode === "week" && (
+        <WeekCalendarView
+          weekDays={weekDays}
+          dayMap={dayMap}
+          showSignals={showSignals}
+          onSelectDay={setSelectedDay}
+        />
+      )}
+
+      {viewMode === "agenda" && (
+        <AgendaCalendarView
+          month={month}
+          monthGrid={monthGrid}
+          todayStr={todayStr}
+          dayMap={dayMap}
+          showSignals={showSignals}
+          onSelectDay={setSelectedDay}
+        />
+      )}
+
+      {viewMode === "archive" && (
         <div className="space-y-4">
-          {/* Archive Filters */}
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card p-3 shadow-sm">
             {(
               [
@@ -474,7 +477,7 @@ export function CalendarPage() {
             ))}
           </div>
 
-          <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
@@ -561,12 +564,6 @@ export function CalendarPage() {
                 })}
               </tbody>
             </table>
-
-            {visibleArchiveItems.length === 0 && (
-              <div className="py-10 text-center text-xs text-muted-foreground">
-                当前筛选条件下暂无历史财报归档记录。
-              </div>
-            )}
           </div>
 
           <InfiniteScrollSentinel
@@ -578,26 +575,12 @@ export function CalendarPage() {
         </div>
       )}
 
-      {/* FRED 宏观指标完整参考 */}
-      {(calQuery.data?.macro.length ?? 0) > 0 && (
-        <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">美国核心宏观指标参考（FRED）</h2>
-            <span className="text-xs text-muted-foreground">最新公布期次与变动</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {calQuery.data?.macro.map((m) => (
-              <div key={m.series_id} className="rounded-lg border border-border bg-muted/20 p-3">
-                <div className="truncate text-[11px] text-muted-foreground">{m.label_cn}</div>
-                <div className="mt-1 font-mono text-base font-semibold">{m.display_value}</div>
-                <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
-                  <span>{m.obs_date}</span>
-                  <span>{m.delta_display}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+      {selectedDay && (
+        <DayDetailModal
+          dateStr={selectedDay}
+          summary={dayMap.get(selectedDay)}
+          onClose={() => setSelectedDay(null)}
+        />
       )}
     </div>
   );

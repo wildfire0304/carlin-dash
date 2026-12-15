@@ -4,6 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export type CalendarOverview = components["schemas"]["CalendarOverviewResponse"];
 export type CalendarEarningsEvent = components["schemas"]["CalendarEarningsEventDTO"];
+export type CalendarMacroEvent = components["schemas"]["CalendarMacroEventDTO"];
+export type CalendarCompanyEvent = components["schemas"]["CalendarCompanyEventDTO"];
+export type CalendarDailySignal = components["schemas"]["CalendarDailySignalDTO"];
+export type CalendarMarketNotice = components["schemas"]["CalendarMarketNoticeDTO"];
 export type EarningsArchiveItem = components["schemas"]["EarningsArchiveItemDTO"];
 
 export function useCalendarEarnings(month: string) {

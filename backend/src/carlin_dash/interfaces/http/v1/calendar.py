@@ -2,6 +2,7 @@ import asyncio
 import math
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 import structlog
 import yfinance as yf
@@ -13,6 +14,12 @@ from carlin_dash.adapters.providers.nasdaq_calendar import (
     ReportTimeKind,
     fetch_nasdaq_earnings_for_dates,
     weekdays_for_month_and_upcoming,
+)
+from carlin_dash.adapters.providers.us_macro_calendar import (
+    MacroImpact,
+    SessionKind,
+    fetch_us_macro_for_dates,
+    get_us_market_notices,
 )
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
@@ -40,6 +47,45 @@ class CalendarEarningsEventDTO(BaseModel):
     market_cap: float | None = None
     price: float | None = None
     change_pct: float | None = None
+    eps_actual: float | None = None
+    surprise_pct: float | None = None
+    beat_miss: BeatMissStatus | None = None
+    post_change_pct: float | None = None
+    divergence: DivergenceKind | None = None
+
+
+class CalendarMacroEventDTO(BaseModel):
+    event_id: str
+    title: str
+    report_date: str
+    time_et: str
+    session: SessionKind
+    impact: MacroImpact
+    actual: str | None = None
+    consensus: str | None = None
+    previous: str | None = None
+
+
+class CalendarCompanyEventDTO(BaseModel):
+    external_id: str
+    symbol: str
+    title: str
+    report_date: str
+    session: SessionKind = "all_day"
+    url: str = ""
+
+
+class CalendarDailySignalDTO(BaseModel):
+    report_date: str
+    count: int
+    top_symbols: list[str]
+    highlights: list[str]
+
+
+class CalendarMarketNoticeDTO(BaseModel):
+    report_date: str
+    kind: Literal["holiday", "early_close", "witching"]
+    label: str
 
 
 class EarningsArchiveItemDTO(BaseModel):
@@ -67,6 +113,10 @@ class CalendarOverviewResponse(BaseModel):
     month: str
     events: list[CalendarEarningsEventDTO]
     upcoming_7d: list[CalendarEarningsEventDTO]
+    macro_events: list[CalendarMacroEventDTO]
+    company_events: list[CalendarCompanyEventDTO]
+    daily_signals: list[CalendarDailySignalDTO]
+    market_notices: list[CalendarMarketNoticeDTO]
     archive: list[EarningsArchiveItemDTO]
     macro: list[CalendarMacroItemDTO]
     last_synced_at: datetime | None = None
@@ -254,7 +304,10 @@ async def _run_calendar_sync(mongo: Any, symbols: list[str]) -> CalendarSyncResp
 
 async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
     dates = weekdays_for_month_and_upcoming(target_month, today)
-    items = await fetch_nasdaq_earnings_for_dates(dates)
+    items, macro_items = await asyncio.gather(
+        fetch_nasdaq_earnings_for_dates(dates),
+        fetch_us_macro_for_dates(dates),
+    )
     now = utc_now()
     today_iso = today.isoformat()
 
@@ -287,14 +340,38 @@ async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
                 )
             )
 
+    macro_ops: list[UpdateOne] = [
+        UpdateOne(
+            {"_id": m.event_id},
+            {
+                "$set": {
+                    "event_id": m.event_id,
+                    "title": m.title,
+                    "report_date": m.report_date,
+                    "time_et": m.time_et,
+                    "session": m.session,
+                    "impact": m.impact,
+                    "actual": m.actual,
+                    "consensus": m.consensus,
+                    "previous": m.previous,
+                    "synced_at": now,
+                }
+            },
+            upsert=True,
+        )
+        for m in macro_items
+    ]
+
     if cal_ops:
         await mongo.db["calendar_events"].bulk_write(cal_ops, ordered=False)
+    if macro_ops:
+        await mongo.db["calendar_macro_events"].bulk_write(macro_ops, ordered=False)
     if snap_ops:
         await mongo.db["market_snapshots"].bulk_write(snap_ops, ordered=False)
-    if items:
+    if items or macro_items:
         await mongo.db["calendar_month_sync"].update_one(
             {"_id": target_month},
-            {"$set": {"synced_at": now, "count": len(items)}},
+            {"$set": {"synced_at": now, "count": len(items), "macro_count": len(macro_items)}},
             upsert=True,
         )
     return len(items)
@@ -456,9 +533,10 @@ async def get_calendar_earnings(
         mongo.db["earnings_archive"]
         .find({})
         .sort([("report_date", -1), ("symbol", 1)])
-        .limit(120)
+        .limit(150)
     )
     archive: list[EarningsArchiveItemDTO] = []
+    archive_by_key: dict[tuple[str, str], EarningsArchiveItemDTO] = {}
     last_synced: datetime | None = None
     async for doc in arch_cursor:
         sym = str(doc.get("symbol") or "").upper()
@@ -468,20 +546,134 @@ async def get_calendar_earnings(
             utc_s = ensure_utc(s_at)
             if last_synced is None or utc_s > last_synced:
                 last_synced = utc_s
-        archive.append(
-            EarningsArchiveItemDTO(
+        arch_dto = EarningsArchiveItemDTO(
+            symbol=sym,
+            name=name,
+            sector_cn=sector_cn,
+            report_date=str(doc.get("report_date") or ""),
+            eps_estimate=_clean_float(doc.get("eps_estimate")),
+            eps_actual=_clean_float(doc.get("eps_actual")),
+            surprise_pct=_clean_float(doc.get("surprise_pct")),
+            beat_miss=doc.get("beat_miss", "reported"),
+            post_change_pct=_clean_float(doc.get("post_change_pct")),
+            divergence=doc.get("divergence", "unknown"),
+        )
+        archive.append(arch_dto)
+        archive_by_key[(sym, arch_dto.report_date)] = arch_dto
+
+    # Enrich earnings events with landed EPS/post-move when archive exists
+    for ev in events:
+        hit = archive_by_key.get((ev.symbol, ev.report_date))
+        if hit:
+            ev.eps_actual = hit.eps_actual
+            ev.surprise_pct = hit.surprise_pct
+            ev.beat_miss = hit.beat_miss
+            ev.post_change_pct = hit.post_change_pct
+            ev.divergence = hit.divergence
+
+    # Macro economic events for target month
+    macro_ev_cursor = (
+        mongo.db["calendar_macro_events"]
+        .find({"report_date": {"$regex": f"^{target_month}"}})
+        .sort([("report_date", 1), ("impact", 1)])
+    )
+    macro_events = [
+        CalendarMacroEventDTO(
+            event_id=str(m.get("event_id") or ""),
+            title=str(m.get("title") or ""),
+            report_date=str(m.get("report_date") or ""),
+            time_et=str(m.get("time_et") or "全天"),
+            session=m.get("session", "all_day"),
+            impact=m.get("impact", "medium"),
+            actual=m.get("actual"),
+            consensus=m.get("consensus"),
+            previous=m.get("previous"),
+        )
+        async for m in macro_ev_cursor
+    ]
+
+    # Company 8-K events from wire_items for target month (mapped to US Eastern date)
+    et_tz = ZoneInfo("America/New_York")
+    sec_cursor = (
+        mongo.db["wire_items"]
+        .find({"source": "sec_8k"})
+        .sort("published_at", -1)
+        .limit(200)
+    )
+    company_events: list[CalendarCompanyEventDTO] = []
+    async for w in sec_cursor:
+        pub = w.get("published_at")
+        if not isinstance(pub, datetime):
+            continue
+        dt_et = ensure_utc(pub).astimezone(et_tz)
+        ed_str = dt_et.strftime("%Y-%m-%d")
+        if not ed_str.startswith(target_month):
+            continue
+        syms = [str(s).upper() for s in w.get("symbols", [])]
+        sym = syms[0] if syms else ""
+        if not sym:
+            continue
+        mins = dt_et.hour * 60 + dt_et.minute
+        sess: SessionKind = (
+            "pre" if mins < 9 * 60 + 30 else "intraday" if mins < 16 * 60 else "post"
+        )
+        company_events.append(
+            CalendarCompanyEventDTO(
+                external_id=str(w.get("external_id") or ""),
                 symbol=sym,
-                name=name,
-                sector_cn=sector_cn,
-                report_date=str(doc.get("report_date") or ""),
-                eps_estimate=_clean_float(doc.get("eps_estimate")),
-                eps_actual=_clean_float(doc.get("eps_actual")),
-                surprise_pct=_clean_float(doc.get("surprise_pct")),
-                beat_miss=doc.get("beat_miss", "reported"),
-                post_change_pct=_clean_float(doc.get("post_change_pct")),
-                divergence=doc.get("divergence", "unknown"),
+                title=str(w.get("text") or ""),
+                report_date=ed_str,
+                session=sess,
+                url=str(w.get("url") or ""),
             )
         )
+
+    # Daily chip/insider signals aggregated from insider_trades for target month
+    sig_cursor = mongo.db["insider_trades"].find(
+        {"transaction_date": {"$regex": f"^{target_month}"}},
+        {
+            "symbol": 1,
+            "transaction_date": 1,
+            "source_type": 1,
+            "transaction_code": 1,
+            "value_usd": 1,
+        },
+    )
+    sig_groups: dict[str, dict[str, Any]] = {}
+    async for tr in sig_cursor:
+        tdate = str(tr.get("transaction_date") or "")[:10]
+        sym = str(tr.get("symbol") or "").upper()
+        if not tdate or not sym:
+            continue
+        is_congress = tr.get("source_type") == "congress"
+        val = float(tr.get("value_usd") or 0.0)
+        is_buy = tr.get("transaction_code") == "P"
+        if not is_congress and not (is_buy and val >= 100_000):
+            continue
+        bucket = sig_groups.setdefault(tdate, {"count": 0, "syms": [], "seen": set()})
+        bucket["count"] += 1
+        if sym not in bucket["seen"]:
+            bucket["seen"].add(sym)
+            bucket["syms"].append(sym)
+
+    daily_signals = [
+        CalendarDailySignalDTO(
+            report_date=tdate,
+            count=int(info["count"]),
+            top_symbols=list(info["syms"][:4]),
+            highlights=[f"{info['count']} 笔内部人买入/政客披露"],
+        )
+        for tdate, info in sorted(sig_groups.items())
+    ]
+
+    market_notices = [
+        CalendarMarketNoticeDTO(
+            report_date=n.report_date,
+            kind=n.kind,
+            label=n.label,
+        )
+        for n in get_us_market_notices(target_month)
+    ]
 
     macro_cursor = mongo.db["macro_snapshots"].find({}).sort("series_id", 1)
     macro: list[CalendarMacroItemDTO] = [
@@ -499,6 +691,10 @@ async def get_calendar_earnings(
         month=target_month,
         events=events,
         upcoming_7d=upcoming_7d,
+        macro_events=macro_events,
+        company_events=company_events,
+        daily_signals=daily_signals,
+        market_notices=market_notices,
         archive=archive,
         macro=macro,
         last_synced_at=last_synced,

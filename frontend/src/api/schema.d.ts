@@ -550,6 +550,39 @@ export interface components {
       /** Above Ma50 Pct */
       above_ma50_pct: number;
     };
+    /** CalendarCompanyEventDTO */
+    CalendarCompanyEventDTO: {
+      /** External Id */
+      external_id: string;
+      /** Symbol */
+      symbol: string;
+      /** Title */
+      title: string;
+      /** Report Date */
+      report_date: string;
+      /**
+       * Session
+       * @default all_day
+       * @enum {string}
+       */
+      session: "pre" | "intraday" | "post" | "all_day";
+      /**
+       * Url
+       * @default
+       */
+      url: string;
+    };
+    /** CalendarDailySignalDTO */
+    CalendarDailySignalDTO: {
+      /** Report Date */
+      report_date: string;
+      /** Count */
+      count: number;
+      /** Top Symbols */
+      top_symbols: string[];
+      /** Highlights */
+      highlights: string[];
+    };
     /** CalendarEarningsEventDTO */
     CalendarEarningsEventDTO: {
       /** Symbol */
@@ -586,6 +619,43 @@ export interface components {
       price?: number | null;
       /** Change Pct */
       change_pct?: number | null;
+      /** Eps Actual */
+      eps_actual?: number | null;
+      /** Surprise Pct */
+      surprise_pct?: number | null;
+      /** Beat Miss */
+      beat_miss?: ("beat" | "miss" | "meet" | "reported") | null;
+      /** Post Change Pct */
+      post_change_pct?: number | null;
+      /** Divergence */
+      divergence?: ("beat_drop" | "miss_rally" | "aligned" | "unknown") | null;
+    };
+    /** CalendarMacroEventDTO */
+    CalendarMacroEventDTO: {
+      /** Event Id */
+      event_id: string;
+      /** Title */
+      title: string;
+      /** Report Date */
+      report_date: string;
+      /** Time Et */
+      time_et: string;
+      /**
+       * Session
+       * @enum {string}
+       */
+      session: "pre" | "intraday" | "post" | "all_day";
+      /**
+       * Impact
+       * @enum {string}
+       */
+      impact: "high" | "medium";
+      /** Actual */
+      actual?: string | null;
+      /** Consensus */
+      consensus?: string | null;
+      /** Previous */
+      previous?: string | null;
     };
     /** CalendarMacroItemDTO */
     CalendarMacroItemDTO: {
@@ -600,6 +670,18 @@ export interface components {
       /** Delta Display */
       delta_display: string;
     };
+    /** CalendarMarketNoticeDTO */
+    CalendarMarketNoticeDTO: {
+      /** Report Date */
+      report_date: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "holiday" | "early_close" | "witching";
+      /** Label */
+      label: string;
+    };
     /** CalendarOverviewResponse */
     CalendarOverviewResponse: {
       /** Month */
@@ -608,6 +690,14 @@ export interface components {
       events: components["schemas"]["CalendarEarningsEventDTO"][];
       /** Upcoming 7D */
       upcoming_7d: components["schemas"]["CalendarEarningsEventDTO"][];
+      /** Macro Events */
+      macro_events: components["schemas"]["CalendarMacroEventDTO"][];
+      /** Company Events */
+      company_events: components["schemas"]["CalendarCompanyEventDTO"][];
+      /** Daily Signals */
+      daily_signals: components["schemas"]["CalendarDailySignalDTO"][];
+      /** Market Notices */
+      market_notices: components["schemas"]["CalendarMarketNoticeDTO"][];
       /** Archive */
       archive: components["schemas"]["EarningsArchiveItemDTO"][];
       /** Macro */

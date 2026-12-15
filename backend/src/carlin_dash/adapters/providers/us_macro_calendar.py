@@ -30,6 +30,7 @@ class UsMacroEventItem:
     actual: str | None
     consensus: str | None
     previous: str | None
+    description: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,6 +191,7 @@ async def _fetch_econ_day(
                 actual=_clean_val(row.get("actual")),
                 consensus=_clean_val(row.get("consensus")),
                 previous=_clean_val(row.get("previous")),
+                description=_clean_val(row.get("description")),
             )
         )
     return out

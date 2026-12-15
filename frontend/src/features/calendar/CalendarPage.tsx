@@ -4,11 +4,13 @@ import {
   MonthCalendarView,
   WeekCalendarView,
 } from "@/features/calendar/CalendarViews";
+import { EventDetailModal } from "@/features/calendar/EventDetailModal";
 import { useCalendarEarnings, useSyncCalendarEarnings } from "@/features/calendar/api";
 import {
   type CalendarViewMode,
   type DaySummary,
   type EventKind,
+  type UnifiedCalendarItem,
   buildUnifiedItems,
 } from "@/features/calendar/types";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
@@ -93,6 +95,7 @@ export function CalendarPage() {
     sec_8k: true,
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<UnifiedCalendarItem | null>(null);
   const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
   const [visibleArchive, setVisibleArchive] = useState(20);
   const [copiedIcs, setCopiedIcs] = useState(false);
@@ -425,6 +428,7 @@ export function CalendarPage() {
           dayMap={dayMap}
           showSignals={showSignals}
           onSelectDay={setSelectedDay}
+          onSelectEvent={setSelectedEvent}
         />
       )}
 
@@ -434,6 +438,7 @@ export function CalendarPage() {
           dayMap={dayMap}
           showSignals={showSignals}
           onSelectDay={setSelectedDay}
+          onSelectEvent={setSelectedEvent}
         />
       )}
 
@@ -445,6 +450,7 @@ export function CalendarPage() {
           dayMap={dayMap}
           showSignals={showSignals}
           onSelectDay={setSelectedDay}
+          onSelectEvent={setSelectedEvent}
         />
       )}
 
@@ -580,6 +586,18 @@ export function CalendarPage() {
           dateStr={selectedDay}
           summary={dayMap.get(selectedDay)}
           onClose={() => setSelectedDay(null)}
+          onSelectEvent={(ev) => {
+            setSelectedDay(null);
+            setSelectedEvent(ev);
+          }}
+        />
+      )}
+
+      {selectedEvent && (
+        <EventDetailModal
+          item={selectedEvent}
+          archive={archiveItems}
+          onClose={() => setSelectedEvent(null)}
         />
       )}
     </div>

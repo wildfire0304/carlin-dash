@@ -1,7 +1,6 @@
 import { type DaySummary, SESSION_META, type UnifiedCalendarItem } from "@/features/calendar/types";
 import { formatSignedPct } from "@/shared/lib/format";
-import { ExternalLink, Radio, Star, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Radio, Star, X } from "lucide-react";
 
 function ImpactBars({ impact }: { impact: "high" | "medium" }) {
   return (
@@ -20,7 +19,13 @@ function ImpactBars({ impact }: { impact: "high" | "medium" }) {
   );
 }
 
-export function EventCardCompact({ item }: { item: UnifiedCalendarItem }) {
+export function EventCardCompact({
+  item,
+  onSelectEvent,
+}: {
+  item: UnifiedCalendarItem;
+  onSelectEvent: (item: UnifiedCalendarItem) => void;
+}) {
   const cardCls =
     item.kind === "earnings"
       ? item.isWatchlist
@@ -30,9 +35,12 @@ export function EventCardCompact({ item }: { item: UnifiedCalendarItem }) {
         ? "border border-dashed border-purple-500/45 bg-purple-500/[0.06] text-purple-700 dark:text-purple-300"
         : "border border-border bg-muted/60 text-foreground";
 
-  const content = (
-    <div
-      className={`rounded px-1.5 py-1 text-[11px] leading-tight transition hover:opacity-85 ${cardCls}`}
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectEvent(item)}
+      title={item.subtitle}
+      className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-tight transition hover:opacity-85 ${cardCls}`}
     >
       <div className="flex items-center justify-between gap-1">
         <span className="inline-flex items-center gap-1 truncate font-medium">
@@ -63,17 +71,8 @@ export function EventCardCompact({ item }: { item: UnifiedCalendarItem }) {
           )}
         </div>
       )}
-    </div>
+    </button>
   );
-
-  if (item.symbol) {
-    return (
-      <Link to={`/stock/${item.symbol}`} title={item.subtitle}>
-        {content}
-      </Link>
-    );
-  }
-  return <div title={item.subtitle}>{content}</div>;
 }
 
 export function MonthCalendarView({
@@ -82,12 +81,14 @@ export function MonthCalendarView({
   dayMap,
   showSignals,
   onSelectDay,
+  onSelectEvent,
 }: {
   monthGrid: { dateStr: string; day: number; inMonth: boolean }[];
   todayStr: string;
   dayMap: Map<string, DaySummary>;
   showSignals: boolean;
   onSelectDay: (dateStr: string) => void;
+  onSelectEvent: (item: UnifiedCalendarItem) => void;
 }) {
   return (
     <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -162,7 +163,7 @@ export function MonthCalendarView({
 
                 <div className="space-y-1">
                   {items.slice(0, 3).map((item) => (
-                    <EventCardCompact key={item.id} item={item} />
+                    <EventCardCompact key={item.id} item={item} onSelectEvent={onSelectEvent} />
                   ))}
                 </div>
               </div>
@@ -203,11 +204,13 @@ export function WeekCalendarView({
   dayMap,
   showSignals,
   onSelectDay,
+  onSelectEvent,
 }: {
   weekDays: { dateStr: string; label: string }[];
   dayMap: Map<string, DaySummary>;
   showSignals: boolean;
   onSelectDay: (dateStr: string) => void;
+  onSelectEvent: (item: UnifiedCalendarItem) => void;
 }) {
   return (
     <section className="rounded-xl border border-border bg-card p-4 shadow-sm overflow-x-auto">
@@ -248,7 +251,7 @@ export function WeekCalendarView({
                     className="min-h-[64px] space-y-1 rounded-lg border border-border/60 bg-background/50 p-1.5"
                   >
                     {items.map((item) => (
-                      <EventCardCompact key={item.id} item={item} />
+                      <EventCardCompact key={item.id} item={item} onSelectEvent={onSelectEvent} />
                     ))}
                   </div>
                 );
@@ -292,6 +295,7 @@ export function AgendaCalendarView({
   dayMap,
   showSignals,
   onSelectDay,
+  onSelectEvent,
 }: {
   month: string;
   monthGrid: { dateStr: string; day: number; inMonth: boolean }[];
@@ -299,6 +303,7 @@ export function AgendaCalendarView({
   dayMap: Map<string, DaySummary>;
   showSignals: boolean;
   onSelectDay: (dateStr: string) => void;
+  onSelectEvent: (item: UnifiedCalendarItem) => void;
 }) {
   const activeDates = Array.from(dayMap.entries())
     .filter(([, s]) => s.items.length > 0 || s.notices.length > 0 || (showSignals && s.signals))
@@ -346,25 +351,18 @@ export function AgendaCalendarView({
 
               <div className="space-y-2">
                 {summary.items.map((item) => (
-                  <div
+                  <button
                     key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/50 px-3 py-2 text-xs"
+                    type="button"
+                    onClick={() => onSelectEvent(item)}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/50 px-3 py-2 text-left text-xs transition hover:border-primary/50"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[11px] text-muted-foreground">
                           {item.timeLabel}
                         </span>
-                        {item.symbol ? (
-                          <Link
-                            to={`/stock/${item.symbol}`}
-                            className="font-mono font-semibold hover:text-primary"
-                          >
-                            {item.title}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold">{item.title}</span>
-                        )}
+                        <span className="font-semibold">{item.title}</span>
                       </div>
                       {item.subtitle && (
                         <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
@@ -385,18 +383,8 @@ export function AgendaCalendarView({
                       {item.kind === "earnings" && item.epsForecast && (
                         <span className="text-muted-foreground">预期 {item.epsForecast}</span>
                       )}
-                      {item.url && (
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sky-500 hover:underline"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </section>
@@ -447,10 +435,12 @@ export function DayDetailModal({
   dateStr,
   summary,
   onClose,
+  onSelectEvent,
 }: {
   dateStr: string;
   summary: DaySummary | undefined;
   onClose: () => void;
+  onSelectEvent: (item: UnifiedCalendarItem) => void;
 }) {
   const items = summary?.items ?? [];
   const signals = summary?.signals;
@@ -505,23 +495,15 @@ export function DayDetailModal({
                   <div className="text-xs font-semibold text-muted-foreground">{sess.label}</div>
                   <div className="space-y-1.5">
                     {group.map((item) => (
-                      <div
+                      <button
                         key={item.id}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs"
+                        type="button"
+                        onClick={() => onSelectEvent(item)}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-background/60 px-3 py-2 text-left text-xs transition hover:border-primary/50"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 font-medium">
-                            {item.symbol ? (
-                              <Link
-                                to={`/stock/${item.symbol}`}
-                                className="font-mono font-semibold text-primary hover:underline"
-                                onClick={onClose}
-                              >
-                                {item.title}
-                              </Link>
-                            ) : (
-                              <span>{item.title}</span>
-                            )}
+                            <span className="font-semibold">{item.title}</span>
                             <span className="font-mono text-[11px] text-muted-foreground">
                               {item.timeLabel}
                             </span>
@@ -536,7 +518,7 @@ export function DayDetailModal({
                           {item.epsForecast ? `预期 ${item.epsForecast}` : ""}
                           {item.actual ? `实际 ${item.actual}` : ""}
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>

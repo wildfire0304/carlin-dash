@@ -22,6 +22,11 @@ export interface UnifiedCalendarItem {
   subtitle?: string;
   isWatchlist: boolean;
   inUniverse: boolean;
+  daysUntil?: number;
+  sectorCn?: string;
+  marketCap?: number | null;
+  price?: number | null;
+  changePct?: number | null;
   // Earnings specific
   epsForecast?: string | null;
   epsActual?: number | null;
@@ -33,6 +38,7 @@ export interface UnifiedCalendarItem {
   actual?: string | null;
   consensus?: string | null;
   previous?: string | null;
+  description?: string | null;
   // 8-K URL
   url?: string;
 }
@@ -82,6 +88,11 @@ export function buildUnifiedItems(
         subtitle: ev.name,
         isWatchlist: isWatch,
         inUniverse: ev.in_universe,
+        daysUntil: ev.days_until,
+        sectorCn: ev.sector_cn,
+        marketCap: ev.market_cap,
+        price: ev.price,
+        changePct: ev.change_pct,
         epsForecast: ev.eps_forecast,
         epsActual: ev.eps_actual,
         surprisePct: ev.surprise_pct,
@@ -108,6 +119,7 @@ export function buildUnifiedItems(
         actual: m.actual,
         consensus: m.consensus,
         previous: m.previous,
+        description: m.description,
       });
     }
   }

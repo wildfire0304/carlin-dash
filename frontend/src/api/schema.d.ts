@@ -656,6 +656,8 @@ export interface components {
       consensus?: string | null;
       /** Previous */
       previous?: string | null;
+      /** Description */
+      description?: string | null;
     };
     /** CalendarMacroItemDTO */
     CalendarMacroItemDTO: {

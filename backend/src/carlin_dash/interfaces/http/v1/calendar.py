@@ -64,6 +64,7 @@ class CalendarMacroEventDTO(BaseModel):
     actual: str | None = None
     consensus: str | None = None
     previous: str | None = None
+    description: str | None = None
 
 
 class CalendarCompanyEventDTO(BaseModel):
@@ -354,6 +355,7 @@ async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
                     "actual": m.actual,
                     "consensus": m.consensus,
                     "previous": m.previous,
+                    "description": m.description,
                     "synced_at": now,
                 }
             },
@@ -588,6 +590,7 @@ async def get_calendar_earnings(
             actual=m.get("actual"),
             consensus=m.get("consensus"),
             previous=m.get("previous"),
+            description=m.get("description"),
         )
         async for m in macro_ev_cursor
     ]

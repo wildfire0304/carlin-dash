@@ -26,6 +26,7 @@ from carlin_dash.domain.metrics import (
 )
 
 logger = structlog.get_logger(__name__)
+_bg_tasks: set[asyncio.Task[None]] = set()
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 _TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
 ENRICH_TTL = timedelta(hours=6)
@@ -393,7 +394,9 @@ async def get_watchlist_quotes(
         if refresh_events:
             await _run_enrich()
         else:
-            asyncio.create_task(_run_enrich())
+            task = asyncio.create_task(_run_enrich())
+            _bg_tasks.add(task)
+            task.add_done_callback(_bg_tasks.discard)
 
     # Fetch QQQ 1M return benchmark for RS vs QQQ calculation
     qqq_doc = found.get("QQQ") or await mongo.db["market_snapshots"].find_one({"symbol": "QQQ"})

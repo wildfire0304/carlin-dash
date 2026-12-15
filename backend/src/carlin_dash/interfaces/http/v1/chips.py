@@ -208,6 +208,12 @@ async def get_insider_trades(
     )
 
 
+async def _get_universe_symbols(db: Any) -> list[str]:
+    cursor = db["market_snapshots"].find({"category": "equity"}, {"symbol": 1})
+    syms = [str(d["symbol"]) async for d in cursor if d.get("symbol")]
+    return syms if syms else list(CORE_LEADER_SYMBOLS)
+
+
 @router.post(
     "/insider/sync",
     response_model=InsiderSyncResponse,
@@ -216,7 +222,7 @@ async def get_insider_trades(
 async def sync_insider_trades(
     request: Request,
     symbols: str = Query(
-        default="", description="Optional comma-separated symbols; defaults to core leaders"
+        default="", description="Optional comma-separated symbols; defaults to full equity universe"
     ),
     lookback_days: int = Query(default=60, ge=7, le=180),
 ) -> InsiderSyncResponse:
@@ -227,12 +233,13 @@ async def sync_insider_trades(
     target_syms = (
         [s.strip().upper() for s in symbols.split(",") if s.strip()]
         if symbols.strip()
-        else list(CORE_LEADER_SYMBOLS)
+        else await _get_universe_symbols(mongo.db)
     )
+    max_filings = 3 if len(target_syms) > 60 else 5
 
     async def _do_sync() -> InsiderSyncResponse:
         records: list[InsiderTradeRecord] = await _sec_provider.fetch_recent_trades(
-            target_syms, lookback_days=lookback_days, max_filings_per_symbol=5
+            target_syms, lookback_days=lookback_days, max_filings_per_symbol=max_filings
         )
         tags_map = classify_insider_signals(records)
         now = utc_now()
@@ -422,11 +429,18 @@ def _fetch_chips_single(symbol: str) -> tuple[str, dict[str, Any]]:
 
 
 def _fetch_chips_batch_sync(symbols: list[str]) -> dict[str, dict[str, Any]]:
+    import time
+
     out: dict[str, dict[str, Any]] = {}
+    chunk_size = 60
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for sym, payload in pool.map(_fetch_chips_single, symbols):
-            if payload:
-                out[sym] = payload
+        for i in range(0, len(symbols), chunk_size):
+            chunk = symbols[i : i + chunk_size]
+            for sym, payload in pool.map(_fetch_chips_single, chunk):
+                if payload:
+                    out[sym] = payload
+            if i + chunk_size < len(symbols):
+                time.sleep(0.5)
     return out
 
 
@@ -571,7 +585,7 @@ async def get_institutional_ownership(request: Request) -> OwnershipListResponse
 async def sync_chips_ownership(
     request: Request,
     symbols: str = Query(
-        default="", description="Optional comma-separated symbols; defaults to core leaders"
+        default="", description="Optional comma-separated symbols; defaults to full equity universe"
     ),
 ) -> OwnershipSyncResponse:
     mongo = getattr(request.app.state, "mongo", None)
@@ -581,7 +595,7 @@ async def sync_chips_ownership(
     target_syms = (
         [s.strip().upper() for s in symbols.split(",") if s.strip()]
         if symbols.strip()
-        else list(CORE_LEADER_SYMBOLS)
+        else await _get_universe_symbols(mongo.db)
     )
 
     async def _do_sync() -> OwnershipSyncResponse:

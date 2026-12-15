@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-SignalTag = Literal["cluster", "large_buy", "exec_buy"]
+SignalTag = Literal["cluster_buy", "cluster_sell", "exec_buy", "large_buy"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +53,7 @@ def classify_insider_signals(
             if t.value_usd >= 100_000.0 and is_top_exec_title(t.insider_title, t.is_officer):
                 tags_by_id[t.external_id].add("exec_buy")
 
-    # 3. cluster: >= 3 distinct insiders trading same direction within 7 calendar days
+    # 3. cluster_buy / cluster_sell: >= 3 distinct insiders trading same direction within 7 days
     by_sym_dir: dict[tuple[str, str], list[tuple[date, InsiderTradeRecord]]] = {}
     for t in trades:
         try:
@@ -62,9 +62,11 @@ def classify_insider_signals(
             continue
         by_sym_dir.setdefault((t.symbol, t.transaction_code), []).append((dt, t))
 
-    for group in by_sym_dir.values():
+    for (sym_key, tx_code), group in by_sym_dir.items():
+        _ = sym_key
         if len(group) < 3:
             continue
+        tag: SignalTag = "cluster_buy" if tx_code == "P" else "cluster_sell"
         for anchor_dt, anchor_trade in group:
             distinct_insiders = {
                 rec.insider_name.strip().upper()
@@ -72,9 +74,9 @@ def classify_insider_signals(
                 if abs((dt - anchor_dt).days) <= 7
             }
             if len(distinct_insiders) >= 3:
-                tags_by_id[anchor_trade.external_id].add("cluster")
+                tags_by_id[anchor_trade.external_id].add(tag)
 
-    ordered: list[SignalTag] = ["cluster", "exec_buy", "large_buy"]
+    ordered: list[SignalTag] = ["cluster_buy", "exec_buy", "large_buy", "cluster_sell"]
     return {
         ext_id: [tag for tag in ordered if tag in tag_set]
         for ext_id, tag_set in tags_by_id.items()

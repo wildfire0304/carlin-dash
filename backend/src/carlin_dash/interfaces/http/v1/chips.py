@@ -36,6 +36,7 @@ class InsiderTradeDTO(BaseModel):
     shares: float
     price: float
     value_usd: float
+    fill_count: int = 1
     signal_tags: list[SignalTag]
     sec_url: str
 
@@ -44,7 +45,8 @@ class InsiderListResponse(BaseModel):
     total_trades: int
     buy_count: int
     sell_count: int
-    cluster_count: int
+    cluster_buy_count: int
+    cluster_sell_count: int
     exec_buy_count: int
     large_buy_count: int
     last_synced_at: datetime | None = None
@@ -80,7 +82,6 @@ async def get_insider_trades(
         mongo.db["insider_trades"]
         .find(query)
         .sort([("transaction_date", -1), ("value_usd", -1)])
-        .limit(limit)
     )
     docs = [d async for d in cursor]
 
@@ -93,63 +94,117 @@ async def get_insider_trades(
         async for m in m_cursor:
             meta_map[str(m["symbol"])] = (m.get("name"), m.get("sector_cn"))
 
-    items: list[InsiderTradeDTO] = []
-    buy_count = 0
-    sell_count = 0
-    cluster_count = 0
-    exec_buy_count = 0
-    large_buy_count = 0
+    # Merge split fills on the same (symbol, transaction_date, insider_name, transaction_code)
+    grouped: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     last_synced: datetime | None = None
 
     for d in docs:
         code: Literal["P", "S"] = "P" if d.get("transaction_code") == "P" else "S"
-        tags: list[SignalTag] = [
-            t for t in (d.get("signal_tags") or []) if t in ("cluster", "exec_buy", "large_buy")
-        ]
-        if code == "P":
-            buy_count += 1
-        else:
-            sell_count += 1
-        if "cluster" in tags:
-            cluster_count += 1
-        if "exec_buy" in tags:
-            exec_buy_count += 1
-        if "large_buy" in tags:
-            large_buy_count += 1
+        sym = str(d["symbol"])
+        tx_date = str(d.get("transaction_date") or "")
+        insider_name = str(d.get("insider_name") or "")
+        key = (sym, tx_date, insider_name.strip().upper(), code)
+
         updated = d.get("updated_at")
         if isinstance(updated, datetime) and (last_synced is None or updated > last_synced):
             last_synced = updated
 
-        sym = str(d["symbol"])
+        norm_tags: set[SignalTag] = set()
+        for raw_tag in d.get("signal_tags") or []:
+            if raw_tag == "cluster":
+                norm_tags.add("cluster_buy" if code == "P" else "cluster_sell")
+            elif raw_tag in ("cluster_buy", "cluster_sell", "exec_buy", "large_buy"):
+                norm_tags.add(raw_tag)
+
+        shares = float(d.get("shares") or 0.0)
+        value_usd = float(d.get("value_usd") or 0.0)
+
+        if key not in grouped:
+            grouped[key] = {
+                "external_id": f"{sym}:{tx_date}:{insider_name.strip().upper()}:{code}",
+                "symbol": sym,
+                "filing_date": str(d.get("filing_date") or ""),
+                "transaction_date": tx_date,
+                "insider_name": insider_name,
+                "insider_title": str(d.get("insider_title") or ""),
+                "code": code,
+                "shares": shares,
+                "value_usd": value_usd,
+                "fill_count": 1,
+                "tags": norm_tags,
+                "sec_url": str(d.get("sec_url") or ""),
+            }
+        else:
+            g = grouped[key]
+            g["shares"] += shares
+            g["value_usd"] += value_usd
+            g["fill_count"] += 1
+            g["tags"].update(norm_tags)
+
+    tag_order: list[SignalTag] = ["cluster_buy", "exec_buy", "large_buy", "cluster_sell"]
+    merged_items: list[InsiderTradeDTO] = []
+    buy_count = 0
+    sell_count = 0
+    cluster_buy_count = 0
+    cluster_sell_count = 0
+    exec_buy_count = 0
+    large_buy_count = 0
+
+    for g in grouped.values():
+        code_val: Literal["P", "S"] = g["code"]
+        tags = [t for t in tag_order if t in g["tags"]]
+        total_shares = round(float(g["shares"]), 2)
+        total_val = round(float(g["value_usd"]), 2)
+        avg_price = (
+            round(total_val / total_shares, 2) if total_shares > 0 and total_val > 0 else 0.0
+        )
+
+        if code_val == "P":
+            buy_count += 1
+        else:
+            sell_count += 1
+        if "cluster_buy" in tags:
+            cluster_buy_count += 1
+        if "cluster_sell" in tags:
+            cluster_sell_count += 1
+        if "exec_buy" in tags:
+            exec_buy_count += 1
+        if "large_buy" in tags:
+            large_buy_count += 1
+
+        sym = str(g["symbol"])
         m_name, m_sec = meta_map.get(sym, (None, None))
-        items.append(
+        merged_items.append(
             InsiderTradeDTO(
-                external_id=str(d["external_id"]),
+                external_id=str(g["external_id"]),
                 symbol=sym,
                 name=m_name,
                 sector_cn=m_sec,
-                filing_date=str(d.get("filing_date") or ""),
-                transaction_date=str(d.get("transaction_date") or ""),
-                insider_name=str(d.get("insider_name") or ""),
-                insider_title=str(d.get("insider_title") or ""),
-                transaction_code=code,
-                shares=float(d.get("shares") or 0.0),
-                price=float(d.get("price") or 0.0),
-                value_usd=float(d.get("value_usd") or 0.0),
+                filing_date=str(g["filing_date"]),
+                transaction_date=str(g["transaction_date"]),
+                insider_name=str(g["insider_name"]),
+                insider_title=str(g["insider_title"]),
+                transaction_code=code_val,
+                shares=total_shares,
+                price=avg_price,
+                value_usd=total_val,
+                fill_count=int(g["fill_count"]),
                 signal_tags=tags,
-                sec_url=str(d.get("sec_url") or ""),
+                sec_url=str(g["sec_url"]),
             )
         )
 
+    merged_items.sort(key=lambda x: (x.transaction_date, x.value_usd), reverse=True)
     return InsiderListResponse(
-        total_trades=len(items),
+        total_trades=len(merged_items),
         buy_count=buy_count,
         sell_count=sell_count,
-        cluster_count=cluster_count,
+        cluster_buy_count=cluster_buy_count,
+        cluster_sell_count=cluster_sell_count,
         exec_buy_count=exec_buy_count,
         large_buy_count=large_buy_count,
         last_synced_at=last_synced,
-        items=items,
+        items=merged_items[:limit],
     )
 
 
@@ -227,6 +282,7 @@ class ShortInterestItemDTO(BaseModel):
     shares_short: float | None = None
     shares_short_prior: float | None = None
     short_delta_pct: float | None = None
+    short_delta_pp: float | None = None
     short_ratio: float | None = None
     short_date: str | None = None
 
@@ -383,15 +439,24 @@ async def get_short_interest(request: Request) -> ShortInterestListResponse:
         synced_at = c.get("synced_at")
         if isinstance(synced_at, datetime) and (last_synced is None or synced_at > last_synced):
             last_synced = synced_at
+        short_pct = c.get("short_pct_float")
+        shares_s = c.get("shares_short")
+        shares_p = c.get("shares_short_prior")
+        short_delta_pp: float | None = None
+        if short_pct is not None and shares_s and shares_p and float(shares_s) > 0:
+            prev_pct = float(short_pct) * (float(shares_p) / float(shares_s))
+            short_delta_pp = round(float(short_pct) - prev_pct, 2)
+
         items.append(
             ShortInterestItemDTO(
                 symbol=str(d["symbol"]),
                 name=d.get("name"),
                 sector_cn=d.get("sector_cn"),
-                short_pct_float=c.get("short_pct_float"),
-                shares_short=c.get("shares_short"),
-                shares_short_prior=c.get("shares_short_prior"),
+                short_pct_float=short_pct,
+                shares_short=shares_s,
+                shares_short_prior=shares_p,
                 short_delta_pct=c.get("short_delta_pct"),
+                short_delta_pp=short_delta_pp,
                 short_ratio=c.get("short_ratio"),
                 short_date=c.get("short_date"),
             )

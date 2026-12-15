@@ -53,10 +53,10 @@ def test_cluster_buy_within_7_days() -> None:
         _make_trade("d", tx_date="2026-12-20", insider_name="Dave", title="VP"),
     ]
     tags = classify_insider_signals(trades)
-    assert "cluster" in tags["a"]
-    assert "cluster" in tags["b"]
-    assert "cluster" in tags["c"]
-    assert "cluster" not in tags["d"]
+    assert "cluster_buy" in tags["a"]
+    assert "cluster_buy" in tags["b"]
+    assert "cluster_buy" in tags["c"]
+    assert "cluster_buy" not in tags["d"]
 
 
 def test_sell_does_not_trigger_buy_tags() -> None:
@@ -65,3 +65,15 @@ def test_sell_does_not_trigger_buy_tags() -> None:
     ]
     tags = classify_insider_signals(trades)
     assert tags["s1"] == []
+
+
+def test_cluster_sell_within_7_days() -> None:
+    trades = [
+        _make_trade("sa", code="S", tx_date="2026-12-01", insider_name="Alice", title="Director"),
+        _make_trade("sb", code="S", tx_date="2026-12-02", insider_name="Bob", title="CFO"),
+        _make_trade("sc", code="S", tx_date="2026-12-05", insider_name="Charlie", title="COO"),
+    ]
+    tags = classify_insider_signals(trades)
+    assert tags["sa"] == ["cluster_sell"]
+    assert tags["sb"] == ["cluster_sell"]
+    assert tags["sc"] == ["cluster_sell"]

@@ -6,23 +6,39 @@ import {
   useSyncChipsOwnership,
   useSyncInsiderTrades,
 } from "@/features/chips/api";
-import { formatCap } from "@/features/tools/cells";
-import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import { formatPrice, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { ExternalLink, Flame, RefreshCw, Search, Star } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Flame,
+  RefreshCw,
+  Search,
+  Star,
+} from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 type ChipsTab = "insider" | "shorts" | "ownership";
-type InsiderFilter = "all" | "buy" | "sell" | "cluster" | "exec_buy" | "large_buy" | "watchlist";
+type InsiderFilter =
+  | "all"
+  | "buy"
+  | "sell"
+  | "cluster_buy"
+  | "exec_buy"
+  | "large_buy"
+  | "cluster_sell"
+  | "watchlist";
 type ShortSort = "short_pct" | "short_ratio" | "delta_up" | "delta_down";
+type ShortBucketKey = "all" | "lt2" | "2_5" | "5_10" | "10_20" | "ge20";
 type OwnershipSort = "inst_pct" | "top3_pct" | "delta_up" | "delta_down";
 
 const TAG_META: Record<string, { label: string; cls: string }> = {
-  cluster: {
-    label: "扎堆交易",
-    cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  cluster_buy: {
+    label: "扎堆买入",
+    cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
   },
   exec_buy: {
     label: "一把手买入",
@@ -32,7 +48,35 @@ const TAG_META: Record<string, { label: string; cls: string }> = {
     label: "大额 ≥$1M",
     cls: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
   },
+  cluster_sell: {
+    label: "集中减持",
+    cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  },
 };
+
+const SHORT_BUCKETS: { key: ShortBucketKey; label: string; color: string }[] = [
+  { key: "lt2", label: "< 2%", color: "bg-slate-400/50" },
+  { key: "2_5", label: "2–5%", color: "bg-sky-500/60" },
+  { key: "5_10", label: "5–10%", color: "bg-amber-500/70" },
+  { key: "10_20", label: "10–20%", color: "bg-orange-500/80" },
+  { key: "ge20", label: "≥ 20%", color: "bg-rose-500/85" },
+];
+
+function shortBucketOf(pct: number | null | undefined): ShortBucketKey {
+  if (pct === null || pct === undefined || pct < 2) return "lt2";
+  if (pct < 5) return "2_5";
+  if (pct < 10) return "5_10";
+  if (pct < 20) return "10_20";
+  return "ge20";
+}
+
+function formatTradeUsd(val: number): string {
+  if (!val || val <= 0) return "—";
+  if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
+  if (val >= 1e6) return `$${(val / 1e6).toFixed(2)}M`;
+  if (val >= 1e3) return `$${(val / 1e3).toFixed(1)}K`;
+  return `$${Math.round(val).toLocaleString("en-US")}`;
+}
 
 function dirBadge(code: "P" | "S") {
   return code === "P"
@@ -53,7 +97,9 @@ export function ChipsPage() {
   const [tab, setTab] = useState<ChipsTab>("insider");
   const [filter, setFilter] = useState<InsiderFilter>("all");
   const [shortSort, setShortSort] = useState<ShortSort>("short_pct");
+  const [shortBucket, setShortBucket] = useState<ShortBucketKey>("all");
   const [ownerSort, setOwnerSort] = useState<OwnershipSort>("inst_pct");
+  const [expandedOwner, setExpandedOwner] = useState<string | null>(null);
   const [onlyWatchlist, setOnlyWatchlist] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -68,13 +114,19 @@ export function ChipsPage() {
   const syncInsider = useSyncInsiderTrades();
   const syncOwnership = useSyncChipsOwnership();
 
+  const switchTab = (next: ChipsTab) => {
+    setTab(next);
+    setQuery("");
+  };
+
   const insiderItems = useMemo(() => insiderData?.items ?? [], [insiderData?.items]);
   const filteredInsider = useMemo(() => {
     const q = query.trim().toUpperCase();
     return insiderItems.filter((it: InsiderTradeItem) => {
       if (filter === "buy" && it.transaction_code !== "P") return false;
       if (filter === "sell" && it.transaction_code !== "S") return false;
-      if (filter === "cluster" && !it.signal_tags.includes("cluster")) return false;
+      if (filter === "cluster_buy" && !it.signal_tags.includes("cluster_buy")) return false;
+      if (filter === "cluster_sell" && !it.signal_tags.includes("cluster_sell")) return false;
       if (filter === "exec_buy" && !it.signal_tags.includes("exec_buy")) return false;
       if (filter === "large_buy" && !it.signal_tags.includes("large_buy")) return false;
       if (filter === "watchlist" && !watchSymbols.includes(it.symbol)) return false;
@@ -87,22 +139,58 @@ export function ChipsPage() {
     });
   }, [insiderItems, filter, query, watchSymbols]);
 
+  const shortDistribution = useMemo(() => {
+    const all = shortsData?.items ?? [];
+    const counts: Record<ShortBucketKey, number> = {
+      all: all.length,
+      lt2: 0,
+      "2_5": 0,
+      "5_10": 0,
+      "10_20": 0,
+      ge20: 0,
+    };
+    const vals: number[] = [];
+    for (const it of all) {
+      counts[shortBucketOf(it.short_pct_float)] += 1;
+      if (it.short_pct_float !== null && it.short_pct_float !== undefined) {
+        vals.push(it.short_pct_float);
+      }
+    }
+    vals.sort((a, b) => b - a);
+    const top10Avg =
+      vals.length > 0
+        ? vals.slice(0, 10).reduce((a, b) => a + b, 0) / Math.min(10, vals.length)
+        : 0;
+    const mid = Math.floor(vals.length / 2);
+    const median =
+      vals.length === 0 ? 0 : vals.length % 2 === 1 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+    return { counts, median, top10Avg, total: all.length };
+  }, [shortsData?.items]);
+
   const filteredShorts = useMemo(() => {
     const q = query.trim().toUpperCase();
     const base = (shortsData?.items ?? []).filter((it) => {
       if (onlyWatchlist && !watchSymbols.includes(it.symbol)) return false;
+      if (shortBucket !== "all" && shortBucketOf(it.short_pct_float) !== shortBucket) return false;
       if (!q) return true;
       return it.symbol.includes(q) || (it.name?.toUpperCase().includes(q) ?? false);
     });
     return [...base].sort((a, b) => {
       if (shortSort === "short_ratio") return (b.short_ratio ?? -1) - (a.short_ratio ?? -1);
-      if (shortSort === "delta_up")
-        return (b.short_delta_pct ?? -999) - (a.short_delta_pct ?? -999);
-      if (shortSort === "delta_down")
-        return (a.short_delta_pct ?? 999) - (b.short_delta_pct ?? 999);
+      if (shortSort === "delta_up" || shortSort === "delta_down") {
+        // Keep tiny <1% short interest stocks after meaningful >=1% stocks
+        const aSig = (a.short_pct_float ?? 0) >= 1 ? 1 : 0;
+        const bSig = (b.short_pct_float ?? 0) >= 1 ? 1 : 0;
+        if (aSig !== bSig) return bSig - aSig;
+        const av = a.short_delta_pp ?? a.short_delta_pct ?? 0;
+        const bv = b.short_delta_pp ?? b.short_delta_pct ?? 0;
+        return shortSort === "delta_up" ? bv - av : av - bv;
+      }
       return (b.short_pct_float ?? -1) - (a.short_pct_float ?? -1);
     });
-  }, [shortsData?.items, shortSort, onlyWatchlist, query, watchSymbols]);
+  }, [shortsData?.items, shortSort, shortBucket, onlyWatchlist, query, watchSymbols]);
+
+  const comparableCount = ownerData?.comparable_count ?? 0;
 
   const filteredOwnership = useMemo(() => {
     const q = query.trim().toUpperCase();
@@ -137,7 +225,7 @@ export function ChipsPage() {
             筹码与内部人
           </h1>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            SEC EDGAR Form 4 高管买卖 · 做空与回补天数 · 13F 机构持股集中度与归档变化
+            SEC EDGAR Form 4 高管买卖（同日拆单自动合并）· 做空与回补天数 · 13F 机构持股归档变化
           </p>
         </div>
 
@@ -173,7 +261,7 @@ export function ChipsPage() {
           <button
             key={t.key}
             type="button"
-            onClick={() => setTab(t.key)}
+            onClick={() => switchTab(t.key)}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs transition-colors ${
               tab === t.key
                 ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
@@ -198,12 +286,21 @@ export function ChipsPage() {
                   { key: "all", label: "全部", count: insiderData?.total_trades ?? 0 },
                   { key: "buy", label: "仅看买入", count: insiderData?.buy_count ?? 0 },
                   { key: "sell", label: "仅看卖出", count: insiderData?.sell_count ?? 0 },
-                  { key: "cluster", label: "扎堆交易", count: insiderData?.cluster_count ?? 0 },
+                  {
+                    key: "cluster_buy",
+                    label: "扎堆买入",
+                    count: insiderData?.cluster_buy_count ?? 0,
+                  },
                   { key: "exec_buy", label: "一把手买", count: insiderData?.exec_buy_count ?? 0 },
                   {
                     key: "large_buy",
                     label: "大额 ≥$1M",
                     count: insiderData?.large_buy_count ?? 0,
+                  },
+                  {
+                    key: "cluster_sell",
+                    label: "集中减持",
+                    count: insiderData?.cluster_sell_count ?? 0,
                   },
                   { key: "watchlist", label: "仅看自选" },
                 ] as const
@@ -352,13 +449,18 @@ export function ChipsPage() {
                             <td className="py-2.5 px-3 text-right font-num whitespace-nowrap">
                               <div className="text-[var(--text-primary)]">
                                 {formatShares(it.shares)} 股
+                                {it.fill_count > 1 && (
+                                  <span className="ml-1 text-[10px] text-[var(--text-muted)]">
+                                    ({it.fill_count}笔)
+                                  </span>
+                                )}
                               </div>
                               <div className="text-[10px] text-[var(--text-muted)]">
                                 {it.price > 0 ? `$${formatPrice(it.price)}` : "—"}
                               </div>
                             </td>
                             <td className="py-2.5 px-3 text-right font-num font-medium whitespace-nowrap">
-                              {it.value_usd > 0 ? formatCap(it.value_usd) : "—"}
+                              {formatTradeUsd(it.value_usd)}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
                               <div className="flex items-center gap-1 flex-wrap">
@@ -402,7 +504,7 @@ export function ChipsPage() {
                   {filteredInsider.map((it) => (
                     <div key={it.external_id} className="py-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <Link
                             to={`/stock/${encodeURIComponent(it.symbol)}`}
                             className="font-num font-semibold text-sm text-[var(--text-primary)]"
@@ -426,13 +528,14 @@ export function ChipsPage() {
                             );
                           })}
                         </div>
-                        <span className="font-num font-semibold text-xs">
-                          {it.value_usd > 0 ? formatCap(it.value_usd) : "—"}
+                        <span className="font-num font-semibold text-xs shrink-0">
+                          {formatTradeUsd(it.value_usd)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                         <span className="truncate">
                           {it.insider_name} · {it.insider_title}
+                          {it.fill_count > 1 ? ` · 合并${it.fill_count}笔` : ""}
                         </span>
                         <span className="font-num shrink-0 ml-2">{it.transaction_date}</span>
                       </div>
@@ -448,6 +551,76 @@ export function ChipsPage() {
       {/* Tab 2: Short Interest */}
       {tab === "shorts" && (
         <div className="space-y-3">
+          {/* 5-Bucket Short Distribution Panorama */}
+          {shortDistribution.total > 0 && (
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  做空分布全景（点击档位快速过滤）
+                </span>
+                <div className="flex items-center gap-4 text-[11px] font-num text-[var(--text-muted)]">
+                  <span>
+                    篮子中位数{" "}
+                    <span className="text-[var(--text-primary)] font-semibold">
+                      {shortDistribution.median.toFixed(2)}%
+                    </span>
+                  </span>
+                  <span>
+                    Top 10 均值{" "}
+                    <span className="text-[var(--text-primary)] font-semibold">
+                      {shortDistribution.top10Avg.toFixed(2)}%
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="h-2.5 rounded-full overflow-hidden flex bg-[var(--bg-elevated)]">
+                {SHORT_BUCKETS.map((b) => {
+                  const cnt = shortDistribution.counts[b.key];
+                  const pct = (cnt / Math.max(1, shortDistribution.total)) * 100;
+                  if (cnt === 0) return null;
+                  return (
+                    <button
+                      key={b.key}
+                      type="button"
+                      title={`${b.label}: ${cnt} 家`}
+                      onClick={() => setShortBucket((cur) => (cur === b.key ? "all" : b.key))}
+                      className={`${b.color} h-full transition-opacity ${
+                        shortBucket !== "all" && shortBucket !== b.key
+                          ? "opacity-35"
+                          : "opacity-100"
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                {SHORT_BUCKETS.map((b) => {
+                  const cnt = shortDistribution.counts[b.key];
+                  const active = shortBucket === b.key;
+                  return (
+                    <button
+                      key={b.key}
+                      type="button"
+                      onClick={() => setShortBucket((cur) => (cur === b.key ? "all" : b.key))}
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+                        active
+                          ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
+                          : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${b.color}`} />
+                      <span>{b.label}</span>
+                      <span className="font-num text-[10px] opacity-75">{cnt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {(
@@ -523,60 +696,86 @@ export function ChipsPage() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                      <th className="pb-2 pl-1 pr-3 font-medium">标的</th>
-                      <th className="pb-2 px-3 font-medium text-right">做空占流通股</th>
-                      <th className="pb-2 px-3 font-medium text-right">回补天数</th>
-                      <th className="pb-2 px-3 font-medium text-right">本期做空股数</th>
-                      <th className="pb-2 px-3 font-medium text-right">较上月变化</th>
-                      <th className="pb-2 pl-3 pr-1 font-medium text-right">结算日</th>
+                      <th className="pb-2 pl-1 pr-3 font-medium sticky left-0 bg-[var(--bg-surface)]">
+                        标的
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        做空占流通股
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        回补天数
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        本期做空股数
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        较上月变化
+                      </th>
+                      <th className="pb-2 pl-3 pr-1 font-medium text-right whitespace-nowrap">
+                        结算日
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {filteredShorts.map((it) => (
-                      <tr key={it.symbol} className="hover:bg-[var(--bg-hover)] transition-colors">
-                        <td className="py-2.5 pl-1 pr-3 whitespace-nowrap">
-                          <Link
-                            to={`/stock/${encodeURIComponent(it.symbol)}`}
-                            className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-                          >
-                            {watchSymbols.includes(it.symbol) && (
-                              <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
-                            )}
-                            <span>{it.symbol}</span>
-                          </Link>
-                          <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[180px]">
-                            {it.name}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-num font-semibold whitespace-nowrap">
-                          {it.short_pct_float !== null && it.short_pct_float !== undefined
-                            ? `${it.short_pct_float.toFixed(2)}%`
-                            : "—"}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-num whitespace-nowrap">
-                          {it.short_ratio !== null && it.short_ratio !== undefined
-                            ? `${it.short_ratio.toFixed(1)} 天`
-                            : "—"}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-num text-[var(--text-secondary)] whitespace-nowrap">
-                          {formatShares(it.shares_short)}
-                        </td>
-                        <td
-                          className={`py-2.5 px-3 text-right font-num font-medium whitespace-nowrap ${
-                            (it.short_delta_pct ?? 0) > 0
-                              ? "text-rose-500"
-                              : (it.short_delta_pct ?? 0) < 0
-                                ? "text-emerald-500"
-                                : "text-[var(--text-muted)]"
-                          }`}
+                    {filteredShorts.map((it) => {
+                      const pp = it.short_delta_pp;
+                      const pct = it.short_delta_pct;
+                      const val = pp ?? pct;
+                      return (
+                        <tr
+                          key={it.symbol}
+                          className="hover:bg-[var(--bg-hover)] transition-colors"
                         >
-                          {formatSignedPct(it.short_delta_pct)}
-                        </td>
-                        <td className="py-2.5 pl-3 pr-1 text-right font-num text-[var(--text-muted)] whitespace-nowrap">
-                          {it.short_date ?? "—"}
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="py-2.5 pl-1 pr-3 whitespace-nowrap sticky left-0 bg-[var(--bg-surface)]">
+                            <Link
+                              to={`/stock/${encodeURIComponent(it.symbol)}`}
+                              className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
+                            >
+                              {watchSymbols.includes(it.symbol) && (
+                                <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
+                              )}
+                              <span>{it.symbol}</span>
+                            </Link>
+                            <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[160px]">
+                              {it.name}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-num font-semibold whitespace-nowrap">
+                            {it.short_pct_float !== null && it.short_pct_float !== undefined
+                              ? `${it.short_pct_float.toFixed(2)}%`
+                              : "—"}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-num whitespace-nowrap">
+                            {it.short_ratio !== null && it.short_ratio !== undefined
+                              ? `${it.short_ratio.toFixed(1)} 天`
+                              : "—"}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-num text-[var(--text-secondary)] whitespace-nowrap">
+                            {formatShares(it.shares_short)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-num whitespace-nowrap">
+                            {val === null || val === undefined ? (
+                              <span className="text-[var(--text-muted)]">—</span>
+                            ) : val > 0 ? (
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                                加仓 +{val.toFixed(2)}
+                                {pp !== null && pp !== undefined ? " pp" : "%"}
+                              </span>
+                            ) : val < 0 ? (
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                                回补 {val.toFixed(2)}
+                                {pp !== null && pp !== undefined ? " pp" : "%"}
+                              </span>
+                            ) : (
+                              <span className="text-[var(--text-muted)]">0.00</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 pl-3 pr-1 text-right font-num text-[var(--text-muted)] whitespace-nowrap">
+                            {it.short_date ?? "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -592,25 +791,30 @@ export function ChipsPage() {
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { key: "inst_pct", label: "机构总占比最高" },
-                  { key: "top3_pct", label: "前三大机构集中度" },
-                  { key: "delta_up", label: "机构增持最多" },
-                  { key: "delta_down", label: "机构减持最多" },
+                  { key: "inst_pct", label: "机构总占比最高", needCompare: false },
+                  { key: "top3_pct", label: "前三大机构集中度", needCompare: false },
+                  { key: "delta_up", label: "机构增持最多", needCompare: true },
+                  { key: "delta_down", label: "机构减持最多", needCompare: true },
                 ] as const
-              ).map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setOwnerSort(s.key)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors ${
-                    ownerSort === s.key
-                      ? "bg-[var(--accent-brand)] text-white font-medium"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
+              ).map((s) => {
+                const disabled = s.needCompare && comparableCount === 0;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    disabled={disabled}
+                    title={disabled ? "需要跨报告期归档（≥2期）后自动启用" : undefined}
+                    onClick={() => setOwnerSort(s.key)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                      ownerSort === s.key
+                        ? "bg-[var(--accent-brand)] text-white font-medium"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
               <button
                 type="button"
                 onClick={() => setOnlyWatchlist((v) => !v)}
@@ -635,6 +839,13 @@ export function ChipsPage() {
               />
             </div>
           </div>
+
+          {comparableCount === 0 && (ownerData?.items.length ?? 0) > 0 && (
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[11px] text-[var(--text-muted)]">
+              当前已完成首期 13F 快照归档，跨报告期产生第二期快照后将自动开启「增持 /
+              减持」变化榜；点击任意行可展开前 5 大机构明细。
+            </div>
+          )}
 
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
             {ownerLoading ? (
@@ -663,68 +874,131 @@ export function ChipsPage() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                      <th className="pb-2 pl-1 pr-3 font-medium">标的</th>
-                      <th className="pb-2 px-3 font-medium text-right">机构总占比</th>
-                      <th className="pb-2 px-3 font-medium text-right">前三大合计</th>
-                      <th className="pb-2 px-3 font-medium text-right">内部人占比</th>
-                      <th className="pb-2 px-3 font-medium text-right">较上期变化</th>
-                      <th className="pb-2 pl-3 pr-1 font-medium">第一大机构</th>
+                      <th className="pb-2 pl-1 pr-3 font-medium sticky left-0 bg-[var(--bg-surface)]">
+                        标的
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        机构总占比
+                      </th>
+                      <th
+                        className="pb-2 px-3 font-medium text-right whitespace-nowrap cursor-help"
+                        title="取自 Yahoo 披露的前三大机构持仓加总，不含母公司战略控股"
+                      >
+                        前三大合计 ⓘ
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        内部人占比
+                      </th>
+                      <th className="pb-2 px-3 font-medium text-right whitespace-nowrap">
+                        较上期变化
+                      </th>
+                      <th className="pb-2 pl-3 pr-1 font-medium whitespace-nowrap">
+                        第一大机构（点击展开前5）
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {filteredOwnership.map((it) => {
                       const top1 = it.top_holders[0];
+                      const isOpen = expandedOwner === it.symbol;
                       return (
-                        <tr
-                          key={it.symbol}
-                          className="hover:bg-[var(--bg-hover)] transition-colors"
-                        >
-                          <td className="py-2.5 pl-1 pr-3 whitespace-nowrap">
-                            <Link
-                              to={`/stock/${encodeURIComponent(it.symbol)}`}
-                              className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-                            >
-                              {watchSymbols.includes(it.symbol) && (
-                                <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
-                              )}
-                              <span>{it.symbol}</span>
-                            </Link>
-                            <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[180px]">
-                              {it.name}
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-num font-semibold whitespace-nowrap">
-                            {it.inst_own_pct !== null && it.inst_own_pct !== undefined
-                              ? `${it.inst_own_pct.toFixed(2)}%`
-                              : "—"}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-num text-[var(--text-secondary)] whitespace-nowrap">
-                            {it.top3_pct !== null && it.top3_pct !== undefined
-                              ? `${it.top3_pct.toFixed(2)}%`
-                              : "—"}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-num text-[var(--text-muted)] whitespace-nowrap">
-                            {it.insider_own_pct !== null && it.insider_own_pct !== undefined
-                              ? `${it.insider_own_pct.toFixed(2)}%`
-                              : "—"}
-                          </td>
-                          <td
-                            className={`py-2.5 px-3 text-right font-num font-medium whitespace-nowrap ${
-                              (it.inst_delta_pct ?? 0) > 0
-                                ? "text-emerald-500"
-                                : (it.inst_delta_pct ?? 0) < 0
-                                  ? "text-rose-500"
-                                  : "text-[var(--text-muted)]"
-                            }`}
+                        <Fragment key={it.symbol}>
+                          <tr
+                            tabIndex={0}
+                            onClick={() =>
+                              setExpandedOwner((cur) => (cur === it.symbol ? null : it.symbol))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setExpandedOwner((cur) => (cur === it.symbol ? null : it.symbol));
+                              }
+                            }}
+                            className="hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
                           >
-                            {it.inst_delta_pct !== null && it.inst_delta_pct !== undefined
-                              ? `${it.inst_delta_pct > 0 ? "+" : ""}${it.inst_delta_pct.toFixed(2)} pp`
-                              : "首期归档"}
-                          </td>
-                          <td className="py-2.5 pl-3 pr-1 text-[var(--text-secondary)] truncate max-w-[240px]">
-                            {top1 ? `${top1.holder} (${top1.pct_held?.toFixed(2) ?? "—"}%)` : "—"}
-                          </td>
-                        </tr>
+                            <td className="py-2.5 pl-1 pr-3 whitespace-nowrap sticky left-0 bg-[var(--bg-surface)]">
+                              <Link
+                                to={`/stock/${encodeURIComponent(it.symbol)}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
+                              >
+                                {watchSymbols.includes(it.symbol) && (
+                                  <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
+                                )}
+                                <span>{it.symbol}</span>
+                              </Link>
+                              <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[160px]">
+                                {it.name}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-num font-semibold whitespace-nowrap">
+                              {it.inst_own_pct !== null && it.inst_own_pct !== undefined
+                                ? `${it.inst_own_pct.toFixed(2)}%`
+                                : "—"}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-num text-[var(--text-secondary)] whitespace-nowrap">
+                              {it.top3_pct !== null && it.top3_pct !== undefined
+                                ? `${it.top3_pct.toFixed(2)}%`
+                                : "—"}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-num text-[var(--text-muted)] whitespace-nowrap">
+                              {it.insider_own_pct !== null && it.insider_own_pct !== undefined
+                                ? `${it.insider_own_pct.toFixed(2)}%`
+                                : "—"}
+                            </td>
+                            <td
+                              className={`py-2.5 px-3 text-right font-num font-medium whitespace-nowrap ${
+                                (it.inst_delta_pct ?? 0) > 0
+                                  ? "text-emerald-500"
+                                  : (it.inst_delta_pct ?? 0) < 0
+                                    ? "text-rose-500"
+                                    : "text-[var(--text-muted)]"
+                              }`}
+                            >
+                              {it.inst_delta_pct !== null && it.inst_delta_pct !== undefined
+                                ? `${it.inst_delta_pct > 0 ? "+" : ""}${it.inst_delta_pct.toFixed(2)} pp`
+                                : "首期归档"}
+                            </td>
+                            <td className="py-2.5 pl-3 pr-1 text-[var(--text-secondary)] whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                {isOpen ? (
+                                  <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                                ) : (
+                                  <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                                )}
+                                <span className="truncate max-w-[220px]">
+                                  {top1
+                                    ? `${top1.holder} (${top1.pct_held?.toFixed(2) ?? "—"}%)`
+                                    : "—"}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                          {isOpen && it.top_holders.length > 0 && (
+                            <tr className="bg-[var(--bg-canvas)]/50">
+                              <td colSpan={6} className="px-4 py-2.5">
+                                <div className="flex flex-wrap gap-2">
+                                  {it.top_holders.map((h, idx) => (
+                                    <div
+                                      key={`${it.symbol}-h-${idx.toString()}`}
+                                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px]"
+                                    >
+                                      <span className="font-num text-[var(--text-muted)]">
+                                        #{idx + 1}
+                                      </span>
+                                      <span className="text-[var(--text-primary)]">{h.holder}</span>
+                                      <span className="font-num font-medium text-[var(--accent-brand)]">
+                                        {h.pct_held !== null && h.pct_held !== undefined
+                                          ? `${h.pct_held.toFixed(2)}%`
+                                          : "—"}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })}
                   </tbody>

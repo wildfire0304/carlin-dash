@@ -453,8 +453,10 @@ export interface components {
       buy_count: number;
       /** Sell Count */
       sell_count: number;
-      /** Cluster Count */
-      cluster_count: number;
+      /** Cluster Buy Count */
+      cluster_buy_count: number;
+      /** Cluster Sell Count */
+      cluster_sell_count: number;
       /** Exec Buy Count */
       exec_buy_count: number;
       /** Large Buy Count */
@@ -507,8 +509,13 @@ export interface components {
       price: number;
       /** Value Usd */
       value_usd: number;
+      /**
+       * Fill Count
+       * @default 1
+       */
+      fill_count: number;
       /** Signal Tags */
-      signal_tags: ("cluster" | "large_buy" | "exec_buy")[];
+      signal_tags: ("cluster_buy" | "cluster_sell" | "exec_buy" | "large_buy")[];
       /** Sec Url */
       sec_url: string;
     };
@@ -944,6 +951,8 @@ export interface components {
       shares_short_prior?: number | null;
       /** Short Delta Pct */
       short_delta_pct?: number | null;
+      /** Short Delta Pp */
+      short_delta_pp?: number | null;
       /** Short Ratio */
       short_ratio?: number | null;
       /** Short Date */

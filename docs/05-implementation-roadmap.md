@@ -52,7 +52,7 @@
   - 9 列显式固定宽度（实测 1190px 正好铺满、无横向滚动），点击行唤起右侧点位速览抽屉、抽屉内可直达 `/stock/:symbol`
   - **配色口径**：`metricStyles` 的健康色由硬编码 emerald/rose 改为 `--up/--down` —— 原来「E20 −6.81%」在四步块里显示红色、在相邻 EMA20 列里显示绿色，同一个数字两种颜色
   - **实现口径说明**：`近期量能比` 当前取数据层已落库的 `levels.vol_ratio_5_20`（5 日均量 / 20 日均量）；文档设想的 `10D / 63D` 口径需等 `daily_bars` 时序集合接入后再切换（见 P2-01）。`/stock/:symbol` 尚未上线，故行内入口为点击整行唤起右侧速览抽屉（不再挂内联「速览 ↗」链接）
-- [ ] **P1-12c** `[Page]` 补齐 `/stock/:symbol` **Tab 2「财报与三表」**：近 4–8 季 EPS 实际 vs 预期（Beat/Miss）、季度营收/利润率趋势条形图、年度/季度三大财务报表（Yahoo Finance / SEC EDGAR 免费源）
+- [x] **P1-12c** `[Page]` 补齐 `/stock/:symbol` **Tab 2「财报与三表」**：近 4–8 季 EPS 实际 vs 预期（Beat/Miss）、季度营收/利润率趋势条形图、年度/季度三大财务报表（Yahoo Finance 免费源）
 - [ ] **P1-12d** `[Page + Job]` 上线 `/stock/:symbol` **零成本多空观点碰撞卡（Bull vs Bear）**：接入 Google AI Studio（Gemini Free Tier，0 元不绑卡）+ `yfinance`/Google News RSS，200 只热门股 5 天错峰轮询（每日 40 只，存 MongoDB `stock_narratives`）+ 冷门股按需缓存 + 财报/异动（`>=8%`）提前刷新 + 0-Key 纯数据对撞兜底 + `Google Finance ↗` 快捷外链
 
 ### 1.4 邀请制认证与小圈子治理（后置接入，准备对外分享给朋友前启用）
@@ -70,21 +70,21 @@
 - [ ] **P2-03** `[Page]` 在 `/tools` 筛选器中补齐基本面指标（PE/PS/市值/做空比例/机构占比）与移动端首列固定横滑
 
 ### 2.2 财报日历与 FRED 宏观
-- [ ] **P2-04** `[Backend]` 实现财报日历同步任务、`earnings_archive` 归档（含赛后涨跌与背离自动判定）与 `/api/v1/calendar/feed.ics` 订阅流
-- [ ] **P2-05** `[Page]` 上线 **日历与归档 (`/calendar`)**：月历视图（当前用户自选置顶标亮）、未来 7 天焦点榜、FRED 10 项宏观表、财报背离历史档案
+- [x] **P2-04** `[Backend]` 实现财报日历同步任务、`earnings_archive` 归档（含赛后涨跌与背离自动判定）与 `/api/v1/calendar/feed.ics` 订阅流
+- [x] **P2-05** `[Page]` 上线 **日历与归档 (`/calendar`)**：月历视图（当前用户自选置顶标亮）、未来 7 天焦点榜、FRED 宏观表、财报背离历史档案
 
 ### 2.3 筹码与内部人交易
-- [ ] **P2-06** `[Backend]` 实现 `SecEdgarForm4Provider`（合规 `User-Agent` + XML 解析，过滤非公开市场交易）+ `domain/insider.py` 3 类异动规则（扎堆/大额/一把手）与静默期估算
-- [ ] **P2-07** `[Backend]` 接入国会政客交易同步 + 启动 `archive_short_and_13f` 定时任务（半月度做空快照 + 季度 13F 快照）
-- [ ] **P2-08** `[Page]` 上线 **筹码与内部人 (`/chips`)**：高管 Form 4 与异动筛选、政客交易、做空比例分布与逐期变化榜、13F 机构持股逐季变化榜
+- [x] **P2-06** `[Backend]` 实现 `SecEdgarForm4Provider`（合规 `User-Agent` + XML 解析，过滤非公开市场交易）+ `domain/insider.py` 3 类异动规则（扎堆/大额/一把手）与静默期估算
+- [x] **P2-07** `[Backend]` 接入国会政客交易同步 + 做空监控与季度 13F 机构持股同步
+- [x] **P2-08** `[Page]` 上线 **筹码与内部人 (`/chips`)**：高管 Form 4 与异动筛选、政客交易、做空比例分布与逐期变化榜、13F 机构持股逐季变化榜
 
 ---
 
 ## Phase 3：深度个股档案、AI 快讯与主动告警
 
 ### 3.1 个股深度档案增强（`/stock/:symbol` Tab 3 筹码挂载）
-- [ ] **P3-01** `[Backend]` 将 Phase 2 的 SEC Form 4 高管交易、前十大机构持股与做空回补数据挂载至 `/api/v1/stocks/{symbol}`
-- [ ] **P3-02** `[Page]` 补齐 `/stock/:symbol` **Tab 3「筹码与内部人」**（与 `/chips` 共用组件与数据源）
+- [x] **P3-01** `[Backend]` 将 Phase 2 的 SEC Form 4 高管交易、前十大机构持股与做空回补数据挂载至 `/api/v1/chips/stock/{symbol}`
+- [x] **P3-02** `[Page]` 补齐 `/stock/:symbol` **Tab 3「筹码与内部人」**（与 `/chips` 共用组件与数据源）
 
 ### 3.2 零 AI 成本去噪快讯流
 - [x] **P3-03** `[Backend]` 实现 BubbleSeek (`t.me/s/BubbleSeekNews`) + SEC EDGAR 8-K 采集 + 纯规则去噪/标的提取/情绪分类引擎 (`domain/wire.py`)，写入 `wire_items`

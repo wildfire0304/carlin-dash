@@ -25,7 +25,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config
+from carlin_dash.adapters.providers.yfinance_financials import fetch_yfinance_financials
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
+from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import (
     MaStructure,
@@ -47,7 +49,9 @@ router = APIRouter(prefix="/stocks", tags=["stocks"])
 _TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
 BARS_TTL = timedelta(hours=6)
 PROFILE_TTL = timedelta(hours=12)
+FINANCIALS_TTL = timedelta(hours=12)
 PEER_LIMIT = 8
+_financials_flight = Singleflight()
 
 InsiderWindowStatus = Literal["blackout", "approaching", "open", "unknown"]
 
@@ -599,5 +603,97 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
         bars=_bars_to_dto(bars),
         bars_source=bars_source,
         peers=peers,
+    )
+
+
+class EpsQuarterDTO(BaseModel):
+    date: str
+    eps_estimate: float | None = None
+    eps_actual: float | None = None
+    surprise_pct: float | None = None
+    status: Literal["beat", "miss", "meet", "upcoming", "reported"]
+
+
+class RevenueTrendPointDTO(BaseModel):
+    period: str
+    revenue: float | None = None
+    net_income: float | None = None
+    gross_margin_pct: float | None = None
+    operating_margin_pct: float | None = None
+    net_margin_pct: float | None = None
+
+
+class StatementRowDTO(BaseModel):
+    key: str
+    label_cn: str
+    values: list[float | None]
+
+
+class FinancialStatementsBundleDTO(BaseModel):
+    income_periods: list[str]
+    income_rows: list[StatementRowDTO]
+    balance_periods: list[str]
+    balance_rows: list[StatementRowDTO]
+    cashflow_periods: list[str]
+    cashflow_rows: list[StatementRowDTO]
+
+
+class StockFinancialsResponse(BaseModel):
+    symbol: str
+    eps_quarters: list[EpsQuarterDTO]
+    revenue_trend: list[RevenueTrendPointDTO]
+    quarterly: FinancialStatementsBundleDTO
+    annual: FinancialStatementsBundleDTO
+    cached_at: datetime | None = None
+
+
+@router.get(
+    "/{symbol}/financials",
+    response_model=StockFinancialsResponse,
+    operation_id="getStockFinancials",
+)
+async def get_stock_financials(symbol: str, request: Request) -> StockFinancialsResponse:
+    sym = symbol.strip().upper()
+    if not _TICKER_RE.match(sym):
+        raise HTTPException(status_code=400, detail="Invalid ticker symbol")
+
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    cached = await mongo.db["stock_financials"].find_one({"_id": sym})
+    now = utc_now()
+    if (
+        cached
+        and isinstance(cached.get("cached_at"), datetime)
+        and now - ensure_utc(cached["cached_at"]) < FINANCIALS_TTL
+    ):
+        return StockFinancialsResponse(
+            symbol=sym,
+            eps_quarters=cached.get("eps_quarters", []),
+            revenue_trend=cached.get("revenue_trend", []),
+            quarterly=cached.get("quarterly", {}),
+            annual=cached.get("annual", {}),
+            cached_at=ensure_utc(cached["cached_at"]),
+        )
+
+    async def _refresh() -> dict[str, Any]:
+        payload = await fetch_yfinance_financials(sym)
+        payload["cached_at"] = utc_now()
+        await mongo.db["stock_financials"].update_one(
+            {"_id": sym},
+            {"$set": payload},
+            upsert=True,
+        )
+        return payload
+
+    payload = await _financials_flight.do(f"fin:{sym}", _refresh)
+    return StockFinancialsResponse(
+        symbol=sym,
+        eps_quarters=payload.get("eps_quarters", []),
+        revenue_trend=payload.get("revenue_trend", []),
+        quarterly=payload.get("quarterly", {}),
+        annual=payload.get("annual", {}),
+        cached_at=ensure_utc(payload["cached_at"]) if payload.get("cached_at") else now,
     )
 

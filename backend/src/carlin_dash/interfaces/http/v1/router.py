@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from carlin_dash.interfaces.http.v1.calendar import router as calendar_router
 from carlin_dash.interfaces.http.v1.chips import router as chips_router
 from carlin_dash.interfaces.http.v1.dashboard import router as dashboard_router
 from carlin_dash.interfaces.http.v1.health import router as health_router
@@ -18,3 +19,4 @@ api_v1_router.include_router(screener_router)
 api_v1_router.include_router(stocks_router)
 api_v1_router.include_router(chips_router)
 api_v1_router.include_router(wire_router)
+api_v1_router.include_router(calendar_router)

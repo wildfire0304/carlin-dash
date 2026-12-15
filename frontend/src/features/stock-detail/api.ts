@@ -7,6 +7,27 @@ export type StockBar = components["schemas"]["BarDTO"];
 export type StockProfile = components["schemas"]["ProfileDTO"];
 export type StockAnalyst = components["schemas"]["AnalystDTO"];
 export type StockPeer = components["schemas"]["PeerDTO"];
+export type StockFinancials = components["schemas"]["StockFinancialsResponse"];
+
+export function useStockFinancials(symbol: string, enabled = true) {
+  const upper = symbol.trim().toUpperCase();
+  return useQuery({
+    queryKey: ["stock-financials", upper],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/stocks/{symbol}/financials", {
+        params: { path: { symbol: upper } },
+      });
+      if (error || !data) {
+        throw error ?? new Error(`Failed to load financials for ${upper}`);
+      }
+      return data;
+    },
+    enabled: enabled && upper.length > 0,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: 0,
+  });
+}
 
 /**
  * One request per page: quote + levels + quad signal + valuation + analyst

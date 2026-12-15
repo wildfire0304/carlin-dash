@@ -1,5 +1,6 @@
 import { apiClient } from "@/api/client";
 import { AppShell } from "@/app/layout/AppShell";
+import { CalendarPage } from "@/features/calendar/CalendarPage";
 import { ChipsPage } from "@/features/chips/ChipsPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { SectorsPage } from "@/features/sectors/SectorsPage";
@@ -62,7 +63,7 @@ export function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/sectors" element={<SectorsPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
-            <Route path="/calendar" element={<ShellPlaceholder title="日历与归档 (待实现)" />} />
+            <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/chips" element={<ChipsPage />} />
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/stock/:symbol" element={<StockDetailPage />} />

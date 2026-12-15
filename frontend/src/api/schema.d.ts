@@ -146,6 +146,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/stocks/{symbol}/financials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Stock Financials */
+    get: operations["getStockFinancials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/chips/insider": {
     parameters: {
       query?: never;
@@ -334,6 +351,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/calendar/earnings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Calendar Earnings */
+    get: operations["getCalendarEarnings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/calendar/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sync Calendar Earnings */
+    post: operations["syncCalendarEarnings"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/calendar/feed.ics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Calendar Ics Feed */
+    get: operations["getCalendarIcsFeed"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -482,6 +550,72 @@ export interface components {
       /** Above Ma50 Pct */
       above_ma50_pct: number;
     };
+    /** CalendarEarningsEventDTO */
+    CalendarEarningsEventDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Sector Cn */
+      sector_cn: string;
+      /** Report Date */
+      report_date: string;
+      /** Days Until */
+      days_until: number;
+      /**
+       * Is Core Leader
+       * @default false
+       */
+      is_core_leader: boolean;
+      /** Market Cap */
+      market_cap?: number | null;
+      /** Price */
+      price?: number | null;
+      /** Change Pct */
+      change_pct?: number | null;
+    };
+    /** CalendarMacroItemDTO */
+    CalendarMacroItemDTO: {
+      /** Series Id */
+      series_id: string;
+      /** Label Cn */
+      label_cn: string;
+      /** Display Value */
+      display_value: string;
+      /** Obs Date */
+      obs_date: string;
+      /** Delta Display */
+      delta_display: string;
+    };
+    /** CalendarOverviewResponse */
+    CalendarOverviewResponse: {
+      /** Month */
+      month: string;
+      /** Events */
+      events: components["schemas"]["CalendarEarningsEventDTO"][];
+      /** Upcoming 7D */
+      upcoming_7d: components["schemas"]["CalendarEarningsEventDTO"][];
+      /** Archive */
+      archive: components["schemas"]["EarningsArchiveItemDTO"][];
+      /** Macro */
+      macro: components["schemas"]["CalendarMacroItemDTO"][];
+      /** Last Synced At */
+      last_synced_at?: string | null;
+    };
+    /** CalendarSyncResponse */
+    CalendarSyncResponse: {
+      /** Synced Symbols */
+      synced_symbols: number;
+      /** Upserted Archive */
+      upserted_archive: number;
+      /** Updated Upcoming */
+      updated_upcoming: number;
+      /**
+       * Synced At
+       * Format: date-time
+       */
+      synced_at: string;
+    };
     /** CnnComparisonDTO */
     CnnComparisonDTO: {
       /** Score */
@@ -517,6 +651,51 @@ export interface components {
       /** Macro */
       macro: components["schemas"]["MacroMetricDTO"][];
     };
+    /** EarningsArchiveItemDTO */
+    EarningsArchiveItemDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name: string;
+      /** Sector Cn */
+      sector_cn: string;
+      /** Report Date */
+      report_date: string;
+      /** Eps Estimate */
+      eps_estimate?: number | null;
+      /** Eps Actual */
+      eps_actual?: number | null;
+      /** Surprise Pct */
+      surprise_pct?: number | null;
+      /**
+       * Beat Miss
+       * @enum {string}
+       */
+      beat_miss: "beat" | "miss" | "meet" | "reported";
+      /** Post Change Pct */
+      post_change_pct?: number | null;
+      /**
+       * Divergence
+       * @enum {string}
+       */
+      divergence: "beat_drop" | "miss_rally" | "aligned" | "unknown";
+    };
+    /** EpsQuarterDTO */
+    EpsQuarterDTO: {
+      /** Date */
+      date: string;
+      /** Eps Estimate */
+      eps_estimate?: number | null;
+      /** Eps Actual */
+      eps_actual?: number | null;
+      /** Surprise Pct */
+      surprise_pct?: number | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "beat" | "miss" | "meet" | "upcoming" | "reported";
+    };
     /** FilterOptionDTO */
     FilterOptionDTO: {
       /** Key */
@@ -525,6 +704,21 @@ export interface components {
       label: string;
       /** Count */
       count: number;
+    };
+    /** FinancialStatementsBundleDTO */
+    FinancialStatementsBundleDTO: {
+      /** Income Periods */
+      income_periods: string[];
+      /** Income Rows */
+      income_rows: components["schemas"]["StatementRowDTO"][];
+      /** Balance Periods */
+      balance_periods: string[];
+      /** Balance Rows */
+      balance_rows: components["schemas"]["StatementRowDTO"][];
+      /** Cashflow Periods */
+      cashflow_periods: string[];
+      /** Cashflow Rows */
+      cashflow_rows: components["schemas"]["StatementRowDTO"][];
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -775,6 +969,21 @@ export interface components {
       debt_to_equity?: number | null;
       /** Trailing Eps */
       trailing_eps?: number | null;
+    };
+    /** RevenueTrendPointDTO */
+    RevenueTrendPointDTO: {
+      /** Period */
+      period: string;
+      /** Revenue */
+      revenue?: number | null;
+      /** Net Income */
+      net_income?: number | null;
+      /** Gross Margin Pct */
+      gross_margin_pct?: number | null;
+      /** Operating Margin Pct */
+      operating_margin_pct?: number | null;
+      /** Net Margin Pct */
+      net_margin_pct?: number | null;
     };
     /** RotationRankDTO */
     RotationRankDTO: {
@@ -1090,6 +1299,15 @@ export interface components {
       /** Items */
       items: components["schemas"]["ShortInterestItemDTO"][];
     };
+    /** StatementRowDTO */
+    StatementRowDTO: {
+      /** Key */
+      key: string;
+      /** Label Cn */
+      label_cn: string;
+      /** Values */
+      values: (number | null)[];
+    };
     /** StockChipsResponse */
     StockChipsResponse: {
       /** Symbol */
@@ -1248,6 +1466,19 @@ export interface components {
        * @default []
        */
       peers: components["schemas"]["PeerDTO"][];
+    };
+    /** StockFinancialsResponse */
+    StockFinancialsResponse: {
+      /** Symbol */
+      symbol: string;
+      /** Eps Quarters */
+      eps_quarters: components["schemas"]["EpsQuarterDTO"][];
+      /** Revenue Trend */
+      revenue_trend: components["schemas"]["RevenueTrendPointDTO"][];
+      quarterly: components["schemas"]["FinancialStatementsBundleDTO"];
+      annual: components["schemas"]["FinancialStatementsBundleDTO"];
+      /** Cached At */
+      cached_at?: string | null;
     };
     /** SymbolSearchResponse */
     SymbolSearchResponse: {
@@ -1813,6 +2044,37 @@ export interface operations {
       };
     };
   };
+  getStockFinancials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockFinancialsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   getInsiderTrades: {
     parameters: {
       query?: {
@@ -2126,6 +2388,90 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["WireAlertLogsResponse"];
+        };
+      };
+    };
+  };
+  getCalendarEarnings: {
+    parameters: {
+      query?: {
+        /** @description Month YYYY-MM */
+        month?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalendarOverviewResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  syncCalendarEarnings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalendarSyncResponse"];
+        };
+      };
+    };
+  };
+  getCalendarIcsFeed: {
+    parameters: {
+      query?: {
+        /** @description Optional comma-separated ticker filter, e.g. NVDA,AAPL */
+        symbols?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

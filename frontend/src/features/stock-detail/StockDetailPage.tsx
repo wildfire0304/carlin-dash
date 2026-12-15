@@ -1,5 +1,6 @@
 import { useStockChips } from "@/features/chips/api";
 import { PriceChart } from "@/features/stock-detail/PriceChart";
+import { StockFinancialsTab } from "@/features/stock-detail/StockFinancialsTab";
 import { useStockDetail } from "@/features/stock-detail/api";
 import { formatCap, pctBadgeClass, pctTextClass, signalBadgeClass } from "@/features/tools/cells";
 import { useWireFeed } from "@/features/wire/api";
@@ -23,7 +24,7 @@ type TabKey = "overview" | "financials" | "chips" | "news";
 
 const TABS: { key: TabKey; label: string; ready: boolean }[] = [
   { key: "overview", label: "盘面与概况", ready: true },
-  { key: "financials", label: "财报与三表", ready: false },
+  { key: "financials", label: "财报与三表", ready: true },
   { key: "chips", label: "筹码与内部人", ready: true },
   { key: "news", label: "相关快讯", ready: true },
 ];
@@ -823,6 +824,9 @@ export function StockDetailPage() {
           </div>
         </>
       )}
+
+      {/* ── Tab 2: 财报与三表 ────────────────────────────────── */}
+      {tab === "financials" && <StockFinancialsTab symbol={data.symbol} />}
 
       {/* ── Tab 3: 筹码与内部人 ────────────────────────────────── */}
       {tab === "chips" && <StockChipsTab symbol={data.symbol} />}

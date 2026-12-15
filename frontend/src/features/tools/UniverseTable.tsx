@@ -16,8 +16,8 @@ import {
   volRatioTone,
 } from "@/features/tools/cells";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
-import { ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 type PresetKey =
   | "all"
@@ -29,14 +29,7 @@ type PresetKey =
 
 type ScopeKey = "all" | "core" | "ai_chain" | "theme";
 type CapKey = "all" | "mega" | "large" | "mid" | "small";
-type MaKey =
-  | "all"
-  | "above_ema20"
-  | "below_ema20"
-  | "above_ma50"
-  | "below_ma50"
-  | "above_ma200"
-  | "below_ma200";
+type MaDir = "any" | "above" | "below";
 type DdKey = "all" | "shallow" | "moderate" | "deep" | "crushed";
 type VolKey = "all" | "surge" | "mild" | "normal" | "dry";
 type RangeKey = "all" | "high" | "mid" | "low";
@@ -58,7 +51,9 @@ interface FilterState {
   aiStage: string;
   sector: string;
   cap: CapKey;
-  ma: MaKey;
+  ema20: MaDir;
+  ma50: MaDir;
+  ma200: MaDir;
   dd: DdKey;
   vol: VolKey;
   range: RangeKey;
@@ -71,15 +66,16 @@ const INITIAL_FILTERS: FilterState = {
   aiStage: "all",
   sector: "all",
   cap: "all",
-  ma: "all",
+  ema20: "any",
+  ma50: "any",
+  ma200: "any",
   dd: "all",
   vol: "all",
   range: "all",
   rs: "all",
 };
 
-const PRESETS: { key: PresetKey; label: string; hint: string }[] = [
-  { key: "all", label: "全部标的", hint: "不做任何战术过滤" },
+const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[] = [
   {
     key: "pullback_e20",
     label: "回踩 E20 买点",
@@ -87,8 +83,8 @@ const PRESETS: { key: PresetKey; label: string; hint: string }[] = [
   },
   { key: "strong_trend", label: "强趋势龙头", hint: "RS > +5% 且站上 EMA20 与 MA50 且 ADX ≥ 25" },
   { key: "volume_surge", label: "明显放量", hint: "近期量能比 ≥ 1.5x" },
-  { key: "below_ma50", label: "跌破 MA50 预警", hint: "现价低于 MA50" },
-  { key: "deep_oversold", label: "深跌超卖观察", hint: "52W 回撤 ≤ -30% 且 RSI < 35" },
+  { key: "below_ma50", label: "跌破 MA50", hint: "现价低于 MA50" },
+  { key: "deep_oversold", label: "深跌超卖", hint: "52W 回撤 ≤ -30% 且 RSI < 35" },
 ];
 
 const SCOPES: { key: ScopeKey; label: string }[] = [
@@ -109,16 +105,6 @@ const CAP_BUCKETS: { key: CapKey; label: string }[] = [
   { key: "large", label: "大盘 $100–500B" },
   { key: "mid", label: "中盘 $20–100B" },
   { key: "small", label: "小盘 <$20B" },
-];
-
-const MA_BUCKETS: { key: MaKey; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "above_ema20", label: "站上 EMA20" },
-  { key: "below_ema20", label: "跌破 EMA20" },
-  { key: "above_ma50", label: "站上 MA50" },
-  { key: "below_ma50", label: "跌破 MA50" },
-  { key: "above_ma200", label: "站上 MA200" },
-  { key: "below_ma200", label: "跌破 MA200" },
 ];
 
 const DD_BUCKETS: { key: DdKey; label: string }[] = [
@@ -235,17 +221,23 @@ function matchesCap(item: ScreenerItem, key: CapKey): boolean {
   return cap < 2e10;
 }
 
-function matchesMa(item: ScreenerItem, key: MaKey): boolean {
-  if (key === "all") return true;
-  const ema20 = num(item.ema20);
-  const ma50 = num(item.ma50);
-  const ma200 = num(item.ma200);
-  if (key === "above_ema20") return ema20 !== null && item.price >= ema20;
-  if (key === "below_ema20") return ema20 !== null && item.price < ema20;
-  if (key === "above_ma50") return ma50 !== null && item.price >= ma50;
-  if (key === "below_ma50") return ma50 !== null && item.price < ma50;
-  if (key === "above_ma200") return ma200 !== null && item.price >= ma200;
-  return ma200 !== null && item.price < ma200;
+function matchesMa(item: ScreenerItem, f: FilterState): boolean {
+  if (f.ema20 !== "any") {
+    const ema20 = num(item.ema20);
+    if (ema20 === null) return false;
+    if (f.ema20 === "above" ? item.price < ema20 : item.price >= ema20) return false;
+  }
+  if (f.ma50 !== "any") {
+    const ma50 = num(item.ma50);
+    if (ma50 === null) return false;
+    if (f.ma50 === "above" ? item.price < ma50 : item.price >= ma50) return false;
+  }
+  if (f.ma200 !== "any") {
+    const ma200 = num(item.ma200);
+    if (ma200 === null) return false;
+    if (f.ma200 === "above" ? item.price < ma200 : item.price >= ma200) return false;
+  }
+  return true;
 }
 
 function matchesDrawdown(item: ScreenerItem, key: DdKey): boolean {
@@ -288,7 +280,7 @@ function matchesAll(item: ScreenerItem, f: FilterState): boolean {
     matchesPreset(item, f.preset) &&
     matchesScope(item, f) &&
     matchesCap(item, f.cap) &&
-    matchesMa(item, f.ma) &&
+    matchesMa(item, f) &&
     matchesDrawdown(item, f.dd) &&
     matchesVol(item, f.vol) &&
     matchesRange(item, f.range) &&
@@ -303,48 +295,91 @@ function sortValue(item: ScreenerItem, key: SortKey): number {
   return raw ?? Number.NaN;
 }
 
-function Pill({
+function FilterDropdown({
+  label,
+  activeLabel,
+  isOpen,
+  onToggle,
+  onClear,
+  children,
+}: {
+  label: string;
+  activeLabel?: string;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClear?: () => void;
+  children: ReactNode;
+}) {
+  const active = Boolean(activeLabel);
+  return (
+    <div className="relative">
+      <div
+        className={`inline-flex items-center rounded-lg border text-[11px] transition-colors ${
+          active
+            ? "border-[var(--accent-brand)]/40 bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
+            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={onToggle}
+          className="inline-flex items-center gap-1 px-2.5 h-7 whitespace-nowrap"
+        >
+          <span>{active ? `${label}: ${activeLabel}` : label}</span>
+          <ChevronDown className="w-3 h-3 opacity-70" />
+        </button>
+        {active && onClear && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+            }}
+            aria-label={`清除${label}`}
+            className="pr-2 pl-0.5 h-7 inline-flex items-center hover:opacity-75"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+      {isOpen && (
+        <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[200px] max-w-[280px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl p-1.5 space-y-0.5">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DropdownOption({
   label,
   count,
-  active,
+  selected,
   onClick,
-  title,
 }: {
   label: string;
   count?: number;
-  active: boolean;
+  selected: boolean;
   onClick: () => void;
-  title?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      title={title}
-      className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-        active
-          ? "bg-[var(--accent-brand)] text-white font-medium"
+      className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-[11px] text-left transition-colors ${
+        selected
+          ? "bg-[var(--accent-brand)]/12 text-[var(--accent-brand)] font-medium"
           : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
       }`}
     >
-      <span>{label}</span>
-      {count !== undefined && (
-        <span
-          className={`font-num text-[10px] ${active ? "text-white/80" : "text-[var(--text-muted)]"}`}
-        >
-          {count}
-        </span>
-      )}
+      <span className="truncate">{label}</span>
+      <span className="flex items-center gap-1.5 shrink-0">
+        {count !== undefined && (
+          <span className="font-num text-[10px] text-[var(--text-muted)]">{count}</span>
+        )}
+        {selected && <Check className="w-3 h-3" />}
+      </span>
     </button>
-  );
-}
-
-function BucketRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 py-1">
-      <span className="w-16 shrink-0 text-[11px] text-[var(--text-muted)]">{label}</span>
-      <div className="flex flex-wrap items-center gap-1">{children}</div>
-    </div>
   );
 }
 
@@ -360,12 +395,30 @@ export function UniverseTable({
   onPeek: (symbol: string) => void;
 }) {
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [bucketsOpen, setBucketsOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("market_cap");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [visibleCount, setVisibleCount] = useState(60);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
 
   const curatedSectors = useMemo(
     () => sectors.filter((s) => !s.key.startsWith(GICS_PREFIX) && s.key !== UNCLASSIFIED_SECTOR),
@@ -388,6 +441,7 @@ export function UniverseTable({
     setSort("market_cap");
     setSortDir("desc");
     setVisibleCount(60);
+    setOpenMenu(null);
   };
 
   const isDirty = useMemo(
@@ -395,10 +449,6 @@ export function UniverseTable({
     [filters, query],
   );
 
-  /**
-   * Faceted counts: every option is counted with all *other* dimensions still
-   * applied, so each pill tells you how many rows you would actually get.
-   */
   const facetCounts = useMemo(() => {
     const apply = (override: Partial<FilterState>) =>
       items.reduce(
@@ -414,7 +464,6 @@ export function UniverseTable({
       preset: bucket(PRESETS, "preset"),
       scope: bucket(SCOPES, "scope"),
       cap: bucket(CAP_BUCKETS, "cap"),
-      ma: bucket(MA_BUCKETS, "ma"),
       dd: bucket(DD_BUCKETS, "dd"),
       vol: bucket(VOL_BUCKETS, "vol"),
       range: bucket(RANGE_BUCKETS, "range"),
@@ -425,7 +474,6 @@ export function UniverseTable({
   const presetCounts = facetCounts.preset;
   const scopeCounts = facetCounts.scope;
   const capCounts = facetCounts.cap;
-  const maCounts = facetCounts.ma;
   const ddCounts = facetCounts.dd;
   const volCounts = facetCounts.vol;
   const rangeCounts = facetCounts.range;
@@ -436,7 +484,13 @@ export function UniverseTable({
     const list = items.filter((item) => {
       if (!matchesAll(item, filters)) return false;
       if (!q) return true;
-      return item.symbol.toUpperCase().includes(q) || item.name.toUpperCase().includes(q);
+      return (
+        item.symbol.toUpperCase().includes(q) ||
+        item.name.toUpperCase().includes(q) ||
+        item.sector_cn.toUpperCase().includes(q) ||
+        (item.ai_chain_stage_cn?.toUpperCase().includes(q) ?? false) ||
+        (item.ai_chain_subsector_cn?.toUpperCase().includes(q) ?? false)
+      );
     });
 
     const mult = sortDir === "desc" ? -1 : 1;
@@ -465,258 +519,371 @@ export function UniverseTable({
 
   const sortProps = { current: sort, dir: sortDir, onSort: toggleSort };
 
-  const activePreset = PRESETS.find((p) => p.key === filters.preset);
+  const maSummary = [
+    filters.ema20 !== "any" ? `E20${filters.ema20 === "above" ? "↑" : "↓"}` : null,
+    filters.ma50 !== "any" ? `MA50${filters.ma50 === "above" ? "↑" : "↓"}` : null,
+    filters.ma200 !== "any" ? `MA200${filters.ma200 === "above" ? "↑" : "↓"}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-  const activeBucketCount = [
-    filters.scope !== "all",
-    filters.aiStage !== "all",
-    filters.sector !== "all",
-    filters.cap !== "all",
-    filters.ma !== "all",
-    filters.dd !== "all",
-    filters.vol !== "all",
-    filters.range !== "all",
-    filters.rs !== "all",
-  ].filter(Boolean).length;
+  const capActiveLabel =
+    filters.cap === "all" ? undefined : CAP_BUCKETS.find((b) => b.key === filters.cap)?.label;
+  const ddActiveLabel =
+    filters.dd === "all" ? undefined : DD_BUCKETS.find((b) => b.key === filters.dd)?.label;
+  const volActiveLabel =
+    filters.vol === "all" ? undefined : VOL_BUCKETS.find((b) => b.key === filters.vol)?.label;
+  const rangeActiveLabel =
+    filters.range === "all" ? undefined : RANGE_BUCKETS.find((b) => b.key === filters.range)?.label;
+  const rsActiveLabel =
+    filters.rs === "all" ? undefined : RS_BUCKETS.find((b) => b.key === filters.rs)?.label;
+  const aiStageActiveLabel =
+    filters.aiStage === "all" ? undefined : aiStages.find((s) => s.key === filters.aiStage)?.label;
+  const sectorActiveLabel =
+    filters.sector === "all" ? undefined : sectors.find((s) => s.key === filters.sector)?.label;
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-3">
-        {/* 一键战术预设 */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mr-1">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
-            战术预设
-          </span>
-          {PRESETS.map((p) => (
-            <Pill
-              key={p.key}
-              label={p.label}
-              count={presetCounts[p.key]}
-              active={filters.preset === p.key}
-              title={p.hint}
-              onClick={() => patch({ preset: p.key })}
+      <div
+        ref={toolbarRef}
+        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5"
+      >
+        {/* Row 1: 范围切换 + 一键战术预设（默认低调灰，激活才高亮） + 搜索 */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Scope segmented control */}
+            <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-0.5">
+              {SCOPES.map((s) => {
+                const active = filters.scope === s.key;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => patch({ scope: s.key, aiStage: "all", sector: "all" })}
+                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1 ${
+                      active
+                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    <span>{s.label}</span>
+                    <span className="font-num text-[10px] opacity-70">{scopeCounts[s.key]}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden sm:block h-4 w-px bg-[var(--border-subtle)]" />
+
+            {/* Tactical Presets — quiet until toggled */}
+            <div className="flex flex-wrap items-center gap-1">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)] mr-0.5 hidden md:inline" />
+              {PRESETS.map((p) => {
+                const active = filters.preset === p.key;
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    title={p.hint}
+                    onClick={() => patch({ preset: active ? "all" : p.key })}
+                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 border ${
+                      active
+                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-white font-medium"
+                        : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <span>{p.label}</span>
+                    <span
+                      className={`font-num text-[10px] ${active ? "text-white/80" : "text-[var(--text-muted)]"}`}
+                    >
+                      {presetCounts[p.key]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 px-2.5 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)] w-full sm:w-52">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setVisibleCount(60);
+              }}
+              placeholder="代码 / 名称 / 赛道..."
+              className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
             />
-          ))}
-          <button
-            type="button"
-            onClick={() => setBucketsOpen((v) => !v)}
-            className="lg:hidden ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)]"
-          >
-            <SlidersHorizontal className="w-3 h-3" />
-            <span>分桶筛选</span>
-            {activeBucketCount > 0 && (
-              <span className="font-num text-[10px] px-1 rounded bg-[var(--accent-brand)] text-white">
-                {activeBucketCount}
-              </span>
-            )}
-            {bucketsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
+          </div>
         </div>
 
-        <div
-          className={`${bucketsOpen ? "block" : "hidden"} lg:block pt-2.5 border-t border-[var(--border-subtle)] space-y-0.5`}
-        >
-          {/* 范围 */}
-          <BucketRow label="范围">
-            {SCOPES.map((s) => (
-              <Pill
-                key={s.key}
-                label={s.label}
-                count={scopeCounts[s.key]}
-                active={filters.scope === s.key}
-                onClick={() => patch({ scope: s.key, aiStage: "all", sector: "all" })}
-              />
-            ))}
-          </BucketRow>
+        {/* Row 2: Linear-style compact dropdown filters + match count */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {filters.scope === "ai_chain" && (
+              <FilterDropdown
+                label="产业链"
+                activeLabel={aiStageActiveLabel}
+                isOpen={openMenu === "aiStage"}
+                onToggle={() => setOpenMenu((m) => (m === "aiStage" ? null : "aiStage"))}
+                onClear={() => patch({ aiStage: "all" })}
+              >
+                <DropdownOption
+                  label="全部环节"
+                  selected={filters.aiStage === "all"}
+                  onClick={() => {
+                    patch({ aiStage: "all" });
+                    setOpenMenu(null);
+                  }}
+                />
+                {aiStages.map((stage) => (
+                  <DropdownOption
+                    key={stage.key}
+                    label={stage.label}
+                    count={stage.count}
+                    selected={filters.aiStage === stage.key}
+                    onClick={() => {
+                      patch({ aiStage: stage.key });
+                      setOpenMenu(null);
+                    }}
+                  />
+                ))}
+              </FilterDropdown>
+            )}
 
-          {filters.scope === "ai_chain" && (
-            <BucketRow label="产业链">
-              <Pill
-                label="全部环节"
-                active={filters.aiStage === "all"}
-                onClick={() => patch({ aiStage: "all" })}
-              />
-              {aiStages.map((stage) => (
-                <Pill
-                  key={stage.key}
-                  label={stage.label}
-                  count={stage.count}
-                  active={filters.aiStage === stage.key}
-                  onClick={() => patch({ aiStage: stage.key })}
+            {filters.scope === "theme" && (
+              <FilterDropdown
+                label="赛道"
+                activeLabel={sectorActiveLabel}
+                isOpen={openMenu === "sector"}
+                onToggle={() => setOpenMenu((m) => (m === "sector" ? null : "sector"))}
+                onClear={() => patch({ sector: "all" })}
+              >
+                <div className="max-h-72 overflow-y-auto space-y-0.5">
+                  <DropdownOption
+                    label="全部赛道"
+                    selected={filters.sector === "all"}
+                    onClick={() => {
+                      patch({ sector: "all" });
+                      setOpenMenu(null);
+                    }}
+                  />
+                  {curatedSectors.map((sec) => (
+                    <DropdownOption
+                      key={sec.key}
+                      label={sec.label}
+                      count={sec.count}
+                      selected={filters.sector === sec.key}
+                      onClick={() => {
+                        patch({ sector: sec.key });
+                        setOpenMenu(null);
+                      }}
+                    />
+                  ))}
+                  {gicsSectors.length > 0 && (
+                    <div className="pt-1 mt-1 border-t border-[var(--border-subtle)]">
+                      <div className="px-2.5 py-1 text-[10px] text-[var(--text-muted)]">
+                        GICS 大类
+                      </div>
+                      {gicsSectors.map((sec) => (
+                        <DropdownOption
+                          key={sec.key}
+                          label={sec.label}
+                          count={sec.count}
+                          selected={filters.sector === sec.key}
+                          onClick={() => {
+                            patch({ sector: sec.key });
+                            setOpenMenu(null);
+                          }}
+                        />
+                      ))}
+                      {unclassifiedSector && (
+                        <DropdownOption
+                          label="未分类"
+                          count={unclassifiedSector.count}
+                          selected={filters.sector === UNCLASSIFIED_SECTOR}
+                          onClick={() => {
+                            patch({ sector: UNCLASSIFIED_SECTOR });
+                            setOpenMenu(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              </FilterDropdown>
+            )}
+
+            <FilterDropdown
+              label="市值"
+              activeLabel={capActiveLabel}
+              isOpen={openMenu === "cap"}
+              onToggle={() => setOpenMenu((m) => (m === "cap" ? null : "cap"))}
+              onClear={() => patch({ cap: "all" })}
+            >
+              {CAP_BUCKETS.map((b) => (
+                <DropdownOption
+                  key={b.key}
+                  label={b.label}
+                  count={capCounts[b.key]}
+                  selected={filters.cap === b.key}
+                  onClick={() => {
+                    patch({ cap: b.key });
+                    setOpenMenu(null);
+                  }}
                 />
               ))}
-            </BucketRow>
-          )}
+            </FilterDropdown>
 
-          {filters.scope === "theme" && (
-            <>
-              <BucketRow label="主题赛道">
-                <Pill
-                  label="全部赛道"
-                  active={filters.sector === "all"}
-                  onClick={() => patch({ sector: "all" })}
+            <FilterDropdown
+              label="均线"
+              activeLabel={maSummary || undefined}
+              isOpen={openMenu === "ma"}
+              onToggle={() => setOpenMenu((m) => (m === "ma" ? null : "ma"))}
+              onClear={() => patch({ ema20: "any", ma50: "any", ma200: "any" })}
+            >
+              <div className="p-1.5 space-y-2 w-[220px]">
+                {(
+                  [
+                    { key: "ema20", label: "EMA20" },
+                    { key: "ma50", label: "MA50" },
+                    { key: "ma200", label: "MA200" },
+                  ] as const
+                ).map((ma) => (
+                  <div key={ma.key} className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-num text-[var(--text-secondary)] w-12">
+                      {ma.label}
+                    </span>
+                    <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[10px]">
+                      {(
+                        [
+                          { dir: "any", text: "不限" },
+                          { dir: "above", text: "站上" },
+                          { dir: "below", text: "跌破" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = filters[ma.key] === opt.dir;
+                        return (
+                          <button
+                            key={opt.dir}
+                            type="button"
+                            onClick={() => patch({ [ma.key]: opt.dir })}
+                            className={`px-2 py-0.5 rounded transition-colors ${
+                              active
+                                ? "bg-[var(--accent-brand)] text-white font-medium"
+                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {opt.text}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </FilterDropdown>
+
+            <FilterDropdown
+              label="回撤"
+              activeLabel={ddActiveLabel}
+              isOpen={openMenu === "dd"}
+              onToggle={() => setOpenMenu((m) => (m === "dd" ? null : "dd"))}
+              onClear={() => patch({ dd: "all" })}
+            >
+              {DD_BUCKETS.map((b) => (
+                <DropdownOption
+                  key={b.key}
+                  label={b.label}
+                  count={ddCounts[b.key]}
+                  selected={filters.dd === b.key}
+                  onClick={() => {
+                    patch({ dd: b.key });
+                    setOpenMenu(null);
+                  }}
                 />
-                {curatedSectors.map((sec) => (
-                  <Pill
-                    key={sec.key}
-                    label={sec.label}
-                    count={sec.count}
-                    active={filters.sector === sec.key}
-                    onClick={() => patch({ sector: sec.key })}
-                  />
-                ))}
-              </BucketRow>
-              <BucketRow label="GICS 大类">
-                {gicsSectors.map((sec) => (
-                  <Pill
-                    key={sec.key}
-                    label={sec.label}
-                    count={sec.count}
-                    active={filters.sector === sec.key}
-                    onClick={() => patch({ sector: sec.key })}
-                  />
-                ))}
-                {unclassifiedSector && (
-                  <Pill
-                    label="未分类"
-                    count={unclassifiedSector.count}
-                    active={filters.sector === UNCLASSIFIED_SECTOR}
-                    onClick={() => patch({ sector: UNCLASSIFIED_SECTOR })}
-                  />
-                )}
-              </BucketRow>
-            </>
-          )}
+              ))}
+            </FilterDropdown>
 
-          <BucketRow label="市值">
-            {CAP_BUCKETS.map((b) => (
-              <Pill
-                key={b.key}
-                label={b.label}
-                count={capCounts[b.key]}
-                active={filters.cap === b.key}
-                onClick={() => patch({ cap: b.key })}
-              />
-            ))}
-          </BucketRow>
+            <FilterDropdown
+              label="量能"
+              activeLabel={volActiveLabel}
+              isOpen={openMenu === "vol"}
+              onToggle={() => setOpenMenu((m) => (m === "vol" ? null : "vol"))}
+              onClear={() => patch({ vol: "all" })}
+            >
+              {VOL_BUCKETS.map((b) => (
+                <DropdownOption
+                  key={b.key}
+                  label={b.label}
+                  count={volCounts[b.key]}
+                  selected={filters.vol === b.key}
+                  onClick={() => {
+                    patch({ vol: b.key });
+                    setOpenMenu(null);
+                  }}
+                />
+              ))}
+            </FilterDropdown>
 
-          <BucketRow label="均线位置">
-            {MA_BUCKETS.map((b) => (
-              <Pill
-                key={b.key}
-                label={b.label}
-                count={maCounts[b.key]}
-                active={filters.ma === b.key}
-                onClick={() => patch({ ma: b.key })}
-              />
-            ))}
-          </BucketRow>
+            <FilterDropdown
+              label="RS 强弱"
+              activeLabel={rsActiveLabel}
+              isOpen={openMenu === "rs"}
+              onToggle={() => setOpenMenu((m) => (m === "rs" ? null : "rs"))}
+              onClear={() => patch({ rs: "all" })}
+            >
+              {RS_BUCKETS.map((b) => (
+                <DropdownOption
+                  key={b.key}
+                  label={b.label}
+                  count={rsCounts[b.key]}
+                  selected={filters.rs === b.key}
+                  onClick={() => {
+                    patch({ rs: b.key });
+                    setOpenMenu(null);
+                  }}
+                />
+              ))}
+            </FilterDropdown>
 
-          <BucketRow label="52W 回撤">
-            {DD_BUCKETS.map((b) => (
-              <Pill
-                key={b.key}
-                label={b.label}
-                count={ddCounts[b.key]}
-                active={filters.dd === b.key}
-                onClick={() => patch({ dd: b.key })}
-              />
-            ))}
-          </BucketRow>
+            <FilterDropdown
+              label="52W 位置"
+              activeLabel={rangeActiveLabel}
+              isOpen={openMenu === "range"}
+              onToggle={() => setOpenMenu((m) => (m === "range" ? null : "range"))}
+              onClear={() => patch({ range: "all" })}
+            >
+              {RANGE_BUCKETS.map((b) => (
+                <DropdownOption
+                  key={b.key}
+                  label={b.label}
+                  count={rangeCounts[b.key]}
+                  selected={filters.range === b.key}
+                  onClick={() => {
+                    patch({ range: b.key });
+                    setOpenMenu(null);
+                  }}
+                />
+              ))}
+            </FilterDropdown>
+          </div>
 
-          <BucketRow label="近期量能">
-            {VOL_BUCKETS.map((b) => (
-              <Pill
-                key={b.key}
-                label={b.label}
-                count={volCounts[b.key]}
-                active={filters.vol === b.key}
-                onClick={() => patch({ vol: b.key })}
-              />
-            ))}
-          </BucketRow>
-        </div>
-
-        {/* 更多筛选 */}
-        <div className="pt-2 border-t border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-brand)] hover:underline"
-          >
-            <span>{moreOpen ? "收起更多筛选" : "更多筛选（52W 区间位置 / 相对强弱）"}</span>
-            {moreOpen ? (
-              <ChevronUp className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronDown className="w-3.5 h-3.5" />
-            )}
-          </button>
-
-          {moreOpen && (
-            <div className="mt-1.5 space-y-0.5">
-              <BucketRow label="52W 位置">
-                {RANGE_BUCKETS.map((b) => (
-                  <Pill
-                    key={b.key}
-                    label={b.label}
-                    count={rangeCounts[b.key]}
-                    active={filters.range === b.key}
-                    onClick={() => patch({ range: b.key })}
-                  />
-                ))}
-              </BucketRow>
-              <BucketRow label="相对强弱">
-                {RS_BUCKETS.map((b) => (
-                  <Pill
-                    key={b.key}
-                    label={b.label}
-                    count={rsCounts[b.key]}
-                    active={filters.rs === b.key}
-                    onClick={() => patch({ rs: b.key })}
-                  />
-                ))}
-              </BucketRow>
-            </div>
-          )}
-        </div>
-
-        {/* 结果条 */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             <span>
               命中{" "}
-              <span className="font-num text-[var(--text-primary)] font-semibold text-sm">
+              <span className="font-num text-[var(--text-primary)] font-semibold">
                 {rows.length}
               </span>{" "}
               / {items.length} 只
             </span>
-            {activePreset && filters.preset !== "all" && (
-              <span className="hidden sm:inline text-[var(--text-secondary)]">
-                · {activePreset.hint}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="flex items-center gap-2 px-3 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)] flex-1 sm:w-44">
-              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(60);
-                }}
-                placeholder="过滤代码 / 名称..."
-                className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
-              />
-            </div>
             {isDirty && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-[11px] text-[var(--text-secondary)] shrink-0 transition-colors"
+                className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-[11px] text-[var(--text-secondary)] transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>重置</span>

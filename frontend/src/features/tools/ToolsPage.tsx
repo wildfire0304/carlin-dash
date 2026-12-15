@@ -17,21 +17,6 @@ export function ToolsPage() {
     [items, peekSymbol],
   );
 
-  const aboveMa50 = useMemo(
-    () =>
-      items.filter(
-        (i) => i.dist_ma50_pct !== null && i.dist_ma50_pct !== undefined && i.dist_ma50_pct >= 0,
-      ).length,
-    [items],
-  );
-
-  const volumeSurge = useMemo(
-    () =>
-      items.filter((i) => i.vol_ratio !== null && i.vol_ratio !== undefined && i.vol_ratio >= 1.5)
-        .length,
-    [items],
-  );
-
   return (
     <div className="space-y-4">
       {/* Page header */}
@@ -47,22 +32,9 @@ export function ToolsPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-3 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-num text-[var(--text-muted)]">
-            <span>
-              全池 <span className="text-[var(--text-primary)]">{data?.total_count ?? "—"}</span>
-            </span>
-            <span>
-              龙头{" "}
-              <span className="text-[var(--text-primary)]">{data?.core_leader_count ?? "—"}</span>
-            </span>
-            <span>
-              站上 MA50 <span className="text-[var(--text-primary)]">{aboveMa50}</span>
-            </span>
-            <span>
-              明显放量 <span className="text-[var(--text-primary)]">{volumeSurge}</span>
-            </span>
-            <span className="hidden sm:inline">截至 {data?.as_of_date ?? "—"}</span>
-          </div>
+          <span className="text-[11px] font-num text-[var(--text-muted)]">
+            截至 {data?.as_of_date ?? "—"}
+          </span>
           <button
             type="button"
             onClick={() => refetch()}

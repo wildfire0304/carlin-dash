@@ -361,30 +361,39 @@ async def get_watchlist_quotes(
 
     if to_enrich:
         enrich_key = f"enrich:{','.join(sorted(to_enrich))}"
-        enriched_map = await tier3_flight.do(
-            enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, to_enrich)
-        )
-        for sym, info in enriched_map.items():
-            update_fields: dict[str, Any] = {
-                "enriched_at": now,
-                "valuation": info.get("valuation") or {},
-            }
-            if info.get("ext_price") is not None:
-                update_fields["ext_quote"] = {
-                    "session": info.get("ext_session"),
-                    "price": info.get("ext_price"),
-                    "change_pct": info.get("ext_change_pct"),
-                    "fetched_at": now,
-                }
-            if info.get("next_earnings_date"):
-                update_fields["next_earnings_date"] = info["next_earnings_date"]
-            if info.get("adx14") is not None:
-                update_fields["adx14"] = info["adx14"]
-            if info.get("short_name") and found[sym].get("name") == sym:
-                update_fields["name"] = info["short_name"]
 
-            await mongo.db["market_snapshots"].update_one({"symbol": sym}, {"$set": update_fields})
-            found[sym].update(update_fields)
+        async def _run_enrich() -> None:
+            enriched_map = await tier3_flight.do(
+                enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, to_enrich)
+            )
+            for sym, info in enriched_map.items():
+                update_fields: dict[str, Any] = {
+                    "enriched_at": now,
+                    "valuation": info.get("valuation") or {},
+                }
+                if info.get("ext_price") is not None:
+                    update_fields["ext_quote"] = {
+                        "session": info.get("ext_session"),
+                        "price": info.get("ext_price"),
+                        "change_pct": info.get("ext_change_pct"),
+                        "fetched_at": now,
+                    }
+                if info.get("next_earnings_date"):
+                    update_fields["next_earnings_date"] = info["next_earnings_date"]
+                if info.get("adx14") is not None:
+                    update_fields["adx14"] = info["adx14"]
+                if info.get("short_name") and found[sym].get("name") == sym:
+                    update_fields["name"] = info["short_name"]
+
+                await mongo.db["market_snapshots"].update_one(
+                    {"symbol": sym}, {"$set": update_fields}
+                )
+                found[sym].update(update_fields)
+
+        if refresh_events:
+            await _run_enrich()
+        else:
+            asyncio.create_task(_run_enrich())
 
     # Fetch QQQ 1M return benchmark for RS vs QQQ calculation
     qqq_doc = found.get("QQQ") or await mongo.db["market_snapshots"].find_one({"symbol": "QQQ"})

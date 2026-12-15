@@ -330,25 +330,29 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
 
     if stale_leaders:
         enrich_key = f"leaders_ext:{','.join(sorted(stale_leaders))}"
-        enriched_map = await _leader_ext_flight.do(
-            enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, stale_leaders)
-        )
-        for sym, info in enriched_map.items():
-            update_fields: dict[str, Any] = {"enriched_at": now}
-            if info.get("valuation"):
-                update_fields["valuation"] = info["valuation"]
-            if info.get("ext_price") is not None:
-                update_fields["ext_quote"] = {
-                    "session": info.get("ext_session"),
-                    "price": info.get("ext_price"),
-                    "change_pct": info.get("ext_change_pct"),
-                    "fetched_at": now,
-                }
-            if info.get("adx14") is not None:
-                update_fields["adx14"] = info["adx14"]
-            await mongo.db["market_snapshots"].update_one({"symbol": sym}, {"$set": update_fields})
-            if sym in docs_by_sym:
-                docs_by_sym[sym].update(update_fields)
+
+        async def _refresh_leaders_bg() -> None:
+            enriched_map = await _leader_ext_flight.do(
+                enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, stale_leaders)
+            )
+            for sym, info in enriched_map.items():
+                update_fields: dict[str, Any] = {"enriched_at": now}
+                if info.get("valuation"):
+                    update_fields["valuation"] = info["valuation"]
+                if info.get("ext_price") is not None:
+                    update_fields["ext_quote"] = {
+                        "session": info.get("ext_session"),
+                        "price": info.get("ext_price"),
+                        "change_pct": info.get("ext_change_pct"),
+                        "fetched_at": now,
+                    }
+                if info.get("adx14") is not None:
+                    update_fields["adx14"] = info["adx14"]
+                await mongo.db["market_snapshots"].update_one(
+                    {"symbol": sym}, {"$set": update_fields}
+                )
+
+        asyncio.create_task(_refresh_leaders_bg())
 
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}

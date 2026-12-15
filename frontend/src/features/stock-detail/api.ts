@@ -10,13 +10,19 @@ export type StockPeer = components["schemas"]["PeerDTO"];
 export type StockFinancials = components["schemas"]["StockFinancialsResponse"];
 export type StockIntraday = components["schemas"]["IntradayResponse"];
 
-export function useStockIntraday(symbol: string, enabled = true) {
+export type IntradayInterval = "1m" | "5m";
+
+export function useStockIntraday(
+  symbol: string,
+  interval: IntradayInterval = "5m",
+  enabled = true,
+) {
   const upper = symbol.trim().toUpperCase();
   return useQuery({
-    queryKey: ["stock-intraday", upper],
+    queryKey: ["stock-intraday", upper, interval],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/api/v1/stocks/{symbol}/intraday", {
-        params: { path: { symbol: upper } },
+        params: { path: { symbol: upper }, query: { interval } },
       });
       if (error || !data) {
         throw error ?? new Error(`Failed to load intraday for ${upper}`);

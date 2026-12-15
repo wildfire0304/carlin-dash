@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 const RANGES = [
   { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
+  { key: "1m", label: "当日 1m", count: Number.POSITIVE_INFINITY },
   { key: "1M", label: "1M", count: 22 },
   { key: "3M", label: "3M", count: 64 },
   { key: "6M", label: "6M", count: 127 },
@@ -109,9 +110,17 @@ export function PriceChart({
   height = 320,
 }: PriceChartProps) {
   const timezone = usePreferencesStore((s) => s.timezone);
-  const [range, setRange] = useUrlParam<RangeKey>("range", "6M", ["1D", "1M", "3M", "6M", "1Y"]);
-  const isIntraday = range === "1D";
-  const intradayQuery = useStockIntraday(symbol, isIntraday && symbol.length > 0);
+  const [range, setRange] = useUrlParam<RangeKey>("range", "6M", [
+    "1D",
+    "1m",
+    "1M",
+    "3M",
+    "6M",
+    "1Y",
+  ]);
+  const isIntraday = range === "1D" || range === "1m";
+  const intradayInterval = range === "1m" ? "1m" : "5m";
+  const intradayQuery = useStockIntraday(symbol, intradayInterval, isIntraday && symbol.length > 0);
   const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : bars;
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
   const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
@@ -326,7 +335,7 @@ export function PriceChart({
             style={{ height }}
             className="flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50"
           >
-            暂无最近交易日 5 分钟分时数据
+            暂无最近交易日 {intradayInterval} 分时数据
           </div>
         ) : null}
         {!(isIntraday && (intradayQuery.isLoading || activeBars.length === 0)) && geo && (

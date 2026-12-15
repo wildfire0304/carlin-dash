@@ -722,12 +722,12 @@ class IntradayResponse(BaseModel):
     source: Literal["live", "cache", "none"]
 
 
-def _fetch_intraday_sync(symbol: str) -> list[dict[str, Any]]:
-    """Fetch latest trading session 5m bars via yfinance."""
+def _fetch_intraday_sync(symbol: str, interval: str = "5m") -> list[dict[str, Any]]:
+    """Fetch latest regular-session intraday bars (1m or 5m) via yfinance."""
     try:
-        df = yf.Ticker(symbol).history(period="1d", interval="5m", auto_adjust=True)
+        df = yf.Ticker(symbol).history(period="1d", interval=interval, auto_adjust=True)
     except Exception as exc:
-        logger.warning("stocks.intraday_failed", symbol=symbol, error=str(exc))
+        logger.warning("stocks.intraday_failed", symbol=symbol, interval=interval, error=str(exc))
         return []
     if df is None or df.empty:
         return []
@@ -758,8 +758,12 @@ def _fetch_intraday_sync(symbol: str) -> list[dict[str, Any]]:
     response_model=IntradayResponse,
     operation_id="getStockIntraday",
 )
-async def get_stock_intraday(symbol: str, request: Request) -> IntradayResponse:
-    """Return latest session 5-minute intraday OHLCV bars (2m cache)."""
+async def get_stock_intraday(
+    symbol: str,
+    request: Request,
+    interval: Literal["1m", "5m"] = "5m",
+) -> IntradayResponse:
+    """Return latest regular-session intraday OHLCV bars (1m or 5m, 2m cache)."""
     sym = symbol.strip().upper()
     if not _TICKER_RE.match(sym):
         raise HTTPException(status_code=400, detail="Invalid ticker symbol")
@@ -768,7 +772,8 @@ async def get_stock_intraday(symbol: str, request: Request) -> IntradayResponse:
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    cached = await mongo.db["intraday_bars"].find_one({"_id": sym})
+    cache_id = f"{sym}:{interval}"
+    cached = await mongo.db["intraday_bars"].find_one({"_id": cache_id})
     now = utc_now()
     if (
         cached
@@ -779,25 +784,25 @@ async def get_stock_intraday(symbol: str, request: Request) -> IntradayResponse:
         bars_raw = cached["bars"]
         return IntradayResponse(
             symbol=sym,
-            interval="5m",
+            interval=interval,
             as_of_date=str(bars_raw[-1]["t"])[:10],
             bars=[BarDTO(**b) for b in bars_raw],
             source="cache",
         )
 
     fresh = await _intraday_flight.do(
-        f"intra:{sym}",
-        lambda: asyncio.to_thread(_fetch_intraday_sync, sym),
+        f"intra:{cache_id}",
+        lambda: asyncio.to_thread(_fetch_intraday_sync, sym, interval),
     )
     if fresh:
         await mongo.db["intraday_bars"].update_one(
-            {"_id": sym},
+            {"_id": cache_id},
             {"$set": {"bars": fresh, "fetched_at": now}},
             upsert=True,
         )
         return IntradayResponse(
             symbol=sym,
-            interval="5m",
+            interval=interval,
             as_of_date=str(fresh[-1]["t"])[:10],
             bars=[BarDTO(**b) for b in fresh],
             source="live",
@@ -806,7 +811,7 @@ async def get_stock_intraday(symbol: str, request: Request) -> IntradayResponse:
     fallback = (cached or {}).get("bars") or []
     return IntradayResponse(
         symbol=sym,
-        interval="5m",
+        interval=interval,
         as_of_date=str(fallback[-1]["t"])[:10] if fallback else "",
         bars=[BarDTO(**b) for b in fallback],
         source="cache" if fallback else "none",

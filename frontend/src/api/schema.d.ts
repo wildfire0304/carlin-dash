@@ -172,7 +172,7 @@ export interface paths {
     };
     /**
      * Get Stock Intraday
-     * @description Return latest session 5-minute intraday OHLCV bars (2m cache).
+     * @description Return latest regular-session intraday OHLCV bars (1m or 5m, 2m cache).
      */
     get: operations["getStockIntraday"];
     put?: never;
@@ -2252,7 +2252,9 @@ export interface operations {
   };
   getStockIntraday: {
     parameters: {
-      query?: never;
+      query?: {
+        interval?: "1m" | "5m";
+      };
       header?: never;
       path: {
         symbol: string;

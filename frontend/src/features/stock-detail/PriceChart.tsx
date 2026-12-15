@@ -27,9 +27,8 @@ const EMPTY_MAS: string[] = [];
  */
 
 const RANGES = [
-  { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
   { key: "1m", label: "当日 1m", count: 100 },
-  { key: "1M", label: "1M", count: 22 },
+  { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
   { key: "3M", label: "3M", count: 64 },
   { key: "6M", label: "6M", count: 127 },
   { key: "1Y", label: "1Y", count: Number.POSITIVE_INFINITY },
@@ -127,14 +126,7 @@ export function PriceChart({
   height = 320,
 }: PriceChartProps) {
   const timezone = usePreferencesStore((s) => s.timezone);
-  const [range, setRange] = useUrlParam<RangeKey>("range", "6M", [
-    "1D",
-    "1m",
-    "1M",
-    "3M",
-    "6M",
-    "1Y",
-  ]);
+  const [range, setRange] = useUrlParam<RangeKey>("range", "3M", ["1m", "1D", "3M", "6M", "1Y"]);
   const isIntraday = range === "1D" || range === "1m";
   const isFullSession = range === "1D";
   const intradayInterval = range === "1m" ? "1m" : "5m";

@@ -43,6 +43,13 @@ function formatIntradayAxis(iso: string, tz: TimezoneMode): string {
   return full.slice(-5);
 }
 
+function etMinutesFromOpen(iso: string): number {
+  const hh = Number(iso.slice(11, 13));
+  const mm = Number(iso.slice(14, 16));
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return 0;
+  return Math.max(0, Math.min(390, hh * 60 + mm - (9 * 60 + 30)));
+}
+
 const EMA_SPECS = [
   { span: 20, label: "EMA20", color: "var(--accent-brand)" },
   { span: 50, label: "MA50", color: "#a855f7" },
@@ -240,9 +247,35 @@ export function PriceChart({
     lo -= pad;
     const span = hi - lo || 1;
 
-    const step = plotW / n;
+    const intervalMins = range === "1m" ? 1 : 5;
+    const totalSlots = isIntraday ? Math.round(390 / intervalMins) : n;
+    const step = plotW / Math.max(1, totalSlots);
     const bodyW = Math.max(1.2, Math.min(11, step * 0.62));
-    const xOf = (i: number) => PAD_LEFT + (i + 0.5) * step;
+    const xOf = (i: number) => {
+      if (!isIntraday) return PAD_LEFT + (i + 0.5) * step;
+      const bar = view[i];
+      if (!bar) return PAD_LEFT + (i + 0.5) * step;
+      const slot = Math.min(
+        totalSlots - 1,
+        Math.max(0, Math.round(etMinutesFromOpen(bar.t) / intervalMins)),
+      );
+      return PAD_LEFT + (slot + 0.5) * step;
+    };
+    const indexFromX = (x: number) => {
+      if (!isIntraday) {
+        return Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / step)));
+      }
+      let best = 0;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < n; i++) {
+        const dist = Math.abs(xOf(i) - x);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = i;
+        }
+      }
+      return best;
+    };
     const yOf = (v: number) => priceBottom - ((v - lo) / span) * priceH;
     const priceFromY = (y: number) =>
       Math.max(lo, Math.min(hi, lo + ((priceBottom - y) / Math.max(1, priceH)) * span));
@@ -258,16 +291,34 @@ export function PriceChart({
       })
       .filter((tick) => planYs.every((py) => Math.abs(py - tick.y) > 9));
 
-    const dateTickCount = Math.max(2, Math.min(5, Math.floor(plotW / 90)));
-    const dateTicks = Array.from({ length: dateTickCount }, (_, k) => {
-      const i = Math.round((k * (n - 1)) / Math.max(1, dateTickCount - 1));
-      const rawT = view[i]?.t ?? "";
-      return {
-        i,
-        x: xOf(i),
-        label: isIntraday ? formatIntradayAxis(rawT, timezone) : rawT.slice(5),
-      };
-    });
+    const dateTicks = (() => {
+      if (isIntraday && view[0]?.t.length >= 19) {
+        const datePrefix = view[0].t.slice(0, 10);
+        const tzOffset = view[0].t.slice(19) || "-05:00";
+        const sessionMarks = [
+          { mins: 0, et: "09:30:00" },
+          { mins: 90, et: "11:00:00" },
+          { mins: 180, et: "12:30:00" },
+          { mins: 270, et: "14:00:00" },
+          { mins: 390, et: "16:00:00" },
+        ];
+        return sessionMarks.map((m, idx) => ({
+          i: idx === 0 ? 0 : idx === sessionMarks.length - 1 ? n - 1 : idx,
+          x: PAD_LEFT + (m.mins / 390) * plotW,
+          label: formatIntradayAxis(`${datePrefix}T${m.et}${tzOffset}`, timezone),
+        }));
+      }
+      const dateTickCount = Math.max(2, Math.min(5, Math.floor(plotW / 90)));
+      return Array.from({ length: dateTickCount }, (_, k) => {
+        const i = Math.round((k * (n - 1)) / Math.max(1, dateTickCount - 1));
+        const rawT = view[i]?.t ?? "";
+        return {
+          i,
+          x: xOf(i),
+          label: isIntraday ? formatIntradayAxis(rawT, timezone) : rawT.slice(5),
+        };
+      });
+    })();
 
     const linePath = (series: (number | null)[]) => {
       let d = "";
@@ -298,6 +349,7 @@ export function PriceChart({
       step,
       bodyW,
       xOf,
+      indexFromX,
       yOf,
       priceFromY,
       volMax,
@@ -319,6 +371,7 @@ export function PriceChart({
     targetBuy,
     stopLoss,
     isIntraday,
+    range,
     timezone,
   ]);
 
@@ -377,7 +430,7 @@ export function PriceChart({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    const i = Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / geo.step)));
+    const i = geo.indexFromX(x);
     const bar = view[i];
     if (!bar) return;
     const price = Number(geo.priceFromY(y).toFixed(2));
@@ -470,10 +523,10 @@ export function PriceChart({
                     setTool((cur) => (cur === key ? "pointer" : key));
                     setDraftP1(null);
                   }}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] transition-colors cursor-pointer ${
                     tool === key
-                      ? "bg-[var(--bg-surface)] text-[var(--accent-brand)] border border-[var(--border-subtle)] font-medium"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                      ? "bg-[var(--bg-surface)] text-[var(--accent-brand)] border-[var(--border-subtle)] font-medium"
+                      : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
                 >
                   <Icon className="w-3 h-3" />
@@ -515,10 +568,10 @@ export function PriceChart({
                 key={r.key}
                 type="button"
                 onClick={() => setRange(r.key)}
-                className={`px-2 py-1 rounded-md text-[11px] font-num transition-colors cursor-pointer ${
+                className={`px-2 py-1 rounded-md border text-[11px] font-num transition-colors cursor-pointer ${
                   range === r.key
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 }`}
               >
                 {r.label}
@@ -528,19 +581,16 @@ export function PriceChart({
         </div>
       </div>
 
-      {tool !== "pointer" && (
-        <div className="text-[11px] text-[var(--accent-brand)] flex items-center justify-between px-1">
-          <span>
+      <div ref={wrapRef} className="relative select-none">
+        {tool !== "pointer" && (
+          <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md border border-[var(--accent-brand-border)] bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[11px] text-[var(--accent-brand)]">
             {tool === "hline"
-              ? "在图表任意位置点击，放置水平支撑/阻力线（ESC 取消）"
+              ? "点击图表放置水平线（ESC 取消）"
               : !draftP1
                 ? `点击确定${tool === "trendline" ? "趋势线" : tool === "arrow" ? "箭头" : "测距"}起点（ESC 取消）`
-                : `已定起点 $${draftP1.price.toFixed(2)}，再次点击确定终点（ESC 取消）`}
-          </span>
-        </div>
-      )}
-
-      <div ref={wrapRef} className="relative select-none">
+                : `已定起点 $${draftP1.price.toFixed(2)}，点击确定终点`}
+          </div>
+        )}
         {isIntraday && intradayQuery.isLoading ? (
           <Skeleton className="h-[320px] w-full rounded-lg" />
         ) : isIntraday && activeBars.length === 0 ? (
@@ -563,7 +613,7 @@ export function PriceChart({
               const rect = e.currentTarget.getBoundingClientRect();
               const x = e.clientX - rect.left;
               const y = e.clientY - rect.top;
-              const i = Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / geo.step)));
+              const i = geo.indexFromX(x);
               setHover({ i, x, y });
             }}
             onPointerLeave={() => setHover(null)}

@@ -31,6 +31,7 @@ export function useStockIntraday(
     },
     enabled: enabled && upper.length > 0,
     staleTime: 60_000,
+    refetchInterval: enabled && upper.length > 0 ? 60_000 : false,
     refetchOnWindowFocus: false,
     retry: 0,
   });

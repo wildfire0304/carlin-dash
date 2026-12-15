@@ -8,10 +8,10 @@ import {
 } from "@/shared/stores/chartDrawings";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { Skeleton } from "@/shared/ui";
-import { Minus, MousePointer2, Ruler, Trash2, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Minus, MousePointer2, Ruler, Trash2, TrendingUp } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-type DrawingTool = "pointer" | "hline" | "trendline" | "measure";
+type DrawingTool = "pointer" | "hline" | "trendline" | "arrow" | "measure";
 const EMPTY_DRAWINGS: ChartDrawing[] = [];
 
 /**
@@ -137,6 +137,8 @@ export function PriceChart({
   const [draftP1, setDraftP1] = useState<DrawingAnchor | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const clipId = useId();
+  const arrowMarkerId = useId();
+  const arrowSelMarkerId = useId();
 
   const symbolKey = symbol.trim().toUpperCase();
   const scope = isIntraday ? "intraday" : "daily";
@@ -417,6 +419,7 @@ export function PriceChart({
                   { key: "pointer", label: "指针", icon: MousePointer2 },
                   { key: "hline", label: "水平线", icon: Minus },
                   { key: "trendline", label: "趋势线", icon: TrendingUp },
+                  { key: "arrow", label: "箭头", icon: ArrowUpRight },
                   { key: "measure", label: "测距", icon: Ruler },
                 ] as const
               ).map(({ key, label, icon: Icon }) => (
@@ -492,7 +495,7 @@ export function PriceChart({
             {tool === "hline"
               ? "在图表任意位置点击，放置水平支撑/阻力线（ESC 取消）"
               : !draftP1
-                ? `点击确定${tool === "trendline" ? "趋势线" : "测距"}起点（ESC 取消）`
+                ? `点击确定${tool === "trendline" ? "趋势线" : tool === "arrow" ? "箭头" : "测距"}起点（ESC 取消）`
                 : `已定起点 $${draftP1.price.toFixed(2)}，再次点击确定终点（ESC 取消）`}
           </span>
         </div>
@@ -530,6 +533,28 @@ export function PriceChart({
               <clipPath id={clipId}>
                 <rect x={PAD_LEFT} y={PAD_TOP} width={geo.plotW} height={geo.priceH} />
               </clipPath>
+              <marker
+                id={arrowMarkerId}
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-brand)" />
+              </marker>
+              <marker
+                id={arrowSelMarkerId}
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-warn)" />
+              </marker>
             </defs>
             {/* Horizontal grid + right-hand price axis */}
             {geo.ticks.map((t) => (
@@ -686,7 +711,7 @@ export function PriceChart({
                 const y1 = geo.yOf(d.p1.price);
                 const y2 = geo.yOf(d.p2.price);
 
-                if (d.kind === "trendline") {
+                if (d.kind === "trendline" || d.kind === "arrow") {
                   return (
                     <g
                       key={d.id}
@@ -703,10 +728,16 @@ export function PriceChart({
                         x2={x2}
                         y2={y2}
                         stroke={stroke}
-                        strokeWidth={isSel ? 2.2 : 1.6}
+                        strokeWidth={isSel ? 2 : 1.5}
+                        strokeDasharray="5 3"
+                        markerEnd={
+                          d.kind === "arrow"
+                            ? `url(#${isSel ? arrowSelMarkerId : arrowMarkerId})`
+                            : undefined
+                        }
                       />
-                      <circle cx={x1} cy={y1} r={3} fill={stroke} />
-                      <circle cx={x2} cy={y2} r={3} fill={stroke} />
+                      <circle cx={x1} cy={y1} r={2.5} fill={stroke} />
+                      {d.kind === "trendline" && <circle cx={x2} cy={y2} r={2.5} fill={stroke} />}
                     </g>
                   );
                 }
@@ -773,14 +804,14 @@ export function PriceChart({
               )}
               {hover &&
                 draftP1 &&
-                (tool === "trendline" || tool === "measure") &&
+                (tool === "trendline" || tool === "arrow" || tool === "measure") &&
                 (() => {
                   const x1 = xForAnchor(draftP1.t);
                   if (x1 === null) return null;
                   const y1 = geo.yOf(draftP1.price);
                   const x2 = geo.xOf(hover.i);
                   const y2 = hover.y;
-                  if (tool === "trendline") {
+                  if (tool === "trendline" || tool === "arrow") {
                     return (
                       <line
                         x1={x1}
@@ -789,8 +820,9 @@ export function PriceChart({
                         y2={y2}
                         stroke="var(--accent-brand)"
                         strokeWidth={1.5}
-                        strokeDasharray="4 4"
+                        strokeDasharray="5 3"
                         opacity={0.85}
+                        markerEnd={tool === "arrow" ? `url(#${arrowMarkerId})` : undefined}
                       />
                     );
                   }
@@ -898,8 +930,8 @@ export function PriceChart({
           </svg>
         )}
 
-        {/* OHLC tooltip — real DOM so the type stays crisp and tokens apply */}
-        {hovered && hover && (
+        {/* OHLC tooltip — hidden during active drawing so it doesn't obscure placement */}
+        {hovered && hover && tool === "pointer" && (
           <div
             className="pointer-events-none absolute z-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-sm px-2.5 py-2 shadow-xl font-num text-[11px] leading-relaxed whitespace-nowrap"
             style={{

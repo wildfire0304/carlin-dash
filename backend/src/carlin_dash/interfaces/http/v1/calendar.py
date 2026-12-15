@@ -407,7 +407,7 @@ async def _ensure_nasdaq_month_synced(mongo: Any, target_month: str, today: date
         logger.warning("nasdaq_month_sync_failed", month=target_month, error=str(exc))
 
 
-def _prewarm_future_months(mongo: Any, target_month: str, today: date, ahead: int = 2) -> None:
+def _prewarm_future_months(mongo: Any, target_month: str, today: date, ahead: int = 3) -> None:
     for offset in range(1, ahead + 1):
         fut_month = _shift_month(target_month, offset)
 
@@ -438,7 +438,7 @@ async def get_calendar_earnings(
     )
 
     await _ensure_nasdaq_month_synced(mongo, target_month, today)
-    _prewarm_future_months(mongo, target_month, today, ahead=2)
+    _prewarm_future_months(mongo, target_month, today, ahead=3)
 
     arch_count = await mongo.db["earnings_archive"].count_documents({})
     if arch_count == 0:
@@ -756,7 +756,7 @@ async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
     cur_month = today.strftime("%Y-%m")
 
     async def _full_sync() -> CalendarSyncResponse:
-        months = [_shift_month(cur_month, offset) for offset in range(3)]
+        months = [_shift_month(cur_month, offset) for offset in range(4)]
         nasdaq_counts, arch_res = await asyncio.gather(
             asyncio.gather(*[_sync_nasdaq_month(mongo, m, today) for m in months]),
             _run_calendar_sync(mongo, list(CORE_LEADER_SYMBOLS)),

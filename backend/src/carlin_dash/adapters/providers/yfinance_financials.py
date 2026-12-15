@@ -48,6 +48,16 @@ def _extract_rows(
         if all(v is None for v in values):
             continue
         rows.append({"key": matched_key, "label_cn": label_cn, "values": values})
+    if not rows:
+        return [], []
+    # Drop trailing/empty period columns where every extracted row is None
+    keep_indices = [
+        idx for idx in range(len(periods)) if any(r["values"][idx] is not None for r in rows)
+    ]
+    if len(keep_indices) < len(periods):
+        periods = [periods[idx] for idx in keep_indices]
+        for r in rows:
+            r["values"] = [r["values"][idx] for idx in keep_indices]
     return periods, rows
 
 

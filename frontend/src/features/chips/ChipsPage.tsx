@@ -330,7 +330,7 @@ export function ChipsPage() {
                   { key: "sell", label: "仅看卖出", count: insiderCounts.sell },
                   { key: "congress", label: "政客披露", count: insiderCounts.congress },
                   { key: "cluster_buy", label: "扎堆买入", count: insiderCounts.cluster_buy },
-                  { key: "exec_buy", label: "一把手买", count: insiderCounts.exec_buy },
+                  { key: "exec_buy", label: "一把手买入", count: insiderCounts.exec_buy },
                   { key: "large_buy", label: "大额 ≥$1M", count: insiderCounts.large_buy },
                   { key: "cluster_sell", label: "集中减持", count: insiderCounts.cluster_sell },
                   { key: "watchlist", label: "仅看自选", count: insiderCounts.watchlist },

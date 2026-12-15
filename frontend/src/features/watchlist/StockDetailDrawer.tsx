@@ -144,7 +144,9 @@ export function StockDetailDrawer({ item, onClose }: StockDetailDrawerProps) {
                 {item.sector_cn}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">{item.name}</p>
+            {item.name && item.name.trim().toUpperCase() !== item.symbol.trim().toUpperCase() && (
+              <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">{item.name}</p>
+            )}
           </div>
           <button
             type="button"

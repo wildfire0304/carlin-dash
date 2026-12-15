@@ -458,6 +458,7 @@ async def get_calendar_earnings(
             "name": 1,
             "sector_cn": 1,
             "market_cap": 1,
+            "quote": 1,
             "price": 1,
             "change_pct": 1,
             "next_earnings_date": 1,
@@ -487,6 +488,9 @@ async def get_calendar_earnings(
             continue
 
         days_until = (ed_date - today).days
+        q_doc = doc.get("quote") or {}
+        q_price = q_doc.get("price") if isinstance(q_doc, dict) else None
+        q_chg = q_doc.get("change_pct") if isinstance(q_doc, dict) else None
         merged_events[(sym, ed_str)] = CalendarEarningsEventDTO(
             symbol=sym,
             name=name,
@@ -496,8 +500,8 @@ async def get_calendar_earnings(
             in_universe=True,
             is_core_leader=sym in leader_set,
             market_cap=_clean_float(doc.get("market_cap")),
-            price=_clean_float(doc.get("price")),
-            change_pct=_clean_float(doc.get("change_pct")),
+            price=_clean_float(q_price if q_price is not None else doc.get("price")),
+            change_pct=_clean_float(q_chg if q_chg is not None else doc.get("change_pct")),
         )
 
     # Merge Nasdaq calendar_events (universe symbols OR >= $1B market cap)
@@ -526,6 +530,9 @@ async def get_calendar_earnings(
             continue
 
         snap_doc = snap_info.get(sym, {})
+        snap_q = snap_doc.get("quote") or {}
+        snap_price = snap_q.get("price") if isinstance(snap_q, dict) else None
+        snap_chg = snap_q.get("change_pct") if isinstance(snap_q, dict) else None
         name, sector_cn = meta_map.get(sym, (str(doc.get("name") or sym), "全市场大盘"))
         rtime: ReportTimeKind = (
             "pre"
@@ -556,8 +563,10 @@ async def get_calendar_earnings(
             in_universe=in_univ,
             is_core_leader=sym in leader_set,
             market_cap=_clean_float(snap_doc.get("market_cap")) or mcap,
-            price=_clean_float(snap_doc.get("price")),
-            change_pct=_clean_float(snap_doc.get("change_pct")),
+            price=_clean_float(snap_price if snap_price is not None else snap_doc.get("price")),
+            change_pct=_clean_float(
+                snap_chg if snap_chg is not None else snap_doc.get("change_pct")
+            ),
         )
 
     events = [dto for (_, ed_str), dto in merged_events.items() if ed_str.startswith(target_month)]

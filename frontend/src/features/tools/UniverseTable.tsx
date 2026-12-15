@@ -909,60 +909,60 @@ export function UniverseTable({
               <table className="w-full text-xs table-fixed">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[182px]">标的</th>
+                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[152px]">标的</th>
                     <SortTh
                       field="change_pct"
                       label="现价"
                       title="按今日涨跌排序"
-                      className="w-[104px]"
+                      className="w-[90px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="ret_1m_pct"
                       label="30 日走势"
                       align="center"
-                      className="w-[152px]"
+                      className="w-[120px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="drawdown_52w_pct"
                       label="52W 区间 / 回撤"
                       align="center"
-                      className="w-[184px]"
+                      className="w-[144px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="dist_ma50_pct"
                       label="MA50"
                       title="按偏离 50 日均线排序"
-                      className="w-[94px]"
+                      className="w-[82px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="dist_ma200_pct"
                       label="MA200"
                       title="按偏离 200 日均线排序"
-                      className="w-[98px]"
+                      className="w-[84px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="rs_vs_qqq_1m"
                       label="RS → E20 → ADX → RSI"
                       title="按相对强弱 RS 排序"
-                      className="w-[176px]"
+                      className="w-[152px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="vol_ratio"
                       label="量能比"
                       align="center"
-                      className="w-[90px]"
+                      className="w-[78px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="market_cap"
                       label="市值"
-                      className="w-[94px] pl-1 pr-1"
+                      className="w-[82px] pl-1 pr-1"
                       {...sortProps}
                     />
                   </tr>

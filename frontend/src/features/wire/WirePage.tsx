@@ -346,8 +346,8 @@ export function WirePage() {
       {activeTab === "feed" ? (
         <div className="space-y-4">
           {/* Search + Filter Pills */}
-          <div className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-1">
               {filterPills.map((pill) => {
                 const active = filter === pill.key;
                 return (
@@ -358,7 +358,7 @@ export function WirePage() {
                       setFilter(pill.key);
                       setVisibleCount(20);
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
                       active
                         ? "bg-sky-500 text-white shadow-sm"
                         : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -371,14 +371,14 @@ export function WirePage() {
               })}
             </div>
 
-            <div className="relative w-full lg:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+            <div className="relative w-full lg:w-48 shrink-0">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="搜索代码或关键词 (如 NVDA)..."
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-1.5 pl-9 pr-8 text-sm outline-none transition focus:border-sky-500"
+                placeholder="搜索代码 / 关键词..."
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-7 text-xs outline-none transition focus:border-sky-500"
               />
               {searchQuery && (
                 <button

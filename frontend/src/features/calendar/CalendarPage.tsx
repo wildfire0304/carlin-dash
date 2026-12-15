@@ -505,9 +505,9 @@ export function CalendarPage() {
                   const isWatch = watchlistSet.has(row.symbol);
                   const divMeta =
                     row.divergence === "beat_drop"
-                      ? { label: "超预期反跌", cls: "bg-rose-500/15 text-rose-500" }
+                      ? { label: "超预期反跌", cls: "bg-[var(--down-bg)] text-[var(--down)]" }
                       : row.divergence === "miss_rally"
-                        ? { label: "不及预期反涨", cls: "bg-emerald-500/15 text-emerald-500" }
+                        ? { label: "不及预期反涨", cls: "bg-[var(--up-bg)] text-[var(--up)]" }
                         : row.divergence === "aligned"
                           ? {
                               label: "基本同向",
@@ -546,8 +546,8 @@ export function CalendarPage() {
                         className={`px-4 py-2.5 text-right font-mono ${
                           row.surprise_pct !== null && row.surprise_pct !== undefined
                             ? row.surprise_pct >= 0
-                              ? "text-emerald-500"
-                              : "text-rose-500"
+                              ? "text-[var(--up)]"
+                              : "text-[var(--down)]"
                             : "text-[var(--text-muted)]"
                         }`}
                       >
@@ -559,8 +559,8 @@ export function CalendarPage() {
                         className={`px-4 py-2.5 text-right font-mono font-medium ${
                           row.post_change_pct !== null && row.post_change_pct !== undefined
                             ? row.post_change_pct >= 0
-                              ? "text-emerald-500"
-                              : "text-rose-500"
+                              ? "text-[var(--up)]"
+                              : "text-[var(--down)]"
                             : "text-[var(--text-muted)]"
                         }`}
                       >

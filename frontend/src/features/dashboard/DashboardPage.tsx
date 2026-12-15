@@ -20,15 +20,15 @@ type AssetFilter = "all" | "index" | "macro_asset";
 type BenchmarkViewMode = "cards" | "levels";
 
 function pctBadgeClass(val: number | null | undefined): string {
-  if (val === null || val === undefined) {
+  if (val === null || val === undefined || val === 0) {
     return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
   }
-  return val >= 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
+  return val > 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
 }
 
 function pctTextStyle(val: number | null | undefined): string {
-  if (val === null || val === undefined) return "text-[var(--text-muted)]";
-  return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
+  if (val === null || val === undefined || val === 0) return "text-[var(--text-muted)]";
+  return val > 0 ? "text-[var(--up)]" : "text-[var(--down)]";
 }
 
 /** 点位表一格 = 均线点位 + 偏离百分比，和 /tools 点位页保持同一语法 */
@@ -210,7 +210,7 @@ export function DashboardPage() {
 
       {/* Row 1: Cross-Asset Core Cards OR Full Key-Levels Table */}
       {viewMode === "cards" ? (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {visibleBenchmarks.map((item) => {
             const isUp = (item.change_pct ?? 0) >= 0;
             const posPct = item.pos_52w_pct ?? null;

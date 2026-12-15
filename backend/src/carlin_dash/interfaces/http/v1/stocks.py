@@ -290,7 +290,11 @@ def _fetch_profile_sync(symbol: str) -> dict[str, Any]:
     return {"profile": profile, "analyst": analyst}
 
 
-async def _load_bars(db: Any, symbol: str) -> tuple[list[dict[str, Any]], str]:
+async def _load_bars(
+    db: Any,
+    symbol: str,
+    min_as_of_date: str | None = None,
+) -> tuple[list[dict[str, Any]], str]:
     """Return (bars, source) with a 6h Mongo cache in ``daily_bars``."""
     cached = (
         await db["daily_bars"]
@@ -300,7 +304,14 @@ async def _load_bars(db: Any, symbol: str) -> tuple[list[dict[str, Any]], str]:
     )
     if cached:
         fetched_at = cached[-1].get("fetched_at")
-        if isinstance(fetched_at, datetime) and (utc_now() - ensure_utc(fetched_at)) < BARS_TTL:
+        last_bar_date = str(cached[-1].get("t") or "")[:10]
+        target_date = str(min_as_of_date or "")[:10]
+        is_date_fresh = not target_date or last_bar_date >= target_date
+        if (
+            is_date_fresh
+            and isinstance(fetched_at, datetime)
+            and (utc_now() - ensure_utc(fetched_at)) < BARS_TTL
+        ):
             return cached, "cache"
 
     fresh = await asyncio.to_thread(_fetch_bars_sync, symbol)
@@ -439,7 +450,7 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     if doc is None:
         raise HTTPException(status_code=404, detail=f"Unknown symbol: {sym}")
 
-    bars, bars_source = await _load_bars(mongo.db, sym)
+    bars, bars_source = await _load_bars(mongo.db, sym, min_as_of_date=doc.get("as_of_date"))
     lvl = _levels_from_bars(bars) if bars else None
 
     quote = doc.get("quote") or {}

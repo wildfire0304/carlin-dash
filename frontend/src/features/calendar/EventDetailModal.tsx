@@ -194,7 +194,7 @@ export function EventDetailModal({
                           </td>
                           <td
                             className={`px-3 py-2 text-right font-mono ${
-                              (h.surprise_pct ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"
+                              (h.surprise_pct ?? 0) >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"
                             }`}
                           >
                             {h.surprise_pct !== null && h.surprise_pct !== undefined
@@ -203,7 +203,9 @@ export function EventDetailModal({
                           </td>
                           <td
                             className={`px-3 py-2 text-right font-mono ${
-                              (h.post_change_pct ?? 0) >= 0 ? "text-emerald-500" : "text-rose-500"
+                              (h.post_change_pct ?? 0) >= 0
+                                ? "text-[var(--up)]"
+                                : "text-[var(--down)]"
                             }`}
                           >
                             {h.post_change_pct !== null && h.post_change_pct !== undefined
@@ -278,7 +280,7 @@ export function EventDetailModal({
             <Link
               to={`/stock/${item.symbol}`}
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-sky-500-foreground shadow-sm hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-medium text-white shadow-sm hover:opacity-90"
             >
               <span>进入 {item.symbol} 完整个股档案</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

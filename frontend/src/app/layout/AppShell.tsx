@@ -137,8 +137,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   // /stock/:symbol is a second-level page reached from 点位与选股, so it must
   // inherit that nav context instead of falling back to 市场总览.
   const isStockDetail = location.pathname.startsWith("/stock/");
+  const stockSymbolFromPath = isStockDetail
+    ? decodeURIComponent(
+        location.pathname.slice("/stock/".length).split("/")[0] ?? "",
+      ).toUpperCase()
+    : "";
   const currentNav = isStockDetail
-    ? (ALL_NAV_ITEMS.find((item) => item.to === "/tools") ?? ALL_NAV_ITEMS[0])
+    ? {
+        to: location.pathname,
+        label: stockSymbolFromPath ? `个股详情 · ${stockSymbolFromPath}` : "个股详情",
+        shortDesc: "盘面、财报三表、筹码与快讯",
+      }
     : (ALL_NAV_ITEMS.find((item) =>
         item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
       ) ?? ALL_NAV_ITEMS[0]);

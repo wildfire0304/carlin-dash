@@ -21,6 +21,8 @@ def test_should_keep_wire_item_filters_spam_and_short_text() -> None:
     assert should_keep_wire_item("短") is False
     assert should_keep_wire_item("限时优惠！点击加微信领取开户福利和返佣") is False
     assert should_keep_wire_item("🟪 #大V · The Market Ear ✧\n比特币杠杆清理") is False
+    meme_post = "🟪 #大V · Diamond Trades ✧\n我不知道谁需要听到这个，但圣诞老人是假的"
+    assert should_keep_wire_item(meme_post) is False
     assert should_keep_wire_item("美联储主席鲍威尔称将密切关注通胀数据变化") is True
 
 

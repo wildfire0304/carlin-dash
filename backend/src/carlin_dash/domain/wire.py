@@ -425,7 +425,9 @@ def clean_wire_text(raw_text: str) -> str:
 
 
 def should_keep_wire_item(raw_text: str) -> bool:
-    """Filter out empty, too-short, or promotional/spam wire messages."""
+    """Filter out empty, too-short, or promotional/spam/#大V wire messages."""
+    if any(kw in raw_text for kw in _SPAM_KEYWORDS):
+        return False
     cleaned = clean_wire_text(raw_text)
     if len(cleaned) < 8:
         return False

@@ -1,9 +1,17 @@
 import { type StockBar, useStockIntraday } from "@/features/stock-detail/api";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
+import {
+  type ChartDrawing,
+  type DrawingAnchor,
+  useChartDrawingsStore,
+} from "@/shared/stores/chartDrawings";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { Skeleton } from "@/shared/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Minus, MousePointer2, Ruler, Trash2, TrendingUp } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+
+type DrawingTool = "pointer" | "hline" | "trendline" | "measure";
 
 /**
  * Hand-rolled SVG candlestick chart.
@@ -124,6 +132,39 @@ export function PriceChart({
   const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : bars;
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
   const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
+  const [tool, setTool] = useState<DrawingTool>("pointer");
+  const [draftP1, setDraftP1] = useState<DrawingAnchor | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const clipId = useId();
+
+  const symbolKey = symbol.trim().toUpperCase();
+  const scope = isIntraday ? "intraday" : "daily";
+  const allDrawings = useChartDrawingsStore((s) => s.bySymbol[symbolKey] ?? []);
+  const addDrawing = useChartDrawingsStore((s) => s.addDrawing);
+  const removeDrawing = useChartDrawingsStore((s) => s.removeDrawing);
+  const clearDrawings = useChartDrawingsStore((s) => s.clearDrawings);
+
+  const visibleDrawings = useMemo(
+    () => allDrawings.filter((d) => d.kind === "hline" || d.scope === scope),
+    [allDrawings, scope],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDraftP1(null);
+        setTool("pointer");
+        setSelectedId(null);
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedId && symbolKey) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        removeDrawing(symbolKey, selectedId);
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedId, symbolKey, removeDrawing]);
 
   const closes = useMemo(() => activeBars.map((b) => b.c), [activeBars]);
 
@@ -193,6 +234,8 @@ export function PriceChart({
     const bodyW = Math.max(1.2, Math.min(11, step * 0.62));
     const xOf = (i: number) => PAD_LEFT + (i + 0.5) * step;
     const yOf = (v: number) => priceBottom - ((v - lo) / span) * priceH;
+    const priceFromY = (y: number) =>
+      Math.max(lo, Math.min(hi, lo + ((priceBottom - y) / Math.max(1, priceH)) * span));
 
     const volMax = view.reduce((m, b) => Math.max(m, b.v), 0) || 1;
 
@@ -237,6 +280,7 @@ export function PriceChart({
       plotW,
       priceTop,
       priceBottom,
+      priceH,
       volTop,
       volH,
       hi,
@@ -245,6 +289,7 @@ export function PriceChart({
       bodyW,
       xOf,
       yOf,
+      priceFromY,
       volMax,
       ticks,
       dateTicks,
@@ -275,6 +320,60 @@ export function PriceChart({
 
   const hovered = hover && view[hover.i] ? view[hover.i] : null;
   const hoveredPrev = hover && hover.i > 0 ? view[hover.i - 1].c : hovered?.o;
+
+  const indexByT = useMemo(() => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < activeBars.length; i++) {
+      map.set(activeBars[i].t, i);
+    }
+    return map;
+  }, [activeBars]);
+
+  const xForAnchor = (t: string): number | null => {
+    if (!geo) return null;
+    const idx = indexByT.get(t);
+    if (idx === undefined) return null;
+    return geo.xOf(idx - start);
+  };
+
+  const handleChartClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!geo || !symbolKey) return;
+    if (tool === "pointer") {
+      setSelectedId(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / geo.step)));
+    const bar = view[i];
+    if (!bar) return;
+    const price = Number(geo.priceFromY(y).toFixed(2));
+    const id = `${tool}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+    if (tool === "hline") {
+      addDrawing(symbolKey, { id, kind: "hline", price });
+      setSelectedId(id);
+      setTool("pointer");
+      return;
+    }
+
+    const anchor: DrawingAnchor = { t: bar.t, price };
+    if (!draftP1) {
+      setDraftP1(anchor);
+      return;
+    }
+    addDrawing(symbolKey, {
+      id,
+      kind: tool,
+      scope,
+      p1: draftP1,
+      p2: anchor,
+    });
+    setDraftP1(null);
+    setSelectedId(id);
+    setTool("pointer");
+  };
 
   if (!isIntraday && bars.length === 0) {
     return (
@@ -309,23 +408,94 @@ export function PriceChart({
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              onClick={() => setRange(r.key)}
-              className={`px-2 py-1 rounded-md text-[11px] font-num transition-colors ${
-                range === r.key
-                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 flex-wrap">
+          {symbolKey && (
+            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
+              {(
+                [
+                  { key: "pointer", label: "指针", icon: MousePointer2 },
+                  { key: "hline", label: "水平线", icon: Minus },
+                  { key: "trendline", label: "趋势线", icon: TrendingUp },
+                  { key: "measure", label: "测距", icon: Ruler },
+                ] as const
+              ).map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  title={label}
+                  onClick={() => {
+                    setTool(key);
+                    setDraftP1(null);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors cursor-pointer ${
+                    tool === key
+                      ? "bg-[var(--bg-surface)] text-[var(--accent-brand)] border border-[var(--border-subtle)] font-medium"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Icon className="w-3 h-3" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              ))}
+              {selectedId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeDrawing(symbolKey, selectedId);
+                    setSelectedId(null);
+                  }}
+                  title="删除选中画线 (Delete)"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[var(--status-danger)] hover:bg-[var(--bg-surface)] cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              )}
+              {visibleDrawings.length > 0 && !selectedId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearDrawings(symbolKey);
+                    setSelectedId(null);
+                  }}
+                  title="清空当前标的画线"
+                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-num text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
+                >
+                  清空({visibleDrawings.length})
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
+            {RANGES.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setRange(r.key)}
+                className={`px-2 py-1 rounded-md text-[11px] font-num transition-colors cursor-pointer ${
+                  range === r.key
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {tool !== "pointer" && (
+        <div className="text-[11px] text-[var(--accent-brand)] flex items-center justify-between px-1">
+          <span>
+            {tool === "hline"
+              ? "在图表任意位置点击，放置水平支撑/阻力线（ESC 取消）"
+              : !draftP1
+                ? `点击确定${tool === "trendline" ? "趋势线" : "测距"}起点（ESC 取消）`
+                : `已定起点 $${draftP1.price.toFixed(2)}，再次点击确定终点（ESC 取消）`}
+          </span>
+        </div>
+      )}
 
       <div ref={wrapRef} className="relative select-none">
         {isIntraday && intradayQuery.isLoading ? (
@@ -342,9 +512,10 @@ export function PriceChart({
           <svg
             width={width}
             height={height}
-            className="font-num block"
+            className={`font-num block ${tool !== "pointer" ? "cursor-crosshair" : ""}`}
             role="img"
-            aria-label={`${bars.length} 日日线蜡烛图`}
+            aria-label={`${activeBars.length} 根价格蜡烛图`}
+            onPointerDown={handleChartClick}
             onPointerMove={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const x = e.clientX - rect.left;
@@ -354,6 +525,11 @@ export function PriceChart({
             }}
             onPointerLeave={() => setHover(null)}
           >
+            <defs>
+              <clipPath id={clipId}>
+                <rect x={PAD_LEFT} y={PAD_TOP} width={geo.plotW} height={geo.priceH} />
+              </clipPath>
+            </defs>
             {/* Horizontal grid + right-hand price axis */}
             {geo.ticks.map((t) => (
               <g key={t.value}>
@@ -463,6 +639,208 @@ export function PriceChart({
                     {fmtPrice(line.value)}
                   </text>
                 </g>
+              );
+            })}
+
+            {/* User-drawn annotations (horizontal lines, trendlines, measure boxes) */}
+            <g clipPath={`url(#${clipId})`}>
+              {visibleDrawings.map((d: ChartDrawing) => {
+                const isSel = d.id === selectedId;
+                const stroke = isSel ? "var(--accent-warn)" : "var(--accent-brand)";
+                if (d.kind === "hline") {
+                  const y = geo.yOf(d.price);
+                  return (
+                    <g
+                      key={d.id}
+                      className="cursor-pointer"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(d.id);
+                      }}
+                    >
+                      <line
+                        x1={PAD_LEFT}
+                        x2={PAD_LEFT + geo.plotW}
+                        y1={y}
+                        y2={y}
+                        stroke="transparent"
+                        strokeWidth={10}
+                      />
+                      <line
+                        x1={PAD_LEFT}
+                        x2={PAD_LEFT + geo.plotW}
+                        y1={y}
+                        y2={y}
+                        stroke={stroke}
+                        strokeWidth={isSel ? 2 : 1.3}
+                        strokeDasharray="5 3"
+                      />
+                    </g>
+                  );
+                }
+
+                const x1 = xForAnchor(d.p1.t);
+                const x2 = xForAnchor(d.p2.t);
+                if (x1 === null || x2 === null) return null;
+                const y1 = geo.yOf(d.p1.price);
+                const y2 = geo.yOf(d.p2.price);
+
+                if (d.kind === "trendline") {
+                  return (
+                    <g
+                      key={d.id}
+                      className="cursor-pointer"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(d.id);
+                      }}
+                    >
+                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={12} />
+                      <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={stroke}
+                        strokeWidth={isSel ? 2.2 : 1.6}
+                      />
+                      <circle cx={x1} cy={y1} r={3} fill={stroke} />
+                      <circle cx={x2} cy={y2} r={3} fill={stroke} />
+                    </g>
+                  );
+                }
+
+                // Measure box
+                const pct = d.p1.price > 0 ? ((d.p2.price - d.p1.price) / d.p1.price) * 100 : 0;
+                const diff = d.p2.price - d.p1.price;
+                const up = diff >= 0;
+                const boxColor = isSel ? "var(--accent-warn)" : up ? "var(--up)" : "var(--down)";
+                const rx = Math.min(x1, x2);
+                const ry = Math.min(y1, y2);
+                const rw = Math.max(2, Math.abs(x2 - x1));
+                const rh = Math.max(2, Math.abs(y2 - y1));
+                const i1 = indexByT.get(d.p1.t) ?? 0;
+                const i2 = indexByT.get(d.p2.t) ?? 0;
+                const barsCnt = Math.abs(i2 - i1) + 1;
+
+                return (
+                  <g
+                    key={d.id}
+                    className="cursor-pointer"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      setSelectedId(d.id);
+                    }}
+                  >
+                    <rect
+                      x={rx}
+                      y={ry}
+                      width={rw}
+                      height={rh}
+                      fill={boxColor}
+                      fillOpacity={0.1}
+                      stroke={boxColor}
+                      strokeWidth={isSel ? 1.8 : 1}
+                      strokeDasharray="3 3"
+                    />
+                    <text
+                      x={rx + rw / 2}
+                      y={Math.max(PAD_TOP + 12, ry - 4)}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fontWeight={600}
+                      fill={boxColor}
+                    >
+                      {`${up ? "+" : ""}${pct.toFixed(2)}% (${up ? "+" : ""}${diff.toFixed(2)}) · ${barsCnt}K`}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Live drawing preview */}
+              {hover && tool === "hline" && (
+                <line
+                  x1={PAD_LEFT}
+                  x2={PAD_LEFT + geo.plotW}
+                  y1={hover.y}
+                  y2={hover.y}
+                  stroke="var(--accent-brand)"
+                  strokeWidth={1.2}
+                  strokeDasharray="4 4"
+                  opacity={0.75}
+                />
+              )}
+              {hover &&
+                draftP1 &&
+                (tool === "trendline" || tool === "measure") &&
+                (() => {
+                  const x1 = xForAnchor(draftP1.t);
+                  if (x1 === null) return null;
+                  const y1 = geo.yOf(draftP1.price);
+                  const x2 = geo.xOf(hover.i);
+                  const y2 = hover.y;
+                  if (tool === "trendline") {
+                    return (
+                      <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke="var(--accent-brand)"
+                        strokeWidth={1.5}
+                        strokeDasharray="4 4"
+                        opacity={0.85}
+                      />
+                    );
+                  }
+                  const p2Price = geo.priceFromY(y2);
+                  const pct =
+                    draftP1.price > 0 ? ((p2Price - draftP1.price) / draftP1.price) * 100 : 0;
+                  const up = p2Price >= draftP1.price;
+                  return (
+                    <g pointerEvents="none">
+                      <rect
+                        x={Math.min(x1, x2)}
+                        y={Math.min(y1, y2)}
+                        width={Math.max(2, Math.abs(x2 - x1))}
+                        height={Math.max(2, Math.abs(y2 - y1))}
+                        fill={up ? "var(--up)" : "var(--down)"}
+                        fillOpacity={0.12}
+                        stroke={up ? "var(--up)" : "var(--down)"}
+                        strokeDasharray="3 3"
+                      />
+                      <text
+                        x={(x1 + x2) / 2}
+                        y={Math.max(PAD_TOP + 12, Math.min(y1, y2) - 4)}
+                        textAnchor="middle"
+                        fontSize={10}
+                        fontWeight={600}
+                        fill={up ? "var(--up)" : "var(--down)"}
+                      >
+                        {`${up ? "+" : ""}${pct.toFixed(2)}%`}
+                      </text>
+                    </g>
+                  );
+                })()}
+            </g>
+
+            {/* Right-axis price labels for horizontal drawings */}
+            {visibleDrawings.map((d) => {
+              if (d.kind !== "hline") return null;
+              const y = geo.yOf(d.price);
+              if (y < PAD_TOP || y > geo.priceBottom) return null;
+              const isSel = d.id === selectedId;
+              return (
+                <text
+                  key={`lbl-${d.id}`}
+                  x={PAD_LEFT + geo.plotW + 6}
+                  y={y + 3}
+                  fontSize={9}
+                  fontWeight={600}
+                  fill={isSel ? "var(--accent-warn)" : "var(--accent-brand)"}
+                >
+                  {fmtPrice(d.price)}
+                </text>
               );
             })}
 

@@ -1,0 +1,79 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type DrawingScope = "daily" | "intraday";
+
+export interface DrawingAnchor {
+  t: string;
+  price: number;
+}
+
+export type ChartDrawing =
+  | {
+      id: string;
+      kind: "hline";
+      price: number;
+    }
+  | {
+      id: string;
+      kind: "trendline" | "measure";
+      scope: DrawingScope;
+      p1: DrawingAnchor;
+      p2: DrawingAnchor;
+    };
+
+interface ChartDrawingsState {
+  bySymbol: Record<string, ChartDrawing[]>;
+  addDrawing: (symbol: string, drawing: ChartDrawing) => void;
+  removeDrawing: (symbol: string, id: string) => void;
+  clearDrawings: (symbol: string) => void;
+}
+
+function norm(symbol: string): string {
+  return symbol.trim().toUpperCase();
+}
+
+export const useChartDrawingsStore = create<ChartDrawingsState>()(
+  persist(
+    (set) => ({
+      bySymbol: {},
+      addDrawing: (symbol, drawing) =>
+        set((state) => {
+          const key = norm(symbol);
+          const prev = state.bySymbol[key] ?? [];
+          return {
+            bySymbol: {
+              ...state.bySymbol,
+              [key]: [...prev, drawing],
+            },
+          };
+        }),
+      removeDrawing: (symbol, id) =>
+        set((state) => {
+          const key = norm(symbol);
+          const prev = state.bySymbol[key] ?? [];
+          const next = prev.filter((d) => d.id !== id);
+          if (next.length === 0) {
+            const copy = { ...state.bySymbol };
+            delete copy[key];
+            return { bySymbol: copy };
+          }
+          return {
+            bySymbol: {
+              ...state.bySymbol,
+              [key]: next,
+            },
+          };
+        }),
+      clearDrawings: (symbol) =>
+        set((state) => {
+          const key = norm(symbol);
+          if (!(key in state.bySymbol)) return state;
+          const copy = { ...state.bySymbol };
+          delete copy[key];
+          return { bySymbol: copy };
+        }),
+    }),
+    { name: "carlin-dash-chart-drawings-v1" },
+  ),
+);

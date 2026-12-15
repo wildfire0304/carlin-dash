@@ -74,8 +74,15 @@ export function buildUnifiedItems(
       if (onlyUniverse && !ev.in_universe && !isWatch) continue;
       const session: SessionSlot =
         ev.report_time === "pre" ? "pre" : ev.report_time === "post" ? "post" : "all_day";
+      const isRevealed = Boolean(ev.beat_miss) || ev.days_until < 0;
       const timeLabel =
-        ev.report_time === "pre" ? "盘前" : ev.report_time === "post" ? "盘后" : "待定";
+        ev.report_time === "pre"
+          ? "盘前"
+          : ev.report_time === "post"
+            ? "盘后"
+            : isRevealed
+              ? "已披露"
+              : "待定";
       out.push({
         id: `earn-${ev.symbol}-${ev.report_date}`,
         kind: "earnings",

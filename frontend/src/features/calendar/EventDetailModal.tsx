@@ -51,7 +51,8 @@ export function EventDetailModal({
                 {kindMeta.label}
               </span>
               <span className="font-mono text-[var(--text-muted)]">
-                {item.reportDate} · {item.timeLabel}
+                {item.reportDate}
+                {item.timeLabel && item.timeLabel !== "已披露" ? ` · ${item.timeLabel}` : ""}
               </span>
               {item.daysUntil !== undefined && (
                 <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px]">

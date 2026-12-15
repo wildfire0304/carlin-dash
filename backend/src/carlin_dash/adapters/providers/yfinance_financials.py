@@ -30,7 +30,7 @@ def _col_label(col: Any) -> str:
 
 def _extract_rows(
     df: pd.DataFrame | None,
-    row_specs: list[tuple[str, str]],
+    row_specs: list[tuple[tuple[str, ...] | str, str]],
     max_periods: int = 8,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     if df is None or df.empty:
@@ -38,29 +38,31 @@ def _extract_rows(
     cols = list(df.columns)[:max_periods]
     periods = [_col_label(c) for c in cols]
     rows: list[dict[str, Any]] = []
-    for key, label_cn in row_specs:
-        if key not in df.index:
+    for keys, label_cn in row_specs:
+        candidates = (keys,) if isinstance(keys, str) else keys
+        matched_key = next((k for k in candidates if k in df.index), None)
+        if matched_key is None:
             continue
-        series = df.loc[key]
+        series = df.loc[matched_key]
         values = [_clean_num(series.iloc[i]) for i in range(len(cols))]
         if all(v is None for v in values):
             continue
-        rows.append({"key": key, "label_cn": label_cn, "values": values})
+        rows.append({"key": matched_key, "label_cn": label_cn, "values": values})
     return periods, rows
 
 
-_INCOME_SPECS: list[tuple[str, str]] = [
-    ("Total Revenue", "营业总收入"),
-    ("Cost Of Revenue", "营业成本"),
+_INCOME_SPECS: list[tuple[tuple[str, ...] | str, str]] = [
+    (("Total Revenue", "Operating Revenue"), "营业总收入"),
+    (("Cost Of Revenue", "Reconciled Cost Of Revenue"), "营业成本"),
     ("Gross Profit", "毛利润"),
     ("Operating Expense", "营业费用"),
-    ("Operating Income", "营业利润"),
+    (("Operating Income", "Total Operating Income As Reported"), "营业利润"),
     ("Net Income", "净利润"),
-    ("EBITDA", "EBITDA"),
+    (("EBITDA", "Normalized EBITDA"), "EBITDA"),
     ("Diluted EPS", "稀释每股收益 (EPS)"),
 ]
 
-_BALANCE_SPECS: list[tuple[str, str]] = [
+_BALANCE_SPECS: list[tuple[tuple[str, ...] | str, str]] = [
     ("Total Assets", "总资产"),
     ("Current Assets", "流动资产"),
     ("Cash And Cash Equivalents", "现金及现金等价物"),
@@ -70,7 +72,7 @@ _BALANCE_SPECS: list[tuple[str, str]] = [
     ("Stockholders Equity", "股东权益"),
 ]
 
-_CASHFLOW_SPECS: list[tuple[str, str]] = [
+_CASHFLOW_SPECS: list[tuple[tuple[str, ...] | str, str]] = [
     ("Operating Cash Flow", "经营活动现金流"),
     ("Capital Expenditure", "资本开支 (CapEx)"),
     ("Free Cash Flow", "自由现金流 (FCF)"),
@@ -130,16 +132,20 @@ def _extract_revenue_margins(
         return []
     cols = list(q_inc.columns)[:8]
     points: list[dict[str, Any]] = []
-    def _val_at(row_name: str, col_idx: int) -> float | None:
-        if row_name not in q_inc.index:
-            return None
-        return _clean_num(q_inc.loc[row_name].iloc[col_idx])
+    def _val_at(row_names: tuple[str, ...] | str, col_idx: int) -> float | None:
+        candidates = (row_names,) if isinstance(row_names, str) else row_names
+        for row_name in candidates:
+            if row_name in q_inc.index:
+                val = _clean_num(q_inc.loc[row_name].iloc[col_idx])
+                if val is not None:
+                    return val
+        return None
 
     for i in reversed(range(len(cols))):
         c = cols[i]
-        rev = _val_at("Total Revenue", i)
+        rev = _val_at(("Total Revenue", "Operating Revenue"), i)
         gp = _val_at("Gross Profit", i)
-        oi = _val_at("Operating Income", i)
+        oi = _val_at(("Operating Income", "Total Operating Income As Reported"), i)
         ni = _val_at("Net Income", i)
         if rev is None and ni is None:
             continue

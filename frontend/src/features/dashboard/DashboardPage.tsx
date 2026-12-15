@@ -852,7 +852,7 @@ function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
                     {item.symbols.slice(0, 3).map((sym) => (
                       <Link
                         key={sym}
-                        to={`/stock/${sym}`}
+                        to={`/stock/${sym}?tab=news`}
                         className="font-num text-[11px] font-medium text-[var(--accent-brand)] hover:underline"
                       >
                         ${sym}

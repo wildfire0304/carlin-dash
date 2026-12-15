@@ -267,11 +267,23 @@ export function EventDetailModal({
           )}
           {item.symbol && (
             <Link
-              to={`/stock/${item.symbol}`}
+              to={`/stock/${item.symbol}${
+                item.kind === "sec_8k"
+                  ? "?tab=news"
+                  : item.kind === "earnings"
+                    ? "?tab=financials"
+                    : ""
+              }`}
               onClick={onClose}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 text-xs font-medium text-white hover:opacity-90"
             >
-              <span>进入 {item.symbol} 完整个股档案</span>
+              <span>
+                {item.kind === "sec_8k"
+                  ? `查看 ${item.symbol} 相关快讯`
+                  : item.kind === "earnings"
+                    ? `进入 ${item.symbol} 财报与三表`
+                    : `进入 ${item.symbol} 完整个股档案`}
+              </span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           )}

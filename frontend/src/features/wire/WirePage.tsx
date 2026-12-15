@@ -11,6 +11,7 @@ import {
 } from "@/features/wire/api";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatTimestampInTz } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import {
@@ -82,12 +83,22 @@ function splitHeadlineAndBody(text: string): { headline: string; body: string } 
 }
 
 export function WirePage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialSymbol = searchParams.get("symbol")?.trim().toUpperCase() ?? "";
+  const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<WireTab>("feed");
-  const [filter, setFilter] = useState<FeedFilter>("all");
-  const [searchQuery, setSearchQuery] = useState(initialSymbol);
+  const [activeTab, setActiveTab] = useUrlParam<WireTab>("tab", "feed", ["feed", "alerts"]);
+  const [filter, setFilter] = useUrlParam<FeedFilter>("filter", "all", [
+    "all",
+    "important",
+    "watchlist",
+    "sec_8k",
+    "macro",
+    "earnings",
+    "rating",
+    "mover",
+    "bullish",
+    "bearish",
+  ]);
+  const [searchQuery, setSearchQuery] = useUrlParam<string>("symbol", "");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [visibleCount, setVisibleCount] = useState(20);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -107,12 +118,11 @@ export function WirePage() {
   const syncMutation = useSyncWireFeed();
 
   useEffect(() => {
-    const sym = searchParams.get("symbol")?.trim().toUpperCase() ?? "";
-    if (sym && sym !== searchQuery) {
-      setSearchQuery(sym);
+    const sym = searchParams.get("symbol");
+    if (sym !== null) {
       setVisibleCount(20);
     }
-  }, [searchParams, searchQuery]);
+  }, [searchParams]);
 
   const allItems = feedQuery.data?.items ?? [];
 
@@ -228,10 +238,6 @@ export function WirePage() {
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     setVisibleCount(20);
-    if (!value.trim() && searchParams.has("symbol")) {
-      searchParams.delete("symbol");
-      setSearchParams(searchParams, { replace: true });
-    }
   };
 
   const toggleExpand = (id: string) => {
@@ -492,7 +498,7 @@ export function WirePage() {
                                 return (
                                   <Link
                                     key={sym}
-                                    to={`/stock/${sym}`}
+                                    to={`/stock/${sym}?tab=news`}
                                     className={`inline-flex items-center rounded-md border px-2 py-0.5 font-num text-[11px] font-medium transition-colors hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)] ${
                                       inWatchlist
                                         ? "border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"

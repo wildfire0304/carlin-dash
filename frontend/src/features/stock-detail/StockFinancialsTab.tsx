@@ -1,6 +1,6 @@
 import { useStockFinancials } from "@/features/stock-detail/api";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { FilterPill, SegmentedTabs, Skeleton } from "@/shared/ui";
-import { useState } from "react";
 
 type PeriodMode = "quarterly" | "annual";
 type StatementKind = "income" | "balance" | "cashflow";
@@ -20,8 +20,15 @@ function formatMoney(val: number | null | undefined, rowKey?: string): string {
 
 export function StockFinancialsTab({ symbol }: { symbol: string }) {
   const { data, isLoading, isError } = useStockFinancials(symbol, true);
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("quarterly");
-  const [stmtKind, setStmtKind] = useState<StatementKind>("income");
+  const [periodMode, setPeriodMode] = useUrlParam<PeriodMode>("period", "quarterly", [
+    "quarterly",
+    "annual",
+  ]);
+  const [stmtKind, setStmtKind] = useUrlParam<StatementKind>("stmt", "income", [
+    "income",
+    "balance",
+    "cashflow",
+  ]);
 
   if (isLoading) {
     return (

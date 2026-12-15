@@ -15,6 +15,7 @@ import {
 } from "@/features/calendar/types";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Badge, Button, FilterPill, SegmentedTabs, Skeleton, SurfaceCard } from "@/shared/ui";
@@ -73,10 +74,18 @@ function formatWeekDays(monday: Date): { dateStr: string; label: string }[] {
 }
 
 export function CalendarPage() {
-  const [month, setMonth] = useState(getCurrentMonth);
+  const defaultMonth = useMemo(() => getCurrentMonth(), []);
+  const [month, setMonth] = useUrlParam<string>("month", defaultMonth);
   const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
-  const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
-  const [onlyWatchlist, setOnlyWatchlist] = useState(false);
+  const [viewMode, setViewMode] = useUrlParam<CalendarViewMode>("view", "month", [
+    "month",
+    "week",
+    "agenda",
+    "archive",
+  ]);
+  const [wlParam, setWlParam] = useUrlParam<"0" | "1">("wl", "0", ["0", "1"]);
+  const onlyWatchlist = wlParam === "1";
+  const setOnlyWatchlist = (next: boolean) => setWlParam(next ? "1" : "0");
   const [onlyUniverse, setOnlyUniverse] = useState(false);
   const [showSignals, setShowSignals] = useState(true);
   const [enabledKinds, setEnabledKinds] = useState<Record<EventKind, boolean>>({
@@ -86,7 +95,12 @@ export function CalendarPage() {
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<UnifiedCalendarItem | null>(null);
-  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
+  const [archiveFilter, setArchiveFilter] = useUrlParam<ArchiveFilter>("arch", "all", [
+    "all",
+    "watchlist",
+    "beat_drop",
+    "miss_rally",
+  ]);
   const [visibleArchive, setVisibleArchive] = useState(20);
   const [copiedIcs, setCopiedIcs] = useState(false);
 
@@ -457,7 +471,7 @@ export function CalendarPage() {
                           <td className="px-4 py-2.5 font-num">{row.report_date}</td>
                           <td className="px-4 py-2.5">
                             <Link
-                              to={`/stock/${row.symbol}`}
+                              to={`/stock/${row.symbol}?tab=financials`}
                               className="inline-flex items-center gap-1.5 font-num font-semibold hover:text-[var(--accent-brand)]"
                             >
                               {isWatch && (

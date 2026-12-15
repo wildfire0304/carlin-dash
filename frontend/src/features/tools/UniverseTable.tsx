@@ -17,8 +17,10 @@ import {
 } from "@/features/tools/cells";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 type PresetKey =
   | "all"
@@ -398,11 +400,48 @@ export function UniverseTable({
   sectors: ScreenerFilterOption[];
   onPeek: (symbol: string) => void;
 }) {
-  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters: FilterState = useMemo(
+    () => ({
+      preset: (searchParams.get("preset") as PresetKey) ?? INITIAL_FILTERS.preset,
+      scope: (searchParams.get("scope") as ScopeKey) ?? INITIAL_FILTERS.scope,
+      aiStage: searchParams.get("aiStage") ?? INITIAL_FILTERS.aiStage,
+      sector: searchParams.get("sector") ?? INITIAL_FILTERS.sector,
+      cap: (searchParams.get("cap") as CapKey) ?? INITIAL_FILTERS.cap,
+      ema20: (searchParams.get("ema20") as MaDir) ?? INITIAL_FILTERS.ema20,
+      ma50: (searchParams.get("ma50") as MaDir) ?? INITIAL_FILTERS.ma50,
+      ma200: (searchParams.get("ma200") as MaDir) ?? INITIAL_FILTERS.ma200,
+      dd: (searchParams.get("dd") as DdKey) ?? INITIAL_FILTERS.dd,
+      vol: (searchParams.get("vol") as VolKey) ?? INITIAL_FILTERS.vol,
+      range: (searchParams.get("range") as RangeKey) ?? INITIAL_FILTERS.range,
+      rs: (searchParams.get("rs") as RsKey) ?? INITIAL_FILTERS.rs,
+    }),
+    [searchParams],
+  );
+  const setFilters = useCallback(
+    (updater: FilterState | ((prev: FilterState) => FilterState)) => {
+      const next = typeof updater === "function" ? updater(filters) : updater;
+      setSearchParams(
+        (prev) => {
+          const p = new URLSearchParams(prev);
+          for (const k of Object.keys(INITIAL_FILTERS) as (keyof FilterState)[]) {
+            if (!next[k] || next[k] === INITIAL_FILTERS[k]) {
+              p.delete(k);
+            } else {
+              p.set(k, next[k]);
+            }
+          }
+          return p;
+        },
+        { replace: true },
+      );
+    },
+    [filters, setSearchParams],
+  );
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>("market_cap");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [query, setQuery] = useUrlParam<string>("q", "");
+  const [sort, setSort] = useUrlParam<SortKey>("sort", "market_cap");
+  const [sortDir, setSortDir] = useUrlParam<"asc" | "desc">("dir", "desc", ["asc", "desc"]);
   const [visibleCount, setVisibleCount] = useState(20);
   const toolbarRef = useRef<HTMLDivElement>(null);
 

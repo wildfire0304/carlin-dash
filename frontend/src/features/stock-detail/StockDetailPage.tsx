@@ -6,6 +6,7 @@ import { formatCap, pctBadgeClass, pctTextClass, signalBadgeClass } from "@/feat
 import { OptionFlowCard, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Badge, Skeleton } from "@/shared/ui";
@@ -155,7 +156,12 @@ function QuadStrip({
 export function StockDetailPage() {
   const { symbol = "" } = useParams();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<TabKey>("overview");
+  const [tab, setTab] = useUrlParam<TabKey>("tab", "overview", [
+    "overview",
+    "financials",
+    "chips",
+    "news",
+  ]);
   const { symbols, toggleSymbol, plans, setPlan } = useWatchlistStore();
 
   const { data, isLoading, isError, error } = useStockDetail(symbol);

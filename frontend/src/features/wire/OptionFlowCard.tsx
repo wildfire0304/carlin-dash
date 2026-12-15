@@ -81,7 +81,7 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to={`/stock/${flow.symbol}`}
+            to={`/stock/${flow.symbol}?tab=news`}
             className="font-num text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
           >
             ${flow.symbol}

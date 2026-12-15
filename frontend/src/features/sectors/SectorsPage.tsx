@@ -11,10 +11,11 @@ import {
 } from "@/features/sectors/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
@@ -51,13 +52,34 @@ export function SectorsPage() {
   const { data, isLoading } = useSectorsWorkspace();
   const syncMutation = useTriggerDashboardSync();
 
-  const [perspective, setPerspective] = useState<ViewPerspective>("ai_chain");
-  const [metric, setMetric] = useState<HeatmapMetric>("change_pct");
-  const [weightMode, setWeightMode] = useState<WeightMode>("balanced");
-  const [activeAiStageKey, setActiveAiStageKey] = useState<string | null>(null);
-  const [activeGroupKey, setActiveGroupKey] = useState<string | null>(null);
-  const [horizon, setHorizon] = useState<RotationHorizon>("1m");
-  const [sortField, setSortField] = useState<SortField>("change_pct");
+  const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [
+    "ai_chain",
+    "themes",
+  ]);
+  const [metric, setMetric] = useUrlParam<HeatmapMetric>("metric", "change_pct", [
+    "change_pct",
+    "ret_1w_pct",
+    "ret_1m_pct",
+    "drawdown_52w_pct",
+  ]);
+  const [weightMode, setWeightMode] = useUrlParam<WeightMode>("weight", "balanced", [
+    "balanced",
+    "mcap",
+    "equal",
+  ]);
+  const [stageParam, setStageParam] = useUrlParam<string>("stage", "");
+  const activeAiStageKey = stageParam || null;
+  const setActiveAiStageKey = (next: string | null) => setStageParam(next ?? "");
+  const [groupParam, setGroupParam] = useUrlParam<string>("group", "");
+  const activeGroupKey = groupParam || null;
+  const setActiveGroupKey = (next: string | null) => setGroupParam(next ?? "");
+  const [horizon, setHorizon] = useUrlParam<RotationHorizon>("horizon", "1m", ["1w", "1m", "3m"]);
+  const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
+    "change_pct",
+    "drawdown_52w_pct",
+    "dist_ma50_pct",
+    "market_cap",
+  ]);
 
   const activeAiStage = useMemo(() => {
     if (!data?.ai_chain?.length || !activeAiStageKey) return null;

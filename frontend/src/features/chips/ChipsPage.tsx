@@ -8,6 +8,7 @@ import {
 } from "@/features/chips/api";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatPrice, formatTimestampInTz } from "@/shared/lib/format";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Button, SegmentedTabs } from "@/shared/ui";
@@ -89,14 +90,46 @@ function formatShares(shares: number | null | undefined): string {
 export function ChipsPage() {
   const { timezone } = usePreferencesStore();
   const { symbols: watchSymbols } = useWatchlistStore();
-  const [tab, setTab] = useState<ChipsTab>("insider");
-  const [filter, setFilter] = useState<InsiderFilter>("all");
-  const [shortSort, setShortSort] = useState<ShortSort>("short_pct");
-  const [shortBucket, setShortBucket] = useState<ShortBucketKey>("all");
-  const [ownerSort, setOwnerSort] = useState<OwnershipSort>("inst_pct");
+  const [tab, setTab] = useUrlParam<ChipsTab>("tab", "insider", ["insider", "shorts", "ownership"]);
+  const [filter, setFilter] = useUrlParam<InsiderFilter>("filter", "all", [
+    "all",
+    "buy",
+    "sell",
+    "congress",
+    "cluster_buy",
+    "exec_buy",
+    "large_buy",
+    "cluster_sell",
+    "watchlist",
+  ]);
+  const [shortSort, setShortSort] = useUrlParam<ShortSort>("ssort", "short_pct", [
+    "short_pct",
+    "short_ratio",
+    "delta_up",
+    "delta_down",
+  ]);
+  const [shortBucket, setShortBucket] = useUrlParam<ShortBucketKey>("sbucket", "all", [
+    "all",
+    "lt2",
+    "2_5",
+    "5_10",
+    "10_20",
+    "ge20",
+  ]);
+  const [ownerSort, setOwnerSort] = useUrlParam<OwnershipSort>("osort", "inst_pct", [
+    "inst_pct",
+    "top3_pct",
+    "delta_up",
+    "delta_down",
+  ]);
   const [expandedOwner, setExpandedOwner] = useState<string | null>(null);
-  const [onlyWatchlist, setOnlyWatchlist] = useState(false);
-  const [query, setQuery] = useState("");
+  const [wlParam, setWlParam] = useUrlParam<"0" | "1">("wl", "0", ["0", "1"]);
+  const onlyWatchlist = wlParam === "1";
+  const setOnlyWatchlist = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === "function" ? next(onlyWatchlist) : next;
+    setWlParam(resolved ? "1" : "0");
+  };
+  const [query, setQuery] = useUrlParam<string>("q", "");
   const [visibleCount, setVisibleCount] = useState(20);
 
   const {
@@ -414,7 +447,7 @@ export function ChipsPage() {
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
                               <Link
-                                to={`/stock/${encodeURIComponent(it.symbol)}`}
+                                to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
                                 className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
                               >
                                 {inWatch && (
@@ -521,7 +554,7 @@ export function ChipsPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Link
-                            to={`/stock/${encodeURIComponent(it.symbol)}`}
+                            to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
                             className="font-num font-semibold text-sm text-[var(--text-primary)]"
                           >
                             {it.symbol}
@@ -749,7 +782,7 @@ export function ChipsPage() {
                         >
                           <td className="py-2.5 pl-1 pr-3 whitespace-nowrap sticky left-0 bg-[var(--bg-surface)]">
                             <Link
-                              to={`/stock/${encodeURIComponent(it.symbol)}`}
+                              to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
                               className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
                             >
                               {watchSymbols.includes(it.symbol) && (
@@ -945,7 +978,7 @@ export function ChipsPage() {
                           >
                             <td className="py-2.5 pl-1 pr-3 whitespace-nowrap sticky left-0 bg-[var(--bg-surface)]">
                               <Link
-                                to={`/stock/${encodeURIComponent(it.symbol)}`}
+                                to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
                                 onClick={(e) => e.stopPropagation()}
                                 className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
                               >

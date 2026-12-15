@@ -13,6 +13,7 @@ import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
+import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import {
   WATCHLIST_GROUPS,
@@ -109,9 +110,17 @@ interface AlertSignal {
   optionFlow?: ParsedOptionFlow | null;
 }
 
+function alertTargetTab(kind: AlertSignal["kind"]): string | undefined {
+  if (kind === "wire_bull" || kind === "wire_bear") return "news";
+  if (kind === "blackout") return "chips";
+  if (kind === "earnings") return "financials";
+  return undefined;
+}
+
 export function WatchlistPage() {
   const navigate = useNavigate();
-  const openStock = (sym: string) => navigate(`/stock/${encodeURIComponent(sym)}`);
+  const openStock = (sym: string, tab?: string) =>
+    navigate(`/stock/${encodeURIComponent(sym)}${tab ? `?tab=${tab}` : ""}`);
   const timezone = usePreferencesStore((s) => s.timezone);
   const { symbols, plans, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
@@ -120,10 +129,26 @@ export function WatchlistPage() {
 
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [groupTab, setGroupTab] = useState<GroupTab>("all");
-  const [filter, setFilter] = useState<FilterMode>("all");
-  const [sortField, setSortField] = useState<SortField>("change_pct");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [
+    "all",
+    "holding",
+    "buy_dip",
+    "watch",
+  ]);
+  const [filter, setFilter] = useUrlParam<FilterMode>("filter", "all", [
+    "all",
+    "strong_trend",
+    "oversold",
+    "events",
+  ]);
+  const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
+    "change_pct",
+    "drawdown_52w_pct",
+    "dist_ema20_pct",
+    "rs_vs_qqq_1m",
+    "days_to_earnings",
+  ]);
+  const [sortDir, setSortDir] = useUrlParam<SortDir>("dir", "desc", ["asc", "desc"]);
   const [legendOpen, setLegendOpen] = useState(false);
 
   const toggleSort = (field: SortField, defaultDir: SortDir = "desc") => {
@@ -353,7 +378,7 @@ export function WatchlistPage() {
               <div key={`${al.symbol}-${al.kind}-${idx.toString()}`} className="group/tip relative">
                 <button
                   type="button"
-                  onClick={() => openStock(al.symbol)}
+                  onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
                     al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
                       ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
@@ -378,7 +403,7 @@ export function WatchlistPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => openStock(al.symbol)}
+                            onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
                             className="shrink-0 font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
                           >
                             点击直达 →

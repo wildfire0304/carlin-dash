@@ -12,6 +12,7 @@ import { Minus, MousePointer2, Ruler, Trash2, TrendingUp } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 type DrawingTool = "pointer" | "hline" | "trendline" | "measure";
+const EMPTY_DRAWINGS: ChartDrawing[] = [];
 
 /**
  * Hand-rolled SVG candlestick chart.
@@ -139,7 +140,7 @@ export function PriceChart({
 
   const symbolKey = symbol.trim().toUpperCase();
   const scope = isIntraday ? "intraday" : "daily";
-  const allDrawings = useChartDrawingsStore((s) => s.bySymbol[symbolKey] ?? []);
+  const allDrawings = useChartDrawingsStore((s) => s.bySymbol[symbolKey] ?? EMPTY_DRAWINGS);
   const addDrawing = useChartDrawingsStore((s) => s.addDrawing);
   const removeDrawing = useChartDrawingsStore((s) => s.removeDrawing);
   const clearDrawings = useChartDrawingsStore((s) => s.clearDrawings);

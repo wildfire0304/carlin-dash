@@ -9,6 +9,11 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 from pymongo import UpdateOne
 
+from carlin_dash.adapters.providers.nasdaq_calendar import (
+    ReportTimeKind,
+    fetch_nasdaq_earnings_for_dates,
+    weekdays_for_month_and_upcoming,
+)
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
@@ -19,6 +24,7 @@ _calendar_sync_flight = Singleflight()
 
 BeatMissStatus = Literal["beat", "miss", "meet", "reported"]
 DivergenceKind = Literal["beat_drop", "miss_rally", "aligned", "unknown"]
+CALENDAR_MONTH_TTL = timedelta(hours=6)
 
 
 class CalendarEarningsEventDTO(BaseModel):
@@ -27,6 +33,9 @@ class CalendarEarningsEventDTO(BaseModel):
     sector_cn: str
     report_date: str
     days_until: int
+    report_time: ReportTimeKind = "unknown"
+    eps_forecast: str | None = None
+    in_universe: bool = False
     is_core_leader: bool = False
     market_cap: float | None = None
     price: float | None = None
@@ -243,6 +252,70 @@ async def _run_calendar_sync(mongo: Any, symbols: list[str]) -> CalendarSyncResp
     )
 
 
+async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
+    dates = weekdays_for_month_and_upcoming(target_month, today)
+    items = await fetch_nasdaq_earnings_for_dates(dates)
+    now = utc_now()
+    today_iso = today.isoformat()
+
+    cal_ops: list[UpdateOne] = []
+    snap_ops: list[UpdateOne] = []
+    for item in items:
+        cal_ops.append(
+            UpdateOne(
+                {"_id": f"{item.symbol}:{item.report_date}"},
+                {
+                    "$set": {
+                        "symbol": item.symbol,
+                        "name": item.name,
+                        "report_date": item.report_date,
+                        "report_time": item.report_time,
+                        "market_cap": item.market_cap,
+                        "eps_forecast": item.eps_forecast,
+                        "synced_at": now,
+                    }
+                },
+                upsert=True,
+            )
+        )
+        if item.report_date >= today_iso:
+            snap_ops.append(
+                UpdateOne(
+                    {"symbol": item.symbol},
+                    {"$set": {"next_earnings_date": item.report_date}},
+                    upsert=False,
+                )
+            )
+
+    if cal_ops:
+        await mongo.db["calendar_events"].bulk_write(cal_ops, ordered=False)
+    if snap_ops:
+        await mongo.db["market_snapshots"].bulk_write(snap_ops, ordered=False)
+    await mongo.db["calendar_month_sync"].update_one(
+        {"_id": target_month},
+        {"$set": {"synced_at": now, "count": len(items)}},
+        upsert=True,
+    )
+    return len(items)
+
+
+async def _ensure_nasdaq_month_synced(mongo: Any, target_month: str, today: date) -> None:
+    cache_doc = await mongo.db["calendar_month_sync"].find_one({"_id": target_month})
+    if (
+        cache_doc
+        and isinstance(cache_doc.get("synced_at"), datetime)
+        and utc_now() - ensure_utc(cache_doc["synced_at"]) < CALENDAR_MONTH_TTL
+    ):
+        return
+    try:
+        await _calendar_sync_flight.do(
+            f"nasdaq-month:{target_month}",
+            lambda: _sync_nasdaq_month(mongo, target_month, today),
+        )
+    except Exception as exc:
+        logger.warning("nasdaq_month_sync_failed", month=target_month, error=str(exc))
+
+
 @router.get(
     "/earnings",
     response_model=CalendarOverviewResponse,
@@ -260,6 +333,8 @@ async def get_calendar_earnings(
     target_month = (
         month.strip() if month and len(month.strip()) == 7 else today.strftime("%Y-%m")
     )
+
+    await _ensure_nasdaq_month_synced(mongo, target_month, today)
 
     arch_count = await mongo.db["earnings_archive"].count_documents({})
     if arch_count == 0:
@@ -286,8 +361,8 @@ async def get_calendar_earnings(
     )
 
     meta_map: dict[str, tuple[str, str]] = {}
-    events: list[CalendarEarningsEventDTO] = []
-    upcoming_7d: list[CalendarEarningsEventDTO] = []
+    snap_info: dict[str, dict[str, Any]] = {}
+    merged_events: dict[tuple[str, str], CalendarEarningsEventDTO] = {}
 
     async for doc in snap_cursor:
         sym = str(doc.get("symbol") or "").upper()
@@ -296,6 +371,7 @@ async def get_calendar_earnings(
         name = str(doc.get("name") or sym)
         sector_cn = str(doc.get("sector_cn") or "其他")
         meta_map[sym] = (name, sector_cn)
+        snap_info[sym] = doc
 
         raw_ed = doc.get("next_earnings_date")
         if not raw_ed:
@@ -307,21 +383,70 @@ async def get_calendar_earnings(
             continue
 
         days_until = (ed_date - today).days
-        dto = CalendarEarningsEventDTO(
+        merged_events[(sym, ed_str)] = CalendarEarningsEventDTO(
             symbol=sym,
             name=name,
             sector_cn=sector_cn,
             report_date=ed_str,
             days_until=days_until,
+            in_universe=True,
             is_core_leader=sym in leader_set,
             market_cap=_clean_float(doc.get("market_cap")),
             price=_clean_float(doc.get("price")),
             change_pct=_clean_float(doc.get("change_pct")),
         )
-        if ed_str.startswith(target_month):
-            events.append(dto)
-        if 0 <= days_until <= 7:
-            upcoming_7d.append(dto)
+
+    # Merge Nasdaq calendar_events (universe symbols OR >= $1B market cap)
+    end_7d_str = (today + timedelta(days=7)).isoformat()
+    today_str = today.isoformat()
+    cal_cursor = mongo.db["calendar_events"].find(
+        {
+            "$or": [
+                {"report_date": {"$regex": f"^{target_month}"}},
+                {"report_date": {"$gte": today_str, "$lte": end_7d_str}},
+            ]
+        }
+    )
+    async for doc in cal_cursor:
+        sym = str(doc.get("symbol") or "").upper()
+        ed_str = str(doc.get("report_date") or "")[:10]
+        if not sym or len(ed_str) != 10:
+            continue
+        in_univ = sym in snap_info
+        mcap = _clean_float(doc.get("market_cap"))
+        if not in_univ and (mcap is None or mcap < 1_000_000_000):
+            continue
+        try:
+            ed_date = date.fromisoformat(ed_str)
+        except ValueError:
+            continue
+
+        snap_doc = snap_info.get(sym, {})
+        name, sector_cn = meta_map.get(sym, (str(doc.get("name") or sym), "全市场大盘"))
+        rtime: ReportTimeKind = (
+            "pre"
+            if doc.get("report_time") == "pre"
+            else "post"
+            if doc.get("report_time") == "post"
+            else "unknown"
+        )
+        merged_events[(sym, ed_str)] = CalendarEarningsEventDTO(
+            symbol=sym,
+            name=name,
+            sector_cn=sector_cn,
+            report_date=ed_str,
+            days_until=(ed_date - today).days,
+            report_time=rtime,
+            eps_forecast=doc.get("eps_forecast"),
+            in_universe=in_univ,
+            is_core_leader=sym in leader_set,
+            market_cap=_clean_float(snap_doc.get("market_cap")) or mcap,
+            price=_clean_float(snap_doc.get("price")),
+            change_pct=_clean_float(snap_doc.get("change_pct")),
+        )
+
+    events = [dto for (_, ed_str), dto in merged_events.items() if ed_str.startswith(target_month)]
+    upcoming_7d = [dto for dto in merged_events.values() if 0 <= dto.days_until <= 7]
 
     events.sort(key=lambda e: (e.report_date, -(e.market_cap or 0.0)))
     upcoming_7d.sort(key=lambda e: (e.report_date, -(e.market_cap or 0.0)))
@@ -388,10 +513,23 @@ async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
-    return await _calendar_sync_flight.do(
-        "calendar-full-sync",
-        lambda: _run_calendar_sync(mongo, list(CORE_LEADER_SYMBOLS)),
-    )
+
+    today = date.today()
+    cur_month = today.strftime("%Y-%m")
+
+    async def _full_sync() -> CalendarSyncResponse:
+        nasdaq_res, arch_res = await asyncio.gather(
+            _sync_nasdaq_month(mongo, cur_month, today),
+            _run_calendar_sync(mongo, list(CORE_LEADER_SYMBOLS)),
+        )
+        return CalendarSyncResponse(
+            synced_symbols=arch_res.synced_symbols,
+            upserted_archive=arch_res.upserted_archive,
+            updated_upcoming=arch_res.updated_upcoming + nasdaq_res,
+            synced_at=arch_res.synced_at,
+        )
+
+    return await _calendar_sync_flight.do("calendar-full-sync", _full_sync)
 
 
 @router.get("/feed.ics", operation_id="getCalendarIcsFeed")

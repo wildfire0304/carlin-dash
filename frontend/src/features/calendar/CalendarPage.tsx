@@ -22,6 +22,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 type CalendarTab = "month" | "archive";
+type ScopeFilter = "all" | "universe";
 type ArchiveFilter = "all" | "watchlist" | "beat_drop" | "miss_rally";
 
 function getCurrentMonth(): string {
@@ -59,6 +60,7 @@ function buildMonthGrid(ym: string): { dateStr: string; day: number; inMonth: bo
 export function CalendarPage() {
   const [month, setMonth] = useState(getCurrentMonth);
   const [activeTab, setActiveTab] = useState<CalendarTab>("month");
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
   const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
   const [visibleArchive, setVisibleArchive] = useState(20);
   const [copiedIcs, setCopiedIcs] = useState(false);
@@ -76,6 +78,9 @@ export function CalendarPage() {
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEarningsEvent[]>();
     for (const ev of calQuery.data?.events ?? []) {
+      if (scopeFilter === "universe" && !ev.in_universe && !watchlistSet.has(ev.symbol)) {
+        continue;
+      }
       const list = map.get(ev.report_date) ?? [];
       list.push(ev);
       map.set(ev.report_date, list);
@@ -91,10 +96,15 @@ export function CalendarPage() {
       map.set(key, list);
     }
     return map;
-  }, [calQuery.data?.events, watchlistSet]);
+  }, [calQuery.data?.events, scopeFilter, watchlistSet]);
 
   const upcoming7dSorted = useMemo(() => {
-    const list = [...(calQuery.data?.upcoming_7d ?? [])];
+    const list = (calQuery.data?.upcoming_7d ?? []).filter((ev) => {
+      if (scopeFilter === "universe" && !ev.in_universe && !watchlistSet.has(ev.symbol)) {
+        return false;
+      }
+      return true;
+    });
     list.sort((a, b) => {
       const aw = watchlistSet.has(a.symbol) ? 1 : 0;
       const bw = watchlistSet.has(b.symbol) ? 1 : 0;
@@ -103,7 +113,7 @@ export function CalendarPage() {
       return (b.market_cap ?? 0) - (a.market_cap ?? 0);
     });
     return list;
-  }, [calQuery.data?.upcoming_7d, watchlistSet]);
+  }, [calQuery.data?.upcoming_7d, scopeFilter, watchlistSet]);
 
   const archiveItems = calQuery.data?.archive ?? [];
   const filteredArchive = useMemo(() => {
@@ -232,14 +242,37 @@ export function CalendarPage() {
         <div className="space-y-6">
           {/* 未来 7 天焦点榜 */}
           <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold">未来 7 天财报焦点</h2>
                 <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-500">
                   {upcoming7dSorted.length} 家
                 </span>
               </div>
-              <span className="text-xs text-muted-foreground">自选股自动置顶标亮</span>
+              <div className="flex items-center gap-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setScopeFilter("all")}
+                  className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    scopeFilter === "all"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  含全市场大盘
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScopeFilter("universe")}
+                  className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    scopeFilter === "universe"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  仅池内与自选
+                </button>
+              </div>
             </div>
 
             {upcoming7dSorted.length === 0 ? (
@@ -275,14 +308,23 @@ export function CalendarPage() {
                         {ev.name} · {ev.sector_cn}
                       </div>
                       <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-                        <span>{ev.report_date}</span>
-                        {ev.change_pct !== null && ev.change_pct !== undefined && (
+                        <span>
+                          {ev.report_date}
+                          {ev.report_time === "pre"
+                            ? " · 盘前"
+                            : ev.report_time === "post"
+                              ? " · 盘后"
+                              : ""}
+                        </span>
+                        {ev.eps_forecast ? (
+                          <span>预期 {ev.eps_forecast}</span>
+                        ) : ev.change_pct !== null && ev.change_pct !== undefined ? (
                           <span
                             className={ev.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}
                           >
                             {formatSignedPct(ev.change_pct)}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </Link>
                   );

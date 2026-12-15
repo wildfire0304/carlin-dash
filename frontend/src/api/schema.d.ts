@@ -563,6 +563,19 @@ export interface components {
       /** Days Until */
       days_until: number;
       /**
+       * Report Time
+       * @default unknown
+       * @enum {string}
+       */
+      report_time: "pre" | "post" | "unknown";
+      /** Eps Forecast */
+      eps_forecast?: string | null;
+      /**
+       * In Universe
+       * @default false
+       */
+      in_universe: boolean;
+      /**
        * Is Core Leader
        * @default false
        */

@@ -17,6 +17,7 @@ from carlin_dash.adapters.providers.bubbleseek import (
     fetch_bubbleseek_messages,
 )
 from carlin_dash.adapters.providers.sec_8k import Sec8kRawItem, fetch_recent_sec_8k
+from carlin_dash.adapters.providers.translator import translate_batch_en_to_zh
 from carlin_dash.adapters.providers.yfinance_news import (
     YFinanceNewsRawItem,
     fetch_yfinance_stock_news,
@@ -297,13 +298,22 @@ async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
         logger.warning("sec8k_symbol_fetch_failed", symbol=symbol, error=str(sec_res))
 
     now = utc_now()
-    ops: list[UpdateOne] = []
+    matched_yf: list[tuple[YFinanceNewsRawItem, list[str]]] = []
     for item in yf_items:
         extracted = extract_symbols(item.text, valid_symbols=universe)
         # Only tag symbols genuinely mentioned in the article text; skip unrelated sector-wide items
         if extracted and symbol not in extracted:
             continue
         tagged_symbols = extracted if extracted else [symbol]
+        matched_yf.append((item, tagged_symbols))
+
+    translated_texts = await translate_batch_en_to_zh(
+        [item.text for item, _ in matched_yf],
+        concurrency=5,
+    )
+
+    ops: list[UpdateOne] = []
+    for (item, tagged_symbols), zh_text in zip(matched_yf, translated_texts, strict=True):
         ops.append(
             UpdateOne(
                 {"external_id": item.external_id},
@@ -311,7 +321,7 @@ async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
                     "$set": {
                         "external_id": item.external_id,
                         "source": "yfinance",
-                        "text": item.text,
+                        "text": zh_text,
                         "symbols": tagged_symbols,
                         "category": classify_category(item.text, source="yfinance"),
                         "sentiment": classify_sentiment(item.text),

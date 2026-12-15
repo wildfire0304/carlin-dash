@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 
 from curl_cffi.requests import AsyncSession
 
+from carlin_dash.adapters.providers.translator import translate_batch_en_to_zh
+
 NASDAQ_ECON_URL = "https://api.nasdaq.com/api/calendar/economicevents"
 _ET_TZ = ZoneInfo("America/New_York")
 
@@ -212,7 +214,26 @@ async def fetch_us_macro_for_dates(dates: list[str]) -> list[UsMacroEventItem]:
         for batch in batches:
             if isinstance(batch, list):
                 items.extend(batch)
-    return items
+    if not items:
+        return items
+
+    descs = [m.description or "" for m in items]
+    zh_descs = await translate_batch_en_to_zh(descs, concurrency=6)
+    return [
+        UsMacroEventItem(
+            event_id=m.event_id,
+            title=m.title,
+            report_date=m.report_date,
+            time_et=m.time_et,
+            session=m.session,
+            impact=m.impact,
+            actual=m.actual,
+            consensus=m.consensus,
+            previous=m.previous,
+            description=zh_d or m.description,
+        )
+        for m, zh_d in zip(items, zh_descs, strict=True)
+    ]
 
 
 def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:

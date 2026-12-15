@@ -326,6 +326,8 @@ async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
                         "report_time": item.report_time,
                         "market_cap": item.market_cap,
                         "eps_forecast": item.eps_forecast,
+                        "eps_actual": item.eps_actual,
+                        "surprise_pct": item.surprise_pct,
                         "synced_at": now,
                     }
                 },
@@ -510,6 +512,14 @@ async def get_calendar_earnings(
             if doc.get("report_time") == "post"
             else "unknown"
         )
+        eps_act = _clean_float(doc.get("eps_actual"))
+        surp_pct = _clean_float(doc.get("surprise_pct"))
+        bm_status: BeatMissStatus | None = None
+        if eps_act is not None:
+            if surp_pct is not None:
+                bm_status = "beat" if surp_pct > 0 else "miss" if surp_pct < 0 else "meet"
+            else:
+                bm_status = "reported"
         merged_events[(sym, ed_str)] = CalendarEarningsEventDTO(
             symbol=sym,
             name=name,
@@ -518,6 +528,9 @@ async def get_calendar_earnings(
             days_until=(ed_date - today).days,
             report_time=rtime,
             eps_forecast=doc.get("eps_forecast"),
+            eps_actual=eps_act,
+            surprise_pct=surp_pct,
+            beat_miss=bm_status,
             in_universe=in_univ,
             is_core_leader=sym in leader_set,
             market_cap=_clean_float(snap_doc.get("market_cap")) or mcap,
@@ -567,9 +580,12 @@ async def get_calendar_earnings(
     for ev in events:
         hit = archive_by_key.get((ev.symbol, ev.report_date))
         if hit:
-            ev.eps_actual = hit.eps_actual
-            ev.surprise_pct = hit.surprise_pct
-            ev.beat_miss = hit.beat_miss
+            if ev.eps_actual is None:
+                ev.eps_actual = hit.eps_actual
+            if ev.surprise_pct is None:
+                ev.surprise_pct = hit.surprise_pct
+            if ev.beat_miss is None:
+                ev.beat_miss = hit.beat_miss
             ev.post_change_pct = hit.post_change_pct
             ev.divergence = hit.divergence
 

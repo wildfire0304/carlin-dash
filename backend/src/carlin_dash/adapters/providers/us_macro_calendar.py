@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
@@ -143,7 +144,7 @@ def _gmt_to_et_session(date_str: str, gmt_str: str) -> tuple[str, SessionKind]:
 
 
 def _clean_val(raw: Any) -> str | None:
-    s = str(raw or "").strip()
+    s = html.unescape(str(raw or "")).replace("\xa0", " ").strip()
     if not s or s.upper() == "N/A" or s == "--":
         return None
     return s

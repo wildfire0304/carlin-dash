@@ -24,12 +24,26 @@ class NasdaqEarningsItem:
     report_time: ReportTimeKind
     market_cap: float | None
     eps_forecast: str | None
+    eps_actual: float | None = None
+    surprise_pct: float | None = None
 
 
 def _parse_market_cap(raw: Any) -> float | None:
     if not raw or not isinstance(raw, str):
         return None
     cleaned = raw.replace("$", "").replace(",", "").strip()
+    if not cleaned or cleaned.upper() == "N/A":
+        return None
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
+
+
+def _parse_float(raw: Any) -> float | None:
+    if not raw or not isinstance(raw, str):
+        return None
+    cleaned = raw.replace("$", "").replace(",", "").replace("%", "").strip()
     if not cleaned or cleaned.upper() == "N/A":
         return None
     try:
@@ -80,6 +94,8 @@ async def _fetch_day(
                 report_time=_parse_report_time(row.get("time")),
                 market_cap=_parse_market_cap(row.get("marketCap")),
                 eps_forecast=eps_forecast,
+                eps_actual=_parse_float(row.get("eps")),
+                surprise_pct=_parse_float(row.get("surprise")),
             )
         )
     return out

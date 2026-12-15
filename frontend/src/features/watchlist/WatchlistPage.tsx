@@ -3,11 +3,17 @@ import {
   useSymbolSearch,
   useWatchlistQuotes,
 } from "@/features/watchlist/api";
-import { formatOptionFlowOneLiner, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
+import {
+  OptionFlowCard,
+  type ParsedOptionFlow,
+  formatOptionFlowOneLiner,
+  parseOptionFlowText,
+} from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
-import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
+import { usePreferencesStore } from "@/shared/stores/preferences";
 import {
   WATCHLIST_GROUPS,
   type WatchlistGroup,
@@ -98,11 +104,15 @@ interface AlertSignal {
   symbol: string;
   kind: "blackout" | "earnings" | "target_buy" | "stop_loss" | "wire_bull" | "wire_bear";
   label: string;
+  title?: string;
+  detail?: string;
+  optionFlow?: ParsedOptionFlow | null;
 }
 
 export function WatchlistPage() {
   const navigate = useNavigate();
   const openStock = (sym: string) => navigate(`/stock/${encodeURIComponent(sym)}`);
+  const timezone = usePreferencesStore((s) => s.timezone);
   const { symbols, plans, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
   const refreshEvents = useRefreshWatchlistEvents(symbols);
@@ -172,6 +182,8 @@ export function WatchlistPage() {
           symbol: item.symbol,
           kind: "stop_loss",
           label: `${item.symbol} 触及止损 $${formatPrice(p.stopLoss)}（现 $${formatPrice(effPrice)}）`,
+          title: `${item.symbol} · 交易计划止损提醒`,
+          detail: `当前有效价 $${formatPrice(effPrice)} 已跌破或触及预设止损位 $${formatPrice(p.stopLoss)}。`,
         });
       }
       if (p?.targetBuy !== undefined && effPrice <= p.targetBuy) {
@@ -179,6 +191,8 @@ export function WatchlistPage() {
           symbol: item.symbol,
           kind: "target_buy",
           label: `${item.symbol} 已到目标买点 $${formatPrice(p.targetBuy)}（现 $${formatPrice(effPrice)}）`,
+          title: `${item.symbol} · 交易计划买点提醒`,
+          detail: `当前有效价 $${formatPrice(effPrice)} 已达到预设目标买点 $${formatPrice(p.targetBuy)}。`,
         });
       }
       if (item.insider_window === "blackout") {
@@ -190,6 +204,8 @@ export function WatchlistPage() {
           symbol: item.symbol,
           kind: "blackout",
           label: `${item.symbol} 高管静默期中（${dText} · ${formatShortDate(item.next_earnings_date)}）`,
+          title: `${item.symbol} · 高管静默期提醒`,
+          detail: `下次财报日 ${item.next_earnings_date ?? "待定"}（${dText}），公司高管处于财报前交易静默窗口。`,
         });
       } else if (
         item.days_to_earnings !== null &&
@@ -201,6 +217,8 @@ export function WatchlistPage() {
           symbol: item.symbol,
           kind: "earnings",
           label: `${item.symbol} 财报临近（${item.days_to_earnings} 天后 · ${formatShortDate(item.next_earnings_date)}）`,
+          title: `${item.symbol} · 财报临近提醒`,
+          detail: `距离下次财报仅剩 ${item.days_to_earnings} 天（${item.next_earnings_date ?? "待定"}），注意隐含波动率与仓位控制。`,
         });
       }
     }
@@ -222,16 +240,20 @@ export function WatchlistPage() {
       const label = optFlow
         ? `${matched} 期权: ${formatOptionFlowOneLiner(optFlow)}`
         : `${matched} ${w.category === "sec_8k" ? "8-K" : "快讯"}: ${w.text.replace(/\s+/g, " ").slice(0, 34)}${w.text.length > 34 ? "…" : ""}`;
+      const timeText = formatTimestampInTz(w.published_at, timezone);
       out.push({
         symbol: matched,
         kind: w.sentiment === "bearish" ? "wire_bear" : "wire_bull",
         label,
+        title: `${matched} · ${optFlow ? "期权异动" : w.category === "sec_8k" ? "SEC 8-K" : "实时快讯"} · ${timeText}`,
+        detail: optFlow ? undefined : w.text,
+        optionFlow: optFlow,
       });
       wireAdded += 1;
     }
 
     return out;
-  }, [items, plans, symbols, wireFeed.data?.items]);
+  }, [items, plans, symbols, wireFeed.data?.items, timezone]);
 
   const summary = useMemo(() => {
     if (!groupItems.length) {
@@ -322,26 +344,48 @@ export function WatchlistPage() {
               <Bell className="w-3.5 h-3.5 shrink-0" />
               <span>站内提醒（{alerts.length}）</span>
               <span className="font-normal text-[11px] text-[var(--text-muted)] hidden sm:inline">
-                实时按最新财报排期与个人目标位计算，点击直达个股详情
+                实时按最新财报排期与个人目标位计算，悬停查看详情 · 点击直达个股
               </span>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {alerts.map((al, idx) => (
-              <button
-                key={`${al.symbol}-${al.kind}-${idx.toString()}`}
-                type="button"
-                onClick={() => openStock(al.symbol)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
-                  al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
-                    ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
-                    : al.kind === "target_buy" || al.kind === "wire_bull"
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                }`}
-              >
-                <span>{al.label}</span>
-              </button>
+              <div key={`${al.symbol}-${al.kind}-${idx.toString()}`} className="group/tip relative">
+                <button
+                  type="button"
+                  onClick={() => openStock(al.symbol)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
+                    al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
+                      ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
+                      : al.kind === "target_buy" || al.kind === "wire_bull"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                  }`}
+                >
+                  <span>{al.label}</span>
+                </button>
+
+                {(al.optionFlow || al.detail) && (
+                  <div
+                    role="tooltip"
+                    className="pointer-events-none invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 z-50 w-[330px] sm:w-[420px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
+                  >
+                    {al.title && (
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                        <span className="font-medium text-[var(--text-secondary)]">{al.title}</span>
+                        <span>点击直达 →</span>
+                      </div>
+                    )}
+                    {al.optionFlow ? (
+                      <OptionFlowCard flow={al.optionFlow} />
+                    ) : (
+                      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">
+                        {al.detail}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </section>

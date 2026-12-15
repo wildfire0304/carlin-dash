@@ -3,11 +3,12 @@ import { PriceChart } from "@/features/stock-detail/PriceChart";
 import { StockFinancialsTab } from "@/features/stock-detail/StockFinancialsTab";
 import { useStockDetail } from "@/features/stock-detail/api";
 import { formatCap, pctBadgeClass, pctTextClass, signalBadgeClass } from "@/features/tools/cells";
+import { OptionFlowCard, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { Skeleton } from "@/shared/ui";
+import { Badge, Skeleton } from "@/shared/ui";
 import {
   ArrowLeft,
   Building2,
@@ -899,9 +900,30 @@ export function StockDetailPage() {
   );
 }
 
+function splitHeadlineAndBody(text: string): { headline: string; body: string } {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length <= 1) {
+    return { headline: lines[0] ?? text, body: "" };
+  }
+  return { headline: lines[0] ?? "", body: lines.slice(1).join("\n") };
+}
+
 function StockNewsTab({ symbol }: { symbol: string }) {
   const timezone = usePreferencesStore((s) => s.timezone);
   const { data, isLoading } = useWireFeed(symbol, { limit: 50 });
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   if (isLoading) {
     return (
@@ -951,54 +973,85 @@ function StockNewsTab({ symbol }: { symbol: string }) {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {items.map((item) => (
-            <div
-              key={item.external_id}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-num text-[var(--text-muted)]">
-                    {formatTimestampInTz(item.published_at, timezone)}
-                  </span>
-                  <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px]">
-                    {item.source === "sec_8k"
-                      ? "SEC 8-K"
-                      : item.source === "yfinance"
-                        ? "个股资讯"
-                        : "市场快讯"}
-                  </span>
-                  <span
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                      item.sentiment === "bullish"
-                        ? "bg-[var(--up-bg)] text-[var(--up)]"
-                        : item.sentiment === "bearish"
-                          ? "bg-[var(--down-bg)] text-[var(--down)]"
-                          : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
-                    }`}
-                  >
-                    {item.sentiment === "bullish"
-                      ? "偏多"
-                      : item.sentiment === "bearish"
-                        ? "偏空"
-                        : "中性"}
-                  </span>
+          {items.map((item) => {
+            const optionFlow = parseOptionFlowText(item.text);
+            const isSec = item.source === "sec_8k";
+            const { headline, body } = splitHeadlineAndBody(item.text);
+            const isLong = body.length > 130 || body.split("\n").length > 3;
+            const expanded = expandedIds.has(item.external_id);
+
+            return (
+              <article
+                key={item.external_id}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-num text-[11px] text-[var(--text-muted)]">
+                      {formatTimestampInTz(item.published_at, timezone)}
+                    </span>
+                    <Badge tone={isSec ? "brand" : "neutral"}>
+                      {optionFlow
+                        ? "期权异动"
+                        : isSec
+                          ? "SEC 8-K"
+                          : item.source === "yfinance"
+                            ? "个股资讯"
+                            : "市场快讯"}
+                    </Badge>
+                    {optionFlow?.side && <Badge tone="neutral">{optionFlow.side}</Badge>}
+                    {item.sentiment === "bullish" && <Badge tone="up">偏多</Badge>}
+                    {item.sentiment === "bearish" && <Badge tone="down">偏空</Badge>}
+                  </div>
+                  {item.url && item.source !== "bubbleseek" && (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
+                    >
+                      原文
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
-                {item.url && item.source !== "bubbleseek" && (
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
-                  >
-                    原文
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+
+                {optionFlow ? (
+                  <OptionFlowCard flow={optionFlow} />
+                ) : (
+                  <div className="mt-2 space-y-1">
+                    <div
+                      className={`text-sm leading-snug text-[var(--text-primary)] ${
+                        body ? "font-semibold" : ""
+                      }`}
+                    >
+                      {headline}
+                    </div>
+                    {body && (
+                      <div>
+                        <p
+                          className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-muted)] ${
+                            isLong && !expanded ? "line-clamp-3" : ""
+                          }`}
+                        >
+                          {body}
+                        </p>
+                        {isLong && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(item.external_id)}
+                            className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
+                          >
+                            {expanded ? "收起" : "展开全文"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
-              </div>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{item.text}</p>
-            </div>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

@@ -40,7 +40,7 @@ function signalBadgeClass(kind: string | undefined): string {
     return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
   }
   if (kind === "strong_trend") {
-    return "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30";
+    return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] border border-[var(--accent-brand-border)]";
   }
   if (kind === "overextended") {
     return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30";

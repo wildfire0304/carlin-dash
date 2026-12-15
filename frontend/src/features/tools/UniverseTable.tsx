@@ -566,7 +566,7 @@ export function UniverseTable({
                     onClick={() => patch({ scope: s.key, aiStage: "all", sector: "all" })}
                     className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1 ${
                       active
-                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
+                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                     }`}
                   >

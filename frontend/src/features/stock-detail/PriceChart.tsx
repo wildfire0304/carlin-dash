@@ -269,7 +269,7 @@ export function PriceChart({ bars, targetBuy, stopLoss, height = 320 }: PriceCha
               onClick={() => setRange(r.key)}
               className={`px-2 py-1 rounded-md text-[11px] font-num transition-colors ${
                 range === r.key
-                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
                   : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >

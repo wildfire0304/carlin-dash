@@ -1,4 +1,5 @@
 import { useStockFinancials } from "@/features/stock-detail/api";
+import { FilterPill, SegmentedTabs } from "@/shared/ui";
 import { useState } from "react";
 
 type PeriodMode = "quarterly" | "annual";
@@ -171,7 +172,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
                   <div className="text-[10px] font-mono text-[var(--text-muted)]">{pt.period}</div>
                   <div className="my-3 flex h-24 items-end">
                     <div
-                      className="w-full rounded-t bg-sky-500/80 transition-all"
+                      className="w-full rounded-t bg-[var(--accent-brand)]/80 transition-all"
                       style={{ height: `${heightPct}%` }}
                       title={`营收: ${formatMoney(pt.revenue)}`}
                     />
@@ -221,45 +222,24 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
                 ["cashflow", "现金流量表"],
               ] as const
             ).map(([k, label]) => (
-              <button
+              <FilterPill
                 key={k}
-                type="button"
+                label={label}
+                active={stmtKind === k}
                 onClick={() => setStmtKind(k)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  stmtKind === k
-                    ? "bg-sky-500 text-white shadow-sm"
-                    : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {label}
-              </button>
+              />
             ))}
           </div>
 
-          <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setPeriodMode("quarterly")}
-              className={`rounded-md px-3 py-1 font-medium transition ${
-                periodMode === "quarterly"
-                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              按季度
-            </button>
-            <button
-              type="button"
-              onClick={() => setPeriodMode("annual")}
-              className={`rounded-md px-3 py-1 font-medium transition ${
-                periodMode === "annual"
-                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              按年度
-            </button>
-          </div>
+          <SegmentedTabs
+            size="sm"
+            value={periodMode}
+            onChange={setPeriodMode}
+            items={[
+              { key: "quarterly", label: "按季度" },
+              { key: "annual", label: "按年度" },
+            ]}
+          />
         </div>
 
         {rows.length === 0 ? (

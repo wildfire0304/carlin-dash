@@ -17,16 +17,8 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import { formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import {
-  Calendar as CalendarIcon,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  RefreshCw,
-  Star,
-} from "lucide-react";
+import { Badge, Button, FilterPill, SegmentedTabs, SurfaceCard } from "@/shared/ui";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, RefreshCw, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -71,9 +63,7 @@ function buildMonthGrid(ym: string): { dateStr: string; day: number; inMonth: bo
 }
 
 function formatWeekDays(monday: Date): { dateStr: string; label: string }[] {
-  const names = ["周一", "周二", "三", "四", "五", "周末"];
   const labels = ["周一", "周二", "周三", "周四", "周五", "周六"];
-  void names;
   return Array.from({ length: 6 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
@@ -215,160 +205,126 @@ export function CalendarPage() {
   }, [calQuery.data]);
 
   return (
-    <div className="space-y-5">
-      {/* Top Bar: Month/Week Navigation + View Switcher + Subscribe */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <CalendarIcon className="h-5 w-5 text-sky-500" />
-              <h1 className="font-mono text-2xl font-bold tracking-tight">
-                {viewMode === "week"
-                  ? `${weekDays[0]?.dateStr ?? ""} ~ ${weekDays[5]?.dateStr ?? ""}`
-                  : month}
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  if (viewMode === "week") {
-                    const d = new Date(weekStart);
-                    d.setDate(d.getDate() - 7);
-                    setWeekStart(d);
-                  } else {
-                    setMonth((m) => shiftMonth(m, -1));
-                  }
-                }}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 hover:bg-[var(--bg-hover)]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (viewMode === "week") {
-                    const d = new Date(weekStart);
-                    d.setDate(d.getDate() + 7);
-                    setWeekStart(d);
-                  } else {
-                    setMonth((m) => shiftMonth(m, 1));
-                  }
-                }}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 hover:bg-[var(--bg-hover)]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMonth(getCurrentMonth());
-                  setWeekStart(getMondayOfWeek(new Date()));
-                }}
-                className="ml-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-hover)]"
-              >
-                今天
-              </button>
-            </div>
+    <div className="space-y-4">
+      {/* Compact Top Toolbar (no duplicate h1) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label="上一周期"
+              className="px-1.5"
+              onClick={() => {
+                if (viewMode === "week") {
+                  const d = new Date(weekStart);
+                  d.setDate(d.getDate() - 7);
+                  setWeekStart(d);
+                } else {
+                  setMonth((m) => shiftMonth(m, -1));
+                }
+              }}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Button>
+            <span className="min-w-[84px] text-center font-num text-sm font-semibold">
+              {viewMode === "week"
+                ? `${weekDays[0]?.dateStr.slice(5) ?? ""} ~ ${weekDays[5]?.dateStr.slice(5) ?? ""}`
+                : month}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label="下一周期"
+              className="px-1.5"
+              onClick={() => {
+                if (viewMode === "week") {
+                  const d = new Date(weekStart);
+                  d.setDate(d.getDate() + 7);
+                  setWeekStart(d);
+                } else {
+                  setMonth((m) => shiftMonth(m, 1));
+                }
+              }}
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setMonth(getCurrentMonth());
+                setWeekStart(getMondayOfWeek(new Date()));
+              }}
+            >
+              今天
+            </Button>
           </div>
 
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <span className="hidden font-num text-[11px] text-[var(--text-muted)] xl:inline">
             共 {counts.total} 事件 · {counts.earnings} 财报 · {counts.macro} 宏观 · {counts.sec_8k}{" "}
-            8-K · {counts.signals} 筹码异动
+            8-K · {counts.signals} 信号
             {calQuery.data?.last_synced_at &&
               ` · 同步于 ${formatTimestampInTz(calQuery.data.last_synced_at, timezone)}`}
-          </p>
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1 text-xs">
-            {(
-              [
-                ["month", "月视图"],
-                ["week", "周视图"],
-                ["agenda", "议程"],
-                ["archive", "背离归档"],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setViewMode(mode)}
-                className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                  viewMode === mode
-                    ? "bg-[var(--bg-surface)] text-[var(--text-sky-500)] shadow-sm"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-sky-500)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            size="sm"
+            value={viewMode}
+            onChange={setViewMode}
+            items={[
+              { key: "month", label: "月视图" },
+              { key: "week", label: "周视图" },
+              { key: "agenda", label: "议程" },
+              { key: "archive", label: "背离归档" },
+            ]}
+          />
 
-          <button
-            type="button"
-            onClick={handleCopyIcs}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)]"
-            title={icsUrl}
-          >
+          <Button size="sm" variant="secondary" onClick={handleCopyIcs} title={icsUrl}>
             {copiedIcs ? (
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
+              <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedIcs ? "已复制 .ics" : "订阅自选 .ics"}
-          </button>
+            {copiedIcs ? "已复制 .ics" : "订阅 .ics"}
+          </Button>
 
           <a
             href="/api/v1/calendar/feed.ics"
             download="carlin-earnings.ics"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)]"
+            className="inline-flex h-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
             title="导出全池 .ics"
           >
             <Download className="h-3.5 w-3.5" />
           </a>
 
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
             {syncMutation.isPending ? "同步中..." : "同步"}
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* Filter Bar (HuliCalendar style) */}
+      {/* Unified Filter Bar */}
       {viewMode !== "archive" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-sm text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-0.5">
-              <button
-                type="button"
-                onClick={() => setOnlyWatchlist(false)}
-                className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  !onlyWatchlist
-                    ? "bg-[var(--bg-surface)] text-[var(--text-sky-500)] shadow-sm"
-                    : "text-[var(--text-muted)]"
-                }`}
-              >
-                全部标的
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyWatchlist(true)}
-                className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  onlyWatchlist
-                    ? "bg-[var(--bg-surface)] text-[var(--text-sky-500)] shadow-sm"
-                    : "text-[var(--text-muted)]"
-                }`}
-              >
-                仅自选 ({watchlistSymbols.length})
-              </button>
-            </div>
+        <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <SegmentedTabs
+              size="sm"
+              value={onlyWatchlist ? "watchlist" : "all"}
+              onChange={(v) => setOnlyWatchlist(v === "watchlist")}
+              items={[
+                { key: "all", label: "全部标的" },
+                { key: "watchlist", label: "仅自选", count: watchlistSymbols.length },
+              ]}
+            />
 
             {(
               [
@@ -376,52 +332,33 @@ export function CalendarPage() {
                 ["macro", "宏观", counts.macro],
                 ["sec_8k", "8-K 公告", counts.sec_8k],
               ] as const
-            ).map(([kind, label, cnt]) => {
-              const active = enabledKinds[kind];
-              return (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => toggleKind(kind)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
-                    active
-                      ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]"
-                  }`}
-                >
-                  <span>{active ? "✓" : "○"}</span>
-                  <span>{label}</span>
-                  <span className="font-mono opacity-75">{cnt}</span>
-                </button>
-              );
-            })}
+            ).map(([kind, label, cnt]) => (
+              <FilterPill
+                key={kind}
+                mode="multi"
+                label={label}
+                count={cnt}
+                active={enabledKinds[kind]}
+                onClick={() => toggleKind(kind)}
+              />
+            ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+          <div className="flex items-center gap-1.5">
+            <FilterPill
+              mode="multi"
+              label={onlyUniverse ? "仅池内 582 股" : "含全市场大盘 ≥$1B"}
+              active={onlyUniverse}
               onClick={() => setOnlyUniverse((v) => !v)}
-              className={`rounded-lg border px-2.5 py-1 font-medium transition ${
-                onlyUniverse
-                  ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]"
-              }`}
-            >
-              {onlyUniverse ? "仅池内 582 股" : "含全市场大盘 ≥$1B"}
-            </button>
-            <button
-              type="button"
+            />
+            <FilterPill
+              mode="multi"
+              label="Signals"
+              active={showSignals}
               onClick={() => setShowSignals((v) => !v)}
-              className={`rounded-lg border px-2.5 py-1 font-medium transition ${
-                showSignals
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]"
-              }`}
-            >
-              Signals {showSignals ? "开" : "关"}
-            </button>
+            />
           </div>
-        </div>
+        </SurfaceCard>
       )}
 
       {/* Active View */}
@@ -460,7 +397,7 @@ export function CalendarPage() {
 
       {viewMode === "archive" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-sm">
+          <SurfaceCard padding="sm" className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 ["all", "全部归档"],
@@ -469,25 +406,19 @@ export function CalendarPage() {
                 ["miss_rally", "不及预期反涨 (利空出尽)"],
               ] as const
             ).map(([k, label]) => (
-              <button
+              <FilterPill
                 key={k}
-                type="button"
+                label={label}
+                active={archiveFilter === k}
                 onClick={() => {
                   setArchiveFilter(k);
                   setVisibleArchive(20);
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  archiveFilter === k
-                    ? "bg-sky-500 text-white shadow-sm"
-                    : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-sky-500)]"
-                }`}
-              >
-                {label}
-              </button>
+              />
             ))}
-          </div>
+          </SurfaceCard>
 
-          <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm">
+          <SurfaceCard padding="none" className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
@@ -503,47 +434,38 @@ export function CalendarPage() {
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {visibleArchiveItems.map((row) => {
                   const isWatch = watchlistSet.has(row.symbol);
-                  const divMeta =
-                    row.divergence === "beat_drop"
-                      ? { label: "超预期反跌", cls: "bg-[var(--down-bg)] text-[var(--down)]" }
-                      : row.divergence === "miss_rally"
-                        ? { label: "不及预期反涨", cls: "bg-[var(--up-bg)] text-[var(--up)]" }
-                        : row.divergence === "aligned"
-                          ? {
-                              label: "基本同向",
-                              cls: "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
-                            }
-                          : { label: "—", cls: "bg-[var(--bg-elevated)] text-[var(--text-muted)]" };
                   return (
                     <tr
                       key={`${row.symbol}-${row.report_date}`}
-                      className="hover:bg-[var(--bg-elevated)]/70"
+                      className="hover:bg-[var(--bg-hover)]"
                     >
-                      <td className="px-4 py-2.5 font-mono">{row.report_date}</td>
+                      <td className="px-4 py-2.5 font-num">{row.report_date}</td>
                       <td className="px-4 py-2.5">
                         <Link
                           to={`/stock/${row.symbol}`}
-                          className="inline-flex items-center gap-1.5 font-mono font-semibold hover:text-sky-500"
+                          className="inline-flex items-center gap-1.5 font-num font-semibold hover:text-[var(--accent-brand)]"
                         >
-                          {isWatch && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
+                          {isWatch && (
+                            <Star className="h-3 w-3 fill-[var(--accent-warn)] text-[var(--accent-warn)]" />
+                          )}
                           <span>{row.symbol}</span>
                         </Link>
                         <div className="text-[11px] text-[var(--text-muted)]">
                           {row.name} · {row.sector_cn}
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono">
+                      <td className="px-4 py-2.5 text-right font-num">
                         {row.eps_estimate !== null && row.eps_estimate !== undefined
                           ? `$${row.eps_estimate.toFixed(2)}`
                           : "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-medium">
+                      <td className="px-4 py-2.5 text-right font-num font-medium">
                         {row.eps_actual !== null && row.eps_actual !== undefined
                           ? `$${row.eps_actual.toFixed(2)}`
                           : "—"}
                       </td>
                       <td
-                        className={`px-4 py-2.5 text-right font-mono ${
+                        className={`px-4 py-2.5 text-right font-num ${
                           row.surprise_pct !== null && row.surprise_pct !== undefined
                             ? row.surprise_pct >= 0
                               ? "text-[var(--up)]"
@@ -556,7 +478,7 @@ export function CalendarPage() {
                           : "—"}
                       </td>
                       <td
-                        className={`px-4 py-2.5 text-right font-mono font-medium ${
+                        className={`px-4 py-2.5 text-right font-num font-medium ${
                           row.post_change_pct !== null && row.post_change_pct !== undefined
                             ? row.post_change_pct >= 0
                               ? "text-[var(--up)]"
@@ -569,18 +491,22 @@ export function CalendarPage() {
                           : "—"}
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <span
-                          className={`inline-block rounded px-2 py-0.5 text-[11px] font-medium ${divMeta.cls}`}
-                        >
-                          {divMeta.label}
-                        </span>
+                        {row.divergence === "beat_drop" ? (
+                          <Badge tone="down">超预期反跌</Badge>
+                        ) : row.divergence === "miss_rally" ? (
+                          <Badge tone="up">不及预期反涨</Badge>
+                        ) : (
+                          <Badge tone="neutral">
+                            {row.divergence === "aligned" ? "基本同向" : "—"}
+                          </Badge>
+                        )}
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
+          </SurfaceCard>
 
           <InfiniteScrollSentinel
             visibleCount={visibleArchiveItems.length}

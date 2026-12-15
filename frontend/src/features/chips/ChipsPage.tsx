@@ -10,15 +10,8 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import { formatPrice, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import {
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-  Flame,
-  RefreshCw,
-  Search,
-  Star,
-} from "lucide-react";
+import { Button, SegmentedTabs } from "@/shared/ui";
+import { ChevronDown, ChevronRight, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -48,7 +41,7 @@ const TAG_META: Record<string, { label: string; cls: string }> = {
   },
   large_buy: {
     label: "大额 ≥$1M",
-    cls: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
+    cls: "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]",
   },
   cluster_sell: {
     label: "集中减持",
@@ -58,7 +51,7 @@ const TAG_META: Record<string, { label: string; cls: string }> = {
 
 const SHORT_BUCKETS: { key: ShortBucketKey; label: string; color: string }[] = [
   { key: "lt2", label: "< 2%", color: "bg-slate-400/50" },
-  { key: "2_5", label: "2–5%", color: "bg-sky-500/60" },
+  { key: "2_5", label: "2–5%", color: "bg-[var(--accent-brand)]/60" },
   { key: "5_10", label: "5–10%", color: "bg-amber-500/70" },
   { key: "10_20", label: "10–20%", color: "bg-orange-500/80" },
   { key: "ge20", label: "≥ 20%", color: "bg-rose-500/85" },
@@ -259,17 +252,17 @@ export function ChipsPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <section className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight flex items-center gap-2">
-            <Flame className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.6} />
-            筹码与内部人
-          </h1>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            SEC EDGAR Form 4 高管买卖（同日拆单自动合并）· 做空与回补天数 · 13F 机构持股归档变化
-          </p>
-        </div>
+      {/* Compact Top Toolbar (tabs left + sync right, no duplicate h1) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          value={tab}
+          onChange={switchTab}
+          items={[
+            { key: "insider", label: "内部人 & 政客", count: insiderData?.total_trades },
+            { key: "shorts", label: "做空监控", count: shortsData?.total_count },
+            { key: "ownership", label: "机构持股 (13F)", count: ownerData?.total_count },
+          ]}
+        />
 
         <div className="flex items-center gap-2">
           {lastSynced && (
@@ -277,45 +270,18 @@ export function ChipsPage() {
               同步于 {formatTimestampInTz(lastSynced, timezone)}
             </span>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={isSyncing}
             onClick={() => (tab === "insider" ? syncInsider.mutate() : syncOwnership.mutate())}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-secondary)] disabled:opacity-60 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
             <span>
               {isSyncing ? "正在同步..." : tab === "insider" ? "同步内部人/政客" : "同步做空与机构"}
             </span>
-          </button>
+          </Button>
         </div>
-      </section>
-
-      {/* 3-Tab Switcher */}
-      <div className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 gap-1">
-        {(
-          [
-            { key: "insider", label: "内部人 & 政客", count: insiderData?.total_trades },
-            { key: "shorts", label: "做空监控", count: shortsData?.total_count },
-            { key: "ownership", label: "机构持股 (13F)", count: ownerData?.total_count },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => switchTab(t.key)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs transition-colors ${
-              tab === t.key
-                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
-                : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-            }`}
-          >
-            <span>{t.label}</span>
-            {t.count !== undefined && (
-              <span className="font-num text-[10px] opacity-75">{t.count}</span>
-            )}
-          </button>
-        ))}
       </div>
 
       {/* Tab 1: Insider Trading */}

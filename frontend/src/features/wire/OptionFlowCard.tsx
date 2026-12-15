@@ -78,21 +78,20 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
 
   return (
     <div className="mt-2 space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3">
-      {/* Contract Headline */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={`/stock/${flow.symbol}`}
-            className="font-mono text-sm font-bold text-[var(--text-primary)] hover:text-sky-500"
+            className="font-num text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
           >
             ${flow.symbol}
           </Link>
-          <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--text-primary)]">
+          <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-num text-xs font-semibold text-[var(--text-primary)]">
             {flow.contract}
           </span>
-          <span className="font-mono text-xs text-[var(--text-muted)]">{flow.expiry} 到期</span>
+          <span className="font-num text-xs text-[var(--text-muted)]">{flow.expiry} 到期</span>
           {flow.dte && (
-            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-num text-[11px] text-[var(--text-muted)]">
               {flow.dte}
             </span>
           )}
@@ -102,41 +101,39 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
         )}
       </div>
 
-      {/* 3-Column Visual Metrics */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
           <div className="text-[10px] text-[var(--text-muted)]">权利金 / 均价</div>
-          <div className="mt-0.5 font-mono text-xs font-bold text-[var(--text-primary)]">
+          <div className="mt-0.5 font-num text-xs font-bold text-[var(--text-primary)]">
             {flow.premium}
           </div>
-          <div className="font-mono text-[10px] text-[var(--text-muted)]">均价 {flow.avgPrice}</div>
+          <div className="font-num text-[10px] text-[var(--text-muted)]">均价 {flow.avgPrice}</div>
         </div>
 
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
           <div className="text-[10px] text-[var(--text-muted)]">成交量 / 未平仓</div>
-          <div className="mt-0.5 font-mono text-xs font-bold text-[var(--text-primary)]">
+          <div className="mt-0.5 font-num text-xs font-bold text-[var(--text-primary)]">
             {flow.volume} / {flow.oi}
           </div>
-          <div className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="font-num text-[10px] text-[var(--text-muted)]">
             Vol/OI {flow.volOiRatio}
           </div>
         </div>
 
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
           <div className="text-[10px] text-[var(--text-muted)]">价外 / 多腿占比</div>
-          <div className="mt-0.5 font-mono text-xs font-bold text-[var(--text-primary)]">
+          <div className="mt-0.5 font-num text-xs font-bold text-[var(--text-primary)]">
             价外 {flow.otmPct}
           </div>
-          <div className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="font-num text-[10px] text-[var(--text-muted)]">
             多腿 {flow.multiLegPct}
           </div>
         </div>
       </div>
 
-      {/* Bid / Ask Ratio Bar (neutral contrast so it never clashes with Bullish/Bearish) */}
       {flow.bidPct !== null && flow.askPct !== null && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between font-mono text-[10px]">
+          <div className="flex items-center justify-between font-num text-[10px]">
             <span className="text-[var(--text-muted)]">Bid {flow.bidPct}%</span>
             <span className="font-medium text-[var(--text-primary)]">
               {flow.side || (ask >= bid ? "Ask 主导" : "Bid 主导")}
@@ -144,11 +141,8 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
             <span className="text-[var(--text-muted)]">Ask {flow.askPct}%</span>
           </div>
           <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-            <div
-              className="bg-slate-400/70 dark:bg-slate-500/70"
-              style={{ width: `${bidWidth}%` }}
-            />
-            <div className="bg-sky-500/80" style={{ width: `${askWidth}%` }} />
+            <div className="bg-[var(--text-muted)]/45" style={{ width: `${bidWidth}%` }} />
+            <div className="bg-[var(--accent-brand)]/85" style={{ width: `${askWidth}%` }} />
           </div>
         </div>
       )}

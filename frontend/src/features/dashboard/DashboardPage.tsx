@@ -806,7 +806,7 @@ function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
     <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Radio className="w-4 h-4 text-sky-500" />
+          <Radio className="w-4 h-4 text-[var(--accent-brand)]" />
           <h2 className="text-sm font-semibold">最新市场快讯</h2>
           <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
             宏观 · SEC 8-K · 盘前异动
@@ -814,7 +814,7 @@ function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
         </div>
         <Link
           to="/wire"
-          className="inline-flex items-center gap-1 text-xs font-medium text-sky-500 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-brand)] hover:underline"
         >
           <span>全部快讯</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -824,7 +824,7 @@ function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
       {latest.length === 0 ? (
         <div className="py-4 text-xs text-[var(--text-muted)]">
           暂无快讯数据，可前往{" "}
-          <Link to="/wire" className="text-sky-500 hover:underline">
+          <Link to="/wire" className="text-[var(--accent-brand)] hover:underline">
             /wire
           </Link>{" "}
           同步。
@@ -853,7 +853,7 @@ function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
                       <Link
                         key={sym}
                         to={`/stock/${sym}`}
-                        className="font-mono text-[11px] font-medium text-sky-500 hover:underline"
+                        className="font-num text-[11px] font-medium text-[var(--accent-brand)] hover:underline"
                       >
                         ${sym}
                       </Link>

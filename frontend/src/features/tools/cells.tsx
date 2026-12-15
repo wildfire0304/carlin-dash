@@ -20,7 +20,7 @@ export function pctTextClass(val: number | null | undefined): string {
 /** Soft tinted pill, no border — tint carries the semantics, not the outline. */
 export function signalBadgeClass(kind: string | undefined): string {
   if (kind === "pullback_buy") return "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400";
-  if (kind === "strong_trend") return "bg-sky-500/12 text-sky-600 dark:text-sky-400";
+  if (kind === "strong_trend") return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]";
   if (kind === "overextended") return "bg-amber-500/14 text-amber-600 dark:text-amber-400";
   if (kind === "oversold") return "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400";
   if (kind === "bear_trend") return "bg-rose-500/12 text-rose-600 dark:text-rose-400";
@@ -40,7 +40,7 @@ export function volRatioTone(val: number | null | undefined): string {
   if (val >= 1.5) return "bg-rose-500/12 text-rose-600 dark:text-rose-400";
   if (val >= 1.2) return "bg-amber-500/12 text-amber-600 dark:text-amber-400";
   if (val >= 0.8) return "bg-[var(--bg-elevated)] text-[var(--text-secondary)]";
-  return "bg-sky-500/10 text-sky-600 dark:text-sky-400";
+  return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]";
 }
 
 export function volRatioLabel(val: number | null | undefined): string {

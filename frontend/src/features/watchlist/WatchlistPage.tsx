@@ -77,7 +77,7 @@ function signalBadgeClass(kind: string | undefined): string {
     return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
   }
   if (kind === "strong_trend") {
-    return "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30";
+    return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] border border-[var(--accent-brand-border)]";
   }
   if (kind === "overextended") {
     return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30";
@@ -482,7 +482,7 @@ export function WatchlistPage() {
                 onClick={() => setGroupTab(key)}
                 className={`px-2.5 py-1.5 rounded-md whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                   groupTab === key
-                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-sm"
+                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 }`}
               >
@@ -728,7 +728,7 @@ export function WatchlistPage() {
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
                                   grp === "holding"
-                                    ? "bg-blue-500/15 text-blue-500"
+                                    ? "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]"
                                     : "bg-emerald-500/15 text-emerald-500"
                                 }`}
                               >
@@ -935,7 +935,7 @@ export function WatchlistPage() {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-num font-semibold text-sm">{item.symbol}</span>
                           {grp !== "watch" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-blue-500/15 text-blue-500">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]">
                               {GROUP_SHORT_LABEL[grp]}
                             </span>
                           )}

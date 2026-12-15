@@ -1,6 +1,7 @@
 import type { EarningsArchiveItem } from "@/features/calendar/api";
 import type { UnifiedCalendarItem } from "@/features/calendar/types";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { Badge } from "@/shared/ui";
 import { ArrowUpRight, ExternalLink, Star, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -25,60 +26,54 @@ export function EventDetailModal({
     ? archive.filter((a) => a.symbol === item.symbol).slice(0, 6)
     : [];
 
-  const kindMeta =
-    item.kind === "earnings"
-      ? { label: "财报事件", cls: "bg-sky-500/15 text-sky-500" }
-      : item.kind === "macro"
-        ? { label: "宏观经济", cls: "bg-purple-500/15 text-purple-500" }
-        : { label: "SEC 8-K 公告", cls: "bg-amber-500/15 text-amber-500" };
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] p-4"
       onClick={onClose}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <div
-        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={() => {}}
       >
-        {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className={`rounded-md px-2 py-0.5 font-medium ${kindMeta.cls}`}>
-                {kindMeta.label}
-              </span>
-              <span className="font-mono text-[var(--text-muted)]">
+              <Badge
+                tone={
+                  item.kind === "earnings" ? "brand" : item.kind === "macro" ? "secondary" : "warn"
+                }
+              >
+                {item.kind === "earnings"
+                  ? "财报事件"
+                  : item.kind === "macro"
+                    ? "宏观经济"
+                    : "SEC 8-K 公告"}
+              </Badge>
+              <span className="font-num text-[var(--text-muted)]">
                 {item.reportDate}
                 {item.timeLabel && item.timeLabel !== "已披露" ? ` · ${item.timeLabel}` : ""}
               </span>
               {item.daysUntil !== undefined && (
-                <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px]">
+                <Badge tone="neutral" className="font-num">
                   {item.daysUntil === 0
                     ? "今日"
                     : item.daysUntil > 0
                       ? `${item.daysUntil} 天后`
                       : `${Math.abs(item.daysUntil)} 天前`}
-                </span>
+                </Badge>
               )}
-              <span
-                className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                  item.impact === "high"
-                    ? "bg-rose-500/15 text-rose-500"
-                    : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
-                }`}
-              >
+              <Badge tone={item.impact === "high" ? "danger" : "neutral"}>
                 {item.impact === "high" ? "高影响" : "中等影响"}
-              </span>
+              </Badge>
             </div>
 
             <div className="flex items-center gap-2">
               {item.isWatchlist && (
-                <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
+                <Star className="h-4 w-4 shrink-0 fill-[var(--accent-warn)] text-[var(--accent-warn)]" />
               )}
-              <h3 className="text-lg font-bold tracking-tight">{item.title}</h3>
+              <h3 className="text-base font-bold tracking-tight">{item.title}</h3>
             </div>
 
             {item.subtitle && item.kind !== "sec_8k" && (
@@ -92,25 +87,23 @@ export function EventDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 hover:bg-[var(--bg-hover)]"
+            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Body by Event Kind */}
         {item.kind === "earnings" && (
-          <div className="mt-5 space-y-5">
-            {/* Three-card summary */}
+          <div className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">预期 / 实际 EPS</div>
-                <div className="mt-1 font-mono text-base font-semibold">
+                <div className="mt-1 font-num text-base font-semibold">
                   {item.epsActual !== null && item.epsActual !== undefined
                     ? `$${item.epsActual.toFixed(2)}`
                     : item.epsForecast || "待公布"}
                 </div>
-                <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                <div className="mt-1 font-num text-[11px] text-[var(--text-muted)]">
                   {item.epsForecast ? `一致预期 ${item.epsForecast}` : "暂无预期数据"}
                   {item.surprisePct !== null &&
                     item.surprisePct !== undefined &&
@@ -118,12 +111,12 @@ export function EventDetailModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">市值 / 最新价</div>
-                <div className="mt-1 font-mono text-base font-semibold">
+                <div className="mt-1 font-num text-base font-semibold">
                   {formatMarketCap(item.marketCap)}
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+                <div className="mt-1 font-num text-[11px] text-[var(--text-muted)]">
                   {item.price !== null && item.price !== undefined
                     ? `$${formatPrice(item.price)}`
                     : "—"}
@@ -133,9 +126,9 @@ export function EventDetailModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">财报结果与股价反应</div>
-                <div className="mt-1 font-mono text-base font-semibold">
+                <div className="mt-1 font-num text-base font-semibold">
                   {item.beatMiss === "beat"
                     ? "超预期 Beat"
                     : item.beatMiss === "miss"
@@ -158,7 +151,6 @@ export function EventDetailModal({
               </div>
             </div>
 
-            {/* Historical earnings prints for this symbol */}
             <div className="space-y-2">
               <div className="text-xs font-semibold">历史财报表现（来自背离归档）</div>
               {symbolHistory.length === 0 ? (
@@ -181,19 +173,19 @@ export function EventDetailModal({
                     <tbody className="divide-y divide-[var(--border-subtle)]">
                       {symbolHistory.map((h) => (
                         <tr key={`${h.symbol}-${h.report_date}`}>
-                          <td className="px-3 py-2 font-mono">{h.report_date}</td>
-                          <td className="px-3 py-2 text-right font-mono">
+                          <td className="px-3 py-2 font-num">{h.report_date}</td>
+                          <td className="px-3 py-2 text-right font-num">
                             {h.eps_estimate !== null && h.eps_estimate !== undefined
                               ? `$${h.eps_estimate.toFixed(2)}`
                               : "—"}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono font-medium">
+                          <td className="px-3 py-2 text-right font-num font-medium">
                             {h.eps_actual !== null && h.eps_actual !== undefined
                               ? `$${h.eps_actual.toFixed(2)}`
                               : "—"}
                           </td>
                           <td
-                            className={`px-3 py-2 text-right font-mono ${
+                            className={`px-3 py-2 text-right font-num ${
                               (h.surprise_pct ?? 0) >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"
                             }`}
                           >
@@ -202,7 +194,7 @@ export function EventDetailModal({
                               : "—"}
                           </td>
                           <td
-                            className={`px-3 py-2 text-right font-mono ${
+                            className={`px-3 py-2 text-right font-num ${
                               (h.post_change_pct ?? 0) >= 0
                                 ? "text-[var(--up)]"
                                 : "text-[var(--down)]"
@@ -223,26 +215,24 @@ export function EventDetailModal({
         )}
 
         {item.kind === "macro" && (
-          <div className="mt-5 space-y-5">
+          <div className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">实际公布 (Actual)</div>
-                <div className="mt-1 font-mono text-lg font-semibold">
-                  {item.actual || "待公布"}
-                </div>
+                <div className="mt-1 font-num text-lg font-semibold">{item.actual || "待公布"}</div>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">市场预期 (Consensus)</div>
-                <div className="mt-1 font-mono text-lg font-semibold">{item.consensus || "—"}</div>
+                <div className="mt-1 font-num text-lg font-semibold">{item.consensus || "—"}</div>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">前值 (Previous)</div>
-                <div className="mt-1 font-mono text-lg font-semibold">{item.previous || "—"}</div>
+                <div className="mt-1 font-num text-lg font-semibold">{item.previous || "—"}</div>
               </div>
             </div>
 
             {item.description && (
-              <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4">
+              <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4">
                 <div className="text-xs font-semibold">指标定义与市场影响说明</div>
                 <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                   {item.description}
@@ -253,8 +243,8 @@ export function EventDetailModal({
         )}
 
         {item.kind === "sec_8k" && (
-          <div className="mt-5 space-y-4">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4">
+          <div className="mt-4">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4">
               <div className="text-xs font-semibold text-[var(--text-muted)]">
                 SEC 8-K 重大事项摘要
               </div>
@@ -263,14 +253,13 @@ export function EventDetailModal({
           </div>
         )}
 
-        {/* Footer Actions */}
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
           {item.url && (
             <a
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-hover)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
             >
               <span>查看 SEC 原文</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -280,7 +269,7 @@ export function EventDetailModal({
             <Link
               to={`/stock/${item.symbol}`}
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-medium text-white shadow-sm hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 text-xs font-medium text-white hover:opacity-90"
             >
               <span>进入 {item.symbol} 完整个股档案</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

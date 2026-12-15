@@ -13,6 +13,7 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
+import { Badge, Button, FilterPill, SearchInput, SegmentedTabs, SurfaceCard } from "@/shared/ui";
 import {
   Bell,
   CheckCircle2,
@@ -21,9 +22,7 @@ import {
   ExternalLink,
   Radio,
   RefreshCw,
-  Search,
   Send,
-  X,
   XCircle,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -49,21 +48,6 @@ const CATEGORY_LABEL: Record<WireItem["category"], string> = {
   mover: "异动",
   rating: "评级",
   news: "快讯",
-};
-
-const SENTIMENT_META: Record<WireItem["sentiment"], { label: string; badgeClass: string }> = {
-  bullish: {
-    label: "偏多",
-    badgeClass: "bg-[var(--up-bg)] text-[var(--up)]",
-  },
-  bearish: {
-    label: "偏空",
-    badgeClass: "bg-[var(--down-bg)] text-[var(--down)]",
-  },
-  neutral: {
-    label: "中性",
-    badgeClass: "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
-  },
 };
 
 function getDateGroupLabel(iso: string): string {
@@ -219,7 +203,6 @@ export function WirePage() {
     [filteredItems, visibleCount],
   );
 
-  // Group visible items by date for timeline rendering
   const groupedTimeline = useMemo(() => {
     const groups: { label: string; items: WireItem[] }[] = [];
     for (const item of visibleItems) {
@@ -266,165 +249,124 @@ export function WirePage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Radio className="h-5 w-5 text-sky-500" />
-            <h1 className="text-2xl font-bold tracking-tight">实时快讯与告警</h1>
-          </div>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            实时财经电报时间轴 + SEC EDGAR 8-K 重大公告 · 支持飞书 / Telegram 事件推送与盘前盘后摘要
-          </p>
-        </div>
+    <div className="space-y-4">
+      {/* Compact High-Density Top Toolbar (no duplicate h1) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            {
+              key: "feed",
+              label: "实时快讯",
+              count: allItems.length,
+              icon: <Radio className="h-3.5 w-3.5" />,
+            },
+            {
+              key: "alerts",
+              label: "告警与推送",
+              icon: <Bell className="h-3.5 w-3.5" />,
+            },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {feedQuery.data?.last_synced_at && (
-            <span className="text-xs text-[var(--text-muted)]">
+            <span className="font-num text-[11px] text-[var(--text-muted)]">
               同步于 {formatTimestampInTz(feedQuery.data.last_synced_at, timezone)}
             </span>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             onClick={() => setAutoRefresh((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={
               autoRefresh
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            }`}
+                ? "border-[var(--status-ok)]/40 bg-[var(--status-ok-bg)] text-[var(--status-ok)]"
+                : ""
+            }
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                autoRefresh ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                autoRefresh ? "bg-[var(--status-ok)] animate-pulse" : "bg-[var(--text-muted)]"
               }`}
             />
             自动增量刷新 60s
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-sm transition hover:bg-[var(--bg-hover)] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
             {syncMutation.isPending ? "同步中..." : "立即同步"}
-          </button>
+          </Button>
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab("feed")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-            activeTab === "feed"
-              ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-          }`}
-        >
-          <Radio className="h-4 w-4" />
-          实时快讯
-          <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-xs tabular-nums">
-            {allItems.length}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("alerts")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-            activeTab === "alerts"
-              ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-          }`}
-        >
-          <Bell className="h-4 w-4" />
-          告警与推送
-        </button>
       </div>
 
       {activeTab === "feed" ? (
         <div className="space-y-4">
           {/* Search + Filter Pills */}
-          <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+          <SurfaceCard
+            padding="sm"
+            className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between"
+          >
             <div className="flex flex-wrap items-center gap-1">
-              {filterPills.map((pill) => {
-                const active = filter === pill.key;
-                return (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    onClick={() => {
-                      setFilter(pill.key);
-                      setVisibleCount(20);
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
-                      active
-                        ? "bg-sky-500 text-white shadow-sm"
-                        : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <span>{pill.label}</span>
-                    <span className="tabular-nums opacity-80">{pill.count}</span>
-                  </button>
-                );
-              })}
+              {filterPills.map((pill) => (
+                <FilterPill
+                  key={pill.key}
+                  label={pill.label}
+                  count={pill.count}
+                  active={filter === pill.key}
+                  onClick={() => {
+                    setFilter(pill.key);
+                    setVisibleCount(20);
+                  }}
+                />
+              ))}
             </div>
 
-            <div className="relative w-full lg:w-48 shrink-0">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="搜索代码 / 关键词..."
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-7 text-xs outline-none transition focus:border-sky-500"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => handleSearchChange("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder="搜索代码 / 关键词..."
+              className="w-full shrink-0 lg:w-52"
+            />
+          </SurfaceCard>
 
           {/* Timeline Feed */}
           {feedQuery.isLoading ? (
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
+            <SurfaceCard className="py-10 text-center text-xs text-[var(--text-muted)]">
               正在加载最新快讯与 SEC 8-K 公告...
-            </div>
+            </SurfaceCard>
           ) : visibleItems.length === 0 ? (
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
+            <SurfaceCard className="py-10 text-center text-xs text-[var(--text-muted)]">
               当前筛选条件下暂无快讯记录，可点击右上角「立即同步」拉取最新数据。
-            </div>
+            </SurfaceCard>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {groupedTimeline.map((group) => (
                 <section key={group.label} className="space-y-2.5">
                   <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg-canvas)]/90 py-1 backdrop-blur-sm">
-                    <span className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--text-primary)]">
+                    <span className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-0.5 font-num text-xs font-semibold text-[var(--text-primary)]">
                       {group.label}
                     </span>
-                    <span className="text-[11px] text-[var(--text-muted)]">
+                    <span className="font-num text-[11px] text-[var(--text-muted)]">
                       {group.items.length} 条
                     </span>
                   </div>
 
                   <div className="relative space-y-2.5 pl-4 before:absolute before:bottom-2 before:left-1.5 before:top-2 before:w-px before:bg-[var(--border-subtle)]">
                     {group.items.map((item) => {
-                      const sentMeta = SENTIMENT_META[item.sentiment];
                       const isSec = item.source === "sec_8k";
                       const hasWatch = item.symbols.some((s) => watchlistSet.has(s));
                       const highlightBorder = hasWatch
-                        ? "border-l-2 border-l-amber-400"
+                        ? "border-l-2 border-l-[var(--accent-warn)]"
                         : isSec
-                          ? "border-l-2 border-l-sky-500"
+                          ? "border-l-2 border-l-[var(--accent-brand)]"
                           : item.category === "macro"
-                            ? "border-l-2 border-l-purple-500"
+                            ? "border-l-2 border-l-[var(--accent-secondary)]"
                             : "";
 
                       const optionFlow = parseOptionFlowText(item.text);
@@ -436,49 +378,34 @@ export function WirePage() {
                       return (
                         <article
                           key={item.external_id}
-                          className={`relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-sm transition hover:border-[var(--border-subtle)] ${highlightBorder}`}
+                          className={`relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${highlightBorder}`}
                         >
                           <span
                             className={`absolute -left-[13px] top-5 h-2 w-2 rounded-full ring-2 ring-[var(--bg-canvas)] ${
                               hasWatch
-                                ? "bg-amber-400"
+                                ? "bg-[var(--accent-warn)]"
                                 : imp
-                                  ? "bg-sky-500"
+                                  ? "bg-[var(--accent-brand)]"
                                   : "bg-[var(--text-muted)]/50"
                             }`}
                           />
 
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              <span className="font-num text-[11px] text-[var(--text-muted)]">
                                 {formatTimestampInTz(item.published_at, timezone)}
                               </span>
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                                  isSec
-                                    ? "bg-amber-500/15 text-amber-500"
-                                    : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
-                                }`}
-                              >
+                              <Badge tone={isSec ? "brand" : "neutral"}>
                                 {optionFlow ? "期权异动" : isSec ? "SEC 8-K" : "市场快讯"}
-                              </span>
+                              </Badge>
                               {!optionFlow && (
-                                <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+                                <Badge tone={item.category === "macro" ? "secondary" : "neutral"}>
                                   {CATEGORY_LABEL[item.category]}
-                                </span>
+                                </Badge>
                               )}
-                              {optionFlow?.side && (
-                                <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                                  {optionFlow.side}
-                                </span>
-                              )}
-                              {item.sentiment !== "neutral" && (
-                                <span
-                                  className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${sentMeta.badgeClass}`}
-                                >
-                                  {sentMeta.label}
-                                </span>
-                              )}
+                              {optionFlow?.side && <Badge tone="neutral">{optionFlow.side}</Badge>}
+                              {item.sentiment === "bullish" && <Badge tone="up">偏多</Badge>}
+                              {item.sentiment === "bearish" && <Badge tone="down">偏空</Badge>}
                             </div>
 
                             {item.url && item.source !== "bubbleseek" && (
@@ -486,7 +413,7 @@ export function WirePage() {
                                 href={item.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-sky-500"
+                                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
                               >
                                 原文
                                 <ExternalLink className="h-3 w-3" />
@@ -518,7 +445,7 @@ export function WirePage() {
                                     <button
                                       type="button"
                                       onClick={() => toggleExpand(item.external_id)}
-                                      className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-sky-500 hover:underline"
+                                      className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
                                     >
                                       {expanded ? (
                                         <>
@@ -544,9 +471,9 @@ export function WirePage() {
                                   <Link
                                     key={sym}
                                     to={`/stock/${sym}`}
-                                    className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium transition hover:border-sky-500 hover:text-sky-500 ${
+                                    className={`inline-flex items-center rounded-md border px-2 py-0.5 font-num text-[11px] font-medium transition-colors hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)] ${
                                       inWatchlist
-                                        ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                                        ? "border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
                                         : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-primary)]"
                                     }`}
                                   >
@@ -650,17 +577,17 @@ function AlertsConfigTab() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm">
+    <div className="grid gap-4 lg:grid-cols-2">
+      <SurfaceCard className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold">推送通道配置</h2>
+          <h2 className="text-sm font-semibold">推送通道配置</h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             支持飞书自定义机器人 Webhook 与 Telegram
             Bot。仅触发事件与摘要，不设盘中延迟价格盯盘告警。
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div>
             <label
               className="block text-xs font-medium text-[var(--text-primary)]"
@@ -674,7 +601,7 @@ function AlertsConfigTab() {
               value={feishuWebhook}
               onChange={(e) => setFeishuWebhook(e.target.value)}
               placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm outline-none focus:border-sky-500"
+              className="mt-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
             />
           </div>
 
@@ -692,7 +619,7 @@ function AlertsConfigTab() {
                 value={tgToken}
                 onChange={(e) => setTgToken(e.target.value)}
                 placeholder="123456:ABC-DEF..."
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm outline-none focus:border-sky-500"
+                className="mt-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
               />
             </div>
             <div>
@@ -708,20 +635,20 @@ function AlertsConfigTab() {
                 value={tgChatId}
                 onChange={(e) => setTgChatId(e.target.value)}
                 placeholder="-1001234567890"
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm outline-none focus:border-sky-500"
+                className="mt-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
               />
             </div>
           </div>
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-4">
-          <h3 className="text-sm font-semibold">非盘中事件规则开关</h3>
-          <div className="mt-3 space-y-3">
-            <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3">
+          <h3 className="text-xs font-semibold text-[var(--text-secondary)]">非盘中事件规则开关</h3>
+          <div className="mt-2.5 space-y-2.5">
+            <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
               <label className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-medium">SEC 8-K 重大公告即时推送</div>
-                  <div className="text-xs text-[var(--text-muted)]">
+                  <div className="text-xs font-medium">SEC 8-K 重大公告即时推送</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
                     同步发现全新 8-K 重大公告时立即推送（不依赖实时行情）
                   </div>
                 </div>
@@ -729,132 +656,121 @@ function AlertsConfigTab() {
                   type="checkbox"
                   checked={ruleSec8k}
                   onChange={(e) => setRuleSec8k(e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-sky-500"
+                  className="mt-0.5 h-4 w-4 accent-[var(--accent-brand)]"
                 />
               </label>
 
               {ruleSec8k && (
-                <label className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
+                <label className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-muted)]">
                   <span>仅推送我的自选股 ({watchlistSymbols.length} 只)</span>
                   <input
                     type="checkbox"
                     checked={ruleSec8kWatchlistOnly}
                     onChange={(e) => setRuleSec8kWatchlistOnly(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-sky-500"
+                    className="h-3.5 w-3.5 accent-[var(--accent-brand)]"
                   />
                 </label>
               )}
             </div>
 
-            <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3">
+            <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
               <div className="flex-1">
-                <div className="text-sm font-medium">每日收盘自选汇总</div>
-                <div className="text-xs text-[var(--text-muted)]">
+                <div className="text-xs font-medium">每日收盘自选汇总</div>
+                <div className="text-[11px] text-[var(--text-muted)]">
                   汇总自选股当日涨跌快照与近期快讯 / 8-K
                 </div>
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="secondary"
                   onClick={() => handleDigest("close")}
                   disabled={digestMutation.isPending}
-                  className="mt-2 inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                  className="mt-2"
                 >
                   <Send className="h-3 w-3" />
                   立即试推一份收盘汇总
-                </button>
+                </Button>
               </div>
               <input
                 type="checkbox"
                 checked={ruleCloseDigest}
                 onChange={(e) => setRuleCloseDigest(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-sky-500"
+                className="mt-0.5 h-4 w-4 accent-[var(--accent-brand)]"
               />
             </div>
 
-            <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3">
+            <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
               <div className="flex-1">
-                <div className="text-sm font-medium">盘前异动早报</div>
-                <div className="text-xs text-[var(--text-muted)]">
+                <div className="text-xs font-medium">盘前异动早报</div>
+                <div className="text-[11px] text-[var(--text-muted)]">
                   盘前集中汇总自选池催化新闻与最新行情
                 </div>
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="secondary"
                   onClick={() => handleDigest("premarket")}
                   disabled={digestMutation.isPending}
-                  className="mt-2 inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                  className="mt-2"
                 >
                   <Send className="h-3 w-3" />
                   立即试推一份盘前早报
-                </button>
+                </Button>
               </div>
               <input
                 type="checkbox"
                 checked={rulePremarketDigest}
                 onChange={(e) => setRulePremarketDigest(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-sky-500"
+                className="mt-0.5 h-4 w-4 accent-[var(--accent-brand)]"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={updateMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
-          >
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button variant="primary" onClick={handleSave} disabled={updateMutation.isPending}>
             {updateMutation.isPending ? "保存中..." : "保存配置"}
-          </button>
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={testMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] shadow-sm transition hover:bg-[var(--bg-hover)] disabled:opacity-50"
-          >
+          </Button>
+          <Button variant="secondary" onClick={handleTest} disabled={testMutation.isPending}>
             <Send className="h-3.5 w-3.5" />
             {testMutation.isPending ? "发送中..." : "发送测试推送"}
-          </button>
+          </Button>
           {statusMessage && (
-            <span className="text-xs font-medium text-[var(--text-muted)]">{statusMessage}</span>
+            <span className="text-xs text-[var(--text-muted)]">{statusMessage}</span>
           )}
         </div>
-      </div>
+      </SurfaceCard>
 
-      {/* Alert Logs */}
-      <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm">
+      <SurfaceCard className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold">最近推送记录</h2>
+          <h2 className="text-sm font-semibold">最近推送记录</h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             最近 50 条飞书与 Telegram 推送执行状态
           </p>
         </div>
 
         {logsQuery.isLoading ? (
-          <div className="py-8 text-center text-sm text-[var(--text-muted)]">加载中...</div>
+          <div className="py-8 text-center text-xs text-[var(--text-muted)]">加载中...</div>
         ) : (logsQuery.data?.items.length ?? 0) === 0 ? (
           <div className="rounded-lg border border-dashed border-[var(--border-subtle)] py-10 text-center text-xs text-[var(--text-muted)]">
             暂无推送记录。配置通道后可点击「发送测试推送」或「立即试推」验证连通性。
           </div>
         ) : (
-          <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
+          <div className="max-h-[460px] space-y-2 overflow-y-auto pr-1">
             {logsQuery.data?.items.map((log, idx) => (
               <div
                 key={`${log.created_at}-${log.channel}-${idx}`}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 text-xs"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {log.ok ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[var(--status-ok)]" />
                     ) : (
-                      <XCircle className="h-3.5 w-3.5 text-rose-500" />
+                      <XCircle className="h-3.5 w-3.5 text-[var(--status-danger)]" />
                     )}
                     <span className="font-semibold uppercase">{log.channel}</span>
-                    <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
-                      {log.rule}
-                    </span>
+                    <Badge tone="neutral">{log.rule}</Badge>
                   </div>
-                  <span className="font-mono text-[var(--text-muted)]">
+                  <span className="font-num text-[var(--text-muted)]">
                     {formatTimestampInTz(log.created_at, timezone)}
                   </span>
                 </div>
@@ -864,7 +780,7 @@ function AlertsConfigTab() {
             ))}
           </div>
         )}
-      </div>
+      </SurfaceCard>
     </div>
   );
 }

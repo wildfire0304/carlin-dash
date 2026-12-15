@@ -172,3 +172,30 @@
 - 配置完整的 `manifest.webmanifest`（`display: "standalone"`、深色启动屏 `#0B0E14`、适配 iOS/Android 的 192/512/maskable 图标）与 `meta name="theme-color"` 动态跟随深浅主题。
 - **保守 Service Worker 策略**：仅缓存 Vite 构建出的哈希静态资源与图标；**严格放行所有 `/api/*` 请求不缓存**，杜绝手机端看到过期假行情。
 - 好友通过 Safari / Chrome「添加到主屏幕」后，无浏览器地址栏干扰，打开即近似原生 App。
+
+---
+
+## 5. 全站统一 UI 原语与强制收口规范（已落地）
+
+> 所有页面及后续新功能开发必须遵守以下单一事实源，禁止在业务组件中散装手写 `sky-*`、`blue-*`、`shadow-sm` 或未定义的 shadcn 类名（`bg-card` / `bg-primary` / `border-border`）。
+
+### 5.1 唯一语义色板（`frontend/src/styles/tokens.css`）
+- **表面与边框（扁平无阴影投研终端风）**：`--bg-canvas`、`--bg-surface`、`--bg-elevated`、`--bg-hover`、`--border-subtle`、`--border-strong`。普通卡片严禁使用 `shadow-sm`，仅弹窗/抽屉/下拉浮层使用 `shadow-xl` / `shadow-2xl`。
+- **主主题色（唯一品牌蓝）**：`--accent-brand`、`--accent-brand-soft`、`--accent-brand-border`。用于主按钮、单选胶囊选中态、链接与核心强调。
+- **次主题色（辅助/宏观事件）**：`--accent-secondary`、`--accent-secondary-soft`、`--accent-secondary-border`。
+- **自选 / 提示色**：`--accent-warn`、`--accent-warn-soft`、`--accent-warn-border`（全站唯一代表「我的自选」高亮与警示）。
+- **行情涨跌色 vs 系统状态色解耦**：
+  - 行情涨跌/多空/超预期/背离一律走 `--up` / `--up-bg` 与 `--down` / `--down-bg`（随「红涨绿跌 / 绿涨红跌」自动切换）。
+  - 系统连通/推送成功失败/休市提示等非行情状态一律走 `--status-ok` / `--status-danger`。
+
+### 5.2 共享基础原语（`frontend/src/shared/ui/index.tsx`）
+- `SurfaceCard`：统一 `rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]`。
+- `Button`：`variant="primary" | "secondary" | "ghost"` × `size="sm" (h-7)` / `md (h-8)`，统一 `rounded-lg text-xs`。
+- `SegmentedTabs`：全站唯一分段 Tab 切换器（扁平槽 + 1px 描边白/暗底块，`h-7` / `h-8`）。
+- `FilterPill`：统一 `h-7 px-2.5 text-xs rounded-lg`；`mode="single"` 选中态为实心 `--accent-brand` 白字，`mode="multi"` 选中态为 `--accent-brand-soft` + 边框。
+- `Badge`：严格按 `neutral | brand | secondary | warn | up | down | ok | danger` 八类语义渲染。
+- `SearchInput`：统一 `h-8 rounded-lg text-xs` + 放大镜与一键清空。
+
+### 5.3 页面顶栏与数字规范
+- **高屏效无重复 `h1`**：一级页面名称由顶栏 `AppShell` 统一呈现，主内容区首行直接进入紧凑工具条（Tab / 周期导航 / 刷新同步），不再重复堆砌大号 `<h1>`；二级页 `/stock/:symbol` 顶栏直接显示 `个股详情 · {SYMBOL}`。
+- **等宽对齐数字**：所有价格、涨跌幅、计数、日期优先使用 `.font-num`（`tabular-nums`）。

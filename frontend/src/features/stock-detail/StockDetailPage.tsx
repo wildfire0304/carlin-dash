@@ -859,7 +859,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
         </div>
         <Link
           to={`/wire?symbol=${encodeURIComponent(symbol)}`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-sky-500 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-brand)] hover:underline"
         >
           在实时快讯中查看全部
           <ChevronRight className="h-3.5 w-3.5" />
@@ -879,7 +879,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[var(--text-muted)]">
+                  <span className="font-num text-[var(--text-muted)]">
                     {formatTimestampInTz(item.published_at, timezone)}
                   </span>
                   <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px]">
@@ -910,7 +910,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-sky-500"
+                    className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
                   >
                     原文
                     <ExternalLink className="h-3 w-3" />

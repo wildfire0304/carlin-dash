@@ -241,7 +241,7 @@ export function CalendarPage() {
                     setMonth((m) => shiftMonth(m, -1));
                   }
                 }}
-                className="rounded-lg border border-border bg-card p-1.5 hover:bg-muted"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 hover:bg-[var(--bg-hover)]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -256,7 +256,7 @@ export function CalendarPage() {
                     setMonth((m) => shiftMonth(m, 1));
                   }
                 }}
-                className="rounded-lg border border-border bg-card p-1.5 hover:bg-muted"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 hover:bg-[var(--bg-hover)]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -266,14 +266,14 @@ export function CalendarPage() {
                   setMonth(getCurrentMonth());
                   setWeekStart(getMondayOfWeek(new Date()));
                 }}
-                className="ml-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                className="ml-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-hover)]"
               >
                 今天
               </button>
             </div>
           </div>
 
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
             共 {counts.total} 事件 · {counts.earnings} 财报 · {counts.macro} 宏观 · {counts.sec_8k}{" "}
             8-K · {counts.signals} 筹码异动
             {calQuery.data?.last_synced_at &&
@@ -282,7 +282,7 @@ export function CalendarPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1 text-xs">
+          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1 text-xs">
             {(
               [
                 ["month", "月视图"],
@@ -297,8 +297,8 @@ export function CalendarPage() {
                 onClick={() => setViewMode(mode)}
                 className={`rounded-lg px-3 py-1.5 font-medium transition ${
                   viewMode === mode
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-sky-500)] shadow-sm"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-sky-500)]"
                 }`}
               >
                 {label}
@@ -309,7 +309,7 @@ export function CalendarPage() {
           <button
             type="button"
             onClick={handleCopyIcs}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)]"
             title={icsUrl}
           >
             {copiedIcs ? (
@@ -323,7 +323,7 @@ export function CalendarPage() {
           <a
             href="/api/v1/calendar/feed.ics"
             download="carlin-earnings.ics"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)]"
             title="导出全池 .ics"
           >
             <Download className="h-3.5 w-3.5" />
@@ -333,7 +333,7 @@ export function CalendarPage() {
             type="button"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
             {syncMutation.isPending ? "同步中..." : "同步"}
@@ -343,14 +343,16 @@ export function CalendarPage() {
 
       {/* Filter Bar (HuliCalendar style) */}
       {viewMode !== "archive" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-sm text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-sm text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+            <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-0.5">
               <button
                 type="button"
                 onClick={() => setOnlyWatchlist(false)}
                 className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  !onlyWatchlist ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                  !onlyWatchlist
+                    ? "bg-[var(--bg-surface)] text-[var(--text-sky-500)] shadow-sm"
+                    : "text-[var(--text-muted)]"
                 }`}
               >
                 全部标的
@@ -359,7 +361,9 @@ export function CalendarPage() {
                 type="button"
                 onClick={() => setOnlyWatchlist(true)}
                 className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  onlyWatchlist ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                  onlyWatchlist
+                    ? "bg-[var(--bg-surface)] text-[var(--text-sky-500)] shadow-sm"
+                    : "text-[var(--text-muted)]"
                 }`}
               >
                 仅自选 ({watchlistSymbols.length})
@@ -381,8 +385,8 @@ export function CalendarPage() {
                   onClick={() => toggleKind(kind)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition ${
                     active
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-border bg-muted/30 text-muted-foreground"
+                      ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]"
                   }`}
                 >
                   <span>{active ? "✓" : "○"}</span>
@@ -400,7 +404,7 @@ export function CalendarPage() {
               className={`rounded-lg border px-2.5 py-1 font-medium transition ${
                 onlyUniverse
                   ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
-                  : "border-border bg-muted/30 text-muted-foreground"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]"
               }`}
             >
               {onlyUniverse ? "仅池内 582 股" : "含全市场大盘 ≥$1B"}
@@ -411,7 +415,7 @@ export function CalendarPage() {
               className={`rounded-lg border px-2.5 py-1 font-medium transition ${
                 showSignals
                   ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                  : "border-border bg-muted/30 text-muted-foreground"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]"
               }`}
             >
               Signals {showSignals ? "开" : "关"}
@@ -456,7 +460,7 @@ export function CalendarPage() {
 
       {viewMode === "archive" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-sm">
             {(
               [
                 ["all", "全部归档"],
@@ -474,8 +478,8 @@ export function CalendarPage() {
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   archiveFilter === k
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-sky-500 text-white shadow-sm"
+                    : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-sky-500)]"
                 }`}
               >
                 {label}
@@ -483,10 +487,10 @@ export function CalendarPage() {
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+          <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-border text-muted-foreground">
+                <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
                   <th className="px-4 py-3 text-left font-medium">财报日期</th>
                   <th className="px-4 py-3 text-left font-medium">标的</th>
                   <th className="px-4 py-3 text-right font-medium">预期 EPS</th>
@@ -496,7 +500,7 @@ export function CalendarPage() {
                   <th className="px-4 py-3 text-right font-medium">背离判定</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {visibleArchiveItems.map((row) => {
                   const isWatch = watchlistSet.has(row.symbol);
                   const divMeta =
@@ -505,20 +509,26 @@ export function CalendarPage() {
                       : row.divergence === "miss_rally"
                         ? { label: "不及预期反涨", cls: "bg-emerald-500/15 text-emerald-500" }
                         : row.divergence === "aligned"
-                          ? { label: "基本同向", cls: "bg-muted text-muted-foreground" }
-                          : { label: "—", cls: "bg-muted text-muted-foreground" };
+                          ? {
+                              label: "基本同向",
+                              cls: "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
+                            }
+                          : { label: "—", cls: "bg-[var(--bg-elevated)] text-[var(--text-muted)]" };
                   return (
-                    <tr key={`${row.symbol}-${row.report_date}`} className="hover:bg-muted/40">
+                    <tr
+                      key={`${row.symbol}-${row.report_date}`}
+                      className="hover:bg-[var(--bg-elevated)]/70"
+                    >
                       <td className="px-4 py-2.5 font-mono">{row.report_date}</td>
                       <td className="px-4 py-2.5">
                         <Link
                           to={`/stock/${row.symbol}`}
-                          className="inline-flex items-center gap-1.5 font-mono font-semibold hover:text-primary"
+                          className="inline-flex items-center gap-1.5 font-mono font-semibold hover:text-sky-500"
                         >
                           {isWatch && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
                           <span>{row.symbol}</span>
                         </Link>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-[11px] text-[var(--text-muted)]">
                           {row.name} · {row.sector_cn}
                         </div>
                       </td>
@@ -538,7 +548,7 @@ export function CalendarPage() {
                             ? row.surprise_pct >= 0
                               ? "text-emerald-500"
                               : "text-rose-500"
-                            : "text-muted-foreground"
+                            : "text-[var(--text-muted)]"
                         }`}
                       >
                         {row.surprise_pct !== null && row.surprise_pct !== undefined
@@ -551,7 +561,7 @@ export function CalendarPage() {
                             ? row.post_change_pct >= 0
                               ? "text-emerald-500"
                               : "text-rose-500"
-                            : "text-muted-foreground"
+                            : "text-[var(--text-muted)]"
                         }`}
                       >
                         {row.post_change_pct !== null && row.post_change_pct !== undefined

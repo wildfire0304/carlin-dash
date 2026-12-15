@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Literal
 
-import httpx
+from curl_cffi.requests import AsyncSession
 
 NASDAQ_EARNINGS_URL = "https://api.nasdaq.com/api/calendar/earnings"
 ReportTimeKind = Literal["pre", "post", "unknown"]
@@ -48,12 +48,12 @@ def _parse_report_time(raw: Any) -> ReportTimeKind:
 
 
 async def _fetch_day(
-    client: httpx.AsyncClient,
+    session: AsyncSession[Any],
     sem: asyncio.Semaphore,
     target_date: str,
 ) -> list[NasdaqEarningsItem]:
     async with sem:
-        resp = await client.get(NASDAQ_EARNINGS_URL, params={"date": target_date})
+        resp = await session.get(NASDAQ_EARNINGS_URL, params={"date": target_date}, timeout=12)
         if resp.status_code != 200:
             return []
         payload = resp.json()
@@ -89,21 +89,12 @@ async def fetch_nasdaq_earnings_for_dates(dates: list[str]) -> list[NasdaqEarnin
     """Concurrently fetch Nasdaq earnings calendar for a list of YYYY-MM-DD dates."""
     if not dates:
         return []
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-        ),
-        "Accept": "application/json, text/plain, */*",
-        "Origin": "https://www.nasdaq.com",
-        "Referer": "https://www.nasdaq.com/",
-    }
     sem = asyncio.Semaphore(6)
     items: list[NasdaqEarningsItem] = []
 
-    async with httpx.AsyncClient(timeout=12.0, headers=headers) as client:
+    async with AsyncSession(impersonate="chrome") as session:
         batches = await asyncio.gather(
-            *[_fetch_day(client, sem, d) for d in dates],
+            *[_fetch_day(session, sem, d) for d in dates],
             return_exceptions=True,
         )
         for batch in batches:

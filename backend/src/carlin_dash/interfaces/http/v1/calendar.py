@@ -291,11 +291,12 @@ async def _sync_nasdaq_month(mongo: Any, target_month: str, today: date) -> int:
         await mongo.db["calendar_events"].bulk_write(cal_ops, ordered=False)
     if snap_ops:
         await mongo.db["market_snapshots"].bulk_write(snap_ops, ordered=False)
-    await mongo.db["calendar_month_sync"].update_one(
-        {"_id": target_month},
-        {"$set": {"synced_at": now, "count": len(items)}},
-        upsert=True,
-    )
+    if items:
+        await mongo.db["calendar_month_sync"].update_one(
+            {"_id": target_month},
+            {"$set": {"synced_at": now, "count": len(items)}},
+            upsert=True,
+        )
     return len(items)
 
 

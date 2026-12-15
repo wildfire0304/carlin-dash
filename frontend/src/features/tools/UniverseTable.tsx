@@ -29,7 +29,14 @@ type PresetKey =
 
 type ScopeKey = "all" | "core" | "ai_chain" | "theme";
 type CapKey = "all" | "mega" | "large" | "mid" | "small";
-type MaKey = "all" | "above_ma50" | "below_ma50" | "above_ma200" | "below_ma200";
+type MaKey =
+  | "all"
+  | "above_ema20"
+  | "below_ema20"
+  | "above_ma50"
+  | "below_ma50"
+  | "above_ma200"
+  | "below_ma200";
 type DdKey = "all" | "shallow" | "moderate" | "deep" | "crushed";
 type VolKey = "all" | "surge" | "mild" | "normal" | "dry";
 type RangeKey = "all" | "high" | "mid" | "low";
@@ -88,8 +95,13 @@ const SCOPES: { key: ScopeKey; label: string }[] = [
   { key: "all", label: "全池" },
   { key: "core", label: "核心龙头" },
   { key: "ai_chain", label: "AI 产业链" },
-  { key: "theme", label: "12 主题赛道" },
+  { key: "theme", label: "主题赛道" },
 ];
+
+// Mirrors backend `domain/taxonomy.py`: curated seed keys are bare, GICS fallbacks
+// carry this prefix, and symbols with neither land in the unclassified bucket.
+const GICS_PREFIX = "gics_";
+const UNCLASSIFIED_SECTOR = "unclassified";
 
 const CAP_BUCKETS: { key: CapKey; label: string }[] = [
   { key: "all", label: "全部" },
@@ -101,6 +113,8 @@ const CAP_BUCKETS: { key: CapKey; label: string }[] = [
 
 const MA_BUCKETS: { key: MaKey; label: string }[] = [
   { key: "all", label: "全部" },
+  { key: "above_ema20", label: "站上 EMA20" },
+  { key: "below_ema20", label: "跌破 EMA20" },
   { key: "above_ma50", label: "站上 MA50" },
   { key: "below_ma50", label: "跌破 MA50" },
   { key: "above_ma200", label: "站上 MA200" },
@@ -204,6 +218,7 @@ function matchesScope(item: ScreenerItem, f: FilterState): boolean {
     return f.aiStage === "all" || item.ai_chain_stage_key === f.aiStage;
   }
   if (f.scope === "theme") {
+    if (f.sector === UNCLASSIFIED_SECTOR) return !item.sector_key;
     if (!item.sector_key) return false;
     return f.sector === "all" || item.sector_key === f.sector;
   }
@@ -222,8 +237,11 @@ function matchesCap(item: ScreenerItem, key: CapKey): boolean {
 
 function matchesMa(item: ScreenerItem, key: MaKey): boolean {
   if (key === "all") return true;
+  const ema20 = num(item.ema20);
   const ma50 = num(item.ma50);
   const ma200 = num(item.ma200);
+  if (key === "above_ema20") return ema20 !== null && item.price >= ema20;
+  if (key === "below_ema20") return ema20 !== null && item.price < ema20;
   if (key === "above_ma50") return ma50 !== null && item.price >= ma50;
   if (key === "below_ma50") return ma50 !== null && item.price < ma50;
   if (key === "above_ma200") return ma200 !== null && item.price >= ma200;
@@ -348,6 +366,16 @@ export function UniverseTable({
   const [sort, setSort] = useState<SortKey>("market_cap");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [visibleCount, setVisibleCount] = useState(60);
+
+  const curatedSectors = useMemo(
+    () => sectors.filter((s) => !s.key.startsWith(GICS_PREFIX) && s.key !== UNCLASSIFIED_SECTOR),
+    [sectors],
+  );
+  const gicsSectors = useMemo(
+    () => sectors.filter((s) => s.key.startsWith(GICS_PREFIX)),
+    [sectors],
+  );
+  const unclassifiedSector = sectors.find((s) => s.key === UNCLASSIFIED_SECTOR);
 
   const patch = (next: Partial<FilterState>) => {
     setFilters((prev) => ({ ...prev, ...next }));
@@ -522,22 +550,43 @@ export function UniverseTable({
           )}
 
           {filters.scope === "theme" && (
-            <BucketRow label="主题赛道">
-              <Pill
-                label="全部赛道"
-                active={filters.sector === "all"}
-                onClick={() => patch({ sector: "all" })}
-              />
-              {sectors.map((sec) => (
+            <>
+              <BucketRow label="主题赛道">
                 <Pill
-                  key={sec.key}
-                  label={sec.label}
-                  count={sec.count}
-                  active={filters.sector === sec.key}
-                  onClick={() => patch({ sector: sec.key })}
+                  label="全部赛道"
+                  active={filters.sector === "all"}
+                  onClick={() => patch({ sector: "all" })}
                 />
-              ))}
-            </BucketRow>
+                {curatedSectors.map((sec) => (
+                  <Pill
+                    key={sec.key}
+                    label={sec.label}
+                    count={sec.count}
+                    active={filters.sector === sec.key}
+                    onClick={() => patch({ sector: sec.key })}
+                  />
+                ))}
+              </BucketRow>
+              <BucketRow label="GICS 大类">
+                {gicsSectors.map((sec) => (
+                  <Pill
+                    key={sec.key}
+                    label={sec.label}
+                    count={sec.count}
+                    active={filters.sector === sec.key}
+                    onClick={() => patch({ sector: sec.key })}
+                  />
+                ))}
+                {unclassifiedSector && (
+                  <Pill
+                    label="未分类"
+                    count={unclassifiedSector.count}
+                    active={filters.sector === UNCLASSIFIED_SECTOR}
+                    onClick={() => patch({ sector: UNCLASSIFIED_SECTOR })}
+                  />
+                )}
+              </BucketRow>
+            </>
           )}
 
           <BucketRow label="市值">

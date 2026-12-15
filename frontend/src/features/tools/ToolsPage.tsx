@@ -3,8 +3,10 @@ import { UniverseTable } from "@/features/tools/UniverseTable";
 import { useScreenerUniverse } from "@/features/tools/api";
 import { RefreshCw, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export function ToolsPage() {
+  const navigate = useNavigate();
   const { data, isLoading, isError, refetch, isFetching } = useScreenerUniverse();
   const [peekSymbol, setPeekSymbol] = useState<string | null>(null);
 
@@ -93,7 +95,7 @@ export function ToolsPage() {
           items={items}
           aiStages={data?.ai_stages ?? []}
           sectors={data?.sectors ?? []}
-          onPeek={setPeekSymbol}
+          onPeek={(sym) => navigate(`/stock/${encodeURIComponent(sym)}`)}
         />
       )}
 

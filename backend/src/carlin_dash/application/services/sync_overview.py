@@ -18,6 +18,7 @@ from carlin_dash.domain.metrics import compute_ema, compute_ticker_levels, compu
 from carlin_dash.domain.models import JobStatus, MarketRegime
 from carlin_dash.domain.rotation import SectorRotationInput, compute_sector_rotation
 from carlin_dash.domain.sentiment import compute_four_factor_sentiment
+from carlin_dash.domain.taxonomy import gics_sector_key
 
 logger = structlog.get_logger(__name__)
 
@@ -307,6 +308,12 @@ class OverviewSyncService:
             for sym in sec.symbols:
                 symbol_to_sector[sym] = (sec.key, sec.name_cn)
 
+        symbol_to_ai: dict[str, tuple[str, str, str]] = {}
+        for stage in ai_chain.stages:
+            for sub in stage.subsectors:
+                for sym in sub.symbols:
+                    symbol_to_ai.setdefault(sym, (stage.key, stage.name_cn, sub.name_cn))
+
         sp500_meta = {item.symbol: item for item in sp500_list}
         bench_meta = {b.symbol: b for b in seed.benchmarks}
 
@@ -342,20 +349,27 @@ class OverviewSyncService:
             as_of_date = batch_1y.latest_date_by_symbol[sym]
             b_meta = bench_meta.get(sym)
             sec_info = symbol_to_sector.get(sym)
+            ai_info = symbol_to_ai.get(sym)
             sp_item = sp500_meta.get(sym)
             mcap = market_caps.get(sym)
+            gics_key = gics_sector_key(sp_item.gics_sector if sp_item else None)
 
             doc = {
                 "symbol": sym,
                 "name": b_meta.name if b_meta else (sp_item.name if sp_item else sym),
                 "name_cn": b_meta.name_cn if b_meta else sym,
                 "category": b_meta.category if b_meta else "equity",
-                "sector": sec_info[0] if sec_info else None,
+                # Curated 12-theme sector wins; everything else falls back to its GICS
+                # bucket so the 主题赛道 filter can see the whole universe, not just 100.
+                "sector": sec_info[0] if sec_info else gics_key,
                 "sector_cn": sec_info[1]
                 if sec_info
                 else (sp_item.gics_sector_cn if sp_item else None),
                 "gics_sector": sp_item.gics_sector if sp_item else None,
                 "gics_sector_cn": sp_item.gics_sector_cn if sp_item else None,
+                "ai_chain_stage_key": ai_info[0] if ai_info else None,
+                "ai_chain_stage_cn": ai_info[1] if ai_info else None,
+                "ai_chain_subsector_cn": ai_info[2] if ai_info else None,
                 "is_sp500": sp_item is not None,
                 "market_cap": mcap,
                 "as_of_date": as_of_date,

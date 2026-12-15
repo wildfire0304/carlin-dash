@@ -1,9 +1,14 @@
+import asyncio
+from datetime import datetime, timedelta
+from functools import partial
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, load_seed_config
+from carlin_dash.application.singleflight import Singleflight
+from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import (
     SignalBadgeKind,
     classify_quad_signal,
@@ -11,8 +16,12 @@ from carlin_dash.domain.metrics import (
     compute_ema,
     compute_rsi,
 )
+from carlin_dash.domain.taxonomy import UNCLASSIFIED_KEY
+from carlin_dash.interfaces.http.v1.watchlist import _fetch_enrichments_sync
 
 router = APIRouter(prefix="/screener", tags=["screener"])
+_leader_ext_flight = Singleflight()
+EXT_QUOTE_TTL = timedelta(minutes=5)
 
 # Curated 45 high-attention bellwether US stocks for Tab 1 (核心龙头点位)
 CORE_LEADER_SYMBOLS: tuple[str, ...] = (
@@ -49,6 +58,7 @@ CORE_LEADER_SYMBOLS: tuple[str, ...] = (
     "COHR",
     "LITE",
     # AI Software & Cybersecurity
+    "ANT",
     "PLTR",
     "CRM",
     "NOW",
@@ -60,6 +70,7 @@ CORE_LEADER_SYMBOLS: tuple[str, ...] = (
     "VST",
     "GEV",
     "BE",
+    "SPCX",
     "RKLB",
     # Crypto, Biotech, Finance & Consumer Bellwethers
     "COIN",
@@ -300,12 +311,51 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
         },
     )
 
+    docs_list: list[dict[str, Any]] = [doc async for doc in cursor]
+
+    # Refresh extended-hours quotes for the 45 core leaders if older than 5 minutes
+    now = utc_now()
+    stale_leaders: list[str] = []
+    docs_by_sym: dict[str, dict[str, Any]] = {}
+    for doc in docs_list:
+        sym = str(doc["symbol"])
+        docs_by_sym[sym] = doc
+        if sym in _CORE_LEADER_RANK:
+            ext_fetched_at = (doc.get("ext_quote") or {}).get("fetched_at")
+            if (
+                not isinstance(ext_fetched_at, datetime)
+                or (now - ensure_utc(ext_fetched_at)) >= EXT_QUOTE_TTL
+            ):
+                stale_leaders.append(sym)
+
+    if stale_leaders:
+        enrich_key = f"leaders_ext:{','.join(sorted(stale_leaders))}"
+        enriched_map = await _leader_ext_flight.do(
+            enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, stale_leaders)
+        )
+        for sym, info in enriched_map.items():
+            update_fields: dict[str, Any] = {"enriched_at": now}
+            if info.get("valuation"):
+                update_fields["valuation"] = info["valuation"]
+            if info.get("ext_price") is not None:
+                update_fields["ext_quote"] = {
+                    "session": info.get("ext_session"),
+                    "price": info.get("ext_price"),
+                    "change_pct": info.get("ext_change_pct"),
+                    "fetched_at": now,
+                }
+            if info.get("adx14") is not None:
+                update_fields["adx14"] = info["adx14"]
+            await mongo.db["market_snapshots"].update_one({"symbol": sym}, {"$set": update_fields})
+            if sym in docs_by_sym:
+                docs_by_sym[sym].update(update_fields)
+
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}
     stage_counts: dict[str, int] = {}
     latest_date: str | None = None
 
-    async for doc in cursor:
+    for doc in docs_list:
         item = _build_item(doc, qqq_ret_1m, ai_lookup)
         items.append(item)
         if item.sector_key:
@@ -318,11 +368,28 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     # Default sort: market_cap desc (None last)
     items.sort(key=lambda x: x.market_cap or -1.0, reverse=True)
 
+    curated_keys = {k for k, _ in sector_order}
+    sector_label: dict[str, str] = {}
+    for item in items:
+        if item.sector_key:
+            sector_label.setdefault(item.sector_key, item.sector_cn)
+
     sector_options = [
         FilterOptionDTO(key=k, label=lbl, count=sector_counts.get(k, 0))
         for k, lbl in sector_order
         if sector_counts.get(k, 0) > 0
     ]
+    # GICS fallback buckets (and any legacy key outside the seed) trail the curated 12.
+    sector_options += [
+        FilterOptionDTO(key=k, label=sector_label.get(k, k), count=n)
+        for k, n in sorted(sector_counts.items(), key=lambda kv: -kv[1])
+        if k not in curated_keys
+    ]
+    unclassified_count = sum(1 for item in items if not item.sector_key)
+    if unclassified_count:
+        sector_options.append(
+            FilterOptionDTO(key=UNCLASSIFIED_KEY, label="未分类", count=unclassified_count)
+        )
     stage_options = [
         FilterOptionDTO(key=k, label=lbl, count=stage_counts.get(k, 0))
         for k, lbl in ai_stage_order

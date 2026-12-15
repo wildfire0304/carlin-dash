@@ -29,6 +29,7 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 _TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
 ENRICH_TTL = timedelta(hours=6)
+EXT_QUOTE_TTL = timedelta(minutes=5)
 
 InsiderWindowStatus = Literal["blackout", "approaching", "open", "unknown"]
 
@@ -337,7 +338,7 @@ async def get_watchlist_quotes(
             else:
                 missing.append(sym)
 
-    # Enrich stale/missing extended-hours & next earnings dates (cached 6h in MongoDB)
+    # Enrich stale/missing extended-hours (5m TTL) & earnings/valuation (6h TTL)
     now = utc_now()
     to_enrich: list[str] = []
     for sym in unique_syms:
@@ -345,12 +346,17 @@ async def get_watchlist_quotes(
         if not doc:
             continue
         enriched_at = doc.get("enriched_at")
-        is_fresh = (
+        is_enrich_fresh = (
             isinstance(enriched_at, datetime)
             and (now - ensure_utc(enriched_at)) < ENRICH_TTL
             and "valuation" in doc
         )
-        if refresh_events or not is_fresh:
+        ext_fetched_at = (doc.get("ext_quote") or {}).get("fetched_at")
+        is_ext_fresh = (
+            isinstance(ext_fetched_at, datetime)
+            and (now - ensure_utc(ext_fetched_at)) < EXT_QUOTE_TTL
+        )
+        if refresh_events or not is_enrich_fresh or not is_ext_fresh:
             to_enrich.append(sym)
 
     if to_enrich:
@@ -368,6 +374,7 @@ async def get_watchlist_quotes(
                     "session": info.get("ext_session"),
                     "price": info.get("ext_price"),
                     "change_pct": info.get("ext_change_pct"),
+                    "fetched_at": now,
                 }
             if info.get("next_earnings_date"):
                 update_fields["next_earnings_date"] = info["next_earnings_date"]

@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 
 import structlog
@@ -17,6 +17,10 @@ from carlin_dash.adapters.providers.bubbleseek import (
     fetch_bubbleseek_messages,
 )
 from carlin_dash.adapters.providers.sec_8k import Sec8kRawItem, fetch_recent_sec_8k
+from carlin_dash.adapters.providers.yfinance_news import (
+    YFinanceNewsRawItem,
+    fetch_yfinance_stock_news,
+)
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.wire import (
@@ -34,7 +38,8 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/wire", tags=["wire"])
 _wire_sync_flight = Singleflight()
 
-WireSource = Literal["bubbleseek", "sec_8k"]
+WireSource = Literal["bubbleseek", "sec_8k", "yfinance"]
+SYMBOL_FALLBACK_TTL = timedelta(hours=6)
 
 
 class WireItemDTO(BaseModel):
@@ -277,6 +282,90 @@ async def _run_wire_sync(mongo: Any) -> WireSyncResponse:
     )
 
 
+async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
+    yf_res, sec_res = await asyncio.gather(
+        fetch_yfinance_stock_news(symbol, limit=15),
+        fetch_recent_sec_8k([symbol], days=90, limit=10),
+        return_exceptions=True,
+    )
+    yf_items: list[YFinanceNewsRawItem] = yf_res if isinstance(yf_res, list) else []
+    sec_items: list[Sec8kRawItem] = sec_res if isinstance(sec_res, list) else []
+    if isinstance(yf_res, Exception):
+        logger.warning("yfinance_news_fetch_failed", symbol=symbol, error=str(yf_res))
+    if isinstance(sec_res, Exception):
+        logger.warning("sec8k_symbol_fetch_failed", symbol=symbol, error=str(sec_res))
+
+    now = utc_now()
+    ops: list[UpdateOne] = []
+    for item in yf_items:
+        ops.append(
+            UpdateOne(
+                {"external_id": item.external_id},
+                {
+                    "$set": {
+                        "external_id": item.external_id,
+                        "source": "yfinance",
+                        "text": item.text,
+                        "symbols": [symbol],
+                        "category": classify_category(item.text, source="yfinance"),
+                        "sentiment": classify_sentiment(item.text),
+                        "published_at": ensure_utc(item.published_at),
+                        "url": item.url,
+                        "synced_at": now,
+                    }
+                },
+                upsert=True,
+            )
+        )
+    for sec_item in sec_items:
+        ops.append(
+            UpdateOne(
+                {"external_id": sec_item.external_id},
+                {
+                    "$set": {
+                        "external_id": sec_item.external_id,
+                        "source": "sec_8k",
+                        "text": sec_item.text,
+                        "symbols": [sec_item.symbol],
+                        "category": "sec_8k",
+                        "sentiment": classify_sentiment(sec_item.text),
+                        "published_at": ensure_utc(sec_item.published_at),
+                        "url": sec_item.url,
+                        "synced_at": now,
+                    }
+                },
+                upsert=True,
+            )
+        )
+    if ops:
+        await mongo.db["wire_items"].bulk_write(ops, ordered=False)
+    await mongo.db["wire_symbol_sync"].update_one(
+        {"_id": symbol},
+        {"$set": {"synced_at": now}},
+        upsert=True,
+    )
+
+
+async def _ensure_symbol_wire_cached(mongo: Any, symbol: str) -> None:
+    existing_count = await mongo.db["wire_items"].count_documents({"symbols": symbol})
+    if existing_count >= 3:
+        return
+    cache_doc = await mongo.db["wire_symbol_sync"].find_one({"_id": symbol})
+    if (
+        cache_doc
+        and isinstance(cache_doc.get("synced_at"), datetime)
+        and utc_now() - ensure_utc(cache_doc["synced_at"]) < SYMBOL_FALLBACK_TTL
+    ):
+        return
+    try:
+        await _wire_sync_flight.do(
+            f"wire-symbol:{symbol}",
+            lambda: _sync_symbol_fallback(mongo, symbol),
+        )
+    except Exception as exc:
+        logger.warning("wire_symbol_fallback_failed", symbol=symbol, error=str(exc))
+
+
 @router.get("/feed", response_model=WireFeedResponse, operation_id="getWireFeed")
 async def get_wire_feed(
     request: Request,
@@ -298,7 +387,9 @@ async def get_wire_feed(
 
     query: dict[str, Any] = {}
     if symbol:
-        query["symbols"] = symbol.strip().upper()
+        clean_sym = symbol.strip().upper()
+        await _ensure_symbol_wire_cached(mongo, clean_sym)
+        query["symbols"] = clean_sym
     if category:
         query["category"] = category
     if sentiment:
@@ -315,10 +406,18 @@ async def get_wire_feed(
             utc_synced = ensure_utc(synced_at)
             if last_synced is None or utc_synced > last_synced:
                 last_synced = utc_synced
+        raw_source = str(d.get("source") or "")
+        item_source: WireSource = (
+            "sec_8k"
+            if raw_source == "sec_8k"
+            else "yfinance"
+            if raw_source == "yfinance"
+            else "bubbleseek"
+        )
         items.append(
             WireItemDTO(
                 external_id=str(d["external_id"]),
-                source="sec_8k" if d.get("source") == "sec_8k" else "bubbleseek",
+                source=item_source,
                 text=str(d.get("text") or ""),
                 symbols=[str(s) for s in d.get("symbols", [])],
                 category=d.get("category", "news"),

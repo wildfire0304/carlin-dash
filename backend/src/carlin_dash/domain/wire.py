@@ -212,6 +212,9 @@ _EARNINGS_KEYWORDS = (
     "EPS",
     "Guidance",
     "guidance",
+    "earnings",
+    "revenue",
+    "quarter",
     "Q1",
     "Q2",
     "Q3",
@@ -303,6 +306,12 @@ _BULLISH_KEYWORDS = (
     "中标",
     "beat",
     "upgrade",
+    "surge",
+    "soar",
+    "rally",
+    "buyback",
+    "bullish",
+    "record high",
 )
 
 _BEARISH_KEYWORDS = (
@@ -333,6 +342,14 @@ _BEARISH_KEYWORDS = (
     "召回",
     "miss",
     "downgrade",
+    "plunge",
+    "slump",
+    "drop",
+    "fall",
+    "layoff",
+    "lawsuit",
+    "probe",
+    "bearish",
 )
 
 _CASHTAG_RE = re.compile(r"\$([A-Z]{1,5}(?:[.-][A-Z])?)\b")

@@ -338,7 +338,7 @@ export function WirePage() {
                               : "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400"
                           }`}
                         >
-                          {isSec ? "SEC 8-K" : "市场快讯"}
+                          {isSec ? "SEC 8-K" : item.source === "yfinance" ? "个股资讯" : "市场快讯"}
                         </span>
                         <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
                           {CATEGORY_LABEL[item.category]}

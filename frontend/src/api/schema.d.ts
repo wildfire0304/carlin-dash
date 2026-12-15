@@ -1571,7 +1571,7 @@ export interface components {
        * Source
        * @enum {string}
        */
-      source: "bubbleseek" | "sec_8k";
+      source: "bubbleseek" | "sec_8k" | "yfinance";
       /** Text */
       text: string;
       /** Symbols */

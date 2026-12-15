@@ -180,6 +180,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chips/shorts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Short Interest */
+    get: operations["getShortInterest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chips/ownership": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Institutional Ownership */
+    get: operations["getInstitutionalOwnership"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chips/ownership/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sync Chips Ownership */
+    post: operations["syncChipsOwnership"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -502,6 +553,52 @@ export interface components {
       drawdown_52w_pct: number;
       /** Sparkline 30D */
       sparkline_30d: number[];
+    };
+    /** OwnershipItemDTO */
+    OwnershipItemDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name?: string | null;
+      /** Sector Cn */
+      sector_cn?: string | null;
+      /** Inst Own Pct */
+      inst_own_pct?: number | null;
+      /** Prev Inst Own Pct */
+      prev_inst_own_pct?: number | null;
+      /** Inst Delta Pct */
+      inst_delta_pct?: number | null;
+      /** Insider Own Pct */
+      insider_own_pct?: number | null;
+      /** Top3 Pct */
+      top3_pct?: number | null;
+      /** Top Holders */
+      top_holders: components["schemas"]["TopHolderDTO"][];
+      /** Period Date */
+      period_date?: string | null;
+    };
+    /** OwnershipListResponse */
+    OwnershipListResponse: {
+      /** Total Count */
+      total_count: number;
+      /** Comparable Count */
+      comparable_count: number;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Items */
+      items: components["schemas"]["OwnershipItemDTO"][];
+    };
+    /** OwnershipSyncResponse */
+    OwnershipSyncResponse: {
+      /** Synced Symbols */
+      synced_symbols: number;
+      /** Updated Count */
+      updated_count: number;
+      /**
+       * Synced At
+       * Format: date-time
+       */
+      synced_at: string;
     };
     /** PeerDTO */
     PeerDTO: {
@@ -831,6 +928,36 @@ export interface components {
       degraded_factors: string[];
       cnn?: components["schemas"]["CnnComparisonDTO"] | null;
     };
+    /** ShortInterestItemDTO */
+    ShortInterestItemDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name?: string | null;
+      /** Sector Cn */
+      sector_cn?: string | null;
+      /** Short Pct Float */
+      short_pct_float?: number | null;
+      /** Shares Short */
+      shares_short?: number | null;
+      /** Shares Short Prior */
+      shares_short_prior?: number | null;
+      /** Short Delta Pct */
+      short_delta_pct?: number | null;
+      /** Short Ratio */
+      short_ratio?: number | null;
+      /** Short Date */
+      short_date?: string | null;
+    };
+    /** ShortInterestListResponse */
+    ShortInterestListResponse: {
+      /** Total Count */
+      total_count: number;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Items */
+      items: components["schemas"]["ShortInterestItemDTO"][];
+    };
     /** StockDetailResponse */
     StockDetailResponse: {
       /** Symbol */
@@ -1011,6 +1138,15 @@ export interface components {
        * Format: date-time
        */
       updated_at_utc: string;
+    };
+    /** TopHolderDTO */
+    TopHolderDTO: {
+      /** Holder */
+      holder: string;
+      /** Pct Held */
+      pct_held?: number | null;
+      /** Shares */
+      shares?: number | null;
     };
     /** ValidationError */
     ValidationError: {
@@ -1428,6 +1564,78 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["InsiderSyncResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getShortInterest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShortInterestListResponse"];
+        };
+      };
+    };
+  };
+  getInstitutionalOwnership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnershipListResponse"];
+        };
+      };
+    };
+  };
+  syncChipsOwnership: {
+    parameters: {
+      query?: {
+        /** @description Optional comma-separated symbols; defaults to core leaders */
+        symbols?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnershipSyncResponse"];
         };
       };
       /** @description Validation Error */

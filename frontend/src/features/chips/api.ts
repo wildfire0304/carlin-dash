@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export type InsiderTradeItem = components["schemas"]["InsiderTradeDTO"];
 export type InsiderListResponse = components["schemas"]["InsiderListResponse"];
+export type ShortInterestItem = components["schemas"]["ShortInterestItemDTO"];
+export type OwnershipItem = components["schemas"]["OwnershipItemDTO"];
 
 export function useInsiderTrades(symbol?: string) {
   return useQuery({
@@ -36,6 +38,53 @@ export function useSyncInsiderTrades() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["chips", "insider"] });
+    },
+  });
+}
+
+export function useShortInterest() {
+  return useQuery({
+    queryKey: ["chips", "shorts"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/chips/shorts");
+      if (error || !data) {
+        throw error ?? new Error("Failed to load short interest");
+      }
+      return data;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useInstitutionalOwnership() {
+  return useQuery({
+    queryKey: ["chips", "ownership"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/chips/ownership");
+      if (error || !data) {
+        throw error ?? new Error("Failed to load institutional ownership");
+      }
+      return data;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useSyncChipsOwnership() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await apiClient.POST("/api/v1/chips/ownership/sync", {});
+      if (error || !data) {
+        throw error ?? new Error("Failed to sync chips ownership");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["chips", "shorts"] });
+      qc.invalidateQueries({ queryKey: ["chips", "ownership"] });
     },
   });
 }

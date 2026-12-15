@@ -1,8 +1,11 @@
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 import structlog
+import yfinance as yf
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 from pymongo import UpdateOne
@@ -16,6 +19,7 @@ from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/chips", tags=["chips"])
 _insider_sync_flight = Singleflight()
+_ownership_sync_flight = Singleflight()
 _sec_provider = SecForm4Provider()
 
 
@@ -212,4 +216,339 @@ async def sync_insider_trades(
 
     return await _insider_sync_flight.do(
         f"insider_sync:{','.join(sorted(target_syms))}", _do_sync
+    )
+
+
+class ShortInterestItemDTO(BaseModel):
+    symbol: str
+    name: str | None = None
+    sector_cn: str | None = None
+    short_pct_float: float | None = None
+    shares_short: float | None = None
+    shares_short_prior: float | None = None
+    short_delta_pct: float | None = None
+    short_ratio: float | None = None
+    short_date: str | None = None
+
+
+class ShortInterestListResponse(BaseModel):
+    total_count: int
+    last_synced_at: datetime | None = None
+    items: list[ShortInterestItemDTO]
+
+
+class TopHolderDTO(BaseModel):
+    holder: str
+    pct_held: float | None = None
+    shares: float | None = None
+
+
+class OwnershipItemDTO(BaseModel):
+    symbol: str
+    name: str | None = None
+    sector_cn: str | None = None
+    inst_own_pct: float | None = None
+    prev_inst_own_pct: float | None = None
+    inst_delta_pct: float | None = None
+    insider_own_pct: float | None = None
+    top3_pct: float | None = None
+    top_holders: list[TopHolderDTO]
+    period_date: str | None = None
+
+
+class OwnershipListResponse(BaseModel):
+    total_count: int
+    comparable_count: int
+    last_synced_at: datetime | None = None
+    items: list[OwnershipItemDTO]
+
+
+class OwnershipSyncResponse(BaseModel):
+    synced_symbols: int
+    updated_count: int
+    synced_at: datetime
+
+
+def _pct_norm(val: Any) -> float | None:
+    if val is None:
+        return None
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return None
+    if num <= 1.5:
+        num *= 100.0
+    return round(num, 2)
+
+
+def _fetch_chips_single(symbol: str) -> tuple[str, dict[str, Any]]:
+    result: dict[str, Any] = {}
+    try:
+        t = yf.Ticker(symbol)
+        info = t.info or {}
+
+        shares_short = info.get("sharesShort")
+        shares_prior = info.get("sharesShortPriorMonth")
+        short_pct = _pct_norm(info.get("shortPercentOfFloat"))
+        if short_pct is None and shares_short and info.get("floatShares"):
+            short_pct = round(float(shares_short) / float(info["floatShares"]) * 100.0, 2)
+
+        short_delta_pct: float | None = None
+        if shares_short and shares_prior and float(shares_prior) > 0:
+            short_delta_pct = round(
+                (float(shares_short) - float(shares_prior)) / float(shares_prior) * 100.0, 2
+            )
+
+        raw_short_dt = info.get("dateShortInterest")
+        short_date: str | None = None
+        if isinstance(raw_short_dt, (int, float)) and raw_short_dt > 0:
+            short_date = datetime.fromtimestamp(float(raw_short_dt), tz=UTC).strftime(
+                "%Y-%m-%d"
+            )
+
+        inst_own_pct = _pct_norm(info.get("heldPercentInstitutions"))
+        insider_own_pct = _pct_norm(info.get("heldPercentInsiders"))
+
+        top_holders: list[dict[str, Any]] = []
+        top3_sum = 0.0
+        has_top3 = False
+        try:
+            ih = t.institutional_holders
+            if ih is not None and not ih.empty:
+                for _idx, row in ih.head(5).iterrows():
+                    holder_name = str(row.get("Holder") or "").strip()
+                    pct_raw = row.get("pctHeld") if "pctHeld" in row else row.get("% Out")
+                    pct_val = _pct_norm(pct_raw)
+                    shares_val = row.get("Shares")
+                    if holder_name:
+                        top_holders.append(
+                            {
+                                "holder": holder_name,
+                                "pct_held": pct_val,
+                                "shares": float(shares_val) if shares_val is not None else None,
+                            }
+                        )
+                        if len(top_holders) <= 3 and pct_val is not None:
+                            top3_sum += pct_val
+                            has_top3 = True
+        except Exception:
+            pass
+
+        result = {
+            "short_pct_float": short_pct,
+            "shares_short": float(shares_short) if shares_short is not None else None,
+            "shares_short_prior": float(shares_prior) if shares_prior is not None else None,
+            "short_delta_pct": short_delta_pct,
+            "short_ratio": round(float(info["shortRatio"]), 2)
+            if info.get("shortRatio") is not None
+            else None,
+            "short_date": short_date,
+            "inst_own_pct": inst_own_pct,
+            "insider_own_pct": insider_own_pct,
+            "top3_pct": round(top3_sum, 2) if has_top3 else None,
+            "top_holders": top_holders,
+        }
+    except Exception as exc:
+        logger.warning("chips.ownership_fetch_failed", symbol=symbol, error=str(exc))
+    return symbol, result
+
+
+def _fetch_chips_batch_sync(symbols: list[str]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for sym, payload in pool.map(_fetch_chips_single, symbols):
+            if payload:
+                out[sym] = payload
+    return out
+
+
+@router.get(
+    "/shorts",
+    response_model=ShortInterestListResponse,
+    operation_id="getShortInterest",
+)
+async def get_short_interest(request: Request) -> ShortInterestListResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    cursor = mongo.db["market_snapshots"].find(
+        {"chips.short_pct_float": {"$ne": None}},
+        {"symbol": 1, "name": 1, "sector_cn": 1, "chips": 1},
+    )
+    items: list[ShortInterestItemDTO] = []
+    last_synced: datetime | None = None
+    async for d in cursor:
+        c = d.get("chips") or {}
+        synced_at = c.get("synced_at")
+        if isinstance(synced_at, datetime) and (last_synced is None or synced_at > last_synced):
+            last_synced = synced_at
+        items.append(
+            ShortInterestItemDTO(
+                symbol=str(d["symbol"]),
+                name=d.get("name"),
+                sector_cn=d.get("sector_cn"),
+                short_pct_float=c.get("short_pct_float"),
+                shares_short=c.get("shares_short"),
+                shares_short_prior=c.get("shares_short_prior"),
+                short_delta_pct=c.get("short_delta_pct"),
+                short_ratio=c.get("short_ratio"),
+                short_date=c.get("short_date"),
+            )
+        )
+    items.sort(key=lambda x: x.short_pct_float or -1.0, reverse=True)
+    return ShortInterestListResponse(
+        total_count=len(items), last_synced_at=last_synced, items=items
+    )
+
+
+@router.get(
+    "/ownership",
+    response_model=OwnershipListResponse,
+    operation_id="getInstitutionalOwnership",
+)
+async def get_institutional_ownership(request: Request) -> OwnershipListResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    cursor = mongo.db["market_snapshots"].find(
+        {"chips.inst_own_pct": {"$ne": None}},
+        {"symbol": 1, "name": 1, "sector_cn": 1, "chips": 1},
+    )
+    docs = [d async for d in cursor]
+
+    # Look up prior archived periods per symbol for QoQ delta
+    syms = [str(d["symbol"]) for d in docs]
+    prev_map: dict[str, float] = {}
+    if syms:
+        arch_cursor = (
+            mongo.db["institutional_archive"]
+            .find({"symbol": {"$in": syms}})
+            .sort([("symbol", 1), ("period_date", -1)])
+        )
+        seen_periods: dict[str, list[float]] = {}
+        async for a in arch_cursor:
+            sym = str(a["symbol"])
+            pct = a.get("inst_own_pct")
+            if pct is not None:
+                seen_periods.setdefault(sym, []).append(float(pct))
+        for sym, vals in seen_periods.items():
+            if len(vals) >= 2:
+                prev_map[sym] = vals[1]
+
+    items: list[OwnershipItemDTO] = []
+    last_synced: datetime | None = None
+    comparable = 0
+    for d in docs:
+        sym = str(d["symbol"])
+        c = d.get("chips") or {}
+        synced_at = c.get("synced_at")
+        if isinstance(synced_at, datetime) and (last_synced is None or synced_at > last_synced):
+            last_synced = synced_at
+
+        inst_pct = c.get("inst_own_pct")
+        prev_pct = prev_map.get(sym)
+        delta_pct: float | None = None
+        if inst_pct is not None and prev_pct is not None:
+            delta_pct = round(float(inst_pct) - prev_pct, 2)
+            comparable += 1
+
+        holders = [
+            TopHolderDTO(
+                holder=str(h.get("holder") or ""),
+                pct_held=h.get("pct_held"),
+                shares=h.get("shares"),
+            )
+            for h in (c.get("top_holders") or [])
+        ]
+        items.append(
+            OwnershipItemDTO(
+                symbol=sym,
+                name=d.get("name"),
+                sector_cn=d.get("sector_cn"),
+                inst_own_pct=inst_pct,
+                prev_inst_own_pct=prev_pct,
+                inst_delta_pct=delta_pct,
+                insider_own_pct=c.get("insider_own_pct"),
+                top3_pct=c.get("top3_pct"),
+                top_holders=holders,
+                period_date=c.get("period_date"),
+            )
+        )
+
+    items.sort(key=lambda x: x.inst_own_pct or -1.0, reverse=True)
+    return OwnershipListResponse(
+        total_count=len(items),
+        comparable_count=comparable,
+        last_synced_at=last_synced,
+        items=items,
+    )
+
+
+@router.post(
+    "/ownership/sync",
+    response_model=OwnershipSyncResponse,
+    operation_id="syncChipsOwnership",
+)
+async def sync_chips_ownership(
+    request: Request,
+    symbols: str = Query(
+        default="", description="Optional comma-separated symbols; defaults to core leaders"
+    ),
+) -> OwnershipSyncResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    target_syms = (
+        [s.strip().upper() for s in symbols.split(",") if s.strip()]
+        if symbols.strip()
+        else list(CORE_LEADER_SYMBOLS)
+    )
+
+    async def _do_sync() -> OwnershipSyncResponse:
+        batch = await asyncio.to_thread(_fetch_chips_batch_sync, target_syms)
+        now = utc_now()
+        period_date = now.strftime("%Y-%m-%d")
+
+        snap_ops: list[UpdateOne] = []
+        arch_ops: list[UpdateOne] = []
+        for sym, payload in batch.items():
+            chips_doc = {**payload, "period_date": period_date, "synced_at": now}
+            snap_ops.append(
+                UpdateOne({"symbol": sym}, {"$set": {"chips": chips_doc}}, upsert=False)
+            )
+            if payload.get("inst_own_pct") is not None:
+                arch_ops.append(
+                    UpdateOne(
+                        {"symbol": sym, "period_date": period_date},
+                        {
+                            "$set": {
+                                "symbol": sym,
+                                "period_date": period_date,
+                                "inst_own_pct": payload["inst_own_pct"],
+                                "top3_pct": payload.get("top3_pct"),
+                                "updated_at": now,
+                            }
+                        },
+                        upsert=True,
+                    )
+                )
+
+        updated = 0
+        if snap_ops:
+            res = await mongo.db["market_snapshots"].bulk_write(snap_ops, ordered=False)
+            updated = int(res.modified_count)
+        if arch_ops:
+            await mongo.db["institutional_archive"].bulk_write(arch_ops, ordered=False)
+
+        return OwnershipSyncResponse(
+            synced_symbols=len(target_syms),
+            updated_count=updated,
+            synced_at=now,
+        )
+
+    return await _ownership_sync_flight.do(
+        f"ownership_sync:{','.join(sorted(target_syms))}", _do_sync
     )

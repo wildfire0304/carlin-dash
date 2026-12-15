@@ -1,6 +1,4 @@
-import { StockDetailDrawer } from "@/features/watchlist/StockDetailDrawer";
 import {
-  type WatchlistItem,
   useRefreshWatchlistEvents,
   useSymbolSearch,
   useWatchlistQuotes,
@@ -23,13 +21,13 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  PencilLine,
   Plus,
   RefreshCw,
   Search,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 type FilterMode = "all" | "strong_trend" | "oversold" | "events";
 type GroupTab = "all" | WatchlistGroup;
@@ -103,6 +101,8 @@ interface AlertSignal {
 }
 
 export function WatchlistPage() {
+  const navigate = useNavigate();
+  const openStock = (sym: string) => navigate(`/stock/${encodeURIComponent(sym)}`);
   const { symbols, plans, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
   const refreshEvents = useRefreshWatchlistEvents(symbols);
@@ -114,7 +114,6 @@ export function WatchlistPage() {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sortField, setSortField] = useState<SortField>("change_pct");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
 
   const toggleSort = (field: SortField, defaultDir: SortDir = "desc") => {
@@ -303,11 +302,6 @@ export function WatchlistPage() {
     });
   }, [groupItems, filter, sortField, sortDir]);
 
-  const selectedItem: WatchlistItem | null = useMemo(
-    () => items.find((i) => i.symbol === selectedSymbol) ?? null,
-    [items, selectedSymbol],
-  );
-
   const handleAddSymbol = (sym: string) => {
     const clean = sym.trim().toUpperCase();
     if (!clean) return;
@@ -328,7 +322,7 @@ export function WatchlistPage() {
               <Bell className="w-3.5 h-3.5 shrink-0" />
               <span>站内提醒（{alerts.length}）</span>
               <span className="font-normal text-[11px] text-[var(--text-muted)] hidden sm:inline">
-                实时按最新财报排期与个人目标位计算，点击可展开个股速览
+                实时按最新财报排期与个人目标位计算，点击直达个股详情
               </span>
             </div>
           </div>
@@ -337,7 +331,7 @@ export function WatchlistPage() {
               <button
                 key={`${al.symbol}-${al.kind}-${idx.toString()}`}
                 type="button"
-                onClick={() => setSelectedSymbol(al.symbol)}
+                onClick={() => openStock(al.symbol)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
                   al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
                     ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
@@ -712,9 +706,9 @@ export function WatchlistPage() {
                       <tr
                         key={item.symbol}
                         tabIndex={0}
-                        onClick={() => setSelectedSymbol(item.symbol)}
+                        onClick={() => openStock(item.symbol)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") setSelectedSymbol(item.symbol);
+                          if (e.key === "Enter") openStock(item.symbol);
                         }}
                         className="hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
                       >
@@ -894,15 +888,6 @@ export function WatchlistPage() {
                           <div className="inline-flex items-center gap-0.5">
                             <button
                               type="button"
-                              onClick={() => setSelectedSymbol(item.symbol)}
-                              aria-label={`编辑交易计划 ${item.symbol}`}
-                              title="展开个股速览与交易计划"
-                              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-brand)] hover:bg-[var(--bg-elevated)] transition-colors"
-                            >
-                              <PencilLine className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
                               onClick={() => toggleSymbol(item.symbol)}
                               aria-label={`移出自选 ${item.symbol}`}
                               className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-elevated)] transition-colors"
@@ -926,7 +911,7 @@ export function WatchlistPage() {
                   <button
                     key={item.symbol}
                     type="button"
-                    onClick={() => setSelectedSymbol(item.symbol)}
+                    onClick={() => openStock(item.symbol)}
                     className="w-full text-left py-3.5 cursor-pointer hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg px-1"
                   >
                     <div className="flex items-center justify-between gap-3 sm:gap-5">
@@ -1029,9 +1014,6 @@ export function WatchlistPage() {
           </>
         )}
       </section>
-
-      {/* Right-Side Stock Quick-Peek & Trading Plan Drawer */}
-      <StockDetailDrawer item={selectedItem} onClose={() => setSelectedSymbol(null)} />
     </div>
   );
 }

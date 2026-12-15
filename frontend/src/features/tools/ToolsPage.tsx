@@ -1,22 +1,15 @@
-import { StockQuickPeek } from "@/features/tools/StockQuickPeek";
 import { UniverseTable } from "@/features/tools/UniverseTable";
 import { useScreenerUniverse } from "@/features/tools/api";
 import { Button } from "@/shared/ui";
 import { RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
 export function ToolsPage() {
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch, isFetching } = useScreenerUniverse();
-  const [peekSymbol, setPeekSymbol] = useState<string | null>(null);
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
-
-  const peekItem = useMemo(
-    () => (peekSymbol ? (items.find((i) => i.symbol === peekSymbol) ?? null) : null),
-    [items, peekSymbol],
-  );
 
   return (
     <div className="space-y-4">
@@ -65,8 +58,6 @@ export function ToolsPage() {
           onPeek={(sym) => navigate(`/stock/${encodeURIComponent(sym)}`)}
         />
       )}
-
-      <StockQuickPeek item={peekItem} onClose={() => setPeekSymbol(null)} />
     </div>
   );
 }

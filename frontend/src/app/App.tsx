@@ -1,5 +1,6 @@
 import { apiClient } from "@/api/client";
 import { AppShell } from "@/app/layout/AppShell";
+import { ChipsPage } from "@/features/chips/ChipsPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { SectorsPage } from "@/features/sectors/SectorsPage";
 import { StockDetailPage } from "@/features/stock-detail/StockDetailPage";
@@ -61,7 +62,7 @@ export function App() {
             <Route path="/sectors" element={<SectorsPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
             <Route path="/calendar" element={<ShellPlaceholder title="日历与归档 (待实现)" />} />
-            <Route path="/chips" element={<ShellPlaceholder title="筹码与内部人 (待实现)" />} />
+            <Route path="/chips" element={<ChipsPage />} />
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/stock/:symbol" element={<StockDetailPage />} />
             <Route path="/wire" element={<ShellPlaceholder title="AI 快讯与告警 (待实现)" />} />

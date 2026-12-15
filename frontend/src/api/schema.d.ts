@@ -146,6 +146,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chips/insider": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Insider Trades */
+    get: operations["getInsiderTrades"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chips/insider/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sync Insider Trades */
+    post: operations["syncInsiderTrades"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -359,6 +393,73 @@ export interface components {
       server_time_utc: string;
       /** Mongo Connected */
       mongo_connected: boolean;
+    };
+    /** InsiderListResponse */
+    InsiderListResponse: {
+      /** Total Trades */
+      total_trades: number;
+      /** Buy Count */
+      buy_count: number;
+      /** Sell Count */
+      sell_count: number;
+      /** Cluster Count */
+      cluster_count: number;
+      /** Exec Buy Count */
+      exec_buy_count: number;
+      /** Large Buy Count */
+      large_buy_count: number;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Items */
+      items: components["schemas"]["InsiderTradeDTO"][];
+    };
+    /** InsiderSyncResponse */
+    InsiderSyncResponse: {
+      /** Synced Symbols */
+      synced_symbols: number;
+      /** Fetched Trades */
+      fetched_trades: number;
+      /** Upserted Trades */
+      upserted_trades: number;
+      /**
+       * Synced At
+       * Format: date-time
+       */
+      synced_at: string;
+    };
+    /** InsiderTradeDTO */
+    InsiderTradeDTO: {
+      /** External Id */
+      external_id: string;
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name?: string | null;
+      /** Sector Cn */
+      sector_cn?: string | null;
+      /** Filing Date */
+      filing_date: string;
+      /** Transaction Date */
+      transaction_date: string;
+      /** Insider Name */
+      insider_name: string;
+      /** Insider Title */
+      insider_title: string;
+      /**
+       * Transaction Code
+       * @enum {string}
+       */
+      transaction_code: "P" | "S";
+      /** Shares */
+      shares: number;
+      /** Price */
+      price: number;
+      /** Value Usd */
+      value_usd: number;
+      /** Signal Tags */
+      signal_tags: ("cluster" | "large_buy" | "exec_buy")[];
+      /** Sec Url */
+      sec_url: string;
     };
     /**
      * JobStatus
@@ -1261,6 +1362,72 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StockDetailResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getInsiderTrades: {
+    parameters: {
+      query?: {
+        /** @description Optional symbol filter */
+        symbol?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InsiderListResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  syncInsiderTrades: {
+    parameters: {
+      query?: {
+        /** @description Optional comma-separated symbols; defaults to core leaders */
+        symbols?: string;
+        lookback_days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InsiderSyncResponse"];
         };
       };
       /** @description Validation Error */

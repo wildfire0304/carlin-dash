@@ -8,6 +8,7 @@ import { StockDetailPage } from "@/features/stock-detail/StockDetailPage";
 import { ToolsPage } from "@/features/tools/ToolsPage";
 import { WatchlistPage } from "@/features/watchlist/WatchlistPage";
 import { WirePage } from "@/features/wire/WirePage";
+import { hydrateQueryCache, persistQueryCache } from "@/shared/lib/queryPersist";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -20,6 +21,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Warm the cache before the first render so a hard refresh paints instantly,
+// then let React Query revalidate in the background.
+hydrateQueryCache(queryClient);
+persistQueryCache(queryClient);
 
 function ShellPlaceholder({ title }: { title: string }) {
   const health = useQuery({

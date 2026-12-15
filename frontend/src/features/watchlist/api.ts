@@ -20,6 +20,7 @@ export function useWatchlistQuotes(symbols: string[]) {
       return data;
     },
     refetchInterval: 60_000,
+    meta: { persist: true },
   });
 }
 

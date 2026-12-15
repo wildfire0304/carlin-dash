@@ -23,5 +23,6 @@ export function useScreenerUniverse() {
     },
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
+    meta: { persist: true },
   });
 }

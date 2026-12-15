@@ -32,6 +32,10 @@ export function useWireFeed(
     staleTime: 30_000,
     refetchInterval: options?.refetchIntervalMs ?? false,
     refetchOnWindowFocus: false,
+    // Keep the previous list on screen on global /wire while refresh flag toggles;
+    // do not leak another ticker's feed when switching /stock/:symbol.
+    placeholderData: symbol ? undefined : (prev) => prev,
+    meta: { persist: true },
   });
 }
 
@@ -131,5 +135,6 @@ export function useWireAlertLogs() {
     },
     staleTime: 30_000,
     refetchOnWindowFocus: false,
+    meta: { persist: true },
   });
 }

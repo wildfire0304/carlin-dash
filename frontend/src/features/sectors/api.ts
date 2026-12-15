@@ -20,5 +20,6 @@ export function useSectorsWorkspace() {
       return data;
     },
     refetchInterval: 60_000,
+    meta: { persist: true },
   });
 }

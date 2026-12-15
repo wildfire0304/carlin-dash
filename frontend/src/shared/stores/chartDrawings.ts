@@ -24,6 +24,8 @@ export type ChartDrawing =
 
 interface ChartDrawingsState {
   bySymbol: Record<string, ChartDrawing[]>;
+  hiddenMAs: string[];
+  toggleMA: (label: string) => void;
   addDrawing: (symbol: string, drawing: ChartDrawing) => void;
   removeDrawing: (symbol: string, id: string) => void;
   clearDrawings: (symbol: string) => void;
@@ -37,6 +39,14 @@ export const useChartDrawingsStore = create<ChartDrawingsState>()(
   persist(
     (set) => ({
       bySymbol: {},
+      hiddenMAs: [],
+      toggleMA: (label) =>
+        set((state) => {
+          const cur = state.hiddenMAs ?? [];
+          return {
+            hiddenMAs: cur.includes(label) ? cur.filter((l) => l !== label) : [...cur, label],
+          };
+        }),
       addDrawing: (symbol, drawing) =>
         set((state) => {
           const key = norm(symbol);

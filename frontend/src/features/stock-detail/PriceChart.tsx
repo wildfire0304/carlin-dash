@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 type DrawingTool = "pointer" | "hline" | "trendline" | "arrow" | "measure";
 const EMPTY_DRAWINGS: ChartDrawing[] = [];
+const EMPTY_MAS: string[] = [];
 
 /**
  * Hand-rolled SVG candlestick chart.
@@ -143,6 +144,8 @@ export function PriceChart({
   const symbolKey = symbol.trim().toUpperCase();
   const scope = isIntraday ? "intraday" : "daily";
   const allDrawings = useChartDrawingsStore((s) => s.bySymbol[symbolKey] ?? EMPTY_DRAWINGS);
+  const hiddenMAs = useChartDrawingsStore((s) => s.hiddenMAs ?? EMPTY_MAS);
+  const toggleMA = useChartDrawingsStore((s) => s.toggleMA);
   const addDrawing = useChartDrawingsStore((s) => s.addDrawing);
   const removeDrawing = useChartDrawingsStore((s) => s.removeDrawing);
   const clearDrawings = useChartDrawingsStore((s) => s.clearDrawings);
@@ -173,13 +176,17 @@ export function PriceChart({
 
   // Averages are computed over the FULL series then sliced, so a 1M view still
   // shows a properly warmed-up MA200 instead of a truncated one.
-  const overlays = useMemo(
+  const allOverlays = useMemo(
     () =>
       EMA_SPECS.map((spec) => ({
         ...spec,
         series: spec.span === 50 ? smaSeries(closes, 50) : emaSeries(closes, spec.span),
       })),
     [closes],
+  );
+  const overlays = useMemo(
+    () => allOverlays.filter((ov) => !hiddenMAs.includes(ov.label)),
+    [allOverlays, hiddenMAs],
   );
 
   const visibleCount = RANGES.find((r) => r.key === range)?.count ?? Number.POSITIVE_INFINITY;
@@ -390,17 +397,28 @@ export function PriceChart({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3.5 text-[11px] font-num text-[var(--text-muted)]">
-          {overlays
+          {allOverlays
             .filter((ov) => ov.series.some((v) => v !== null))
-            .map((ov) => (
-              <span key={ov.label} className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block w-3.5 h-[2px] rounded-full"
-                  style={{ backgroundColor: ov.color }}
-                />
-                {ov.label}
-              </span>
-            ))}
+            .map((ov) => {
+              const hidden = hiddenMAs.includes(ov.label);
+              return (
+                <button
+                  key={ov.label}
+                  type="button"
+                  onClick={() => toggleMA(ov.label)}
+                  title={hidden ? `显示 ${ov.label}` : `隐藏 ${ov.label}`}
+                  className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer hover:text-[var(--text-primary)] ${
+                    hidden ? "opacity-40 line-through" : ""
+                  }`}
+                >
+                  <span
+                    className="inline-block w-3.5 h-[2px] rounded-full"
+                    style={{ backgroundColor: ov.color }}
+                  />
+                  {ov.label}
+                </button>
+              );
+            })}
           {geo?.planLines.map((line) => (
             <span key={line.label} className="inline-flex items-center gap-1.5">
               <span

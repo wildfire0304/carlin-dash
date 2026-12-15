@@ -5,6 +5,7 @@ import {
   useSymbolSearch,
   useWatchlistQuotes,
 } from "@/features/watchlist/api";
+import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
@@ -96,7 +97,7 @@ function formatShortDate(iso: string | null | undefined): string {
 
 interface AlertSignal {
   symbol: string;
-  kind: "blackout" | "earnings" | "target_buy" | "stop_loss";
+  kind: "blackout" | "earnings" | "target_buy" | "stop_loss" | "wire_bull" | "wire_bear";
   label: string;
 }
 
@@ -104,6 +105,7 @@ export function WatchlistPage() {
   const { symbols, plans, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
   const refreshEvents = useRefreshWatchlistEvents(symbols);
+  const wireFeed = useWireFeed(undefined, { limit: 150 });
 
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -202,8 +204,31 @@ export function WatchlistPage() {
         });
       }
     }
+
+    // Merge 24h SEC 8-K / bullish / bearish wire alerts for watchlist symbols
+    const symbolSet = new Set(symbols.map((s) => s.toUpperCase()));
+    const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+    let wireAdded = 0;
+    for (const w of wireFeed.data?.items ?? []) {
+      if (wireAdded >= 5) break;
+      const pubMs = Date.parse(w.published_at);
+      if (Number.isNaN(pubMs) || pubMs < cutoffMs) continue;
+      if (w.category !== "sec_8k" && w.sentiment !== "bullish" && w.sentiment !== "bearish") {
+        continue;
+      }
+      const matched = w.symbols.find((s) => symbolSet.has(s.toUpperCase()));
+      if (!matched) continue;
+      const snippet = w.text.replace(/\s+/g, " ").slice(0, 34);
+      out.push({
+        symbol: matched,
+        kind: w.sentiment === "bearish" ? "wire_bear" : "wire_bull",
+        label: `${matched} ${w.category === "sec_8k" ? "8-K" : "快讯"}: ${snippet}${w.text.length > 34 ? "…" : ""}`,
+      });
+      wireAdded += 1;
+    }
+
     return out;
-  }, [items, plans]);
+  }, [items, plans, symbols, wireFeed.data?.items]);
 
   const summary = useMemo(() => {
     if (!groupItems.length) {
@@ -310,9 +335,9 @@ export function WatchlistPage() {
                 type="button"
                 onClick={() => setSelectedSymbol(al.symbol)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
-                  al.kind === "stop_loss" || al.kind === "blackout"
+                  al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
                     ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
-                    : al.kind === "target_buy"
+                    : al.kind === "target_buy" || al.kind === "wire_bull"
                       ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
                       : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                 }`}

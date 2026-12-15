@@ -1,0 +1,114 @@
+import { apiClient } from "@/api/client";
+import type { components } from "@/api/schema";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+export type WireItem = components["schemas"]["WireItemDTO"];
+export type WireFeedResponse = components["schemas"]["WireFeedResponse"];
+export type WireAlertConfig = components["schemas"]["WireAlertConfigDTO"];
+export type WireAlertConfigUpdate = components["schemas"]["WireAlertConfigUpdateRequest"];
+export type WireAlertLog = components["schemas"]["WireAlertLogDTO"];
+
+export function useWireFeed(
+  symbol?: string,
+  options?: { limit?: number; refetchIntervalMs?: number | false },
+) {
+  const limit = options?.limit ?? 300;
+  return useQuery({
+    queryKey: ["wire", "feed", symbol?.toUpperCase() ?? "all", limit],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/wire/feed", {
+        params: {
+          query: symbol ? { symbol: symbol.toUpperCase(), limit } : { limit },
+        },
+      });
+      if (error || !data) {
+        throw error ?? new Error("Failed to load wire feed");
+      }
+      return data;
+    },
+    staleTime: 30_000,
+    refetchInterval: options?.refetchIntervalMs ?? false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useSyncWireFeed() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await apiClient.POST("/api/v1/wire/sync");
+      if (error || !data) {
+        throw error ?? new Error("Failed to sync wire feed");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["wire", "feed"] });
+      qc.invalidateQueries({ queryKey: ["wire", "alerts", "logs"] });
+    },
+  });
+}
+
+export function useWireAlertConfig() {
+  return useQuery({
+    queryKey: ["wire", "alerts", "config"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/wire/alerts/config");
+      if (error || !data) {
+        throw error ?? new Error("Failed to load alert config");
+      }
+      return data;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useUpdateWireAlertConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: WireAlertConfigUpdate) => {
+      const { data, error } = await apiClient.PUT("/api/v1/wire/alerts/config", {
+        body,
+      });
+      if (error || !data) {
+        throw error ?? new Error("Failed to update alert config");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["wire", "alerts", "config"] });
+    },
+  });
+}
+
+export function useTestWireAlert() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await apiClient.POST("/api/v1/wire/alerts/test");
+      if (error || !data) {
+        throw error ?? new Error("测试推送失败，请先保存有效配置");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["wire", "alerts", "logs"] });
+    },
+  });
+}
+
+export function useWireAlertLogs() {
+  return useQuery({
+    queryKey: ["wire", "alerts", "logs"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/wire/alerts/logs");
+      if (error || !data) {
+        throw error ?? new Error("Failed to load alert logs");
+      }
+      return data;
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+}

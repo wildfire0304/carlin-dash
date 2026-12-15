@@ -248,6 +248,92 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/wire/feed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Wire Feed */
+    get: operations["getWireFeed"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wire/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sync Wire Feed */
+    post: operations["syncWireFeed"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wire/alerts/config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Wire Alert Config */
+    get: operations["getWireAlertConfig"];
+    /** Update Wire Alert Config */
+    put: operations["updateWireAlertConfig"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wire/alerts/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Test Wire Alert */
+    post: operations["testWireAlert"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wire/alerts/logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Wire Alert Logs */
+    get: operations["getWireAlertLogs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1361,6 +1447,167 @@ export interface components {
       /** Missing Symbols */
       missing_symbols: string[];
     };
+    /** WireAlertConfigDTO */
+    WireAlertConfigDTO: {
+      /**
+       * Feishu Webhook
+       * @default
+       */
+      feishu_webhook: string;
+      /**
+       * Telegram Bot Token
+       * @default
+       */
+      telegram_bot_token: string;
+      /**
+       * Telegram Chat Id
+       * @default
+       */
+      telegram_chat_id: string;
+      /**
+       * Rule Sec 8K And Insider
+       * @default true
+       */
+      rule_sec_8k_and_insider: boolean;
+      /**
+       * Rule Daily Close Digest
+       * @default false
+       */
+      rule_daily_close_digest: boolean;
+      /**
+       * Rule Premarket Mover Digest
+       * @default false
+       */
+      rule_premarket_mover_digest: boolean;
+      /** Updated At */
+      updated_at?: string | null;
+    };
+    /** WireAlertConfigUpdateRequest */
+    WireAlertConfigUpdateRequest: {
+      /**
+       * Feishu Webhook
+       * @default
+       */
+      feishu_webhook: string;
+      /**
+       * Telegram Bot Token
+       * @default
+       */
+      telegram_bot_token: string;
+      /**
+       * Telegram Chat Id
+       * @default
+       */
+      telegram_chat_id: string;
+      /**
+       * Rule Sec 8K And Insider
+       * @default true
+       */
+      rule_sec_8k_and_insider: boolean;
+      /**
+       * Rule Daily Close Digest
+       * @default false
+       */
+      rule_daily_close_digest: boolean;
+      /**
+       * Rule Premarket Mover Digest
+       * @default false
+       */
+      rule_premarket_mover_digest: boolean;
+    };
+    /** WireAlertLogDTO */
+    WireAlertLogDTO: {
+      /** Channel */
+      channel: string;
+      /** Rule */
+      rule: string;
+      /** Title */
+      title: string;
+      /** Message */
+      message: string;
+      /** Ok */
+      ok: boolean;
+      /** Detail */
+      detail: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** WireAlertLogsResponse */
+    WireAlertLogsResponse: {
+      /** Items */
+      items: components["schemas"]["WireAlertLogDTO"][];
+    };
+    /** WireAlertTestResponse */
+    WireAlertTestResponse: {
+      /** Results */
+      results: components["schemas"]["WireAlertTestResultDTO"][];
+    };
+    /** WireAlertTestResultDTO */
+    WireAlertTestResultDTO: {
+      /** Channel */
+      channel: string;
+      /** Ok */
+      ok: boolean;
+      /** Detail */
+      detail: string;
+    };
+    /** WireFeedResponse */
+    WireFeedResponse: {
+      /** Total Items */
+      total_items: number;
+      /** Last Synced At */
+      last_synced_at?: string | null;
+      /** Items */
+      items: components["schemas"]["WireItemDTO"][];
+    };
+    /** WireItemDTO */
+    WireItemDTO: {
+      /** External Id */
+      external_id: string;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "bubbleseek" | "sec_8k";
+      /** Text */
+      text: string;
+      /** Symbols */
+      symbols: string[];
+      /**
+       * Category
+       * @enum {string}
+       */
+      category: "macro" | "earnings" | "sec_8k" | "mover" | "news";
+      /**
+       * Sentiment
+       * @enum {string}
+       */
+      sentiment: "bullish" | "bearish" | "neutral";
+      /**
+       * Published At
+       * Format: date-time
+       */
+      published_at: string;
+      /** Url */
+      url: string;
+    };
+    /** WireSyncResponse */
+    WireSyncResponse: {
+      /** Fetched Bubbleseek */
+      fetched_bubbleseek: number;
+      /** Fetched Sec 8K */
+      fetched_sec_8k: number;
+      /** Upserted Items */
+      upserted_items: number;
+      /**
+       * Synced At
+       * Format: date-time
+       */
+      synced_at: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -1731,6 +1978,154 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getWireFeed: {
+    parameters: {
+      query?: {
+        /** @description Optional ticker filter */
+        symbol?: string | null;
+        category?: ("macro" | "earnings" | "sec_8k" | "mover" | "news") | null;
+        sentiment?: ("bullish" | "bearish" | "neutral") | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireFeedResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  syncWireFeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireSyncResponse"];
+        };
+      };
+    };
+  };
+  getWireAlertConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireAlertConfigDTO"];
+        };
+      };
+    };
+  };
+  updateWireAlertConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WireAlertConfigUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireAlertConfigDTO"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  testWireAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireAlertTestResponse"];
+        };
+      };
+    };
+  };
+  getWireAlertLogs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireAlertLogsResponse"];
         };
       };
     };

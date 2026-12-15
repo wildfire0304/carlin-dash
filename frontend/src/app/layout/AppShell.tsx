@@ -60,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Calendar,
       },
       { to: "/chips", label: "筹码与内部人", shortDesc: "Form 4 · 做空 · 13F 变化", icon: Flame },
-      { to: "/wire", label: "AI 快讯与告警", shortDesc: "去噪摘要 · 个人阈值推送", icon: Radio },
+      { to: "/wire", label: "实时快讯与告警", shortDesc: "去噪快讯 · 8-K 公告推送", icon: Radio },
     ],
   },
   {

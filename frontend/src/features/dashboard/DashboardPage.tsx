@@ -1,8 +1,17 @@
 import { useDashboardOverview, useTriggerDashboardSync } from "@/features/dashboard/api";
+import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
-import { usePreferencesStore } from "@/shared/stores/preferences";
-import { ArrowRight, LayoutGrid, RefreshCw, Table2, TrendingDown, TrendingUp } from "lucide-react";
+import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
+import {
+  ArrowRight,
+  LayoutGrid,
+  Radio,
+  RefreshCw,
+  Table2,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -779,6 +788,93 @@ export function DashboardPage() {
           </div>
         </section>
       )}
+
+      {/* Row 5: Latest Market Wire (最新市场快讯) */}
+      <DashboardLatestWire timezone={timezone} />
     </div>
+  );
+}
+
+function DashboardLatestWire({ timezone }: { timezone: TimezoneMode }) {
+  const wireQuery = useWireFeed(undefined, { limit: 60 });
+  const latest = (wireQuery.data?.items ?? [])
+    .filter((i) => i.category === "macro" || i.category === "sec_8k" || i.category === "mover")
+    .slice(0, 5);
+
+  return (
+    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Radio className="w-4 h-4 text-sky-500" />
+          <h2 className="text-sm font-semibold">最新市场快讯</h2>
+          <span className="text-[11px] text-[var(--text-muted)] hidden sm:inline">
+            宏观 · SEC 8-K · 盘前异动
+          </span>
+        </div>
+        <Link
+          to="/wire"
+          className="inline-flex items-center gap-1 text-xs font-medium text-sky-500 hover:underline"
+        >
+          <span>全部快讯</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      {latest.length === 0 ? (
+        <div className="py-4 text-xs text-[var(--text-muted)]">
+          暂无快讯数据，可前往{" "}
+          <Link to="/wire" className="text-sky-500 hover:underline">
+            /wire
+          </Link>{" "}
+          同步。
+        </div>
+      ) : (
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {latest.map((item) => (
+            <div key={item.external_id} className="py-2.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="font-mono text-[var(--text-muted)]">
+                    {formatTimestampInTz(item.published_at, timezone)}
+                  </span>
+                  <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                    {item.category === "sec_8k"
+                      ? "SEC 8-K"
+                      : item.category === "macro"
+                        ? "宏观"
+                        : "异动"}
+                  </span>
+                  {item.symbols.slice(0, 3).map((sym) => (
+                    <Link
+                      key={sym}
+                      to={`/stock/${sym}`}
+                      className="font-mono text-[11px] font-medium text-sky-500 hover:underline"
+                    >
+                      ${sym}
+                    </Link>
+                  ))}
+                </div>
+                <p className="text-xs text-[var(--text-primary)] line-clamp-2">{item.text}</p>
+              </div>
+              <span
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                  item.sentiment === "bullish"
+                    ? "bg-[var(--up-bg)] text-[var(--up)]"
+                    : item.sentiment === "bearish"
+                      ? "bg-[var(--down-bg)] text-[var(--down)]"
+                      : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                }`}
+              >
+                {item.sentiment === "bullish"
+                  ? "偏多"
+                  : item.sentiment === "bearish"
+                    ? "偏空"
+                    : "中性"}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

@@ -7,6 +7,7 @@ from carlin_dash.interfaces.http.v1.screener import router as screener_router
 from carlin_dash.interfaces.http.v1.sectors import router as sectors_router
 from carlin_dash.interfaces.http.v1.stocks import router as stocks_router
 from carlin_dash.interfaces.http.v1.watchlist import router as watchlist_router
+from carlin_dash.interfaces.http.v1.wire import router as wire_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(health_router)
@@ -16,3 +17,4 @@ api_v1_router.include_router(watchlist_router)
 api_v1_router.include_router(screener_router)
 api_v1_router.include_router(stocks_router)
 api_v1_router.include_router(chips_router)
+api_v1_router.include_router(wire_router)

@@ -1,0 +1,43 @@
+from carlin_dash.domain.wire import (
+    classify_category,
+    classify_sentiment,
+    clean_wire_text,
+    extract_symbols,
+    should_keep_wire_item,
+)
+
+
+def test_clean_wire_text_strips_watermarks_and_links() -> None:
+    raw = "英伟达宣布新的 AI 芯片路线图 #BubbleSeekNews\n@BubbleSeekNews https://t.me/BubbleSeekNews"
+    assert clean_wire_text(raw) == "英伟达宣布新的 AI 芯片路线图"
+
+
+def test_should_keep_wire_item_filters_spam_and_short_text() -> None:
+    assert should_keep_wire_item("短") is False
+    assert should_keep_wire_item("限时优惠！点击加微信领取开户福利和返佣") is False
+    assert should_keep_wire_item("美联储主席鲍威尔称将密切关注通胀数据变化") is True
+
+
+def test_extract_symbols_handles_cashtags_aliases_and_stopwords() -> None:
+    text = "英伟达 $NVDA 和 AMD 在 AI 与 GPU 需求推动下大涨，SEC 与 CPI 影响有限，TSLA 盘前跟涨"
+    universe = {"NVDA", "AMD", "TSLA", "AAPL", "QQQ"}
+    assert extract_symbols(text, valid_symbols=universe) == ["NVDA", "AMD", "TSLA"]
+
+
+def test_extract_symbols_without_universe_skips_stopwords() -> None:
+    text = "FOMC 会议前，$SPY 与 PLTR 成交活跃，CEO 发表讲话"
+    assert extract_symbols(text) == ["SPY", "PLTR"]
+
+
+def test_classify_category_priorities() -> None:
+    assert classify_category("NVDA 提交 8-K 文件", source="sec_8k") == "sec_8k"
+    assert classify_category("苹果 Q4 财报营收与 EPS 超预期") == "earnings"
+    assert classify_category("美联储 FOMC 宣布维持利率不变，鲍威尔发言") == "macro"
+    assert classify_category("TSLA 盘前大涨 6.5%，成交量明显放大") == "mover"
+    assert classify_category("微软发布新版企业开发工具包") == "news"
+
+
+def test_classify_sentiment_scores_keywords() -> None:
+    assert classify_sentiment("回购规模扩大且业绩超预期，股价盘前大涨") == "bullish"
+    assert classify_sentiment("公司遭遇监管调查并下调全年指引，股价跳水") == "bearish"
+    assert classify_sentiment("公司宣布将于下周召开年度股东大会") == "neutral"

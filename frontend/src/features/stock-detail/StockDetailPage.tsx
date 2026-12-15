@@ -2,7 +2,9 @@ import { useStockChips } from "@/features/chips/api";
 import { PriceChart } from "@/features/stock-detail/PriceChart";
 import { useStockDetail } from "@/features/stock-detail/api";
 import { formatCap, pctBadgeClass, pctTextClass, signalBadgeClass } from "@/features/tools/cells";
-import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { useWireFeed } from "@/features/wire/api";
+import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import {
   ArrowLeft,
@@ -17,12 +19,13 @@ import {
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-type TabKey = "overview" | "financials" | "chips";
+type TabKey = "overview" | "financials" | "chips" | "news";
 
 const TABS: { key: TabKey; label: string; ready: boolean }[] = [
   { key: "overview", label: "盘面与概况", ready: true },
   { key: "financials", label: "财报与三表", ready: false },
   { key: "chips", label: "筹码与内部人", ready: true },
+  { key: "news", label: "相关快讯", ready: true },
 ];
 
 function Metric({
@@ -823,6 +826,94 @@ export function StockDetailPage() {
 
       {/* ── Tab 3: 筹码与内部人 ────────────────────────────────── */}
       {tab === "chips" && <StockChipsTab symbol={data.symbol} />}
+
+      {/* ── Tab 4: 相关快讯 ────────────────────────────────────── */}
+      {tab === "news" && <StockNewsTab symbol={data.symbol} />}
+    </div>
+  );
+}
+
+function StockNewsTab({ symbol }: { symbol: string }) {
+  const timezone = usePreferencesStore((s) => s.timezone);
+  const { data, isLoading } = useWireFeed(symbol, { limit: 50 });
+
+  if (isLoading) {
+    return (
+      <div className="py-12 text-center text-xs text-[var(--text-muted)]">
+        正在加载 {symbol} 相关快讯与 SEC 8-K 公告...
+      </div>
+    );
+  }
+
+  const items = data?.items ?? [];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="text-xs text-[var(--text-muted)]">
+          共 {items.length} 条涉及 {symbol} 的去噪快讯与 SEC 8-K 公告
+        </div>
+        <Link
+          to={`/wire?symbol=${encodeURIComponent(symbol)}`}
+          className="inline-flex items-center gap-1 text-xs font-medium text-sky-500 hover:underline"
+        >
+          在实时快讯中查看全部
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-muted)]">
+          暂无 {symbol} 相关快讯，可前往「实时快讯与告警」页面点击立即同步。
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {items.map((item) => (
+            <div
+              key={item.external_id}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[var(--text-muted)]">
+                    {formatTimestampInTz(item.published_at, timezone)}
+                  </span>
+                  <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px]">
+                    {item.source === "sec_8k" ? "SEC 8-K" : "BubbleSeek"}
+                  </span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                      item.sentiment === "bullish"
+                        ? "bg-[var(--up-bg)] text-[var(--up)]"
+                        : item.sentiment === "bearish"
+                          ? "bg-[var(--down-bg)] text-[var(--down)]"
+                          : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                    }`}
+                  >
+                    {item.sentiment === "bullish"
+                      ? "偏多"
+                      : item.sentiment === "bearish"
+                        ? "偏空"
+                        : "中性"}
+                  </span>
+                </div>
+                {item.url && (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-sky-500"
+                  >
+                    原文
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{item.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

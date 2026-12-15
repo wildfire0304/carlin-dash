@@ -86,13 +86,13 @@
 - [ ] **P3-01** `[Backend]` 将 Phase 2 的 SEC Form 4 高管交易、前十大机构持股与做空回补数据挂载至 `/api/v1/stocks/{symbol}`
 - [ ] **P3-02** `[Page]` 补齐 `/stock/:symbol` **Tab 3「筹码与内部人」**（与 `/chips` 共用组件与数据源）
 
-### 3.2 AI 去噪快讯流
-- [ ] **P3-03** `[Backend]` 实现精选 RSS + SEC 8-K 采集 + `LlmPort` 批量去噪与中文「大白话」一句话摘要任务，写入 `news_wire`
-- [ ] **P3-04** `[Page]` 上线 **AI 快讯 (`/wire`)**：按自选股/赛道过滤、日期回看与浏览器原生 TTS 语音播报（可选）
+### 3.2 零 AI 成本去噪快讯流
+- [x] **P3-03** `[Backend]` 实现 BubbleSeek (`t.me/s/BubbleSeekNews`) + SEC EDGAR 8-K 采集 + 纯规则去噪/标的提取/情绪分类引擎 (`domain/wire.py`)，写入 `wire_items`
+- [x] **P3-04** `[Page]` 上线 **实时快讯与告警 (`/wire`)** Tab 1（60s 自动刷新、动态统计 pill、无限滚动、`/stock/:symbol` Tab 4、`/watchlist` 24h 提醒、`/` 最新快讯卡片级联）
 
-### 3.3 多用户主动告警引擎
-- [ ] **P3-05** `[Backend]` 实现 `FeishuNotifier` & `TelegramNotifier` + `alert_rules` 扫描器（挂在 `sync_tier1_quotes` 尾部，支持冷却防轰炸与 `alert_logs` 审计）
-- [ ] **P3-06** `[Page]` 上线个人告警规则配置与推送通道测试 UI
+### 3.3 主动事件告警引擎
+- [x] **P3-05** `[Backend]` 实现飞书 Webhook & Telegram Bot 推送器 + 非盘中事件规则配置与 `wire_alert_logs` 审计
+- [x] **P3-06** `[Page]` 上线 `/wire` Tab 2 告警规则开关、通道配置与测试推送 UI
 
 ### 3.4 生产上线与运维加固
 - [ ] **P3-07** `[Ops]` 云主机部署 `docker compose --profile prod up -d`（Caddy 自动 HTTPS + 接口 Rate Limit）

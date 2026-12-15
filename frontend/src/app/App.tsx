@@ -6,6 +6,7 @@ import { SectorsPage } from "@/features/sectors/SectorsPage";
 import { StockDetailPage } from "@/features/stock-detail/StockDetailPage";
 import { ToolsPage } from "@/features/tools/ToolsPage";
 import { WatchlistPage } from "@/features/watchlist/WatchlistPage";
+import { WirePage } from "@/features/wire/WirePage";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -65,7 +66,7 @@ export function App() {
             <Route path="/chips" element={<ChipsPage />} />
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/stock/:symbol" element={<StockDetailPage />} />
-            <Route path="/wire" element={<ShellPlaceholder title="AI 快讯与告警 (待实现)" />} />
+            <Route path="/wire" element={<WirePage />} />
             <Route path="/admin" element={<ShellPlaceholder title="系统与邀请码管理 (待实现)" />} />
           </Routes>
         </AppShell>

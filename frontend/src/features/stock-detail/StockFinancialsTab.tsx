@@ -1,5 +1,5 @@
 import { useStockFinancials } from "@/features/stock-detail/api";
-import { FilterPill, SegmentedTabs } from "@/shared/ui";
+import { FilterPill, SegmentedTabs, Skeleton } from "@/shared/ui";
 import { useState } from "react";
 
 type PeriodMode = "quarterly" | "annual";
@@ -25,8 +25,42 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
 
   if (isLoading) {
     return (
-      <div className="py-12 text-center text-xs text-[var(--text-muted)]">
-        正在加载 {symbol} 财报与三大财务报表...
+      <div className="space-y-3" aria-busy="true">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-3.5 w-24" />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={`eps-sk-${i.toString()}`}
+                className="rounded-lg border border-[var(--border-subtle)] p-3 space-y-2"
+              >
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+          <Skeleton className="h-4 w-44" />
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={`rev-sk-${i.toString()}`} className="h-32 w-full rounded-lg" />
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2">
+          <div className="flex items-center justify-between pb-1">
+            <Skeleton className="h-7 w-48 rounded-lg" />
+            <Skeleton className="h-7 w-32 rounded-lg" />
+          </div>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={`stmt-sk-${i.toString()}`} className="h-8 w-full" />
+          ))}
+        </div>
       </div>
     );
   }

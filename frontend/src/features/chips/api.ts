@@ -23,6 +23,7 @@ export function useStockChips(symbol: string | undefined) {
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
+    meta: { persist: true },
   });
 }
 

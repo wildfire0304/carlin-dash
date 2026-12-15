@@ -17,7 +17,7 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import { formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { Badge, Button, FilterPill, SegmentedTabs, SurfaceCard } from "@/shared/ui";
+import { Badge, Button, FilterPill, SegmentedTabs, Skeleton, SurfaceCard } from "@/shared/ui";
 import { Check, ChevronLeft, ChevronRight, Copy, Download, RefreshCw, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -362,159 +362,176 @@ export function CalendarPage() {
       )}
 
       {/* Active View */}
-      {viewMode === "month" && (
-        <MonthCalendarView
-          monthGrid={monthGrid}
-          todayStr={todayStr}
-          dayMap={dayMap}
-          showSignals={showSignals}
-          onSelectDay={setSelectedDay}
-          onSelectEvent={setSelectedEvent}
-        />
-      )}
-
-      {viewMode === "week" && (
-        <WeekCalendarView
-          weekDays={weekDays}
-          dayMap={dayMap}
-          showSignals={showSignals}
-          onSelectDay={setSelectedDay}
-          onSelectEvent={setSelectedEvent}
-        />
-      )}
-
-      {viewMode === "agenda" && (
-        <AgendaCalendarView
-          month={month}
-          monthGrid={monthGrid}
-          todayStr={todayStr}
-          dayMap={dayMap}
-          showSignals={showSignals}
-          onSelectDay={setSelectedDay}
-          onSelectEvent={setSelectedEvent}
-        />
-      )}
-
-      {viewMode === "archive" && (
-        <div className="space-y-4">
-          <SurfaceCard padding="sm" className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                ["all", "全部归档"],
-                ["watchlist", "仅自选"],
-                ["beat_drop", "超预期反跌 (利好出尽)"],
-                ["miss_rally", "不及预期反涨 (利空出尽)"],
-              ] as const
-            ).map(([k, label]) => (
-              <FilterPill
-                key={k}
-                label={label}
-                active={archiveFilter === k}
-                onClick={() => {
-                  setArchiveFilter(k);
-                  setVisibleArchive(20);
-                }}
-              />
+      {calQuery.isLoading && !calQuery.data ? (
+        <SurfaceCard padding="md" className="space-y-3" aria-busy="true">
+          <div className="grid grid-cols-7 gap-2">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <Skeleton key={`cal-h-${i.toString()}`} className="h-4 w-full" />
             ))}
-          </SurfaceCard>
+          </div>
+          <div className="grid grid-cols-7 gap-2">
+            {Array.from({ length: 28 }).map((_, i) => (
+              <Skeleton key={`cal-c-${i.toString()}`} className="h-24 w-full rounded-lg" />
+            ))}
+          </div>
+        </SurfaceCard>
+      ) : (
+        <>
+          {viewMode === "month" && (
+            <MonthCalendarView
+              monthGrid={monthGrid}
+              todayStr={todayStr}
+              dayMap={dayMap}
+              showSignals={showSignals}
+              onSelectDay={setSelectedDay}
+              onSelectEvent={setSelectedEvent}
+            />
+          )}
 
-          <SurfaceCard padding="none" className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                  <th className="px-4 py-3 text-left font-medium">财报日期</th>
-                  <th className="px-4 py-3 text-left font-medium">标的</th>
-                  <th className="px-4 py-3 text-right font-medium">预期 EPS</th>
-                  <th className="px-4 py-3 text-right font-medium">实际 EPS</th>
-                  <th className="px-4 py-3 text-right font-medium">超预期</th>
-                  <th className="px-4 py-3 text-right font-medium">次日涨跌</th>
-                  <th className="px-4 py-3 text-right font-medium">背离判定</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
-                {visibleArchiveItems.map((row) => {
-                  const isWatch = watchlistSet.has(row.symbol);
-                  return (
-                    <tr
-                      key={`${row.symbol}-${row.report_date}`}
-                      className="hover:bg-[var(--bg-hover)]"
-                    >
-                      <td className="px-4 py-2.5 font-num">{row.report_date}</td>
-                      <td className="px-4 py-2.5">
-                        <Link
-                          to={`/stock/${row.symbol}`}
-                          className="inline-flex items-center gap-1.5 font-num font-semibold hover:text-[var(--accent-brand)]"
-                        >
-                          {isWatch && (
-                            <Star className="h-3 w-3 fill-[var(--accent-warn)] text-[var(--accent-warn)]" />
-                          )}
-                          <span>{row.symbol}</span>
-                        </Link>
-                        <div className="text-[11px] text-[var(--text-muted)]">
-                          {row.name} · {row.sector_cn}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-num">
-                        {row.eps_estimate !== null && row.eps_estimate !== undefined
-                          ? `$${row.eps_estimate.toFixed(2)}`
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-num font-medium">
-                        {row.eps_actual !== null && row.eps_actual !== undefined
-                          ? `$${row.eps_actual.toFixed(2)}`
-                          : "—"}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 text-right font-num ${
-                          row.surprise_pct !== null && row.surprise_pct !== undefined
-                            ? row.surprise_pct >= 0
-                              ? "text-[var(--up)]"
-                              : "text-[var(--down)]"
-                            : "text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {row.surprise_pct !== null && row.surprise_pct !== undefined
-                          ? formatSignedPct(row.surprise_pct)
-                          : "—"}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 text-right font-num font-medium ${
-                          row.post_change_pct !== null && row.post_change_pct !== undefined
-                            ? row.post_change_pct >= 0
-                              ? "text-[var(--up)]"
-                              : "text-[var(--down)]"
-                            : "text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {row.post_change_pct !== null && row.post_change_pct !== undefined
-                          ? formatSignedPct(row.post_change_pct)
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        {row.divergence === "beat_drop" ? (
-                          <Badge tone="down">超预期反跌</Badge>
-                        ) : row.divergence === "miss_rally" ? (
-                          <Badge tone="up">不及预期反涨</Badge>
-                        ) : (
-                          <Badge tone="neutral">
-                            {row.divergence === "aligned" ? "基本同向" : "—"}
-                          </Badge>
-                        )}
-                      </td>
+          {viewMode === "week" && (
+            <WeekCalendarView
+              weekDays={weekDays}
+              dayMap={dayMap}
+              showSignals={showSignals}
+              onSelectDay={setSelectedDay}
+              onSelectEvent={setSelectedEvent}
+            />
+          )}
+
+          {viewMode === "agenda" && (
+            <AgendaCalendarView
+              month={month}
+              monthGrid={monthGrid}
+              todayStr={todayStr}
+              dayMap={dayMap}
+              showSignals={showSignals}
+              onSelectDay={setSelectedDay}
+              onSelectEvent={setSelectedEvent}
+            />
+          )}
+
+          {viewMode === "archive" && (
+            <div className="space-y-4">
+              <SurfaceCard padding="sm" className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ["all", "全部归档"],
+                    ["watchlist", "仅自选"],
+                    ["beat_drop", "超预期反跌 (利好出尽)"],
+                    ["miss_rally", "不及预期反涨 (利空出尽)"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <FilterPill
+                    key={k}
+                    label={label}
+                    active={archiveFilter === k}
+                    onClick={() => {
+                      setArchiveFilter(k);
+                      setVisibleArchive(20);
+                    }}
+                  />
+                ))}
+              </SurfaceCard>
+
+              <SurfaceCard padding="none" className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                      <th className="px-4 py-3 text-left font-medium">财报日期</th>
+                      <th className="px-4 py-3 text-left font-medium">标的</th>
+                      <th className="px-4 py-3 text-right font-medium">预期 EPS</th>
+                      <th className="px-4 py-3 text-right font-medium">实际 EPS</th>
+                      <th className="px-4 py-3 text-right font-medium">超预期</th>
+                      <th className="px-4 py-3 text-right font-medium">次日涨跌</th>
+                      <th className="px-4 py-3 text-right font-medium">背离判定</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </SurfaceCard>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {visibleArchiveItems.map((row) => {
+                      const isWatch = watchlistSet.has(row.symbol);
+                      return (
+                        <tr
+                          key={`${row.symbol}-${row.report_date}`}
+                          className="hover:bg-[var(--bg-hover)]"
+                        >
+                          <td className="px-4 py-2.5 font-num">{row.report_date}</td>
+                          <td className="px-4 py-2.5">
+                            <Link
+                              to={`/stock/${row.symbol}`}
+                              className="inline-flex items-center gap-1.5 font-num font-semibold hover:text-[var(--accent-brand)]"
+                            >
+                              {isWatch && (
+                                <Star className="h-3 w-3 fill-[var(--accent-warn)] text-[var(--accent-warn)]" />
+                              )}
+                              <span>{row.symbol}</span>
+                            </Link>
+                            <div className="text-[11px] text-[var(--text-muted)]">
+                              {row.name} · {row.sector_cn}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-num">
+                            {row.eps_estimate !== null && row.eps_estimate !== undefined
+                              ? `$${row.eps_estimate.toFixed(2)}`
+                              : "—"}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-num font-medium">
+                            {row.eps_actual !== null && row.eps_actual !== undefined
+                              ? `$${row.eps_actual.toFixed(2)}`
+                              : "—"}
+                          </td>
+                          <td
+                            className={`px-4 py-2.5 text-right font-num ${
+                              row.surprise_pct !== null && row.surprise_pct !== undefined
+                                ? row.surprise_pct >= 0
+                                  ? "text-[var(--up)]"
+                                  : "text-[var(--down)]"
+                                : "text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {row.surprise_pct !== null && row.surprise_pct !== undefined
+                              ? formatSignedPct(row.surprise_pct)
+                              : "—"}
+                          </td>
+                          <td
+                            className={`px-4 py-2.5 text-right font-num font-medium ${
+                              row.post_change_pct !== null && row.post_change_pct !== undefined
+                                ? row.post_change_pct >= 0
+                                  ? "text-[var(--up)]"
+                                  : "text-[var(--down)]"
+                                : "text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {row.post_change_pct !== null && row.post_change_pct !== undefined
+                              ? formatSignedPct(row.post_change_pct)
+                              : "—"}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            {row.divergence === "beat_drop" ? (
+                              <Badge tone="down">超预期反跌</Badge>
+                            ) : row.divergence === "miss_rally" ? (
+                              <Badge tone="up">不及预期反涨</Badge>
+                            ) : (
+                              <Badge tone="neutral">
+                                {row.divergence === "aligned" ? "基本同向" : "—"}
+                              </Badge>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </SurfaceCard>
 
-          <InfiniteScrollSentinel
-            visibleCount={visibleArchiveItems.length}
-            totalCount={filteredArchive.length}
-            step={20}
-            onLoadMore={() => setVisibleArchive((n) => n + 20)}
-          />
-        </div>
+              <InfiniteScrollSentinel
+                visibleCount={visibleArchiveItems.length}
+                totalCount={filteredArchive.length}
+                step={20}
+                onLoadMore={() => setVisibleArchive((n) => +n + 20)}
+              />
+            </div>
+          )}
+        </>
       )}
 
       {selectedDay && (

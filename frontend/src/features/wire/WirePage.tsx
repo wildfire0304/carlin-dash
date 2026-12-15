@@ -13,7 +13,15 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { Badge, Button, FilterPill, SearchInput, SegmentedTabs, SurfaceCard } from "@/shared/ui";
+import {
+  Badge,
+  Button,
+  FilterPill,
+  SearchInput,
+  SegmentedTabs,
+  Skeleton,
+  SurfaceCard,
+} from "@/shared/ui";
 import {
   Bell,
   CheckCircle2,
@@ -337,9 +345,23 @@ export function WirePage() {
 
           {/* Timeline Feed */}
           {feedQuery.isLoading ? (
-            <SurfaceCard className="py-10 text-center text-xs text-[var(--text-muted)]">
-              正在加载最新快讯与 SEC 8-K 公告...
-            </SurfaceCard>
+            <div className="space-y-3" aria-busy="true">
+              <Skeleton className="h-5 w-24" />
+              {Array.from({ length: 5 }).map((_, i) => (
+                <SurfaceCard key={`wire-sk-${i.toString()}`} padding="sm" className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-3.5 w-20" />
+                      <Skeleton className="h-4 w-14" />
+                      <Skeleton className="h-4 w-10" />
+                    </div>
+                    <Skeleton className="h-3.5 w-10" />
+                  </div>
+                  <Skeleton className="h-4 w-11/12" />
+                  <Skeleton className="h-4 w-3/4" />
+                </SurfaceCard>
+              ))}
+            </div>
           ) : visibleItems.length === 0 ? (
             <SurfaceCard className="py-10 text-center text-xs text-[var(--text-muted)]">
               当前筛选条件下暂无快讯记录，可点击右上角「立即同步」拉取最新数据。
@@ -748,7 +770,11 @@ function AlertsConfigTab() {
         </div>
 
         {logsQuery.isLoading ? (
-          <div className="py-8 text-center text-xs text-[var(--text-muted)]">加载中...</div>
+          <div className="space-y-2 py-2" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={`wlog-sk-${i.toString()}`} className="h-14 w-full rounded-lg" />
+            ))}
+          </div>
         ) : (logsQuery.data?.items.length ?? 0) === 0 ? (
           <div className="rounded-lg border border-dashed border-[var(--border-subtle)] py-10 text-center text-xs text-[var(--text-muted)]">
             暂无推送记录。配置通道后可点击「发送测试推送」或「立即试推」验证连通性。

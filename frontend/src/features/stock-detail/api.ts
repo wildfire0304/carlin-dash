@@ -26,6 +26,7 @@ export function useStockFinancials(symbol: string, enabled = true) {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     retry: 0,
+    meta: { persist: true },
   });
 }
 
@@ -51,5 +52,6 @@ export function useStockDetail(symbol: string) {
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     retry: 0,
+    meta: { persist: true },
   });
 }

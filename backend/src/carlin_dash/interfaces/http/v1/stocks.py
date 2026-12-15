@@ -450,7 +450,12 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     if doc is None:
         raise HTTPException(status_code=404, detail=f"Unknown symbol: {sym}")
 
-    bars, bars_source = await _load_bars(mongo.db, sym, min_as_of_date=doc.get("as_of_date"))
+    (bars, bars_source), qqq_doc, blob, peers = await asyncio.gather(
+        _load_bars(mongo.db, sym, min_as_of_date=doc.get("as_of_date")),
+        mongo.db["market_snapshots"].find_one({"symbol": "QQQ"}, {"returns": 1}),
+        _load_profile(mongo.db, sym, doc),
+        _load_peers(mongo.db, sym, doc),
+    )
     lvl = _levels_from_bars(bars) if bars else None
 
     quote = doc.get("quote") or {}
@@ -501,7 +506,6 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     pos_pct = round(max(0.0, min(100.0, (price - low_52w) / span * 100.0)), 1) if span > 0 else 50.0
 
     # --- RS vs QQQ
-    qqq_doc = await mongo.db["market_snapshots"].find_one({"symbol": "QQQ"}, {"returns": 1})
     qqq_ret_1m = _num((qqq_doc or {}).get("returns", {}).get("m1"))
     rs_vs_qqq = (
         round(ret_1m - qqq_ret_1m, 2)
@@ -528,7 +532,6 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     days_to_ed, window_status, window_cn = _compute_insider_window(next_ed, utc_now().date())
 
     # --- Profile & analyst targets
-    blob = await _load_profile(mongo.db, sym, doc)
     profile_raw = blob.get("profile") or {}
     analyst_raw = blob.get("analyst") or {}
 
@@ -562,8 +565,6 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     if ai_stage_cn is None:
         ai_stage_cn = doc.get("ai_chain_stage_cn")
         ai_sub_cn = doc.get("ai_chain_subsector_cn")
-
-    peers = await _load_peers(mongo.db, sym, doc)
 
     return StockDetailResponse(
         symbol=sym,

@@ -7,6 +7,7 @@ import { useWireFeed } from "@/features/wire/api";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
+import { Skeleton } from "@/shared/ui";
 import {
   ArrowLeft,
   Building2,
@@ -189,9 +190,70 @@ export function StockDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
-        <div className="h-24 rounded-xl bg-[var(--bg-surface)] animate-pulse" />
-        <div className="h-[360px] rounded-xl bg-[var(--bg-surface)] animate-pulse" />
+      <div className="space-y-3" aria-busy="true" aria-label={`正在加载 ${upper} 详情`}>
+        {/* Header skeleton */}
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-28" />
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-6 w-20" />
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-3 w-52" />
+            </div>
+            <div className="flex flex-col items-end gap-2">
+              <Skeleton className="h-7 w-28" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+          <div className="flex gap-2 pt-2 border-t border-[var(--border-subtle)]">
+            <Skeleton className="h-7 w-24 rounded-lg" />
+            <Skeleton className="h-7 w-24 rounded-lg" />
+            <Skeleton className="h-7 w-28 rounded-lg" />
+            <Skeleton className="h-7 w-20 rounded-lg" />
+          </div>
+        </div>
+        {/* 4-step quad strip skeleton */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={`qd-sk-${i.toString()}`}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 space-y-2"
+            >
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-5 w-16" />
+              <Skeleton className="h-2.5 w-14" />
+            </div>
+          ))}
+        </div>
+        {/* Main content: chart + right sidebar */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+          <div className="xl:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-6 w-40" />
+            </div>
+            <Skeleton className="h-[320px] w-full rounded-lg" />
+          </div>
+          <div className="xl:col-span-4 space-y-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+              <Skeleton className="h-4 w-24" />
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={`m-sk-${i.toString()}`} className="flex justify-between">
+                  <Skeleton className="h-3.5 w-20" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
+              ))}
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-16 w-full rounded-lg" />
+              <Skeleton className="h-8 w-full rounded-lg" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -843,8 +905,25 @@ function StockNewsTab({ symbol }: { symbol: string }) {
 
   if (isLoading) {
     return (
-      <div className="py-12 text-center text-xs text-[var(--text-muted)]">
-        正在加载 {symbol} 相关快讯与 SEC 8-K 公告...
+      <div className="space-y-3" aria-busy="true">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={`sn-sk-${i.toString()}`}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
+          >
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-4 w-14" />
+              <Skeleton className="h-4 w-10" />
+            </div>
+            <Skeleton className="h-4 w-11/12" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        ))}
       </div>
     );
   }
@@ -931,8 +1010,29 @@ function StockChipsTab({ symbol }: { symbol: string }) {
 
   if (isLoading) {
     return (
-      <div className="py-12 text-center text-xs text-[var(--text-muted)]">
-        正在加载筹码与内部人数据...
+      <div className="space-y-3" aria-busy="true">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {Array.from({ length: 2 }).map((_, idx) => (
+            <div
+              key={`sc-card-sk-${idx.toString()}`}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
+            >
+              <Skeleton className="h-4 w-24" />
+              {Array.from({ length: 4 }).map((__, r) => (
+                <div key={`sc-row-${r.toString()}`} className="flex justify-between py-1">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+          <Skeleton className="h-4 w-32" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={`sc-tr-${i.toString()}`} className="h-9 w-full" />
+          ))}
+        </div>
       </div>
     );
   }

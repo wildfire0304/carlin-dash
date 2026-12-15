@@ -124,9 +124,51 @@ export function ChipsPage() {
   };
 
   const insiderItems = useMemo(() => insiderData?.items ?? [], [insiderData?.items]);
-  const filteredInsider = useMemo(() => {
+  const insiderQueried = useMemo(() => {
     const q = query.trim().toUpperCase();
-    return insiderItems.filter((it: InsiderTradeItem) => {
+    if (!q) return insiderItems;
+    return insiderItems.filter(
+      (it: InsiderTradeItem) =>
+        it.symbol.includes(q) ||
+        (it.name?.toUpperCase().includes(q) ?? false) ||
+        it.insider_name.toUpperCase().includes(q),
+    );
+  }, [insiderItems, query]);
+
+  const insiderCounts = useMemo(() => {
+    let buy = 0;
+    let sell = 0;
+    let congress = 0;
+    let clusterBuy = 0;
+    let clusterSell = 0;
+    let execBuy = 0;
+    let largeBuy = 0;
+    let watchlist = 0;
+    for (const it of insiderQueried) {
+      if (it.transaction_code === "P") buy += 1;
+      else sell += 1;
+      if (it.source_type === "congress") congress += 1;
+      if (it.signal_tags.includes("cluster_buy")) clusterBuy += 1;
+      if (it.signal_tags.includes("cluster_sell")) clusterSell += 1;
+      if (it.signal_tags.includes("exec_buy")) execBuy += 1;
+      if (it.signal_tags.includes("large_buy")) largeBuy += 1;
+      if (watchSymbols.includes(it.symbol)) watchlist += 1;
+    }
+    return {
+      all: insiderQueried.length,
+      buy,
+      sell,
+      congress,
+      cluster_buy: clusterBuy,
+      cluster_sell: clusterSell,
+      exec_buy: execBuy,
+      large_buy: largeBuy,
+      watchlist,
+    };
+  }, [insiderQueried, watchSymbols]);
+
+  const filteredInsider = useMemo(() => {
+    return insiderQueried.filter((it: InsiderTradeItem) => {
       if (filter === "buy" && it.transaction_code !== "P") return false;
       if (filter === "sell" && it.transaction_code !== "S") return false;
       if (filter === "congress" && it.source_type !== "congress") return false;
@@ -135,14 +177,9 @@ export function ChipsPage() {
       if (filter === "exec_buy" && !it.signal_tags.includes("exec_buy")) return false;
       if (filter === "large_buy" && !it.signal_tags.includes("large_buy")) return false;
       if (filter === "watchlist" && !watchSymbols.includes(it.symbol)) return false;
-      if (!q) return true;
-      return (
-        it.symbol.includes(q) ||
-        (it.name?.toUpperCase().includes(q) ?? false) ||
-        it.insider_name.toUpperCase().includes(q)
-      );
+      return true;
     });
-  }, [insiderItems, filter, query, watchSymbols]);
+  }, [insiderQueried, filter, watchSymbols]);
 
   const shortDistribution = useMemo(() => {
     const all = shortsData?.items ?? [];
@@ -288,27 +325,15 @@ export function ChipsPage() {
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { key: "all", label: "全部", count: insiderData?.total_trades ?? 0 },
-                  { key: "buy", label: "仅看买入", count: insiderData?.buy_count ?? 0 },
-                  { key: "sell", label: "仅看卖出", count: insiderData?.sell_count ?? 0 },
-                  { key: "congress", label: "政客披露", count: insiderData?.congress_count ?? 0 },
-                  {
-                    key: "cluster_buy",
-                    label: "扎堆买入",
-                    count: insiderData?.cluster_buy_count ?? 0,
-                  },
-                  { key: "exec_buy", label: "一把手买", count: insiderData?.exec_buy_count ?? 0 },
-                  {
-                    key: "large_buy",
-                    label: "大额 ≥$1M",
-                    count: insiderData?.large_buy_count ?? 0,
-                  },
-                  {
-                    key: "cluster_sell",
-                    label: "集中减持",
-                    count: insiderData?.cluster_sell_count ?? 0,
-                  },
-                  { key: "watchlist", label: "仅看自选" },
+                  { key: "all", label: "全部", count: insiderCounts.all },
+                  { key: "buy", label: "仅看买入", count: insiderCounts.buy },
+                  { key: "sell", label: "仅看卖出", count: insiderCounts.sell },
+                  { key: "congress", label: "政客披露", count: insiderCounts.congress },
+                  { key: "cluster_buy", label: "扎堆买入", count: insiderCounts.cluster_buy },
+                  { key: "exec_buy", label: "一把手买", count: insiderCounts.exec_buy },
+                  { key: "large_buy", label: "大额 ≥$1M", count: insiderCounts.large_buy },
+                  { key: "cluster_sell", label: "集中减持", count: insiderCounts.cluster_sell },
+                  { key: "watchlist", label: "仅看自选", count: insiderCounts.watchlist },
                 ] as const
               ).map((f) => {
                 const active = filter === f.key;
@@ -512,7 +537,7 @@ export function ChipsPage() {
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-brand)] hover:underline"
                               >
-                                <span>SEC</span>
+                                <span>{it.source_type === "congress" ? "披露" : "SEC"}</span>
                                 <ExternalLink className="w-3 h-3" />
                               </a>
                             </td>

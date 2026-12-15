@@ -19,6 +19,7 @@ _PROMO_LINE_PATTERNS = [
 ]
 
 _SPAM_KEYWORDS = (
+    "#大V",
     "广告",
     "推广",
     "返佣",
@@ -183,6 +184,18 @@ _CN_COMPANY_ALIASES: tuple[tuple[str, str], ...] = (
     ("美光", "MU"),
     ("奈飞", "NFLX"),
     ("甲骨文", "ORCL"),
+    ("Oracle", "ORCL"),
+    ("Nvidia", "NVDA"),
+    ("Apple", "AAPL"),
+    ("Tesla", "TSLA"),
+    ("Microsoft", "MSFT"),
+    ("Amazon", "AMZN"),
+    ("Intel", "INTC"),
+    ("Broadcom", "AVGO"),
+    ("Micron", "MU"),
+    ("Netflix", "NFLX"),
+    ("Qualcomm", "QCOM"),
+    ("TSMC", "TSM"),
     ("阿斯麦", "ASML"),
     ("高通", "QCOM"),
     ("帕兰蒂尔", "PLTR"),
@@ -396,8 +409,12 @@ def extract_symbols(
     for match in _CASHTAG_RE.finditer(text):
         _add(match.group(1))
 
+    lowered = text.lower()
     for alias, ticker in _CN_COMPANY_ALIASES:
-        if alias in text:
+        if alias.isascii():
+            if re.search(rf"\b{re.escape(alias.lower())}\b", lowered):
+                _add(ticker)
+        elif alias in text:
             _add(ticker)
 
     for match in _UPPER_TOKEN_RE.finditer(text):

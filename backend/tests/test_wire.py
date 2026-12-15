@@ -15,13 +15,16 @@ def test_clean_wire_text_strips_watermarks_and_links() -> None:
 def test_should_keep_wire_item_filters_spam_and_short_text() -> None:
     assert should_keep_wire_item("短") is False
     assert should_keep_wire_item("限时优惠！点击加微信领取开户福利和返佣") is False
+    assert should_keep_wire_item("🟪 #大V · The Market Ear ✧\n比特币杠杆清理") is False
     assert should_keep_wire_item("美联储主席鲍威尔称将密切关注通胀数据变化") is True
 
 
 def test_extract_symbols_handles_cashtags_aliases_and_stopwords() -> None:
     text = "英伟达 $NVDA 和 AMD 在 AI 与 GPU 需求推动下大涨，SEC 与 CPI 影响有限，TSLA 盘前跟涨"
-    universe = {"NVDA", "AMD", "TSLA", "AAPL", "QQQ"}
+    universe = {"NVDA", "AMD", "TSLA", "AAPL", "QQQ", "ORCL"}
     assert extract_symbols(text, valid_symbols=universe) == ["NVDA", "AMD", "TSLA"]
+    orcl_text = "Oracle's strong quarterly results lift AI trade"
+    assert extract_symbols(orcl_text, valid_symbols=universe) == ["ORCL"]
 
 
 def test_extract_symbols_without_universe_skips_stopwords() -> None:

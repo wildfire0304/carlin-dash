@@ -283,6 +283,7 @@ async def _run_wire_sync(mongo: Any) -> WireSyncResponse:
 
 
 async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
+    universe = await _load_symbol_universe(mongo)
     yf_res, sec_res = await asyncio.gather(
         fetch_yfinance_stock_news(symbol, limit=15),
         fetch_recent_sec_8k([symbol], days=90, limit=10),
@@ -298,6 +299,11 @@ async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
     now = utc_now()
     ops: list[UpdateOne] = []
     for item in yf_items:
+        extracted = extract_symbols(item.text, valid_symbols=universe)
+        # Only tag symbols genuinely mentioned in the article text; skip unrelated sector-wide items
+        if extracted and symbol not in extracted:
+            continue
+        tagged_symbols = extracted if extracted else [symbol]
         ops.append(
             UpdateOne(
                 {"external_id": item.external_id},
@@ -306,7 +312,7 @@ async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
                         "external_id": item.external_id,
                         "source": "yfinance",
                         "text": item.text,
-                        "symbols": [symbol],
+                        "symbols": tagged_symbols,
                         "category": classify_category(item.text, source="yfinance"),
                         "sentiment": classify_sentiment(item.text),
                         "published_at": ensure_utc(item.published_at),

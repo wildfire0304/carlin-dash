@@ -731,6 +731,11 @@ export interface components {
       ai_chain_subsector_cn?: string | null;
       /** Is Core Leader */
       is_core_leader: boolean;
+      /**
+       * Is Etf
+       * @default false
+       */
+      is_etf: boolean;
       /** Core Leader Rank */
       core_leader_rank?: number | null;
       /** Price */
@@ -812,6 +817,11 @@ export interface components {
       total_count: number;
       /** Core Leader Count */
       core_leader_count: number;
+      /**
+       * Etf Count
+       * @default 0
+       */
+      etf_count: number;
       /** As Of Date */
       as_of_date?: string | null;
       /** Sectors */

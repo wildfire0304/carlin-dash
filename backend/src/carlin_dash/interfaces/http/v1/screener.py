@@ -98,6 +98,7 @@ class ScreenerItemDTO(BaseModel):
     ai_chain_stage_cn: str | None = None
     ai_chain_subsector_cn: str | None = None
     is_core_leader: bool
+    is_etf: bool = False
     core_leader_rank: int | None = None
     price: float
     change_pct: float | None = None
@@ -133,6 +134,7 @@ class ScreenerItemDTO(BaseModel):
 class ScreenerUniverseResponse(BaseModel):
     total_count: int
     core_leader_count: int
+    etf_count: int = 0
     as_of_date: str | None = None
     sectors: list[FilterOptionDTO]
     ai_stages: list[FilterOptionDTO]
@@ -220,6 +222,7 @@ def _build_item(
         ai_chain_stage_cn=ai_stage_cn,
         ai_chain_subsector_cn=ai_sub_cn,
         is_core_leader=core_rank is not None,
+        is_etf=doc.get("category") == "etf",
         core_leader_rank=core_rank,
         price=price,
         change_pct=quote.get("change_pct"),
@@ -290,12 +293,13 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     seed = load_seed_config()
     sector_order: list[tuple[str, str]] = [(sec.key, sec.name_cn) for sec in seed.sectors]
 
-    # 3. Query all equity snapshots from MongoDB (fast read-only)
+    # 3. Query all equity & etf snapshots from MongoDB (fast read-only)
     cursor = mongo.db["market_snapshots"].find(
-        {"category": "equity"},
+        {"category": {"$in": ["equity", "etf"]}},
         {
             "symbol": 1,
             "name": 1,
+            "category": 1,
             "sector": 1,
             "sector_cn": 1,
             "ai_chain_stage_cn": 1,
@@ -365,10 +369,13 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     for doc in docs_list:
         item = _build_item(doc, qqq_ret_1m, ai_lookup)
         items.append(item)
-        if item.sector_key:
-            sector_counts[item.sector_key] = sector_counts.get(item.sector_key, 0) + 1
-        if item.ai_chain_stage_key:
-            stage_counts[item.ai_chain_stage_key] = stage_counts.get(item.ai_chain_stage_key, 0) + 1
+        if not item.is_etf:
+            if item.sector_key:
+                sector_counts[item.sector_key] = sector_counts.get(item.sector_key, 0) + 1
+            if item.ai_chain_stage_key:
+                stage_counts[item.ai_chain_stage_key] = (
+                    stage_counts.get(item.ai_chain_stage_key, 0) + 1
+                )
         if item.as_of_date and (latest_date is None or item.as_of_date > latest_date):
             latest_date = item.as_of_date
 
@@ -378,7 +385,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     curated_keys = {k for k, _ in sector_order}
     sector_label: dict[str, str] = {}
     for item in items:
-        if item.sector_key:
+        if item.sector_key and not item.is_etf:
             sector_label.setdefault(item.sector_key, item.sector_cn)
 
     sector_options = [
@@ -392,7 +399,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
         for k, n in sorted(sector_counts.items(), key=lambda kv: -kv[1])
         if k not in curated_keys
     ]
-    unclassified_count = sum(1 for item in items if not item.sector_key)
+    unclassified_count = sum(1 for item in items if not item.is_etf and not item.sector_key)
     if unclassified_count:
         sector_options.append(
             FilterOptionDTO(key=UNCLASSIFIED_KEY, label="未分类", count=unclassified_count)
@@ -403,10 +410,12 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
         if stage_counts.get(k, 0) > 0
     ]
     core_leader_count = sum(1 for it in items if it.is_core_leader)
+    etf_count = sum(1 for it in items if it.is_etf)
 
     return ScreenerUniverseResponse(
-        total_count=len(items),
+        total_count=len(items) - etf_count,
         core_leader_count=core_leader_count,
+        etf_count=etf_count,
         as_of_date=latest_date,
         sectors=sector_options,
         ai_stages=stage_options,

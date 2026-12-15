@@ -299,9 +299,10 @@ class OverviewSyncService:
                 s for stage in ai_chain.stages for sub in stage.subsectors for s in sub.symbols
             )
         )
+        etf_syms = [e.symbol for e in seed.etfs]
         sp500_syms = [item.symbol for item in sp500_list]
         equity_universe = list(dict.fromkeys([*sector_syms, *ai_syms, *sp500_syms]))
-        all_syms = list(dict.fromkeys([*bench_syms, *equity_universe]))
+        all_syms = list(dict.fromkeys([*bench_syms, *equity_universe, *etf_syms]))
 
         symbol_to_sector: dict[str, tuple[str, str]] = {}
         for sec in seed.sectors:
@@ -316,6 +317,7 @@ class OverviewSyncService:
 
         sp500_meta = {item.symbol: item for item in sp500_list}
         bench_meta = {b.symbol: b for b in seed.benchmarks}
+        etf_meta = {e.symbol: e for e in seed.etfs}
 
         # Reuse cached market caps from MongoDB; only fetch missing ones to keep sync fast & polite
         existing_caps_cursor = self._db["market_snapshots"].find(
@@ -348,23 +350,41 @@ class OverviewSyncService:
             lvl = compute_ticker_levels(closes, vols)
             as_of_date = batch_1y.latest_date_by_symbol[sym]
             b_meta = bench_meta.get(sym)
+            etf_item = etf_meta.get(sym)
             sec_info = symbol_to_sector.get(sym)
             ai_info = symbol_to_ai.get(sym)
             sp_item = sp500_meta.get(sym)
             mcap = market_caps.get(sym)
             gics_key = gics_sector_key(sp_item.gics_sector if sp_item else None)
 
+            if b_meta:
+                cat = b_meta.category
+                disp_name = b_meta.name
+                disp_cn = b_meta.name_cn
+                sec_key = sec_info[0] if sec_info else gics_key
+                sec_cn = sec_info[1] if sec_info else (sp_item.gics_sector_cn if sp_item else None)
+            elif etf_item and sym not in sp500_meta:
+                cat = "etf"
+                disp_name = etf_item.name
+                disp_cn = etf_item.name_cn
+                sec_key = None
+                sec_cn = etf_item.group_cn
+            else:
+                cat = "equity"
+                disp_name = sp_item.name if sp_item else sym
+                disp_cn = sym
+                sec_key = sec_info[0] if sec_info else gics_key
+                sec_cn = sec_info[1] if sec_info else (sp_item.gics_sector_cn if sp_item else None)
+
             doc = {
                 "symbol": sym,
-                "name": b_meta.name if b_meta else (sp_item.name if sp_item else sym),
-                "name_cn": b_meta.name_cn if b_meta else sym,
-                "category": b_meta.category if b_meta else "equity",
+                "name": disp_name,
+                "name_cn": disp_cn,
+                "category": cat,
                 # Curated 12-theme sector wins; everything else falls back to its GICS
                 # bucket so the 主题赛道 filter can see the whole universe, not just 100.
-                "sector": sec_info[0] if sec_info else gics_key,
-                "sector_cn": sec_info[1]
-                if sec_info
-                else (sp_item.gics_sector_cn if sp_item else None),
+                "sector": sec_key,
+                "sector_cn": sec_cn,
                 "gics_sector": sp_item.gics_sector if sp_item else None,
                 "gics_sector_cn": sp_item.gics_sector_cn if sp_item else None,
                 "ai_chain_stage_key": ai_info[0] if ai_info else None,

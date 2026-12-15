@@ -28,7 +28,7 @@ type PresetKey =
   | "below_ma50"
   | "deep_oversold";
 
-type ScopeKey = "all" | "core" | "ai_chain" | "theme";
+type ScopeKey = "all" | "core" | "etf" | "ai_chain" | "theme";
 type CapKey = "all" | "mega" | "large" | "mid" | "small";
 type MaDir = "any" | "above" | "below";
 type DdKey = "all" | "shallow" | "moderate" | "deep" | "crushed";
@@ -89,8 +89,9 @@ const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[]
 ];
 
 const SCOPES: { key: ScopeKey; label: string }[] = [
-  { key: "all", label: "全池" },
+  { key: "all", label: "全池正股" },
   { key: "core", label: "核心龙头" },
+  { key: "etf", label: "核心 ETF" },
   { key: "ai_chain", label: "AI 产业链" },
   { key: "theme", label: "主题赛道" },
 ];
@@ -199,6 +200,8 @@ function matchesPreset(item: ScreenerItem, preset: PresetKey): boolean {
 }
 
 function matchesScope(item: ScreenerItem, f: FilterState): boolean {
+  if (f.scope === "etf") return Boolean(item.is_etf);
+  if (item.is_etf) return false;
   if (f.scope === "core") return item.is_core_leader;
   if (f.scope === "ai_chain") {
     if (!item.ai_chain_stage_key) return false;

@@ -18,10 +18,18 @@ class SectorSeed(BaseModel):
     symbols: list[str]
 
 
+class EtfSeed(BaseModel):
+    symbol: str
+    name: str
+    name_cn: str
+    group_cn: str
+
+
 class SeedConfig(BaseModel):
     version: str
     benchmarks: list[BenchmarkSeed]
     sectors: list[SectorSeed]
+    etfs: list[EtfSeed] = []
 
 
 class AiSubsectorSeed(BaseModel):

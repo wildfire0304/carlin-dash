@@ -431,7 +431,7 @@ async def search_watchlist_symbols(
         mongo.db["market_snapshots"]
         .find(
             {
-                "category": "equity",
+                "category": {"$in": ["equity", "etf"]},
                 "$or": [
                     {"symbol": {"$regex": f"^{escaped}", "$options": "i"}},
                     {"name": {"$regex": escaped, "$options": "i"}},

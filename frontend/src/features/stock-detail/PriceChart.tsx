@@ -8,7 +8,7 @@ import {
 } from "@/shared/stores/chartDrawings";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { Skeleton } from "@/shared/ui";
-import { ArrowUpRight, Minus, MousePointer2, Ruler, Trash2, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Minus, Ruler, Trash2, TrendingUp } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 type DrawingTool = "pointer" | "hline" | "trendline" | "arrow" | "measure";
@@ -434,7 +434,6 @@ export function PriceChart({
             <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
               {(
                 [
-                  { key: "pointer", label: "指针", icon: MousePointer2 },
                   { key: "hline", label: "水平线", icon: Minus },
                   { key: "trendline", label: "趋势线", icon: TrendingUp },
                   { key: "arrow", label: "箭头", icon: ArrowUpRight },
@@ -444,9 +443,9 @@ export function PriceChart({
                 <button
                   key={key}
                   type="button"
-                  title={label}
+                  title={tool === key ? `取消${label}` : label}
                   onClick={() => {
-                    setTool(key);
+                    setTool((cur) => (cur === key ? "pointer" : key));
                     setDraftP1(null);
                   }}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors cursor-pointer ${

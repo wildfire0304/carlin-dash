@@ -879,7 +879,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
                     {formatTimestampInTz(item.published_at, timezone)}
                   </span>
                   <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px]">
-                    {item.source === "sec_8k" ? "SEC 8-K" : "BubbleSeek"}
+                    {item.source === "sec_8k" ? "SEC 8-K" : "市场快讯"}
                   </span>
                   <span
                     className={`rounded px-2 py-0.5 text-[11px] font-medium ${

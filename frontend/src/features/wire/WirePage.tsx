@@ -189,8 +189,7 @@ export function WirePage() {
             <h1 className="text-2xl font-bold tracking-tight">实时快讯与告警</h1>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            零 AI 成本规则去噪引擎 · BubbleSeek 实时中文快讯 + SEC EDGAR 8-K 重大公告 · 飞书 /
-            Telegram 事件推送
+            实时财经快讯与 SEC EDGAR 8-K 重大公告 · 支持飞书 / Telegram 事件推送
           </p>
         </div>
 
@@ -339,7 +338,7 @@ export function WirePage() {
                               : "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400"
                           }`}
                         >
-                          {isSec ? "SEC 8-K" : "BubbleSeek"}
+                          {isSec ? "SEC 8-K" : "市场快讯"}
                         </span>
                         <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
                           {CATEGORY_LABEL[item.category]}

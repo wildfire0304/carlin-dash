@@ -73,7 +73,7 @@ class InsiderSyncResponse(BaseModel):
 async def get_insider_trades(
     request: Request,
     symbol: str | None = Query(default=None, description="Optional symbol filter"),
-    limit: int = Query(default=200, ge=1, le=500),
+    limit: int = Query(default=300, ge=1, le=5000),
 ) -> InsiderListResponse:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:

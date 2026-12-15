@@ -248,7 +248,7 @@ export function ChipsPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
             <span>
-              {isSyncing ? "正在同步..." : tab === "insider" ? "同步 Form 4" : "同步做空与机构"}
+              {isSyncing ? "正在同步..." : tab === "insider" ? "同步内部人/政客" : "同步做空与机构"}
             </span>
           </button>
         </div>
@@ -258,7 +258,7 @@ export function ChipsPage() {
       <div className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 gap-1">
         {(
           [
-            { key: "insider", label: "内部人交易 (Form 4)", count: insiderData?.total_trades },
+            { key: "insider", label: "内部人 & 政客", count: insiderData?.total_trades },
             { key: "shorts", label: "做空监控", count: shortsData?.total_count },
             { key: "ownership", label: "机构持股 (13F)", count: ownerData?.total_count },
           ] as const
@@ -386,7 +386,7 @@ export function ChipsPage() {
               </div>
             ) : filteredInsider.length === 0 ? (
               <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                当前筛选条件下暂无符合的 Form 4 买卖记录。
+                当前筛选条件下暂无符合的交易记录。
               </div>
             ) : (
               <>

@@ -31,7 +31,7 @@ export function useInsiderTrades(symbol?: string) {
     queryKey: ["chips", "insider", symbol ?? "all"],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/api/v1/chips/insider", {
-        params: { query: symbol ? { symbol, limit: 200 } : { limit: 300 } },
+        params: { query: symbol ? { symbol, limit: 200 } : { limit: 5000 } },
       });
       if (error || !data) {
         throw error ?? new Error("Failed to load insider trades");

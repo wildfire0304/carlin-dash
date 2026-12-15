@@ -8,8 +8,13 @@ from carlin_dash.domain.wire import (
 
 
 def test_clean_wire_text_strips_watermarks_and_links() -> None:
-    raw = "英伟达宣布新的 AI 芯片路线图 #BubbleSeekNews\n@BubbleSeekNews https://t.me/BubbleSeekNews"
-    assert clean_wire_text(raw) == "英伟达宣布新的 AI 芯片路线图"
+    raw = (
+        "🟦 #新闻 · 财经快讯 · $FBNC\n"
+        "First Bancorp宣布派发现金股息\n"
+        "12/15 09:08 美东\n"
+        "#BubbleSeekNews @BubbleSeekNews https://t.me/BubbleSeekNews"
+    )
+    assert clean_wire_text(raw) == "First Bancorp宣布派发现金股息"
 
 
 def test_should_keep_wire_item_filters_spam_and_short_text() -> None:
@@ -20,9 +25,9 @@ def test_should_keep_wire_item_filters_spam_and_short_text() -> None:
 
 
 def test_extract_symbols_handles_cashtags_aliases_and_stopwords() -> None:
-    text = "英伟达 $NVDA 和 AMD 在 AI 与 GPU 需求推动下大涨，SEC 与 CPI 影响有限，TSLA 盘前跟涨"
+    text = "英伟达 $NVDA 和 $FBNC 与 AMD 大涨，SEC 与 $MACRO 影响有限，TSLA 跟涨"
     universe = {"NVDA", "AMD", "TSLA", "AAPL", "QQQ", "ORCL"}
-    assert extract_symbols(text, valid_symbols=universe) == ["NVDA", "AMD", "TSLA"]
+    assert extract_symbols(text, valid_symbols=universe) == ["NVDA", "FBNC", "AMD", "TSLA"]
     orcl_text = "Oracle's strong quarterly results lift AI trade"
     assert extract_symbols(orcl_text, valid_symbols=universe) == ["ORCL"]
 
@@ -37,6 +42,8 @@ def test_classify_category_priorities() -> None:
     assert classify_category("苹果 Q4 财报营收与 EPS 超预期") == "earnings"
     assert classify_category("美联储 FOMC 宣布维持利率不变，鲍威尔发言") == "macro"
     assert classify_category("TSLA 盘前大涨 6.5%，成交量明显放大") == "mover"
+    assert classify_category("Stifel重申对Alphabet的持有评级，目标价300美元") == "rating"
+    assert classify_category("美国红皮书年率实际9.8% $MACRO") == "macro"
     assert classify_category("微软发布新版企业开发工具包") == "news"
 
 

@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pymongo import UpdateOne
 
 from carlin_dash.adapters.notifiers.webhook import (
@@ -72,8 +72,10 @@ class WireAlertConfigDTO(BaseModel):
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     rule_sec_8k_and_insider: bool = True
+    rule_sec_8k_watchlist_only: bool = False
     rule_daily_close_digest: bool = False
     rule_premarket_mover_digest: bool = False
+    watchlist_symbols: list[str] = Field(default_factory=list)
     updated_at: datetime | None = None
 
 
@@ -82,8 +84,10 @@ class WireAlertConfigUpdateRequest(BaseModel):
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     rule_sec_8k_and_insider: bool = True
+    rule_sec_8k_watchlist_only: bool = False
     rule_daily_close_digest: bool = False
     rule_premarket_mover_digest: bool = False
+    watchlist_symbols: list[str] = Field(default_factory=list)
 
 
 class WireAlertTestResultDTO(BaseModel):
@@ -129,8 +133,10 @@ async def _load_alert_config(mongo: Any) -> WireAlertConfigDTO:
         telegram_bot_token=str(doc.get("telegram_bot_token") or ""),
         telegram_chat_id=str(doc.get("telegram_chat_id") or ""),
         rule_sec_8k_and_insider=bool(doc.get("rule_sec_8k_and_insider", True)),
+        rule_sec_8k_watchlist_only=bool(doc.get("rule_sec_8k_watchlist_only", False)),
         rule_daily_close_digest=bool(doc.get("rule_daily_close_digest", False)),
         rule_premarket_mover_digest=bool(doc.get("rule_premarket_mover_digest", False)),
+        watchlist_symbols=[str(s).upper() for s in doc.get("watchlist_symbols", [])],
         updated_at=ensure_utc(doc["updated_at"]) if doc.get("updated_at") else None,
     )
 
@@ -192,14 +198,16 @@ async def _run_wire_sync(mongo: Any) -> WireSyncResponse:
 
     now = utc_now()
     ops: list[UpdateOne] = []
-    new_8k_candidates: list[tuple[str, str]] = []
+    new_8k_candidates: list[tuple[str, str, str]] = []
 
     for item in bs_items:
         if not should_keep_wire_item(item.text):
             continue
         cleaned = clean_wire_text(item.text)
-        symbols = extract_symbols(cleaned, valid_symbols=universe)
-        category = classify_category(cleaned, source="bubbleseek")
+        if not cleaned:
+            continue
+        symbols = extract_symbols(item.text, valid_symbols=universe)
+        category = classify_category(item.text, source="bubbleseek")
         sentiment = classify_sentiment(cleaned)
         ops.append(
             UpdateOne(
@@ -242,7 +250,7 @@ async def _run_wire_sync(mongo: Any) -> WireSyncResponse:
                 upsert=True,
             )
         )
-        new_8k_candidates.append((sec_item.external_id, sec_item.text))
+        new_8k_candidates.append((sec_item.external_id, sec_item.symbol, sec_item.text))
 
     upserted = 0
     if ops:
@@ -250,7 +258,7 @@ async def _run_wire_sync(mongo: Any) -> WireSyncResponse:
         existing_ids: set[str] = set()
         if new_8k_candidates:
             cur = mongo.db["wire_items"].find(
-                {"external_id": {"$in": [eid for eid, _ in new_8k_candidates]}},
+                {"external_id": {"$in": [eid for eid, _, _ in new_8k_candidates]}},
                 {"external_id": 1},
             )
             async for doc in cur:
@@ -259,10 +267,17 @@ async def _run_wire_sync(mongo: Any) -> WireSyncResponse:
         result = await mongo.db["wire_items"].bulk_write(ops, ordered=False)
         upserted = int(result.upserted_count + result.modified_count)
 
-        fresh_8k = [txt for eid, txt in new_8k_candidates if eid not in existing_ids]
-        if fresh_8k:
+        fresh_8k_pairs = [
+            (sym, txt) for eid, sym, txt in new_8k_candidates if eid not in existing_ids
+        ]
+        if fresh_8k_pairs:
             cfg = await _load_alert_config(mongo)
-            if cfg.rule_sec_8k_and_insider and (
+            if cfg.rule_sec_8k_watchlist_only and cfg.watchlist_symbols:
+                wl_set = {s.upper() for s in cfg.watchlist_symbols}
+                fresh_8k = [txt for sym, txt in fresh_8k_pairs if sym in wl_set]
+            else:
+                fresh_8k = [txt for _, txt in fresh_8k_pairs]
+            if fresh_8k and cfg.rule_sec_8k_and_insider and (
                 cfg.feishu_webhook.strip()
                 or (cfg.telegram_bot_token.strip() and cfg.telegram_chat_id.strip())
             ):
@@ -303,6 +318,8 @@ async def _sync_symbol_fallback(mongo: Any, symbol: str) -> None:
         extracted = extract_symbols(item.text, valid_symbols=universe)
         # Only tag symbols genuinely mentioned in the article text; skip unrelated sector-wide items
         if extracted and symbol not in extracted:
+            continue
+        if not extracted and symbol not in item.text.upper():
             continue
         tagged_symbols = extracted if extracted else [symbol]
         matched_yf.append((item, tagged_symbols))
@@ -388,24 +405,38 @@ async def get_wire_feed(
     symbol: str | None = Query(default=None, description="Optional ticker filter"),
     category: Annotated[WireCategory | None, Query()] = None,
     sentiment: Annotated[WireSentiment | None, Query()] = None,
+    refresh: bool = Query(default=False, description="Trigger incremental upstream sync if stale"),
     limit: int = Query(default=200, ge=1, le=1000),
 ) -> WireFeedResponse:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    total_in_db = await mongo.db["wire_items"].count_documents({})
-    if total_in_db == 0:
+    latest_doc = await mongo.db["wire_items"].find_one(
+        {"source": {"$in": ["bubbleseek", "sec_8k"]}},
+        {"synced_at": 1},
+        sort=[("synced_at", -1)],
+    )
+    need_sync = latest_doc is None or (
+        refresh
+        and isinstance(latest_doc.get("synced_at"), datetime)
+        and utc_now() - ensure_utc(latest_doc["synced_at"]) >= timedelta(seconds=50)
+    )
+
+    if need_sync:
         try:
             await _wire_sync_flight.do("wire-sync", lambda: _run_wire_sync(mongo))
         except Exception as exc:
-            logger.warning("wire_initial_sync_failed", error=str(exc))
+            logger.warning("wire_sync_on_feed_failed", error=str(exc))
 
     query: dict[str, Any] = {}
     if symbol:
         clean_sym = symbol.strip().upper()
         await _ensure_symbol_wire_cached(mongo, clean_sym)
         query["symbols"] = clean_sym
+    else:
+        # Keep global /wire feed pure real-time wire + SEC 8-K (exclude per-stock yfinance blogs)
+        query["source"] = {"$in": ["bubbleseek", "sec_8k"]}
     if category:
         query["category"] = category
     if sentiment:
@@ -489,8 +520,12 @@ async def update_wire_alert_config(
         "telegram_bot_token": body.telegram_bot_token.strip(),
         "telegram_chat_id": body.telegram_chat_id.strip(),
         "rule_sec_8k_and_insider": body.rule_sec_8k_and_insider,
+        "rule_sec_8k_watchlist_only": body.rule_sec_8k_watchlist_only,
         "rule_daily_close_digest": body.rule_daily_close_digest,
         "rule_premarket_mover_digest": body.rule_premarket_mover_digest,
+        "watchlist_symbols": sorted(
+            {s.strip().upper() for s in body.watchlist_symbols if s.strip()}
+        ),
         "updated_at": now,
     }
     await mongo.db["wire_alert_config"].update_one(
@@ -518,6 +553,73 @@ async def test_wire_alert(request: Request) -> WireAlertTestResponse:
         rule="manual_test",
         title="【Carlin Dash 测试告警】",
         message="实时快讯与个人阈值推送通道连通正常。",
+    )
+    if not results:
+        raise HTTPException(
+            status_code=400,
+            detail="请先配置并保存飞书 Webhook 或 Telegram Bot 信息",
+        )
+    return WireAlertTestResponse(
+        results=[
+            WireAlertTestResultDTO(channel=r.channel, ok=r.ok, detail=r.detail)
+            for r in results
+        ]
+    )
+
+
+@router.post(
+    "/alerts/digest",
+    response_model=WireAlertTestResponse,
+    operation_id="triggerWireDigest",
+)
+async def trigger_wire_digest(
+    request: Request,
+    kind: Literal["close", "premarket"] = Query(default="close"),
+) -> WireAlertTestResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    cfg = await _load_alert_config(mongo)
+    target_syms = cfg.watchlist_symbols or list(CORE_LEADER_SYMBOLS[:8])
+
+    snaps = [
+        s
+        async for s in mongo.db["market_snapshots"].find(
+            {"symbol": {"$in": target_syms}},
+            {"symbol": 1, "price": 1, "change_pct": 1, "levels": 1},
+        )
+    ]
+    snap_lines: list[str] = []
+    for s in snaps[:8]:
+        sym = str(s.get("symbol") or "")
+        chg = s.get("change_pct")
+        price = s.get("price")
+        if isinstance(price, (int, float)) and isinstance(chg, (int, float)):
+            snap_lines.append(f"• {sym}: ${price:.2f} ({chg:+.2f}%)")
+
+    wire_cur = (
+        mongo.db["wire_items"]
+        .find({"symbols": {"$in": target_syms}, "source": {"$in": ["bubbleseek", "sec_8k"]}})
+        .sort("published_at", -1)
+        .limit(5)
+    )
+    wire_lines = [f"• {str(w.get('text') or '').splitlines()[0][:60]}" async for w in wire_cur]
+
+    title = "【Carlin Dash 收盘自选汇总】" if kind == "close" else "【Carlin Dash 盘前异动早报】"
+    sections: list[str] = []
+    if snap_lines:
+        sections.append("自选标的快照：\n" + "\n".join(snap_lines))
+    if wire_lines:
+        sections.append("近期相关快讯与 8-K：\n" + "\n".join(wire_lines))
+    body_text = "\n\n".join(sections) if sections else "暂无自选股变动与快讯。"
+
+    results = await _dispatch_webhooks(
+        mongo,
+        cfg,
+        rule=f"{kind}_digest",
+        title=title,
+        message=body_text,
     )
     if not results:
         raise HTTPException(

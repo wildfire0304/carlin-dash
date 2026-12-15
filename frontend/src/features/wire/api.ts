@@ -10,15 +10,18 @@ export type WireAlertLog = components["schemas"]["WireAlertLogDTO"];
 
 export function useWireFeed(
   symbol?: string,
-  options?: { limit?: number; refetchIntervalMs?: number | false },
+  options?: { limit?: number; refetchIntervalMs?: number | false; refresh?: boolean },
 ) {
   const limit = options?.limit ?? 300;
+  const refresh = options?.refresh ?? false;
   return useQuery({
-    queryKey: ["wire", "feed", symbol?.toUpperCase() ?? "all", limit],
+    queryKey: ["wire", "feed", symbol?.toUpperCase() ?? "all", limit, refresh],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/api/v1/wire/feed", {
         params: {
-          query: symbol ? { symbol: symbol.toUpperCase(), limit } : { limit },
+          query: symbol
+            ? { symbol: symbol.toUpperCase(), limit }
+            : { limit, ...(refresh ? { refresh: true } : {}) },
         },
       });
       if (error || !data) {
@@ -89,6 +92,24 @@ export function useTestWireAlert() {
       const { data, error } = await apiClient.POST("/api/v1/wire/alerts/test");
       if (error || !data) {
         throw error ?? new Error("测试推送失败，请先保存有效配置");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["wire", "alerts", "logs"] });
+    },
+  });
+}
+
+export function useTriggerWireDigest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (kind: "close" | "premarket") => {
+      const { data, error } = await apiClient.POST("/api/v1/wire/alerts/digest", {
+        params: { query: { kind } },
+      });
+      if (error || !data) {
+        throw error ?? new Error("触发摘要推送失败，请先保存有效配置");
       }
       return data;
     },

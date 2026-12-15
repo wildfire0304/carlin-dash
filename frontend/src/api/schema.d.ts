@@ -334,6 +334,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/wire/alerts/digest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Trigger Wire Digest */
+    post: operations["triggerWireDigest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/wire/alerts/logs": {
     parameters: {
       query?: never;
@@ -1806,6 +1823,11 @@ export interface components {
        */
       rule_sec_8k_and_insider: boolean;
       /**
+       * Rule Sec 8K Watchlist Only
+       * @default false
+       */
+      rule_sec_8k_watchlist_only: boolean;
+      /**
        * Rule Daily Close Digest
        * @default false
        */
@@ -1815,6 +1837,8 @@ export interface components {
        * @default false
        */
       rule_premarket_mover_digest: boolean;
+      /** Watchlist Symbols */
+      watchlist_symbols?: string[];
       /** Updated At */
       updated_at?: string | null;
     };
@@ -1841,6 +1865,11 @@ export interface components {
        */
       rule_sec_8k_and_insider: boolean;
       /**
+       * Rule Sec 8K Watchlist Only
+       * @default false
+       */
+      rule_sec_8k_watchlist_only: boolean;
+      /**
        * Rule Daily Close Digest
        * @default false
        */
@@ -1850,6 +1879,8 @@ export interface components {
        * @default false
        */
       rule_premarket_mover_digest: boolean;
+      /** Watchlist Symbols */
+      watchlist_symbols?: string[];
     };
     /** WireAlertLogDTO */
     WireAlertLogDTO: {
@@ -1916,7 +1947,7 @@ export interface components {
        * Category
        * @enum {string}
        */
-      category: "macro" | "earnings" | "sec_8k" | "mover" | "news";
+      category: "macro" | "earnings" | "sec_8k" | "mover" | "rating" | "news";
       /**
        * Sentiment
        * @enum {string}
@@ -2354,8 +2385,10 @@ export interface operations {
       query?: {
         /** @description Optional ticker filter */
         symbol?: string | null;
-        category?: ("macro" | "earnings" | "sec_8k" | "mover" | "news") | null;
+        category?: ("macro" | "earnings" | "sec_8k" | "mover" | "rating" | "news") | null;
         sentiment?: ("bullish" | "bearish" | "neutral") | null;
+        /** @description Trigger incremental upstream sync if stale */
+        refresh?: boolean;
         limit?: number;
       };
       header?: never;
@@ -2473,6 +2506,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["WireAlertTestResponse"];
+        };
+      };
+    };
+  };
+  triggerWireDigest: {
+    parameters: {
+      query?: {
+        kind?: "close" | "premarket";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireAlertTestResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

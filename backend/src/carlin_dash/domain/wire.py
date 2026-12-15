@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-WireCategory = Literal["macro", "earnings", "sec_8k", "mover", "news"]
+WireCategory = Literal["macro", "earnings", "sec_8k", "mover", "rating", "news"]
 WireSentiment = Literal["bullish", "bearish", "neutral"]
 
 _PROMO_LINE_PATTERNS = [
@@ -17,6 +17,30 @@ _PROMO_LINE_PATTERNS = [
     re.compile(r"(?i)@?BubbleSeek\w*"),
     re.compile(r"(?:关注|加入|订阅|点击)(?:频道|群组|电报|Telegram).*"),
 ]
+
+_DECORATIVE_HEADER_RE = re.compile(
+    r"^[🟦🟪🟨🟩🟥]\s*#[^\n]+\n?",
+)
+_TRAILING_ET_STAMP_RE = re.compile(
+    r"\n?\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2}\s*美东(?:\s*\([^)]*\))?\s*$",
+)
+
+_PSEUDO_CASHTAGS = frozenset(
+    {
+        "MACRO",
+        "USD",
+        "FED",
+        "CRYPTO",
+        "BTC",
+        "ETH",
+        "OIL",
+        "GOLD",
+        "SPX",
+        "NDX",
+        "DJI",
+        "VIX",
+    }
+)
 
 _SPAM_KEYWORDS = (
     "#大V",
@@ -235,6 +259,7 @@ _EARNINGS_KEYWORDS = (
 )
 
 _MACRO_KEYWORDS = (
+    "$MACRO",
     "美联储",
     "鲍威尔",
     "降息",
@@ -245,6 +270,9 @@ _MACRO_KEYWORDS = (
     "失业率",
     "关税",
     "美债",
+    "国债拍卖",
+    "联邦基金",
+    "红皮书",
     "收益率",
     "央行",
     "财政部",
@@ -260,6 +288,19 @@ _MACRO_KEYWORDS = (
     "PCE",
     "GDP",
     "OPEC",
+)
+
+_RATING_KEYWORDS = (
+    "目标价",
+    "评级",
+    "重申",
+    "维持",
+    "上调至",
+    "下调至",
+    "跑赢大盘",
+    "price target",
+    "downgrade",
+    "upgrade",
 )
 
 _MOVER_KEYWORDS = (
@@ -370,13 +411,15 @@ _UPPER_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])([A-Z]{2,5})(?![A-Za-z0-9_])")
 
 
 def clean_wire_text(raw_text: str) -> str:
-    """Remove channel watermarks, invite links, and extra whitespace."""
+    """Remove channel headers, watermarks, invite links, trailing ET stamps, and extra space."""
     text = raw_text.strip()
+    text = _DECORATIVE_HEADER_RE.sub("", text)
     for pat in _PROMO_LINE_PATTERNS:
         text = pat.sub("", text)
     lines = [line.strip() for line in text.splitlines()]
     non_empty = [line for line in lines if line]
     cleaned = "\n".join(non_empty)
+    cleaned = _TRAILING_ET_STAMP_RE.sub("", cleaned)
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
     return cleaned.strip()
 
@@ -397,17 +440,17 @@ def extract_symbols(
     found: list[str] = []
     seen: set[str] = set()
 
-    def _add(sym: str) -> None:
+    def _add(sym: str, *, explicit_cashtag: bool = False) -> None:
         normalized = sym.upper().replace(".", "-")
-        if normalized in seen or normalized in _TICKER_STOPWORDS:
+        if normalized in seen or normalized in _TICKER_STOPWORDS or normalized in _PSEUDO_CASHTAGS:
             return
-        if valid_symbols is not None and normalized not in valid_symbols:
+        if not explicit_cashtag and valid_symbols is not None and normalized not in valid_symbols:
             return
         seen.add(normalized)
         found.append(normalized)
 
     for match in _CASHTAG_RE.finditer(text):
-        _add(match.group(1))
+        _add(match.group(1), explicit_cashtag=True)
 
     lowered = text.lower()
     for alias, ticker in _CN_COMPANY_ALIASES:
@@ -430,7 +473,7 @@ def extract_symbols(
 
 
 def classify_category(text: str, source: str = "bubbleseek") -> WireCategory:
-    """Classify a wire item into macro, earnings, sec_8k, mover, or news."""
+    """Classify a wire item into macro, earnings, sec_8k, mover, rating, or news."""
     if source == "sec_8k":
         return "sec_8k"
     if any(kw in text for kw in _SEC_KEYWORDS):
@@ -439,6 +482,8 @@ def classify_category(text: str, source: str = "bubbleseek") -> WireCategory:
         return "earnings"
     if any(kw in text for kw in _MACRO_KEYWORDS):
         return "macro"
+    if any(kw in text for kw in _RATING_KEYWORDS):
+        return "rating"
     if any(kw in text for kw in _MOVER_KEYWORDS):
         return "mover"
     return "news"

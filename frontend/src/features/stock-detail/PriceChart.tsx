@@ -573,7 +573,7 @@ export function PriceChart({
 
       <div ref={wrapRef} className="relative select-none">
         {tool !== "pointer" && (
-          <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md border border-[var(--accent-brand-border)] bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[11px] text-[var(--accent-brand)]">
+          <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md border border-[var(--accent-brand-border)]/60 bg-[var(--bg-surface)]/55 backdrop-blur-[2px] px-2 py-0.5 text-[10px] text-[var(--accent-brand)]/90">
             {tool === "hline"
               ? "点击图表放置水平线（ESC 取消）"
               : !draftP1

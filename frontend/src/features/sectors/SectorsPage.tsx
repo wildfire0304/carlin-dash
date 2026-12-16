@@ -15,9 +15,9 @@ import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { ArrowRight, ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
 import { useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
@@ -273,18 +273,9 @@ export function SectorsPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] font-num text-[var(--text-muted)]">
-            已覆盖 {data.total_universe_count} 只美股 · 点击任意板块展开全部细分标的
-          </span>
-          <Link
-            to="/chain"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-brand)] hover:border-[var(--border-strong)] transition-colors"
-          >
-            <span>产业链全景</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
+        <span className="text-[11px] font-num text-[var(--text-muted)]">
+          已覆盖 {data.total_universe_count} 只美股 · 点击任意板块展开全部细分标的
+        </span>
       </div>
 
       {/* AI Industry Chain 8-Stage Value Flow Strip (only in AI Chain view) */}

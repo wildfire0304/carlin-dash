@@ -9,6 +9,28 @@ export type StockAnalyst = components["schemas"]["AnalystDTO"];
 export type StockPeer = components["schemas"]["PeerDTO"];
 export type StockFinancials = components["schemas"]["StockFinancialsResponse"];
 export type StockIntraday = components["schemas"]["IntradayResponse"];
+export type StockDailyBars = components["schemas"]["DailyBarsResponse"];
+
+export function useStockDailyBars(symbol: string, enabled = true) {
+  const upper = symbol.trim().toUpperCase();
+  return useQuery({
+    queryKey: ["stock-daily-bars", upper],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/stocks/{symbol}/bars", {
+        params: { path: { symbol: upper } },
+      });
+      if (error || !data) {
+        throw error ?? new Error(`Failed to load bars for ${upper}`);
+      }
+      return data;
+    },
+    enabled: enabled && upper.length > 0,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: 0,
+    meta: { persist: true },
+  });
+}
 
 export type IntradayInterval = "1m" | "5m";
 

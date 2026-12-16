@@ -15,6 +15,7 @@ Design notes
 """
 
 import asyncio
+import contextlib
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -170,7 +171,17 @@ class StockDetailResponse(BaseModel):
     analyst: AnalystDTO = AnalystDTO()
     bars: list[BarDTO] = []
     bars_source: Literal["cache", "live", "none"] = "none"
+    bars_pending: bool = False
     peers: list[PeerDTO] = []
+
+
+class DailyBarsResponse(BaseModel):
+    symbol: str
+    bars: list[BarDTO]
+    source: Literal["cache", "live", "none"]
+
+
+_bg_stock_tasks: set[asyncio.Task[Any]] = set()
 
 
 def _num(raw: Any, *, pct: bool = False, digits: int = 2) -> float | None:
@@ -294,6 +305,8 @@ async def _load_bars(
     db: Any,
     symbol: str,
     min_as_of_date: str | None = None,
+    *,
+    allow_live: bool = True,
 ) -> tuple[list[dict[str, Any]], str]:
     """Return (bars, source) with a 6h Mongo cache in ``daily_bars``."""
     cached = (
@@ -304,7 +317,12 @@ async def _load_bars(
     )
     if cached:
         fetched_at = cached[-1].get("fetched_at")
-        last_bar_date = str(cached[-1].get("t") or "")[:10]
+        ts_val = cached[-1].get("ts")
+        last_bar_date = (
+            ts_val.strftime("%Y-%m-%d")
+            if isinstance(ts_val, datetime)
+            else str(ts_val or "")[:10]
+        )
         target_date = str(min_as_of_date or "")[:10]
         is_date_fresh = not target_date or last_bar_date >= target_date
         if (
@@ -313,6 +331,11 @@ async def _load_bars(
             and (utc_now() - ensure_utc(fetched_at)) < BARS_TTL
         ):
             return cached, "cache"
+        if not allow_live:
+            return cached, "cache"
+
+    if not allow_live:
+        return [], "none"
 
     fresh = await asyncio.to_thread(_fetch_bars_sync, symbol)
     if not fresh:
@@ -352,7 +375,13 @@ def _bars_to_dto(bars: list[dict[str, Any]]) -> list[BarDTO]:
     return out
 
 
-async def _load_profile(db: Any, symbol: str, doc: dict[str, Any]) -> dict[str, Any]:
+async def _load_profile(
+    db: Any,
+    symbol: str,
+    doc: dict[str, Any],
+    *,
+    allow_live: bool = True,
+) -> dict[str, Any]:
     """Return cached profile/analyst blobs, refreshing at most every 12h."""
     profile_at = doc.get("profile_at")
     cached_profile = doc.get("profile")
@@ -365,6 +394,17 @@ async def _load_profile(db: Any, symbol: str, doc: dict[str, Any]) -> dict[str, 
     )
     if fresh:
         return {"profile": cached_profile, "analyst": cached_analyst or {}}
+
+    if not allow_live:
+        # Warm profile in background without blocking initial page render
+        async def _bg_warm() -> None:
+            with contextlib.suppress(Exception):
+                await _load_profile(db, symbol, doc, allow_live=True)
+
+        task = asyncio.create_task(_bg_warm())
+        _bg_stock_tasks.add(task)
+        task.add_done_callback(_bg_stock_tasks.discard)
+        return {"profile": cached_profile or {}, "analyst": cached_analyst or {}}
 
     fetched = await tier3_flight.do(
         f"profile:{symbol}", lambda: asyncio.to_thread(_fetch_profile_sync, symbol)
@@ -451,9 +491,14 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
         raise HTTPException(status_code=404, detail=f"Unknown symbol: {sym}")
 
     (bars, bars_source), qqq_doc, blob, peers = await asyncio.gather(
-        _load_bars(mongo.db, sym, min_as_of_date=doc.get("as_of_date")),
+        _load_bars(
+            mongo.db,
+            sym,
+            min_as_of_date=doc.get("as_of_date"),
+            allow_live=False,
+        ),
         mongo.db["market_snapshots"].find_one({"symbol": "QQQ"}, {"returns": 1}),
-        _load_profile(mongo.db, sym, doc),
+        _load_profile(mongo.db, sym, doc, allow_live=False),
         _load_peers(mongo.db, sym, doc),
     )
     lvl = _levels_from_bars(bars) if bars else None
@@ -614,7 +659,37 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
         analyst=analyst,
         bars=_bars_to_dto(bars),
         bars_source=bars_source,
+        bars_pending=(len(bars) == 0),
         peers=peers,
+    )
+
+
+@router.get(
+    "/{symbol}/bars",
+    response_model=DailyBarsResponse,
+    operation_id="getStockDailyBars",
+)
+async def get_stock_daily_bars(symbol: str, request: Request) -> DailyBarsResponse:
+    """Fetch 1Y daily OHLCV bars (6h Mongo cache, live yfinance fallback)."""
+    sym = symbol.strip().upper()
+    if not _TICKER_RE.match(sym):
+        raise HTTPException(status_code=400, detail="Invalid ticker symbol")
+
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    doc = await mongo.db["market_snapshots"].find_one({"symbol": sym}, {"as_of_date": 1})
+    bars, source = await _load_bars(
+        mongo.db,
+        sym,
+        min_as_of_date=(doc or {}).get("as_of_date"),
+        allow_live=True,
+    )
+    return DailyBarsResponse(
+        symbol=sym,
+        bars=_bars_to_dto(bars),
+        source=source,
     )
 
 

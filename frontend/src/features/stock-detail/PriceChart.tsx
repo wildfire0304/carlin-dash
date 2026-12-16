@@ -1,4 +1,4 @@
-import { type StockBar, useStockIntraday } from "@/features/stock-detail/api";
+import { type StockBar, useStockDailyBars, useStockIntraday } from "@/features/stock-detail/api";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import {
@@ -119,6 +119,7 @@ function fmtPrice(v: number): string {
 interface PriceChartProps {
   symbol?: string;
   bars: StockBar[];
+  barsPending?: boolean;
   targetBuy?: number;
   stopLoss?: number;
   height?: number;
@@ -127,6 +128,7 @@ interface PriceChartProps {
 export function PriceChart({
   symbol = "",
   bars,
+  barsPending = false,
   targetBuy,
   stopLoss,
   height = 320,
@@ -137,7 +139,12 @@ export function PriceChart({
   const isFullSession = range === "1D";
   const intradayInterval = range === "1m" ? "1m" : "5m";
   const intradayQuery = useStockIntraday(symbol, intradayInterval, isIntraday && symbol.length > 0);
-  const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : bars;
+  const dailyBarsQuery = useStockDailyBars(
+    symbol,
+    !isIntraday && bars.length === 0 && barsPending && symbol.length > 0,
+  );
+  const resolvedDailyBars = bars.length > 0 ? bars : (dailyBarsQuery.data?.bars ?? []);
+  const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : resolvedDailyBars;
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
   const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
   const [tool, setTool] = useState<DrawingTool>("pointer");
@@ -456,7 +463,10 @@ export function PriceChart({
     setTool("pointer");
   };
 
-  if (!isIntraday && bars.length === 0) {
+  const dailyLoading =
+    !isIntraday && resolvedDailyBars.length === 0 && (barsPending || dailyBarsQuery.isLoading);
+
+  if (!isIntraday && resolvedDailyBars.length === 0 && !dailyLoading) {
     return (
       <div className="h-[240px] flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50">
         暂无日线数据（上游未返回该标的的历史行情）
@@ -587,7 +597,7 @@ export function PriceChart({
                 : `已定起点 $${draftP1.price.toFixed(2)}，点击确定终点`}
           </div>
         )}
-        {isIntraday && intradayQuery.isLoading ? (
+        {(isIntraday && intradayQuery.isLoading) || dailyLoading ? (
           <Skeleton className="h-[320px] w-full rounded-lg" />
         ) : isIntraday && activeBars.length === 0 ? (
           <div

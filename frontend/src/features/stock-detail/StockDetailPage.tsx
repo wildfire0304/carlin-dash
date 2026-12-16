@@ -445,6 +445,7 @@ export function StockDetailPage() {
                 <PriceChart
                   symbol={data.symbol}
                   bars={data.bars}
+                  barsPending={data.bars_pending}
                   targetBuy={plan.targetBuy}
                   stopLoss={plan.stopLoss}
                   height={330}

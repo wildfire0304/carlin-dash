@@ -166,6 +166,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/stocks/{symbol}/bars": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Stock Daily Bars
+     * @description Fetch 1Y daily OHLCV bars (6h Mongo cache, live yfinance fallback).
+     */
+    get: operations["getStockDailyBars"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/stocks/{symbol}/financials": {
     parameters: {
       query?: never;
@@ -880,6 +900,18 @@ export interface components {
       storage_mb: number;
       /** Retention Cn */
       retention_cn: string;
+    };
+    /** DailyBarsResponse */
+    DailyBarsResponse: {
+      /** Symbol */
+      symbol: string;
+      /** Bars */
+      bars: components["schemas"]["BarDTO"][];
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "cache" | "live" | "none";
     };
     /** DashboardOverviewResponse */
     DashboardOverviewResponse: {
@@ -1784,6 +1816,11 @@ export interface components {
        */
       bars_source: "cache" | "live" | "none";
       /**
+       * Bars Pending
+       * @default false
+       */
+      bars_pending: boolean;
+      /**
        * Peers
        * @default []
        */
@@ -2431,6 +2468,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StockDetailResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getStockDailyBars: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DailyBarsResponse"];
         };
       };
       /** @description Validation Error */

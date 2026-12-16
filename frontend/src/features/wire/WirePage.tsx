@@ -32,15 +32,16 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Copy,
   ExternalLink,
   MessageSquareText,
   Radio,
   RefreshCw,
   Send,
+  Users,
+  X,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 type WireTab = "feed" | "tweets" | "alerts";
@@ -121,7 +122,7 @@ export function WirePage() {
     refresh: autoRefresh,
   });
   const daviQuery = useDaviCards({
-    limit: 30,
+    limit: 60,
     direction: dirParam === "all" ? "" : dirParam,
     refetchIntervalMs: activeTab === "tweets" && autoRefresh ? 30_000 : false,
   });
@@ -610,11 +611,37 @@ function TweetsOverviewTab({
     () => new Set(watchlistSymbols.map((s) => s.toUpperCase())),
     [watchlistSymbols],
   );
-  const [selectedAuthor, setSelectedAuthor] = useUrlParam<string>("author", "all");
+  const [authorsParam, setAuthorsParam] = useUrlParam<string>("authors", "");
+  const selectedAuthors = useMemo(
+    () =>
+      authorsParam
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [authorsParam],
+  );
+  const selectedAuthorSet = useMemo(() => new Set(selectedAuthors), [selectedAuthors]);
+  const [authorMenuOpen, setAuthorMenuOpen] = useState(false);
+  const authorMenuRef = useRef<HTMLDivElement>(null);
   const [expandedOriginals, setExpandedOriginals] = useState<Set<string>>(() => new Set());
-  const [copiedWebhook, setCopiedWebhook] = useState(false);
 
-  const webhookUrl = `${window.location.origin}/api/internal/davi/webhook`;
+  useEffect(() => {
+    if (!authorMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (authorMenuRef.current && !authorMenuRef.current.contains(e.target as Node)) {
+        setAuthorMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [authorMenuOpen]);
+
+  const toggleAuthor = (handle: string) => {
+    const next = new Set(selectedAuthorSet);
+    if (next.has(handle)) next.delete(handle);
+    else next.add(handle);
+    setAuthorsParam([...next].join(","));
+  };
 
   const authorCounts = useMemo(() => {
     const map = new Map<string, { handle: string; name: string; count: number }>();
@@ -631,7 +658,7 @@ function TweetsOverviewTab({
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((it) => {
-      if (selectedAuthor !== "all" && (it.handle || it.author) !== selectedAuthor) {
+      if (selectedAuthorSet.size > 0 && !selectedAuthorSet.has(it.handle || it.author)) {
         return false;
       }
       if (onlyWatchlist && !it.tickers.some((t) => watchlistSet.has(t.toUpperCase()))) {
@@ -651,7 +678,7 @@ function TweetsOverviewTab({
       }
       return true;
     });
-  }, [items, selectedAuthor, onlyWatchlist, searchQuery, watchlistSet]);
+  }, [items, selectedAuthorSet, onlyWatchlist, searchQuery, watchlistSet]);
 
   const toggleOriginal = (id: string) => {
     setExpandedOriginals((prev) => {
@@ -662,41 +689,8 @@ function TweetsOverviewTab({
     });
   };
 
-  const handleCopyWebhook = () => {
-    void navigator.clipboard?.writeText(webhookUrl).catch(() => undefined);
-    setCopiedWebhook(true);
-    window.setTimeout(() => setCopiedWebhook(false), 1800);
-  };
-
   return (
     <div className="space-y-4">
-      {/* Compact Webhook Endpoint Bar */}
-      <SurfaceCard
-        padding="sm"
-        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
-          <Badge tone="brand">Webhook v1</Badge>
-          <span className="text-[var(--text-secondary)]">Muse 推送地址：</span>
-          <code className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-num text-[11px] text-[var(--text-primary)] select-all truncate max-w-full">
-            POST {webhookUrl}
-          </code>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Button size="sm" variant="secondary" onClick={handleCopyWebhook}>
-            {copiedWebhook ? (
-              <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            <span>{copiedWebhook ? "已复制地址" : "复制地址"}</span>
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onRefresh} title="刷新推文卡片">
-            <RefreshCw className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </SurfaceCard>
-
       {/* Orthogonal Filter Bar */}
       <SurfaceCard
         padding="sm"
@@ -715,72 +709,134 @@ function TweetsOverviewTab({
             ]}
           />
           <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)]" />
+
+          {/* Custom Multi-Select Author Dropdown */}
+          <div className="relative" ref={authorMenuRef}>
+            <button
+              type="button"
+              onClick={() => setAuthorMenuOpen((o) => !o)}
+              aria-expanded={authorMenuOpen}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                selectedAuthors.length > 0
+                  ? "border-[var(--accent-brand)]/50 bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>
+                {selectedAuthors.length === 0
+                  ? "全部大V"
+                  : `已选 ${selectedAuthors.length} 位大V`}
+              </span>
+              <ChevronDown className="h-3 w-3 opacity-70" />
+            </button>
+
+            {authorMenuOpen && (
+              <div className="absolute left-0 top-full z-30 mt-1.5 w-64 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
+                <div className="flex items-center justify-between px-2 py-1 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
+                  <span>选择大V ({authorCounts.length})</span>
+                  {selectedAuthors.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setAuthorsParam("")}
+                      className="inline-flex items-center gap-0.5 text-[var(--accent-brand)] hover:underline cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                      清空
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-64 overflow-y-auto space-y-0.5">
+                  {authorCounts.length === 0 ? (
+                    <div className="px-2 py-3 text-center text-[11px] text-[var(--text-muted)]">
+                      暂无大V数据
+                    </div>
+                  ) : (
+                    authorCounts.map((a) => {
+                      const checked = selectedAuthorSet.has(a.handle);
+                      return (
+                        <button
+                          key={a.handle}
+                          type="button"
+                          onClick={() => toggleAuthor(a.handle)}
+                          className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                            checked
+                              ? "bg-[var(--accent-brand-soft)] text-[var(--text-primary)]"
+                              : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${
+                                checked
+                                  ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-white"
+                                  : "border-[var(--border-default)] bg-[var(--bg-canvas)]"
+                              }`}
+                            >
+                              {checked && <Check className="h-2.5 w-2.5" />}
+                            </span>
+                            <span className="truncate font-medium">
+                              {a.name !== a.handle ? `${a.name} ` : ""}
+                              <span className="font-num text-[11px] text-[var(--text-muted)]">
+                                @{a.handle}
+                              </span>
+                            </span>
+                          </div>
+                          <span className="font-num text-[11px] text-[var(--text-muted)] shrink-0">
+                            {a.count}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           <FilterPill
             mode="multi"
             label="仅自选"
             active={onlyWatchlist}
             onClick={onToggleWatchlist}
           />
-          {authorCounts.length > 0 && (
-            <>
-              <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)]" />
-              <div className="flex flex-wrap items-center gap-1">
-                <FilterPill
-                  label="全部大V"
-                  active={selectedAuthor === "all"}
-                  onClick={() => setSelectedAuthor("all")}
-                />
-                {authorCounts.slice(0, 6).map((a) => (
-                  <FilterPill
-                    key={a.handle}
-                    label={`@${a.handle}`}
-                    count={a.count}
-                    active={selectedAuthor === a.handle}
-                    onClick={() => setSelectedAuthor(a.handle)}
-                  />
-                ))}
-              </div>
-            </>
-          )}
         </div>
-        <SearchInput
-          value={searchQuery}
-          onChange={onSearchChange}
-          placeholder="搜索大V / 标的 / 主题..."
-          className="w-full shrink-0 lg:w-52"
-        />
+        <div className="flex items-center gap-2 shrink-0">
+          <SearchInput
+            value={searchQuery}
+            onChange={onSearchChange}
+            placeholder="搜索大V / 标的 / 主题..."
+            className="w-full lg:w-52"
+          />
+          <Button size="sm" variant="ghost" onClick={onRefresh} title="刷新推文卡片">
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+        </div>
       </SurfaceCard>
 
-      {/* DaviCard Stream */}
+      {/* DaviCard 4-Column Masonry */}
       {isLoading ? (
-        <SurfaceCard padding="none" className="divide-y divide-[var(--border-subtle)]">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={`dv-sk-${i.toString()}`} className="px-4 py-4 space-y-2.5">
+        <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3.5">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={`dv-sk-${i.toString()}`} className="terminal-card break-inside-avoid mb-3.5 p-3.5 space-y-2.5">
               <div className="flex items-center gap-2">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-4 w-12" />
               </div>
               <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-16 w-full" />
             </div>
           ))}
-        </SurfaceCard>
+        </div>
       ) : filtered.length === 0 ? (
         <SurfaceCard className="py-10 text-center space-y-2">
           <div className="text-xs font-medium text-[var(--text-primary)]">
             {items.length === 0 ? "尚未收到 Muse 推送的大V推文卡片" : "当前筛选条件下暂无匹配卡片"}
           </div>
-          {items.length === 0 && (
-            <p className="text-[11px] text-[var(--text-muted)] max-w-lg mx-auto leading-relaxed">
-              请在服务器环境变量配置 <code className="font-num">DAVI_WEBHOOK_SECRET</code>，并将
-              Muse 的 <code className="font-num">DAVI_WEBHOOK_URL</code> 指向{" "}
-              <code className="font-num">{webhookUrl}</code>。
-            </p>
-          )}
         </SurfaceCard>
       ) : (
-        <div className="space-y-3">
-          <SurfaceCard padding="none" className="overflow-hidden divide-y divide-[var(--border-subtle)]">
+        <div className="space-y-4">
+          <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3.5">
             {filtered.map((card) => {
               const hasWatch = card.tickers.some((t) => watchlistSet.has(t.toUpperCase()));
               const showOrig = expandedOriginals.has(card.id);
@@ -795,13 +851,13 @@ function TweetsOverviewTab({
               return (
                 <article
                   key={card.id}
-                  className="px-4 py-4 transition-colors hover:bg-[var(--bg-hover)] space-y-2.5"
+                  className="terminal-card break-inside-avoid mb-3.5 p-3.5 space-y-2.5 transition-colors hover:border-[var(--border-default)]"
                 >
                   {/* Top Meta Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold shrink-0 ${
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold shrink-0 ${
                           hasWatch
                             ? "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
                             : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -809,20 +865,25 @@ function TweetsOverviewTab({
                       >
                         {initial}
                       </span>
-                      <span className="text-xs font-semibold text-[var(--text-primary)]">
-                        {card.author || card.handle}
-                      </span>
-                      {card.handle && (
-                        <span className="font-num text-[11px] text-[var(--text-muted)]">
-                          @{card.handle}
-                        </span>
-                      )}
-                      <span className="font-num text-[11px] text-[var(--text-muted)]">
-                        · {card.time_text}
-                      </span>
-                      <span className={`text-[11px] font-semibold ${dirCls}`}>
-                        {card.direction}
-                      </span>
+                      <div className="min-w-0 leading-tight">
+                        <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {card.author || card.handle}
+                        </div>
+                        <div className="truncate font-num text-[10px] text-[var(--text-muted)]">
+                          {card.handle ? `@${card.handle} · ` : ""}
+                          {card.time_text}
+                        </div>
+                      </div>
+                    </div>
+
+                    <span className={`text-[11px] font-semibold shrink-0 ${dirCls}`}>
+                      {card.direction}
+                    </span>
+                  </div>
+
+                  {/* Tickers & Topics */}
+                  {card.tickers.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {card.tickers.map((t) => {
                         const upper = t.toUpperCase();
                         const isTicker = ASCII_TICKER_RE.test(upper);
@@ -849,24 +910,12 @@ function TweetsOverviewTab({
                         );
                       })}
                     </div>
-
-                    {card.source_url && (
-                      <a
-                        href={card.source_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
-                      >
-                        原推
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
+                  )}
 
                   {/* Theme & Summary */}
                   <div className="space-y-1.5">
                     {card.theme && (
-                      <h3 className="text-[14px] font-semibold leading-snug text-[var(--text-primary)]">
+                      <h3 className="text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
                         {card.theme}
                       </h3>
                     )}
@@ -879,8 +928,8 @@ function TweetsOverviewTab({
 
                   {/* AI Comment Callout */}
                   {card.ai_comment && (
-                    <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)]">
-                      <span className="font-semibold text-[var(--accent-brand)] mr-1.5">
+                    <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-primary)]">
+                      <span className="font-semibold text-[var(--accent-brand)] mr-1">
                         AI 点评
                       </span>
                       {card.ai_comment}
@@ -889,7 +938,7 @@ function TweetsOverviewTab({
 
                   {/* Risk & Target Metadata */}
                   {(card.target || card.risk) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] leading-relaxed">
+                    <div className="space-y-1 text-[11px] leading-relaxed">
                       {card.target && (
                         <div className="text-[var(--text-secondary)]">
                           <span className="font-medium text-[var(--text-muted)] mr-1">观察点：</span>
@@ -905,8 +954,25 @@ function TweetsOverviewTab({
                     </div>
                   )}
 
-                  {/* Image Thumbnail + Original Tweet Toggle */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  {/* Inline Image Preview (when present) */}
+                  {card.image_url && (
+                    <a
+                      href={card.image_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                    >
+                      <img
+                        src={card.image_url}
+                        alt={card.theme || "tweet image"}
+                        className="max-h-44 w-full object-cover"
+                        loading="lazy"
+                      />
+                    </a>
+                  )}
+
+                  {/* Footer: Expand Original + Source Link */}
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
                     {card.original_text ? (
                       <button
                         type="button"
@@ -919,7 +985,7 @@ function TweetsOverviewTab({
                           </>
                         ) : (
                           <>
-                            {card.kind === "quote" ? "查看原文与引用" : "查看原文"}
+                            {card.kind === "quote" ? "原文与引用" : "查看原文"}
                             <ChevronDown className="h-3 w-3" />
                           </>
                         )}
@@ -928,14 +994,14 @@ function TweetsOverviewTab({
                       <span />
                     )}
 
-                    {card.image_url && (
+                    {card.source_url && (
                       <a
-                        href={card.image_url}
+                        href={card.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-brand)] hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
                       >
-                        查看配图
+                        原推
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
@@ -943,14 +1009,14 @@ function TweetsOverviewTab({
 
                   {/* Expanded Original + Quoted Tweet */}
                   {showOrig && (
-                    <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3 text-xs">
+                    <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5 text-[11px]">
                       <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
                         {decodeHtmlEntities(card.original_text)}
                       </p>
                       {card.kind === "quote" && card.quoted_text && (
-                        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                            <span>
+                        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+                            <span className="truncate">
                               引用{" "}
                               <strong className="text-[var(--text-primary)]">
                                 {card.quoted_author || card.quoted_handle}
@@ -962,9 +1028,9 @@ function TweetsOverviewTab({
                                 href={card.quoted_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="hover:text-[var(--accent-brand)] inline-flex items-center gap-0.5"
+                                className="hover:text-[var(--accent-brand)] inline-flex items-center gap-0.5 shrink-0"
                               >
-                                原文 <ExternalLink className="h-3 w-3" />
+                                原文 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
                             )}
                           </div>
@@ -973,27 +1039,12 @@ function TweetsOverviewTab({
                           </p>
                         </div>
                       )}
-                      {card.image_url && (
-                        <a
-                          href={card.image_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)]"
-                        >
-                          <img
-                            src={card.image_url}
-                            alt={card.theme || "tweet image"}
-                            className="max-h-56 w-auto object-contain"
-                            loading="lazy"
-                          />
-                        </a>
-                      )}
                     </div>
                   )}
                 </article>
               );
             })}
-          </SurfaceCard>
+          </div>
 
           {hasNextPage && (
             <div className="flex justify-center pt-1">

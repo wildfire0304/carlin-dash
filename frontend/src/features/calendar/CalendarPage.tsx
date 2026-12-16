@@ -119,14 +119,14 @@ export function CalendarPage() {
   const calQuery = useCalendarEarnings(queryMonth);
   const syncMutation = useSyncCalendarEarnings();
 
-  const unifiedItems = useMemo(
+  const scopedItems = useMemo(
     () =>
       buildUnifiedItems(
         calQuery.data?.events ?? [],
         calQuery.data?.macro_events ?? [],
         calQuery.data?.company_events ?? [],
         watchlistSet,
-        enabledKinds,
+        { earnings: true, macro: true, sec_8k: true },
         onlyWatchlist,
         onlyUniverse,
       ),
@@ -135,10 +135,14 @@ export function CalendarPage() {
       calQuery.data?.macro_events,
       calQuery.data?.company_events,
       watchlistSet,
-      enabledKinds,
       onlyWatchlist,
       onlyUniverse,
     ],
+  );
+
+  const unifiedItems = useMemo(
+    () => scopedItems.filter((it) => enabledKinds[it.kind]),
+    [scopedItems, enabledKinds],
   );
 
   const dayMap = useMemo(() => {
@@ -155,13 +159,25 @@ export function CalendarPage() {
       ensure(item.reportDate).items.push(item);
     }
     for (const sig of calQuery.data?.daily_signals ?? []) {
-      ensure(sig.report_date).signals = sig;
+      if (onlyWatchlist) {
+        const matched = sig.top_symbols.filter((s) => watchlistSet.has(s.toUpperCase()));
+        if (matched.length === 0) continue;
+        ensure(sig.report_date).signals = { ...sig, top_symbols: matched };
+      } else {
+        ensure(sig.report_date).signals = sig;
+      }
     }
     for (const notice of calQuery.data?.market_notices ?? []) {
       ensure(notice.report_date).notices.push(notice);
     }
     return map;
-  }, [unifiedItems, calQuery.data?.daily_signals, calQuery.data?.market_notices]);
+  }, [
+    unifiedItems,
+    calQuery.data?.daily_signals,
+    calQuery.data?.market_notices,
+    onlyWatchlist,
+    watchlistSet,
+  ]);
 
   const monthGrid = useMemo(() => buildMonthGrid(month), [month]);
   const weekDays = useMemo(() => formatWeekDays(weekStart), [weekStart]);
@@ -205,10 +221,20 @@ export function CalendarPage() {
   };
 
   const counts = useMemo(() => {
-    const earningsCount = calQuery.data?.events.length ?? 0;
-    const macroCount = calQuery.data?.macro_events.length ?? 0;
-    const secCount = calQuery.data?.company_events.length ?? 0;
-    const sigCount = (calQuery.data?.daily_signals ?? []).reduce((acc, s) => acc + s.count, 0);
+    let earningsCount = 0;
+    let macroCount = 0;
+    let secCount = 0;
+    for (const item of scopedItems) {
+      if (item.kind === "earnings") earningsCount += 1;
+      else if (item.kind === "macro") macroCount += 1;
+      else if (item.kind === "sec_8k") secCount += 1;
+    }
+    const sigCount = (calQuery.data?.daily_signals ?? []).reduce((acc, s) => {
+      if (onlyWatchlist && !s.top_symbols.some((sym) => watchlistSet.has(sym.toUpperCase()))) {
+        return acc;
+      }
+      return acc + s.count;
+    }, 0);
     return {
       total: earningsCount + macroCount + secCount,
       earnings: earningsCount,
@@ -216,7 +242,7 @@ export function CalendarPage() {
       sec_8k: secCount,
       signals: sigCount,
     };
-  }, [calQuery.data]);
+  }, [scopedItems, calQuery.data?.daily_signals, onlyWatchlist, watchlistSet]);
 
   return (
     <div className="space-y-4">
@@ -241,7 +267,7 @@ export function CalendarPage() {
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </Button>
-            <span className="min-w-[84px] text-center font-num text-sm font-semibold">
+            <span className="min-w-[108px] text-center font-num text-sm font-semibold whitespace-nowrap">
               {viewMode === "week"
                 ? `${weekDays[0]?.dateStr.slice(5) ?? ""} ~ ${weekDays[5]?.dateStr.slice(5) ?? ""}`
                 : month}
@@ -275,15 +301,14 @@ export function CalendarPage() {
             </Button>
           </div>
 
-          <span className="hidden font-num text-[11px] text-[var(--text-muted)] xl:inline">
-            共 {counts.total} 事件 · {counts.earnings} 财报 · {counts.macro} 宏观 · {counts.sec_8k}{" "}
-            8-K · {counts.signals} 信号
+          <span className="hidden font-num text-[11px] text-[var(--text-muted)] 2xl:inline whitespace-nowrap">
+            共 {counts.total} 事件 · {counts.signals} 信号
             {calQuery.data?.last_synced_at &&
               ` · 同步于 ${formatTimestampInTz(calQuery.data.last_synced_at, timezone)}`}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <SegmentedTabs
             size="sm"
             value={viewMode}
@@ -361,13 +386,13 @@ export function CalendarPage() {
           <div className="flex items-center gap-1.5">
             <FilterPill
               mode="multi"
-              label={onlyUniverse ? "仅池内 582 股" : "含全市场大盘 ≥$1B"}
+              label={onlyUniverse ? "仅追踪池" : "含全市场大盘 ≥$1B"}
               active={onlyUniverse}
               onClick={() => setOnlyUniverse((v) => !v)}
             />
             <FilterPill
               mode="multi"
-              label="Signals"
+              label="内部人信号"
               active={showSignals}
               onClick={() => setShowSignals((v) => !v)}
             />

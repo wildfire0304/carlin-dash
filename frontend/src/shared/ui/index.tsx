@@ -135,11 +135,10 @@ export function FilterPill({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+      className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
         active ? activeCls : idleCls
       } ${className}`}
     >
-      {mode === "multi" && <span className="text-[10px]">{active ? "✓" : "○"}</span>}
       <span>{label}</span>
       {count !== undefined && <span className="font-num text-[11px] opacity-80">{count}</span>}
     </button>

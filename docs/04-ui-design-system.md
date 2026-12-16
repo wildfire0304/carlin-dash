@@ -224,3 +224,19 @@
 - **滑动胶囊 Tab**：`SegmentedTabs` 保持原有 props 不变，内部用 `ResizeObserver + translate3d` 让高亮块在选项间滑动。
 - **沉浸式登录门户**：`AuthGatePage` 使用独立暗色舞台（坐标网格 + 漂移 K 线 + 极光球 + 毛玻璃卡片 + 光标微光），登录/注册逻辑与字段完全不变。
 - 所有动效均在 `@media (prefers-reduced-motion: reduce)` 下关闭；新增样式只追加在 `tokens.css` / `index.css` 末尾。
+
+---
+
+## 10. 品牌视觉资产（Brand Assets，已落地）
+
+品牌素材为 3D 光泽「CD」飘带图形 + 全大写 `CARLIN DASH / EQUITY TERMINAL` 字标（`CARLIN` 品牌蓝，`DASH` 斜体蓝→青渐变）。原始素材为白底位图，统一处理为透明 PNG 后落地：
+
+- **抠图方法**：以 `B − R` 色度分离（字标/图形内部 `B−R ≥ 88`，白底与中性噪点 `≤ 7`），线性映射为 alpha，再对边缘按白底做反混合去白边；不使用描摹 SVG（vtracer 会把 3D 渐变打成色带且体积 115–420 KB，观感明显劣化）。
+- **资产清单（`frontend/public/`）**：
+  - `brand/carlin-mark.png`（734×484，透明底）：图形标志，`BrandLogo` 直接引用，`size` 为渲染高度、宽度按比例自适应。
+  - `brand/carlin-wordmark.png`（1629×336，透明底）：字标 + `EQUITY TERMINAL` 副标，登录页 Hero 直接使用该资产（左对齐 + 蓝色柔光 `drop-shadow`）。
+  - `brand/carlin-lockup.png`（973×792，透明底）：图形 + 字标 + 副标的完整组合，供文档/物料复用。
+  - `icons/`：`favicon-32.png`、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`apple-touch-icon.png` —— 深海军蓝渐变圆角/满版底 + 品牌蓝径向光晕 + 居中标志（maskable 按 80% 安全区缩放）。
+  - `og-image.png`（1200×630）：分享卡片，使用真实图形与字标资产。
+- **接入点**：`BrandLogo`（侧边栏 / 抽屉 / 移动端顶栏 / 登录顶栏与品牌行 / 登录页巨型水印）、`AuthGatePage` Hero 字标、`index.html` 图标与 OG/Twitter meta、`manifest.webmanifest` 图标、`sw.js` 预缓存清单（`carlin-mark.png`、`carlin-wordmark.png`、`favicon-32.png`）。原扁平 `favicon.svg` 已移除。
+- **约束**：不得对标志做换色、描边或变形拉伸；深色底直接叠加即可（素材自带高光与渐变）。

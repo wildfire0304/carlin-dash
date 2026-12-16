@@ -211,11 +211,6 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
     "--spotlight": "rgba(125,211,252,0.6)",
   } as CSSProperties;
 
-  const outlineStyle = {
-    WebkitTextStroke: "1.5px rgba(148,163,184,0.5)",
-    color: "transparent",
-  } as CSSProperties;
-
   return (
     <div
       className="relative flex min-h-dvh flex-col overflow-hidden bg-[#05070c] text-slate-100"
@@ -253,9 +248,9 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
       {/* Oversized ghost monogram behind the brand stage */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-24 z-[2] hidden opacity-[0.05] lg:block"
+        className="pointer-events-none absolute -bottom-16 -left-20 z-[2] hidden opacity-[0.055] lg:block"
       >
-        <BrandLogo size={560} />
+        <BrandLogo size={500} />
       </div>
 
       {/* Top bar */}
@@ -287,17 +282,14 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
             US EQUITIES · INTRADAY INTELLIGENCE
           </div>
 
-          <div className="mt-7">
-            <div className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] text-white xl:text-[92px]">
-              Carlin
-            </div>
-            <div
-              className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] xl:text-[92px]"
-              style={outlineStyle}
-            >
-              Dash
-            </div>
-          </div>
+          <img
+            src="/brand/carlin-wordmark.png"
+            alt="Carlin Dash — Equity Terminal"
+            width={1629}
+            height={336}
+            draggable={false}
+            className="mt-8 h-auto w-full max-w-[520px] select-none drop-shadow-[0_14px_44px_rgba(37,99,235,0.28)]"
+          />
 
           <p className="mt-7 max-w-[480px] text-[14px] leading-relaxed text-slate-400">
             A single-screen research terminal for US equities — price action, supply chain,

@@ -5,7 +5,7 @@
  * intercepted, so live quotes, auth and mutations always hit the network.
  * Bump VERSION whenever the PRECACHE list or caching strategy changes.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `carlin-shell-${VERSION}`;
 const RUNTIME_CACHE = `carlin-runtime-${VERSION}`;
 
@@ -13,7 +13,9 @@ const PRECACHE_URLS = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/favicon.svg",
+  "/brand/carlin-mark.png",
+  "/brand/carlin-wordmark.png",
+  "/icons/favicon-32.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",

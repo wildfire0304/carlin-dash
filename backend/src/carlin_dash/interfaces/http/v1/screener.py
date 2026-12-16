@@ -136,6 +136,7 @@ class ScreenerUniverseResponse(BaseModel):
     core_leader_count: int
     etf_count: int = 0
     as_of_date: str | None = None
+    updated_at: datetime | None = None
     sectors: list[FilterOptionDTO]
     ai_stages: list[FilterOptionDTO]
     items: list[ScreenerItemDTO]
@@ -313,6 +314,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
             "market_cap": 1,
             "sparkline_30d": 1,
             "as_of_date": 1,
+            "updated_at": 1,
         },
     )
 
@@ -365,6 +367,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     sector_counts: dict[str, int] = {}
     stage_counts: dict[str, int] = {}
     latest_date: str | None = None
+    latest_updated_at: datetime | None = None
 
     for doc in docs_list:
         item = _build_item(doc, qqq_ret_1m, ai_lookup)
@@ -378,6 +381,11 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
                 )
         if item.as_of_date and (latest_date is None or item.as_of_date > latest_date):
             latest_date = item.as_of_date
+        for ts in (doc.get("updated_at"), (doc.get("ext_quote") or {}).get("fetched_at")):
+            if isinstance(ts, datetime):
+                ts_utc = ensure_utc(ts)
+                if latest_updated_at is None or ts_utc > latest_updated_at:
+                    latest_updated_at = ts_utc
 
     # Default sort: market_cap desc (None last)
     items.sort(key=lambda x: x.market_cap or -1.0, reverse=True)
@@ -417,6 +425,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
         core_leader_count=core_leader_count,
         etf_count=etf_count,
         as_of_date=latest_date,
+        updated_at=latest_updated_at,
         sectors=sector_options,
         ai_stages=stage_options,
         items=items,

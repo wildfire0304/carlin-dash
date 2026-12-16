@@ -1,5 +1,7 @@
 import { UniverseTable } from "@/features/tools/UniverseTable";
 import { useScreenerUniverse } from "@/features/tools/api";
+import { formatTimestampInTz } from "@/shared/lib/format";
+import { usePreferencesStore } from "@/shared/stores/preferences";
 import { Button } from "@/shared/ui";
 import { RefreshCw } from "lucide-react";
 import { useMemo } from "react";
@@ -7,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 
 export function ToolsPage() {
   const navigate = useNavigate();
+  const timezone = usePreferencesStore((s) => s.timezone);
   const { data, isLoading, isError, refetch, isFetching } = useScreenerUniverse();
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
@@ -21,7 +24,12 @@ export function ToolsPage() {
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-num text-[var(--text-muted)]">
-            截至 {data?.as_of_date ?? "—"}
+            交易日 {data?.as_of_date ?? "—"} · 同步于{" "}
+            {formatTimestampInTz(
+              (data as { updated_at?: string | null } | undefined)?.updated_at,
+              timezone,
+              true,
+            )}
           </span>
           <Button
             size="sm"

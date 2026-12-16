@@ -16,7 +16,11 @@ export function formatSignedPct(val: number | null | undefined): string {
   return `${sign}${val.toFixed(2)}%`;
 }
 
-export function formatTimestampInTz(isoUtc: string | null | undefined, tz: TimezoneMode): string {
+export function formatTimestampInTz(
+  isoUtc: string | null | undefined,
+  tz: TimezoneMode,
+  withSeconds = false,
+): string {
   if (!isoUtc) return "—";
   const date = new Date(isoUtc);
   if (Number.isNaN(date.getTime())) return "—";
@@ -26,6 +30,7 @@ export function formatTimestampInTz(isoUtc: string | null | undefined, tz: Timez
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    ...(withSeconds ? { second: "2-digit" } : {}),
     hour12: false,
     ...(tz !== "auto" ? { timeZone: tz } : {}),
   };

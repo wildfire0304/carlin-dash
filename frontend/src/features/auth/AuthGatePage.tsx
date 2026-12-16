@@ -287,23 +287,15 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
             US EQUITIES · INTRADAY INTELLIGENCE
           </div>
 
-          <div className="mt-6 flex items-center gap-5">
-            <div
-              className="rounded-[18px] shadow-[0_24px_60px_-20px_rgba(29,78,216,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]"
-              style={{ lineHeight: 0 }}
-            >
-              <BrandLogo size={84} />
+          <div className="mt-7">
+            <div className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] text-white xl:text-[92px]">
+              Carlin
             </div>
-            <div className="min-w-0">
-              <div className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] text-white xl:text-[92px]">
-                Carlin
-              </div>
-              <div
-                className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] xl:text-[92px]"
-                style={outlineStyle}
-              >
-                Dash
-              </div>
+            <div
+              className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] xl:text-[92px]"
+              style={outlineStyle}
+            >
+              Dash
             </div>
           </div>
 

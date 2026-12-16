@@ -1,5 +1,6 @@
 import { AppShell } from "@/app/layout/AppShell";
 import { AdminPage } from "@/features/admin/AdminPage";
+import { UsersPage } from "@/features/admin/UsersPage";
 import { AuthGatePage } from "@/features/auth/AuthGatePage";
 import { useAuthMe } from "@/features/auth/api";
 import { CalendarPage } from "@/features/calendar/CalendarPage";
@@ -60,6 +61,10 @@ function AuthenticatedApp() {
         <Route path="/stock/:symbol" element={<StockDetailPage />} />
         <Route path="/wire" element={<WirePage />} />
         <Route path="/admin" element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />} />
+        <Route
+          path="/admin/users"
+          element={isAdmin ? <UsersPage /> : <Navigate to="/" replace />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

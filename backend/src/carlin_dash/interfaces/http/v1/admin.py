@@ -377,3 +377,130 @@ async def delete_admin_invite(code: str, request: Request) -> DeleteInviteRespon
         raise HTTPException(status_code=503, detail="Database unavailable")
     await mongo.db["invite_codes"].delete_one({"code": code.strip().upper()})
     return DeleteInviteResponse(ok=True)
+
+
+class AdminUserDTO(BaseModel):
+    id: str
+    username: str
+    role: str = "member"
+    disabled: bool = False
+    invite_code: str | None = None
+    watchlist_count: int = 0
+    created_at: datetime
+
+
+class UpdateUserRoleRequest(BaseModel):
+    role: str = Field(pattern="^(admin|member)$")
+
+
+def _doc_to_admin_user_dto(doc: dict[str, Any], watchlist_count: int = 0) -> AdminUserDTO:
+    return AdminUserDTO(
+        id=str(doc["_id"]),
+        username=str(doc["username"]),
+        role=str(doc.get("role", "member")),
+        disabled=bool(doc.get("disabled", False)),
+        invite_code=str(doc["invite_code"]) if doc.get("invite_code") else None,
+        watchlist_count=watchlist_count,
+        created_at=ensure_utc(doc["created_at"]) or utc_now(),
+    )
+
+
+@router.get(
+    "/users",
+    response_model=list[AdminUserDTO],
+    operation_id="listAdminUsers",
+)
+async def list_admin_users(request: Request) -> list[AdminUserDTO]:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    wl_counts: dict[str, int] = {}
+    agg_cursor = await mongo.db["user_watchlists"].aggregate(
+        [{"$group": {"_id": "$user_id", "count": {"$sum": 1}}}]
+    )
+    async for row in agg_cursor:
+        uid = row.get("_id")
+        if isinstance(uid, str):
+            wl_counts[uid] = int(row.get("count", 0))
+
+    cursor = mongo.db["users"].find({}).sort("created_at", -1).limit(200)
+    return [_doc_to_admin_user_dto(doc, wl_counts.get(str(doc["_id"]), 0)) async for doc in cursor]
+
+
+@router.patch(
+    "/users/{user_id}/role",
+    response_model=AdminUserDTO,
+    operation_id="updateAdminUserRole",
+)
+async def update_admin_user_role(
+    user_id: str,
+    body: UpdateUserRoleRequest,
+    request: Request,
+) -> AdminUserDTO:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    claims = get_current_user_claims(request) or {}
+    if str(claims.get("sub")) == user_id:
+        raise HTTPException(status_code=400, detail="不能修改当前登录账号的角色")
+
+    doc = await mongo.db["users"].find_one({"_id": user_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="用户不存在")
+
+    await mongo.db["users"].update_one(
+        {"_id": user_id},
+        {"$set": {"role": body.role, "updated_at": utc_now()}},
+    )
+    doc["role"] = body.role
+    wl_count = int(await mongo.db["user_watchlists"].count_documents({"user_id": user_id}))
+    return _doc_to_admin_user_dto(doc, wl_count)
+
+
+@router.patch(
+    "/users/{user_id}/toggle",
+    response_model=AdminUserDTO,
+    operation_id="toggleAdminUser",
+)
+async def toggle_admin_user(user_id: str, request: Request) -> AdminUserDTO:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    claims = get_current_user_claims(request) or {}
+    if str(claims.get("sub")) == user_id:
+        raise HTTPException(status_code=400, detail="不能停用当前登录的管理员账号")
+
+    doc = await mongo.db["users"].find_one({"_id": user_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="用户不存在")
+
+    next_disabled = not bool(doc.get("disabled", False))
+    await mongo.db["users"].update_one(
+        {"_id": user_id},
+        {"$set": {"disabled": next_disabled, "updated_at": utc_now()}},
+    )
+    doc["disabled"] = next_disabled
+    wl_count = int(await mongo.db["user_watchlists"].count_documents({"user_id": user_id}))
+    return _doc_to_admin_user_dto(doc, wl_count)
+
+
+@router.delete(
+    "/users/{user_id}",
+    response_model=DeleteInviteResponse,
+    operation_id="deleteAdminUser",
+)
+async def delete_admin_user(user_id: str, request: Request) -> DeleteInviteResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    claims = get_current_user_claims(request) or {}
+    if str(claims.get("sub")) == user_id:
+        raise HTTPException(status_code=400, detail="不能删除当前登录账号")
+
+    await mongo.db["users"].delete_one({"_id": user_id})
+    await mongo.db["user_watchlists"].delete_many({"user_id": user_id})
+    return DeleteInviteResponse(ok=True)

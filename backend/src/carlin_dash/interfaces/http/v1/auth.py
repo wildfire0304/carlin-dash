@@ -102,7 +102,7 @@ async def get_auth_me(request: Request) -> AuthMeResponse:
         )
 
     doc = await mongo.db["users"].find_one({"_id": str(claims["sub"])})
-    if not doc:
+    if not doc or doc.get("disabled"):
         return AuthMeResponse(
             authenticated=False,
             user=None,
@@ -213,6 +213,8 @@ async def login_user(
     )
     if not doc or not verify_password(body.password, str(doc.get("password_hash", ""))):
         raise HTTPException(status_code=401, detail="账号或密码错误")
+    if doc.get("disabled"):
+        raise HTTPException(status_code=403, detail="该账号已被停用，请联系管理员")
 
     user_dto = _doc_to_user_dto(doc)
     _set_session_cookie(

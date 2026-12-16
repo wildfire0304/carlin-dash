@@ -23,6 +23,7 @@ import {
   Star,
   Sun,
   User,
+  Users,
   Wrench,
   X,
 } from "lucide-react";
@@ -93,6 +94,12 @@ export const NAV_GROUPS: NavGroup[] = [
         shortDesc: "任务健康 · 邀请码治理",
         icon: ShieldCheck,
       },
+      {
+        to: "/admin/users",
+        label: "用户管理",
+        shortDesc: "成员清单 · 权限 · 启停",
+        icon: Users,
+      },
     ],
   },
 ];
@@ -156,9 +163,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         label: stockSymbolFromPath ? `个股详情 · ${stockSymbolFromPath}` : "个股详情",
         shortDesc: "盘面、财报三表、筹码与快讯",
       }
-    : (ALL_NAV_ITEMS.find((item) =>
-        item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
-      ) ?? ALL_NAV_ITEMS[0]);
+    : ([...ALL_NAV_ITEMS]
+        .sort((a, b) => b.to.length - a.to.length)
+        .find((item) =>
+          item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to),
+        ) ?? ALL_NAV_ITEMS[0]);
 
   const currentTz = TIMEZONE_OPTIONS.find((opt) => opt.value === timezone) ?? TIMEZONE_OPTIONS[0];
 
@@ -232,7 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NavLink
                 key={to}
                 to={to}
-                end={to === "/"}
+                end={to === "/" || to === "/admin"}
                 onClick={() => setMobileDrawerOpen(false)}
                 title={collapsed ? label : undefined}
                 className={({ isActive }) =>

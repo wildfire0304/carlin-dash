@@ -7,6 +7,7 @@ export type PipelineJob = components["schemas"]["PipelineJobDTO"];
 export type CollectionStat = components["schemas"]["CollectionStatDTO"];
 export type JobRunLog = components["schemas"]["JobRunLogDTO"];
 export type InviteCode = components["schemas"]["InviteCodeDTO"];
+export type AdminUser = components["schemas"]["AdminUserDTO"];
 
 export function useAdminOverview() {
   return useQuery({
@@ -125,6 +126,75 @@ export function useDeleteAdminInvite() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin", "invites"] });
+    },
+  });
+}
+
+export function useAdminUsers() {
+  return useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/admin/users");
+      if (error || !data) {
+        throw error ?? new Error("Failed to load users");
+      }
+      return data;
+    },
+    staleTime: 10_000,
+  });
+}
+
+export function useUpdateAdminUserRole() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: "admin" | "member" }) => {
+      const { data, error } = await apiClient.PATCH("/api/v1/admin/users/{user_id}/role", {
+        params: { path: { user_id: userId } },
+        body: { role },
+      });
+      if (error || !data) {
+        throw error ?? new Error("修改用户角色失败");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+}
+
+export function useToggleAdminUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { data, error } = await apiClient.PATCH("/api/v1/admin/users/{user_id}/toggle", {
+        params: { path: { user_id: userId } },
+      });
+      if (error || !data) {
+        throw error ?? new Error("切换账号状态失败");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+}
+
+export function useDeleteAdminUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { data, error } = await apiClient.DELETE("/api/v1/admin/users/{user_id}", {
+        params: { path: { user_id: userId } },
+      });
+      if (error || !data) {
+        throw error ?? new Error("删除用户失败");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
     },
   });
 }

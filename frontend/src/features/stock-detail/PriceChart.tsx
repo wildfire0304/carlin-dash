@@ -141,7 +141,12 @@ export function PriceChart({
   );
   const resolvedDailyBars = bars.length > 0 ? bars : (dailyBarsQuery.data?.bars ?? []);
   const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : resolvedDailyBars;
-  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{
+    i: number;
+    x: number;
+    y: number;
+    snapped?: boolean;
+  } | null>(null);
   const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
   const [tool, setTool] = useState<DrawingTool>("pointer");
   const [draftP1, setDraftP1] = useState<DrawingAnchor | null>(null);
@@ -419,6 +424,63 @@ export function PriceChart({
     return geo.xOf(idx - start);
   };
 
+  const snapPrice = (
+    y: number,
+    bar: StockBar | undefined,
+    disableSnap = false,
+  ): { price: number; y: number; snapped: boolean } => {
+    if (!geo) return { price: 0, y, snapped: false };
+    const rawPrice = Number(geo.priceFromY(y).toFixed(2));
+    if (disableSnap) return { price: rawPrice, y, snapped: false };
+
+    const SNAP_PX = 8;
+    // Priority 1: existing horizontal lines & personal plan lines
+    let bestPrice: number | null = null;
+    let bestDist = SNAP_PX + 0.001;
+
+    const linePrices: number[] = [];
+    for (const d of visibleDrawings) {
+      if (d.kind === "hline") linePrices.push(d.price);
+    }
+    for (const pl of geo.planLines) {
+      linePrices.push(pl.value);
+    }
+    for (const lp of linePrices) {
+      const dist = Math.abs(geo.yOf(lp) - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestPrice = lp;
+      }
+    }
+    if (bestPrice !== null) {
+      return {
+        price: Number(bestPrice.toFixed(2)),
+        y: geo.yOf(bestPrice),
+        snapped: true,
+      };
+    }
+
+    // Priority 2: hovered candle OHLC
+    if (bar) {
+      for (const cp of [bar.h, bar.l, bar.c, bar.o]) {
+        const dist = Math.abs(geo.yOf(cp) - y);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestPrice = cp;
+        }
+      }
+      if (bestPrice !== null) {
+        return {
+          price: Number(bestPrice.toFixed(2)),
+          y: geo.yOf(bestPrice),
+          snapped: true,
+        };
+      }
+    }
+
+    return { price: rawPrice, y, snapped: false };
+  };
+
   const handleChartClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!geo || !symbolKey) return;
     if (tool === "pointer") {
@@ -431,7 +493,7 @@ export function PriceChart({
     const i = geo.indexFromX(x);
     const bar = view[i];
     if (!bar) return;
-    const price = Number(geo.priceFromY(y).toFixed(2));
+    const { price } = snapPrice(y, bar, e.shiftKey);
     const id = `${tool}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
     if (tool === "hline") {
@@ -529,7 +591,7 @@ export function PriceChart({
                   { key: "hline", label: "水平线", icon: Minus },
                   { key: "trendline", label: "趋势线", icon: TrendingUp },
                   { key: "arrow", label: "箭头", icon: ArrowUpRight },
-                  { key: "measure", label: "测距", icon: Ruler },
+                  { key: "measure", label: "选区", icon: Ruler },
                 ] as const
               ).map(({ key, label, icon: Icon }) => (
                 <button
@@ -602,11 +664,11 @@ export function PriceChart({
         {tool !== "pointer" && (
           <div className="pointer-events-none absolute left-2 bottom-7 z-10 rounded-md border border-[var(--accent-brand-border)]/60 bg-[var(--bg-surface)]/55 backdrop-blur-[2px] px-2 py-0.5 text-[10px] text-[var(--accent-brand)]/90">
             {tool === "hline"
-              ? "点击图表放置水平虚线（ESC 取消）"
+              ? "点击图表放置水平虚线 · 自动吸附 K 线与已有线（Shift 禁用）"
               : tool === "arrow"
                 ? "点击 K 线上下方放置指向箭头（ESC 取消）"
                 : !draftP1
-                  ? `点击确定${tool === "trendline" ? "趋势线" : "测距"}起点（ESC 取消）`
+                  ? `点击确定${tool === "trendline" ? "趋势线" : "选区"}起点 · 自动吸附（Shift 禁用）`
                   : `已定起点 $${draftP1.price.toFixed(2)}，点击确定终点`}
           </div>
         )}
@@ -631,9 +693,14 @@ export function PriceChart({
             onPointerMove={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const x = e.clientX - rect.left;
-              const y = e.clientY - rect.top;
+              const rawY = e.clientY - rect.top;
               const i = geo.indexFromX(x);
-              setHover({ i, x, y });
+              if (tool === "hline" || tool === "trendline" || tool === "measure") {
+                const { y, snapped } = snapPrice(rawY, view[i], e.shiftKey);
+                setHover({ i, x, y, snapped });
+              } else {
+                setHover({ i, x, y: rawY, snapped: false });
+              }
             }}
             onPointerLeave={() => setHover(null)}
           >
@@ -1006,6 +1073,20 @@ export function PriceChart({
                     </g>
                   );
                 })()}
+
+              {/* Magnetic snap indicator */}
+              {hover?.snapped &&
+                (tool === "hline" || tool === "trendline" || tool === "measure") && (
+                  <circle
+                    cx={geo.xOf(hover.i)}
+                    cy={hover.y}
+                    r={4}
+                    fill="var(--bg-surface)"
+                    stroke={INK_STROKE}
+                    strokeWidth={1.6}
+                    pointerEvents="none"
+                  />
+                )}
             </g>
 
             {/* Right-axis price labels for horizontal drawings */}

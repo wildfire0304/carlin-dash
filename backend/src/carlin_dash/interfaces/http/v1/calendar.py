@@ -751,16 +751,7 @@ async def get_calendar_earnings(
     )
 
 
-@router.post(
-    "/sync",
-    response_model=CalendarSyncResponse,
-    operation_id="syncCalendarEarnings",
-)
-async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
-    mongo = getattr(request.app.state, "mongo", None)
-    if mongo is None:
-        raise HTTPException(status_code=503, detail="Database unavailable")
-
+async def run_full_calendar_sync(mongo: Any) -> CalendarSyncResponse:
     today = date.today()
     cur_month = today.strftime("%Y-%m")
 
@@ -778,6 +769,19 @@ async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
         )
 
     return await _calendar_sync_flight.do("calendar-full-sync", _full_sync)
+
+
+@router.post(
+    "/sync",
+    response_model=CalendarSyncResponse,
+    operation_id="syncCalendarEarnings",
+)
+async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    return await run_full_calendar_sync(mongo)
 
 
 @router.get("/feed.ics", operation_id="getCalendarIcsFeed")

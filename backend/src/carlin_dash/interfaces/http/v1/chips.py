@@ -234,31 +234,16 @@ async def get_insider_trades(
     )
 
 
-@router.post(
-    "/insider/sync",
-    response_model=InsiderSyncResponse,
-    operation_id="syncInsiderTrades",
-)
-async def sync_insider_trades(
-    request: Request,
-    symbols: str = Query(
-        default="", description="Optional comma-separated symbols; defaults to core leaders"
-    ),
-    lookback_days: int = Query(default=60, ge=7, le=180),
+async def run_insider_sync(
+    mongo: Any,
+    target_syms: list[str] | None = None,
+    lookback_days: int = 60,
 ) -> InsiderSyncResponse:
-    mongo = getattr(request.app.state, "mongo", None)
-    if mongo is None:
-        raise HTTPException(status_code=503, detail="Database unavailable")
-
-    target_syms = (
-        [s.strip().upper() for s in symbols.split(",") if s.strip()]
-        if symbols.strip()
-        else list(CORE_LEADER_SYMBOLS)
-    )
+    syms = target_syms if target_syms else list(CORE_LEADER_SYMBOLS)
 
     async def _do_sync() -> InsiderSyncResponse:
         records: list[InsiderTradeRecord] = await _sec_provider.fetch_recent_trades(
-            target_syms, lookback_days=lookback_days, max_filings_per_symbol=5
+            syms, lookback_days=lookback_days, max_filings_per_symbol=5
         )
         tags_map = classify_insider_signals(records)
         now = utc_now()
@@ -282,10 +267,9 @@ async def sync_insider_trades(
             res = await mongo.db["insider_trades"].bulk_write(ops, ordered=False)
             upserted = int(res.upserted_count + res.modified_count)
 
-        # Also sync US Congress / STOCK Act trades for our tracked universe
         allowed_set = (
-            set(target_syms)
-            if symbols.strip()
+            set(syms)
+            if target_syms
             else {
                 str(d["symbol"])
                 async for d in mongo.db["market_snapshots"].find(
@@ -317,20 +301,40 @@ async def sync_insider_trades(
 
         logger.info(
             "chips.insider_synced",
-            symbols=len(target_syms),
+            symbols=len(syms),
             fetched=len(records) + len(congress_recs),
             upserted=upserted,
         )
         return InsiderSyncResponse(
-            synced_symbols=len(target_syms),
+            synced_symbols=len(syms),
             fetched_trades=len(records) + len(congress_recs),
             upserted_trades=upserted,
             synced_at=now,
         )
 
-    return await _insider_sync_flight.do(
-        f"insider_sync:{','.join(sorted(target_syms))}", _do_sync
+    return await _insider_sync_flight.do(f"insider_sync:{','.join(sorted(syms))}", _do_sync)
+
+
+@router.post(
+    "/insider/sync",
+    response_model=InsiderSyncResponse,
+    operation_id="syncInsiderTrades",
+)
+async def sync_insider_trades(
+    request: Request,
+    symbols: str = Query(
+        default="", description="Optional comma-separated symbols; defaults to core leaders"
+    ),
+    lookback_days: int = Query(default=60, ge=7, le=180),
+) -> InsiderSyncResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    target_syms = (
+        [s.strip().upper() for s in symbols.split(",") if s.strip()] if symbols.strip() else None
     )
+    return await run_insider_sync(mongo, target_syms=target_syms, lookback_days=lookback_days)
 
 
 class ShortInterestItemDTO(BaseModel):
@@ -622,29 +626,19 @@ async def get_institutional_ownership(request: Request) -> OwnershipListResponse
     )
 
 
-@router.post(
-    "/ownership/sync",
-    response_model=OwnershipSyncResponse,
-    operation_id="syncChipsOwnership",
-)
-async def sync_chips_ownership(
-    request: Request,
-    symbols: str = Query(
-        default="", description="Optional comma-separated symbols; defaults to core leaders"
-    ),
+async def run_ownership_sync(
+    mongo: Any,
+    target_syms: list[str] | None = None,
 ) -> OwnershipSyncResponse:
-    mongo = getattr(request.app.state, "mongo", None)
-    if mongo is None:
-        raise HTTPException(status_code=503, detail="Database unavailable")
-
-    target_syms = (
-        [s.strip().upper() for s in symbols.split(",") if s.strip()]
-        if symbols.strip()
-        else list(CORE_LEADER_SYMBOLS)
-    )
+    if target_syms:
+        syms = target_syms
+    else:
+        cursor = mongo.db["market_snapshots"].find({"category": "equity"}, {"symbol": 1})
+        pool = [str(d["symbol"]) async for d in cursor]
+        syms = pool if pool else list(CORE_LEADER_SYMBOLS)
 
     async def _do_sync() -> OwnershipSyncResponse:
-        batch = await asyncio.to_thread(_fetch_chips_batch_sync, target_syms)
+        batch = await asyncio.to_thread(_fetch_chips_batch_sync, syms)
         now = utc_now()
         period_date = now.strftime("%Y-%m-%d")
 
@@ -680,14 +674,35 @@ async def sync_chips_ownership(
             await mongo.db["institutional_archive"].bulk_write(arch_ops, ordered=False)
 
         return OwnershipSyncResponse(
-            synced_symbols=len(target_syms),
+            synced_symbols=len(syms),
             updated_count=updated,
             synced_at=now,
         )
 
-    return await _ownership_sync_flight.do(
-        f"ownership_sync:{','.join(sorted(target_syms))}", _do_sync
+    return await _ownership_sync_flight.do(f"ownership_sync:{len(syms)}", _do_sync)
+
+
+@router.post(
+    "/ownership/sync",
+    response_model=OwnershipSyncResponse,
+    operation_id="syncChipsOwnership",
+)
+async def sync_chips_ownership(
+    request: Request,
+    symbols: str = Query(
+        default="", description="Optional comma-separated symbols; defaults to core leaders"
+    ),
+) -> OwnershipSyncResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    target_syms = (
+        [s.strip().upper() for s in symbols.split(",") if s.strip()]
+        if symbols.strip()
+        else list(CORE_LEADER_SYMBOLS)
     )
+    return await run_ownership_sync(mongo, target_syms=target_syms)
 
 
 class StockChipsResponse(BaseModel):

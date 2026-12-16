@@ -8,9 +8,11 @@ from pymongo.errors import CollectionInvalid
 
 logger = structlog.get_logger(__name__)
 
+TWO_DAYS_SECONDS = 2 * 24 * 3600
 SEVEN_DAYS_SECONDS = 7 * 24 * 3600
 THIRTY_DAYS_SECONDS = 30 * 24 * 3600
 NINETY_DAYS_SECONDS = 90 * 24 * 3600
+ONE_EIGHTY_DAYS_SECONDS = 180 * 24 * 3600
 
 
 class MongoManager:
@@ -128,6 +130,22 @@ class MongoManager:
         )
         await db["job_runs"].create_index(
             [("started_at", ASCENDING)], expireAfterSeconds=THIRTY_DAYS_SECONDS
+        )
+        await db["job_runs"].create_index([("job_id", ASCENDING), ("started_at", DESCENDING)])
+        await db["intraday_bars"].create_index(
+            [("fetched_at", ASCENDING)], expireAfterSeconds=TWO_DAYS_SECONDS
+        )
+        await db["wire_items"].create_index(
+            [("published_at", ASCENDING)], expireAfterSeconds=NINETY_DAYS_SECONDS
+        )
+        await db["wire_alert_logs"].create_index(
+            [("created_at", ASCENDING)], expireAfterSeconds=THIRTY_DAYS_SECONDS
+        )
+        await db["calendar_events"].create_index(
+            [("synced_at", ASCENDING)], expireAfterSeconds=ONE_EIGHTY_DAYS_SECONDS
+        )
+        await db["calendar_macro_events"].create_index(
+            [("synced_at", ASCENDING)], expireAfterSeconds=ONE_EIGHTY_DAYS_SECONDS
         )
 
         logger.info("mongo.indexes_ensured")

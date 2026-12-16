@@ -687,6 +687,76 @@ class OverviewSyncService:
             updated_at_utc=now,
         )
 
+    async def sync_hot(self) -> dict[str, int]:
+        """Fast refresh for core leaders, user watchlists, and market benchmarks."""
+        import asyncio
+
+        from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
+        from carlin_dash.interfaces.http.v1.watchlist import _fetch_enrichments_sync
+
+        seed = load_seed_config()
+        bench_syms = [b.symbol for b in seed.benchmarks]
+        wl_cursor = self._db["user_watchlists"].find({"user_id": "default"}, {"symbol": 1})
+        wl_syms = [str(d["symbol"]) async for d in wl_cursor]
+
+        hot_equities = list(dict.fromkeys([*CORE_LEADER_SYMBOLS, *wl_syms, "QQQ", "SPY"]))
+        all_hot = list(dict.fromkeys([*bench_syms, *hot_equities]))
+
+        batch_1y = await self._yahoo.fetch_daily_closes(all_hot, period="1y")
+        enrichments = await asyncio.to_thread(_fetch_enrichments_sync, hot_equities)
+
+        now = utc_now()
+        ops: list[UpdateOne] = []
+        for sym, closes in batch_1y.closes_by_symbol.items():
+            vols = batch_1y.volumes_by_symbol.get(sym)
+            lvl = compute_ticker_levels(closes, vols)
+            as_of_date = batch_1y.latest_date_by_symbol[sym]
+            update_fields: dict[str, Any] = {
+                "as_of_date": as_of_date,
+                "quote": {
+                    "price": lvl.latest_close,
+                    "prev_close": lvl.prev_close,
+                    "change_pct": lvl.change_pct,
+                    "fetched_at": now,
+                },
+                "returns": {
+                    "w1": lvl.ret_1w_pct,
+                    "m1": lvl.ret_1m_pct,
+                    "m3": lvl.ret_3m_pct,
+                },
+                "levels": {
+                    "high_52w": lvl.high_52w,
+                    "low_52w": lvl.low_52w,
+                    "drawdown_52w_pct": lvl.drawdown_52w_pct,
+                    "ema20": lvl.ema20,
+                    "ma50": lvl.ma50,
+                    "ma200": lvl.ma200,
+                    "dist_ema20_pct": lvl.dist_ema20_pct,
+                    "dist_ma50_pct": lvl.dist_ma50_pct,
+                    "dist_ma200_pct": lvl.dist_ma200_pct,
+                    "vol_ratio_5_20": lvl.vol_ratio_5_20,
+                    "above_ma50_prev_1w": lvl.above_ma50_prev_1w,
+                    "above_ma50_prev_1m": lvl.above_ma50_prev_1m,
+                    "above_ma50_prev_3m": lvl.above_ma50_prev_3m,
+                },
+                "sparkline_30d": lvl.sparkline_30d,
+                "updated_at": now,
+            }
+            enr = enrichments.get(sym)
+            if enr:
+                if enr.get("ext_quote"):
+                    update_fields["ext_quote"] = enr["ext_quote"]
+                update_fields["enriched_at"] = now
+            ops.append(UpdateOne({"symbol": sym}, {"$set": update_fields}, upsert=False))
+
+        if ops:
+            await self._db["market_snapshots"].bulk_write(ops, ordered=False)
+
+        return {
+            "processed": len(batch_1y.closes_by_symbol),
+            "failed": len(batch_1y.failed_symbols),
+        }
+
     async def get_overview(self) -> DashboardOverviewResponse:
         """Fast read-only query against precomputed MongoDB collections."""
         seed = load_seed_config()

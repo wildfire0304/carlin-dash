@@ -106,6 +106,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/watchlist/symbols": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Sync Watchlist Symbols
+     * @description Persist the active watchlist tickers to MongoDB for background hot-sync jobs.
+     */
+    put: operations["syncWatchlistSymbols"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/screener/universe": {
     parameters: {
       query?: never;
@@ -439,10 +459,85 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Admin Overview */
+    get: operations["getAdminOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/jobs/{job_id}/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Trigger Admin Job */
+    post: operations["triggerAdminJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/jobs/{job_id}/toggle": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Toggle Admin Job */
+    post: operations["toggleAdminJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AdminOverviewResponse */
+    AdminOverviewResponse: {
+      /** Version */
+      version: string;
+      /**
+       * Server Time Utc
+       * Format: date-time
+       */
+      server_time_utc: string;
+      /** Mongo Connected */
+      mongo_connected: boolean;
+      /** Total Data Mb */
+      total_data_mb: number;
+      /** Total Storage Mb */
+      total_storage_mb: number;
+      /** Watchlist Count */
+      watchlist_count: number;
+      /** Collections */
+      collections: components["schemas"]["CollectionStatDTO"][];
+      /** Jobs */
+      jobs: components["schemas"]["PipelineJobDTO"][];
+      /** Recent Runs */
+      recent_runs: components["schemas"]["JobRunLogDTO"][];
+    };
     /** AiStageDTO */
     AiStageDTO: {
       /** Key */
@@ -771,6 +866,21 @@ export interface components {
       /** Previous 1 Month */
       previous_1_month: number | null;
     };
+    /** CollectionStatDTO */
+    CollectionStatDTO: {
+      /** Name */
+      name: string;
+      /** Label Cn */
+      label_cn: string;
+      /** Docs */
+      docs: number;
+      /** Data Mb */
+      data_mb: number;
+      /** Storage Mb */
+      storage_mb: number;
+      /** Retention Cn */
+      retention_cn: string;
+    };
     /** DashboardOverviewResponse */
     DashboardOverviewResponse: {
       /** Synced */
@@ -987,6 +1097,30 @@ export interface components {
        */
       source: "live" | "cache" | "none";
     };
+    /** JobRunLogDTO */
+    JobRunLogDTO: {
+      /** Run Id */
+      run_id: string;
+      /** Job Id */
+      job_id: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Trigger */
+      trigger: string;
+      /** Status */
+      status: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Duration Ms */
+      duration_ms?: number | null;
+      /** Summary */
+      summary?: string | null;
+      /** Error */
+      error?: string | null;
+    };
     /**
      * JobStatus
      * @enum {string}
@@ -1093,6 +1227,33 @@ export interface components {
       drawdown_52w_pct?: number | null;
       /** Market Cap */
       market_cap?: number | null;
+    };
+    /** PipelineJobDTO */
+    PipelineJobDTO: {
+      /** Job Id */
+      job_id: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Category */
+      category: string;
+      /** Schedule Desc */
+      schedule_desc: string;
+      /** Enabled */
+      enabled: boolean;
+      /** Is Running */
+      is_running: boolean;
+      /** Next Run At */
+      next_run_at?: string | null;
+      /** Last Status */
+      last_status?: string | null;
+      /** Last Started At */
+      last_started_at?: string | null;
+      /** Last Duration Ms */
+      last_duration_ms?: number | null;
+      /** Last Summary */
+      last_summary?: string | null;
+      /** Last Error */
+      last_error?: string | null;
     };
     /** ProfileDTO */
     ProfileDTO: {
@@ -1672,6 +1833,18 @@ export interface components {
        */
       updated_at_utc: string;
     };
+    /** ToggleJobRequest */
+    ToggleJobRequest: {
+      /** Enabled */
+      enabled: boolean;
+    };
+    /** ToggleJobResponse */
+    ToggleJobResponse: {
+      /** Job Id */
+      job_id: string;
+      /** Enabled */
+      enabled: boolean;
+    };
     /** TopHolderDTO */
     TopHolderDTO: {
       /** Holder */
@@ -1680,6 +1853,15 @@ export interface components {
       pct_held?: number | null;
       /** Shares */
       shares?: number | null;
+    };
+    /** TriggerJobResponse */
+    TriggerJobResponse: {
+      /** Job Id */
+      job_id: string;
+      /** Triggered */
+      triggered: boolean;
+      /** Message */
+      message: string;
     };
     /** ValidationError */
     ValidationError: {
@@ -1838,6 +2020,16 @@ export interface components {
       items: components["schemas"]["WatchlistItemDTO"][];
       /** Missing Symbols */
       missing_symbols: string[];
+    };
+    /** WatchlistSyncSymbolsRequest */
+    WatchlistSyncSymbolsRequest: {
+      /** Symbols */
+      symbols: string[];
+    };
+    /** WatchlistSyncSymbolsResponse */
+    WatchlistSyncSymbolsResponse: {
+      /** Count */
+      count: number;
     };
     /** WireAlertConfigDTO */
     WireAlertConfigDTO: {
@@ -2155,6 +2347,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SymbolSearchResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  syncWatchlistSymbols: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WatchlistSyncSymbolsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WatchlistSyncSymbolsResponse"];
         };
       };
       /** @description Validation Error */
@@ -2704,6 +2929,92 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getAdminOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminOverviewResponse"];
+        };
+      };
+    };
+  };
+  triggerAdminJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TriggerJobResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  toggleAdminJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ToggleJobRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ToggleJobResponse"];
         };
       };
       /** @description Validation Error */

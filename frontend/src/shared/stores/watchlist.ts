@@ -1,5 +1,10 @@
+import { apiClient } from "@/api/client";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+
+function syncWatchlistRemote(symbols: string[]) {
+  void apiClient.PUT("/api/v1/watchlist/symbols", { body: { symbols } }).catch(() => undefined);
+}
 
 export type WatchlistGroup = "holding" | "buy_dip" | "watch";
 
@@ -24,6 +29,7 @@ interface WatchlistState {
   setPlan: (symbol: string, plan: TradingPlan) => void;
   setGroup: (symbol: string, group: WatchlistGroup) => void;
   clearPlan: (symbol: string) => void;
+  replaceAll: (symbols: string[], plans: Record<string, TradingPlan>) => void;
 }
 
 export const useWatchlistStore = create<WatchlistState>()(
@@ -39,11 +45,10 @@ export const useWatchlistStore = create<WatchlistState>()(
       },
       toggleSymbol: (symbol) => {
         const upper = symbol.toUpperCase();
-        set((state) => ({
-          symbols: state.symbols.includes(upper)
-            ? state.symbols.filter((s) => s !== upper)
-            : [...state.symbols, upper],
-        }));
+        const cur = get().symbols;
+        const next = cur.includes(upper) ? cur.filter((s) => s !== upper) : [...cur, upper];
+        set({ symbols: next });
+        syncWatchlistRemote(next);
       },
       hasSymbol: (symbol) => get().symbols.includes(symbol.toUpperCase()),
       setPlan: (symbol, plan) => {
@@ -93,6 +98,13 @@ export const useWatchlistStore = create<WatchlistState>()(
           }
           return { plans: next };
         });
+      },
+      replaceAll: (symbols, plans) => {
+        const clean = Array.from(
+          new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean)),
+        );
+        set({ symbols: clean, plans });
+        syncWatchlistRemote(clean);
       },
     }),
     { name: "carlin-dash-watchlist" },

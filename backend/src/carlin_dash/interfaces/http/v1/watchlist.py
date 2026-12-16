@@ -451,3 +451,51 @@ async def search_watchlist_symbols(
         async for d in cursor
     ]
     return SymbolSearchResponse(results=results)
+
+
+class WatchlistSyncSymbolsRequest(BaseModel):
+    symbols: list[str]
+
+
+class WatchlistSyncSymbolsResponse(BaseModel):
+    count: int
+
+
+@router.put(
+    "/symbols",
+    response_model=WatchlistSyncSymbolsResponse,
+    operation_id="syncWatchlistSymbols",
+)
+async def sync_watchlist_symbols(
+    request: Request,
+    body: WatchlistSyncSymbolsRequest,
+) -> WatchlistSyncSymbolsResponse:
+    """Persist the active watchlist tickers to MongoDB for background hot-sync jobs."""
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    clean = list(
+        dict.fromkeys(
+            s.strip().upper()
+            for s in body.symbols
+            if s.strip() and _TICKER_RE.match(s.strip().upper())
+        )
+    )[:50]
+    now = utc_now()
+    await mongo.db["user_watchlists"].delete_many(
+        {"user_id": "default", "symbol": {"$nin": clean}}
+    )
+    if clean:
+        from pymongo import UpdateOne
+
+        ops = [
+            UpdateOne(
+                {"user_id": "default", "symbol": sym},
+                {"$set": {"user_id": "default", "symbol": sym, "updated_at": now}},
+                upsert=True,
+            )
+            for sym in clean
+        ]
+        await mongo.db["user_watchlists"].bulk_write(ops, ordered=False)
+    return WatchlistSyncSymbolsResponse(count=len(clean))

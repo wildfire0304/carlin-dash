@@ -29,6 +29,7 @@ interface ChartDrawingsState {
   addDrawing: (symbol: string, drawing: ChartDrawing) => void;
   removeDrawing: (symbol: string, id: string) => void;
   clearDrawings: (symbol: string) => void;
+  replaceAll: (bySymbol: Record<string, ChartDrawing[]>, hiddenMAs: string[]) => void;
 }
 
 function norm(symbol: string): string {
@@ -83,6 +84,7 @@ export const useChartDrawingsStore = create<ChartDrawingsState>()(
           delete copy[key];
           return { bySymbol: copy };
         }),
+      replaceAll: (bySymbol, hiddenMAs) => set({ bySymbol, hiddenMAs }),
     }),
     { name: "carlin-dash-chart-drawings-v1" },
   ),

@@ -36,7 +36,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await mongo.ensure_indexes()
             except Exception as exc:
                 logger.warning("mongo.startup_unavailable", error=str(exc))
-            scheduler.start()
+            scheduler.bind_mongo(mongo)
+            await scheduler.start()
 
         yield
 

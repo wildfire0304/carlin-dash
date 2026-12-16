@@ -1,11 +1,8 @@
-const MARK_SRC = "/brand/carlin-mark.png";
-const MARK_WIDTH = 734;
-const MARK_HEIGHT = 484;
+const MARK_SRC = "/favicon.svg";
 
 /**
- * Brand monogram (3D "CD" ribbon mark, extracted from the brand asset as a
- * transparent PNG). Keeps the original aspect ratio — `size` is the rendered
- * height in px, width follows automatically.
+ * Brand mark: the flat "chart breakout" glyph (rounded frame + cyan arrow) on
+ * a white rounded tile. Square 1:1 — `size` sets both width and height.
  */
 export function BrandLogo({
   size = 28,
@@ -20,9 +17,9 @@ export function BrandLogo({
       alt=""
       aria-hidden="true"
       draggable={false}
-      width={Math.round((size * MARK_WIDTH) / MARK_HEIGHT)}
+      width={size}
       height={size}
-      style={{ height: size, width: "auto" }}
+      style={{ width: size, height: size }}
       className={`shrink-0 select-none ${className}`}
     />
   );

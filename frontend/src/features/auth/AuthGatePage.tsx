@@ -245,12 +245,20 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
         }}
       />
 
-      {/* Oversized ghost monogram behind the brand stage */}
+      {/* Oversized ghost glyph behind the brand stage */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-16 -left-20 z-[2] hidden opacity-[0.055] lg:block"
+        className="pointer-events-none absolute -bottom-20 -left-16 z-[2] hidden opacity-[0.08] lg:block"
       >
-        <BrandLogo size={500} />
+        <img
+          src="/brand/carlin-glyph.svg"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          width={480}
+          height={480}
+          className="h-[480px] w-[480px] select-none"
+        />
       </div>
 
       {/* Top bar */}

@@ -229,14 +229,13 @@
 
 ## 10. 品牌视觉资产（Brand Assets，已落地）
 
-品牌素材为 3D 光泽「CD」飘带图形 + 全大写 `CARLIN DASH / EQUITY TERMINAL` 字标（`CARLIN` 品牌蓝，`DASH` 斜体蓝→青渐变）。原始素材为白底位图，统一处理为透明 PNG 后落地：
+全站品牌已统一为一套视觉：扁平「圆角方框 + 青色突破箭头」图形 + 全大写 `CARLIN DASH / EQUITY TERMINAL` 字标。
 
-- **抠图方法**：以 `B − R` 色度分离（字标/图形内部 `B−R ≥ 88`，白底与中性噪点 `≤ 7`），线性映射为 alpha，再对边缘按白底做反混合去白边；不使用描摹 SVG（vtracer 会把 3D 渐变打成色带且体积 115–420 KB，观感明显劣化）。
-- **资产清单（`frontend/public/`）**：
-  - `brand/carlin-mark.png`（734×484，透明底）：图形标志，`BrandLogo` 直接引用，`size` 为渲染高度、宽度按比例自适应。
-  - `brand/carlin-wordmark.png`（1629×336，透明底）：字标 + `EQUITY TERMINAL` 副标，登录页 Hero 直接使用该资产（左对齐 + 蓝色柔光 `drop-shadow`）。
-  - `brand/carlin-lockup.png`（973×792，透明底）：图形 + 字标 + 副标的完整组合，供文档/物料复用。
-  - `favicon.svg`（矢量）+ `icons/`：`favicon-32.png`、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`apple-touch-icon.png` —— 图标族使用独立的扁平「圆角方框 + 青色折线箭头」图形（`#1C53D9` 框 + `#01AEFD` 箭头，白底圆角磁贴；源图为 1920×1920 白底位图，量化为三色后经 vtracer 描摹为 12 KB SVG，4 条 path）。圆角磁贴版用于 favicon / `purpose: any`；maskable 为满版白底 + 55% 缩放图形（落在 80% 安全圆内）；apple-touch 为满版白底 + 70% 图形。
-  - `og-image.png`（1200×630）：分享卡片，使用真实图形与字标资产。
-- **接入点**：`BrandLogo`（侧边栏 / 抽屉 / 移动端顶栏 / 登录顶栏与品牌行 / 登录页巨型水印）、`AuthGatePage` Hero 字标、`index.html` 图标（`favicon.svg` + PNG 回退）与 OG/Twitter meta、`manifest.webmanifest` 图标、`sw.js` 预缓存清单（`carlin-mark.png`、`carlin-wordmark.png`、`favicon.svg`、`favicon-32.png`）。应用内品牌标志（飘带 CD）与浏览器/主屏图标（折线箭头）为两套图形：前者用于界面内品牌展示，后者用于 favicon 与 PWA 图标。
-- **约束**：不得对标志做换色、描边或变形拉伸；深色底直接叠加即可（素材自带高光与渐变）。
+- **图形标志（Glyph）**：`#1C53D9` 圆角方框 + `#01AEFD` 折线箭头。源图为 1920×1920 白底位图，量化为三色后经 vtracer 描摹为 12 KB 矢量（4 条 path）。
+  - `favicon.svg`：白底圆角磁贴（rx=22.5%）+ 86% 缩放图形，同时作为浏览器 favicon 与界面内 `BrandLogo`。
+  - `brand/carlin-glyph.svg`（1202×1202，透明底，仅路径）：登录页巨型背景水印。
+  - `icons/`：`favicon-32.png`、`icon-192.png`、`icon-512.png`（圆角磁贴版）；`icon-maskable-512.png`（满版白底 + 55% 图形，落在 80% 安全圆内）；`apple-touch-icon.png`（满版白底 + 70% 图形）。
+- **字标（Wordmark）**：`brand/carlin-wordmark.png`（1629×336，透明底）。从高分辨率白底字标素材以 `B − R` 色度分离（内部 `B−R ≥ 88`、白底 `≤ 7`）映射 alpha 并对边缘按白底反混合去白边提取；用于登录页 Hero（左对齐 + 蓝色柔光 `drop-shadow`）与 OG 分享图。3D 光泽渐变不适合描摹 SVG（vtracer 会色带化且体积 115–420 KB），因此保留透明 PNG。
+- **资产清单（`frontend/public/`）**：`favicon.svg`、`brand/carlin-glyph.svg`、`brand/carlin-wordmark.png`、`icons/favicon-32.png`、`icons/icon-192.png`、`icons/icon-512.png`、`icons/icon-maskable-512.png`、`icons/apple-touch-icon.png`、`og-image.png`。旧版 3D 飘带图形（`carlin-mark.png`、`carlin-lockup.png`）已从界面与仓库移除。
+- **接入点**：`BrandLogo` 直接渲染 `/favicon.svg`（1:1，`size` 即宽高）—— 侧边栏 / 抽屉 / 移动端顶栏 / 登录顶栏与品牌行；`AuthGatePage` 背景水印使用 `carlin-glyph.svg`，Hero 使用 `carlin-wordmark.png`；`index.html`（`favicon.svg` + PNG 回退 + OG/Twitter meta）、`manifest.webmanifest` 图标、`sw.js` 预缓存（`carlin-glyph.svg`、`carlin-wordmark.png`、`favicon.svg`、`favicon-32.png` 等，v4）。
+- **约束**：不得对标志做换色、描边或变形拉伸；`BrandLogo` 固定引用 `favicon.svg`，保证浏览器标签页、主屏图标与界面内标志是同一图形。

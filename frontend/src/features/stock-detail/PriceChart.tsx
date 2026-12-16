@@ -55,11 +55,7 @@ const EMA_SPECS = [
   { span: 200, label: "MA200", color: "#f59e0b" },
 ] as const;
 
-const DRAWING_COLORS = {
-  hline: "#06b6d4",
-  trendline: "#ec4899",
-  arrow: "#f97316",
-} as const;
+const INK_STROKE = "var(--text-primary)";
 
 const PAD_TOP = 10;
 const PAD_RIGHT = 52;
@@ -446,6 +442,22 @@ export function PriceChart({
       return;
     }
 
+    if (tool === "arrow") {
+      const midY = (geo.yOf(bar.h) + geo.yOf(bar.l)) / 2;
+      const dir: "up" | "down" = y >= midY ? "up" : "down";
+      addDrawing(symbolKey, {
+        id,
+        kind: "arrow",
+        scope,
+        t: bar.t,
+        price: dir === "up" ? bar.l : bar.h,
+        dir,
+      });
+      setSelectedId(id);
+      setTool("pointer");
+      return;
+    }
+
     const anchor: DrawingAnchor = { t: bar.t, price };
     if (!draftP1) {
       setDraftP1(anchor);
@@ -591,10 +603,12 @@ export function PriceChart({
         {tool !== "pointer" && (
           <div className="pointer-events-none absolute left-2 bottom-7 z-10 rounded-md border border-[var(--accent-brand-border)]/60 bg-[var(--bg-surface)]/55 backdrop-blur-[2px] px-2 py-0.5 text-[10px] text-[var(--accent-brand)]/90">
             {tool === "hline"
-              ? "点击图表放置水平线（ESC 取消）"
-              : !draftP1
-                ? `点击确定${tool === "trendline" ? "趋势线" : tool === "arrow" ? "箭头" : "测距"}起点（ESC 取消）`
-                : `已定起点 $${draftP1.price.toFixed(2)}，点击确定终点`}
+              ? "点击图表放置水平虚线（ESC 取消）"
+              : tool === "arrow"
+                ? "点击 K 线上下方放置指向箭头（ESC 取消）"
+                : !draftP1
+                  ? `点击确定${tool === "trendline" ? "趋势线" : "测距"}起点（ESC 取消）`
+                  : `已定起点 $${draftP1.price.toFixed(2)}，点击确定终点`}
           </div>
         )}
         {(isIntraday && intradayQuery.isLoading) || dailyLoading ? (
@@ -637,7 +651,7 @@ export function PriceChart({
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={DRAWING_COLORS.arrow} />
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={INK_STROKE} fillOpacity={0.78} />
               </marker>
               <marker
                 id={arrowSelMarkerId}
@@ -763,17 +777,12 @@ export function PriceChart({
               );
             })}
 
-            {/* User-drawn annotations (horizontal lines, trendlines, measure boxes) */}
+            {/* User-drawn annotations (horizontal dashed, trendline solid, single-click arrow, measure) */}
             <g clipPath={`url(#${clipId})`}>
               {visibleDrawings.map((d: ChartDrawing) => {
                 const isSel = d.id === selectedId;
-                const baseColor =
-                  d.kind === "hline"
-                    ? DRAWING_COLORS.hline
-                    : d.kind === "trendline"
-                      ? DRAWING_COLORS.trendline
-                      : DRAWING_COLORS.arrow;
-                const stroke = isSel ? "var(--accent-warn)" : baseColor;
+                const stroke = isSel ? "var(--accent-warn)" : INK_STROKE;
+                const strokeOpacity = isSel ? 0.95 : 0.72;
                 if (d.kind === "hline") {
                   const y = geo.yOf(d.price);
                   return (
@@ -799,8 +808,47 @@ export function PriceChart({
                         y1={y}
                         y2={y}
                         stroke={stroke}
+                        strokeOpacity={strokeOpacity}
                         strokeWidth={isSel ? 2 : 1.3}
                         strokeDasharray="5 3"
+                      />
+                    </g>
+                  );
+                }
+
+                if (d.kind === "arrow") {
+                  if (!("t" in d)) return null;
+                  const ax = xForAnchor(d.t);
+                  if (ax === null) return null;
+                  const anchorY = geo.yOf(d.price);
+                  const tipY = d.dir === "up" ? anchorY + 4 : anchorY - 4;
+                  const tailY = d.dir === "up" ? tipY + 18 : tipY - 18;
+                  return (
+                    <g
+                      key={d.id}
+                      className="cursor-pointer"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(d.id);
+                      }}
+                    >
+                      <line
+                        x1={ax}
+                        y1={tailY}
+                        x2={ax}
+                        y2={tipY}
+                        stroke="transparent"
+                        strokeWidth={12}
+                      />
+                      <line
+                        x1={ax}
+                        y1={tailY}
+                        x2={ax}
+                        y2={tipY}
+                        stroke={stroke}
+                        strokeOpacity={strokeOpacity}
+                        strokeWidth={isSel ? 2.2 : 1.6}
+                        markerEnd={`url(#${isSel ? arrowSelMarkerId : arrowMarkerId})`}
                       />
                     </g>
                   );
@@ -812,7 +860,7 @@ export function PriceChart({
                 const y1 = geo.yOf(d.p1.price);
                 const y2 = geo.yOf(d.p2.price);
 
-                if (d.kind === "trendline" || d.kind === "arrow") {
+                if (d.kind === "trendline") {
                   return (
                     <g
                       key={d.id}
@@ -829,16 +877,11 @@ export function PriceChart({
                         x2={x2}
                         y2={y2}
                         stroke={stroke}
+                        strokeOpacity={strokeOpacity}
                         strokeWidth={isSel ? 2 : 1.5}
-                        strokeDasharray="5 3"
-                        markerEnd={
-                          d.kind === "arrow"
-                            ? `url(#${isSel ? arrowSelMarkerId : arrowMarkerId})`
-                            : undefined
-                        }
                       />
-                      <circle cx={x1} cy={y1} r={2.5} fill={stroke} />
-                      {d.kind === "trendline" && <circle cx={x2} cy={y2} r={2.5} fill={stroke} />}
+                      <circle cx={x1} cy={y1} r={2.5} fill={stroke} fillOpacity={strokeOpacity} />
+                      <circle cx={x2} cy={y2} r={2.5} fill={stroke} fillOpacity={strokeOpacity} />
                     </g>
                   );
                 }
@@ -897,33 +940,54 @@ export function PriceChart({
                   x2={PAD_LEFT + geo.plotW}
                   y1={hover.y}
                   y2={hover.y}
-                  stroke={DRAWING_COLORS.hline}
+                  stroke={INK_STROKE}
+                  strokeOpacity={0.55}
                   strokeWidth={1.2}
-                  strokeDasharray="4 4"
-                  opacity={0.75}
+                  strokeDasharray="5 3"
                 />
               )}
               {hover &&
+                tool === "arrow" &&
+                view[hover.i] &&
+                (() => {
+                  const b = view[hover.i];
+                  const ax = geo.xOf(hover.i);
+                  const midY = (geo.yOf(b.h) + geo.yOf(b.l)) / 2;
+                  const dir = hover.y >= midY ? "up" : "down";
+                  const tipY = dir === "up" ? geo.yOf(b.l) + 4 : geo.yOf(b.h) - 4;
+                  const tailY = dir === "up" ? tipY + 18 : tipY - 18;
+                  return (
+                    <line
+                      x1={ax}
+                      y1={tailY}
+                      x2={ax}
+                      y2={tipY}
+                      stroke={INK_STROKE}
+                      strokeOpacity={0.65}
+                      strokeWidth={1.6}
+                      markerEnd={`url(#${arrowMarkerId})`}
+                    />
+                  );
+                })()}
+              {hover &&
                 draftP1 &&
-                (tool === "trendline" || tool === "arrow" || tool === "measure") &&
+                (tool === "trendline" || tool === "measure") &&
                 (() => {
                   const x1 = xForAnchor(draftP1.t);
                   if (x1 === null) return null;
                   const y1 = geo.yOf(draftP1.price);
                   const x2 = geo.xOf(hover.i);
                   const y2 = hover.y;
-                  if (tool === "trendline" || tool === "arrow") {
+                  if (tool === "trendline") {
                     return (
                       <line
                         x1={x1}
                         y1={y1}
                         x2={x2}
                         y2={y2}
-                        stroke={tool === "arrow" ? DRAWING_COLORS.arrow : DRAWING_COLORS.trendline}
+                        stroke={INK_STROKE}
+                        strokeOpacity={0.65}
                         strokeWidth={1.5}
-                        strokeDasharray="5 3"
-                        opacity={0.85}
-                        markerEnd={tool === "arrow" ? `url(#${arrowMarkerId})` : undefined}
                       />
                     );
                   }
@@ -971,7 +1035,8 @@ export function PriceChart({
                   y={y + 3}
                   fontSize={9}
                   fontWeight={600}
-                  fill={isSel ? "var(--accent-warn)" : DRAWING_COLORS.hline}
+                  fill={isSel ? "var(--accent-warn)" : INK_STROKE}
+                  fillOpacity={isSel ? 0.95 : 0.72}
                 >
                   {fmtPrice(d.price)}
                 </text>

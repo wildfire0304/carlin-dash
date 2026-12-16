@@ -16,7 +16,15 @@ export type ChartDrawing =
     }
   | {
       id: string;
-      kind: "trendline" | "arrow" | "measure";
+      kind: "arrow";
+      scope: DrawingScope;
+      t: string;
+      price: number;
+      dir: "up" | "down";
+    }
+  | {
+      id: string;
+      kind: "trendline" | "measure";
       scope: DrawingScope;
       p1: DrawingAnchor;
       p2: DrawingAnchor;

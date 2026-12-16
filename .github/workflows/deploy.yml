@@ -1,0 +1,52 @@
+name: Deploy to Lightsail
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bundle and deploy to Lightsail
+        env:
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST || '16.176.169.109' }}
+          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
+        run: |
+          if [ -z "$LIGHTSAIL_SSH_KEY" ]; then
+            echo "LIGHTSAIL_SSH_KEY secret is not configured; skipping auto-deploy."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$LIGHTSAIL_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          git bundle create /tmp/carlin-update.bundle HEAD
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no /tmp/carlin-update.bundle "$LIGHTSAIL_USER@$LIGHTSAIL_HOST:~/carlin-update.bundle"
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$LIGHTSAIL_USER@$LIGHTSAIL_HOST" '
+            set -e
+            cd ~/carlin-dash
+            git fetch ~/carlin-update.bundle HEAD
+            git reset --hard FETCH_HEAD
+            rm -f ~/carlin-update.bundle
+            docker compose up -d --build app
+          '
+
+          for i in $(seq 1 15); do
+            if curl -fsS --max-time 5 "http://$LIGHTSAIL_HOST/api/v1/health"; then
+              echo ""
+              echo "Deploy succeeded!"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check timed out"
+          exit 1

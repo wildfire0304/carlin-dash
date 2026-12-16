@@ -324,15 +324,17 @@ export function WirePage() {
             className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <SegmentedTabs
-                size="sm"
-                value={category}
-                onChange={(k) => {
-                  setCategory(k);
-                  setVisibleCount(20);
-                }}
-                items={categoryTabs}
-              />
+              <div className="-mx-1 max-w-full overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:px-0 sm:overflow-visible">
+                <SegmentedTabs
+                  size="sm"
+                  value={category}
+                  onChange={(k) => {
+                    setCategory(k);
+                    setVisibleCount(20);
+                  }}
+                  items={categoryTabs}
+                />
+              </div>
               <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)]" />
               <div className="flex items-center gap-1.5">
                 <FilterPill

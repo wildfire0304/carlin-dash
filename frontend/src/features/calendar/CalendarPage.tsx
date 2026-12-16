@@ -77,7 +77,11 @@ export function CalendarPage() {
   const defaultMonth = useMemo(() => getCurrentMonth(), []);
   const [month, setMonth] = useUrlParam<string>("month", defaultMonth);
   const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
-  const [viewMode, setViewMode] = useUrlParam<CalendarViewMode>("view", "month", [
+  const defaultCalendarView: CalendarViewMode =
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
+      ? "agenda"
+      : "month";
+  const [viewMode, setViewMode] = useUrlParam<CalendarViewMode>("view", defaultCalendarView, [
     "month",
     "week",
     "agenda",
@@ -221,10 +225,7 @@ export function CalendarPage() {
     return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
   }, [onlyWatchlist, watchlistSymbols, enabledKinds]);
 
-  const webcalUrl = useMemo(
-    () => icsUrl.replace(/^https?:\/\//, "webcal://"),
-    [icsUrl],
-  );
+  const webcalUrl = useMemo(() => icsUrl.replace(/^https?:\/\//, "webcal://"), [icsUrl]);
 
   const handleSubscribeIcs = () => {
     void navigator.clipboard?.writeText(icsUrl).catch(() => undefined);
@@ -325,17 +326,19 @@ export function CalendarPage() {
         </div>
 
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
-          <SegmentedTabs
-            size="sm"
-            value={viewMode}
-            onChange={setViewMode}
-            items={[
-              { key: "month", label: "月视图" },
-              { key: "week", label: "周视图" },
-              { key: "agenda", label: "议程" },
-              { key: "archive", label: "背离归档" },
-            ]}
-          />
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:px-0 sm:overflow-visible">
+            <SegmentedTabs
+              size="sm"
+              value={viewMode}
+              onChange={setViewMode}
+              items={[
+                { key: "month", label: "月视图" },
+                { key: "week", label: "周视图" },
+                { key: "agenda", label: "议程" },
+                { key: "archive", label: "背离归档" },
+              ]}
+            />
+          </div>
 
           <a
             href={webcalUrl}

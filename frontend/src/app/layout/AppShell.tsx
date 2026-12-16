@@ -305,6 +305,82 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 
+  const renderMobileFooter = () => {
+    const isCn = colorScheme === "cn";
+    const tzIndex = TIMEZONE_OPTIONS.findIndex((opt) => opt.value === timezone);
+    const cycleTimezone = () => {
+      const next = TIMEZONE_OPTIONS[(tzIndex + 1) % TIMEZONE_OPTIONS.length];
+      setTimezone(next.value);
+    };
+    return (
+      <div className="mt-auto space-y-1.5 border-t border-[var(--border-subtle)] p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            )}
+            <span>{theme === "dark" ? "亮色模式" : "暗色模式"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setColorScheme(isCn ? "us" : "cn")}
+            className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+          >
+            <span className="inline-flex shrink-0 items-center gap-0.5">
+              <span className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`} />
+              <span className={`h-2 w-2 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`} />
+            </span>
+            <span>{isCn ? "红涨绿跌" : "绿涨红跌"}</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={cycleTimezone}
+          className="flex h-9 w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+        >
+          <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <span className="text-[var(--text-primary)]">{currentTz.label}</span>
+          <span className="ml-auto font-num text-[10px] text-[var(--text-muted)]">
+            {currentTz.sub} · 点击切换
+          </span>
+        </button>
+        {authMe?.authenticated && authMe.user && (
+          <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5">
+            <span className="flex min-w-0 items-center gap-2 text-xs">
+              <User
+                className="h-3.5 w-3.5 shrink-0 text-[var(--accent-brand)]"
+                strokeWidth={1.75}
+              />
+              <span className="truncate font-medium text-[var(--text-primary)]">
+                {authMe.user.username}
+              </span>
+              {isAdmin && (
+                <span className="shrink-0 rounded bg-[var(--accent-brand)]/12 px-1.5 py-0.5 text-[10px] font-medium leading-none text-[var(--accent-brand)]">
+                  超管
+                </span>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => logoutMutation.mutate()}
+              disabled={logoutMutation.isPending}
+              className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[11px] text-[var(--text-muted)] active:bg-[var(--bg-hover)]"
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+              退出
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderFooterControls = (collapsed: boolean) => {
     const isCn = colorScheme === "cn";
     return (
@@ -436,7 +512,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMobileDrawerOpen(false)}
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
           />
-          <aside className="relative z-10 w-72 max-w-[82vw] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl">
+          <aside className="relative z-10 w-[80vw] max-w-[300px] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl">
             <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
               <NavLink
                 to="/"
@@ -456,7 +532,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             {renderNavGroups(false)}
-            {renderFooterControls(false)}
+            {renderMobileFooter()}
           </aside>
         </div>
       )}
@@ -464,23 +540,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Unified Top Header Bar */}
-        <header className="glass-bar relative h-14 px-4 lg:px-6 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] sticky top-0 z-20">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="glass-bar relative h-12 lg:h-14 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b border-[var(--border-subtle)] sticky top-0 z-20">
+          <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              className="lg:hidden -ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
               aria-label="打开导航目录"
             >
               <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
-            <NavLink to="/" className="lg:hidden flex items-center gap-2 shrink-0">
-              <BrandLogo size={26} />
-              <span className="hidden sm:inline font-semibold text-sm tracking-tight">
-                Carlin Dash
-              </span>
+            <NavLink to="/" className="lg:hidden shrink-0" aria-label="Carlin Dash">
+              <BrandLogo size={24} />
             </NavLink>
-            <span className="hidden sm:inline lg:hidden text-[var(--border-strong)]">/</span>
             <div className="flex items-center gap-2 truncate">
               <span className="font-medium text-sm truncate">{currentNav.label}</span>
               <span className="hidden md:inline text-xs text-[var(--text-muted)] truncate">
@@ -529,8 +601,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </div>
 
-            {/* Custom Styled Timezone Dropdown (No ugly native <select>) */}
-            <div ref={tzMenuRef} className="relative">
+            {/* Custom Styled Timezone Dropdown (desktop; mobile drawer handles it) */}
+            <div ref={tzMenuRef} className="relative hidden lg:block">
               <button
                 type="button"
                 onClick={() => setTzMenuOpen((open) => !open)}
@@ -597,7 +669,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer"
+              className="h-9 w-9 lg:h-8 lg:w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer"
               aria-label="切换明暗主题"
               title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
             >
@@ -610,7 +682,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Simple Account Auth Pill */}
             {authMe?.authenticated && authMe.user && (
-              <div className="flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-xs">
+              <div className="hidden lg:flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-xs">
                 <User
                   className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0"
                   strokeWidth={1.75}
@@ -639,7 +711,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <MarketSessionRail />
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-6 max-w-[1600px] w-full mx-auto">
+          {children}
+        </main>
       </div>
 
       {/* Lightweight Cmd+K Command Palette */}

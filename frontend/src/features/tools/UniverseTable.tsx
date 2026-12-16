@@ -356,7 +356,7 @@ function FilterDropdown({
 }) {
   const active = Boolean(activeLabel);
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <div
         className={`inline-flex items-center rounded-lg border text-[11px] transition-colors ${
           active
@@ -649,10 +649,10 @@ export function UniverseTable({
         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5"
       >
         {/* Row 1: 范围切换 + 一键战术预设（默认低调灰，激活才高亮） + 搜索 */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {/* Scope segmented control */}
-            <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-0.5">
+            <div className="inline-flex w-full items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-0.5 sm:w-auto">
               {SCOPES.map((s) => {
                 const active = filters.scope === s.key;
                 return (
@@ -667,7 +667,7 @@ export function UniverseTable({
                           : {}),
                       })
                     }
-                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1 ${
+                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] transition-colors sm:flex-none sm:justify-start sm:py-1 ${
                       active
                         ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -683,7 +683,7 @@ export function UniverseTable({
             <div className="hidden sm:block h-4 w-px bg-[var(--border-subtle)]" />
 
             {/* Tactical Presets — quiet until toggled */}
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="-mx-1 flex flex-nowrap items-center gap-1 overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)] mr-0.5 hidden md:inline" />
               {PRESETS.map((p) => {
                 const active = filters.preset === p.key;
@@ -693,7 +693,7 @@ export function UniverseTable({
                     type="button"
                     title={p.hint}
                     onClick={() => patch({ preset: active ? "all" : p.key })}
-                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 border ${
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-[11px] transition-colors sm:py-1 ${
                       active
                         ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-white font-medium"
                         : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -728,13 +728,13 @@ export function UniverseTable({
 
         {/* Row 2: Linear-style compact dropdown filters + match count */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             {filters.scope !== "etf" && (
               <>
                 <button
                   type="button"
                   onClick={() => patch({ leader: filters.leader === "only" ? "all" : "only" })}
-                  className={`h-7 px-2.5 rounded-lg border text-[11px] whitespace-nowrap transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[11px] transition-colors ${
                     filters.leader === "only"
                       ? "border-[var(--accent-brand)]/40 bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
                       : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
@@ -1165,7 +1165,7 @@ export function UniverseTable({
                       onPeek(item.symbol);
                     }
                   }}
-                  className="w-full text-left py-3 px-1 space-y-2 hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg cursor-pointer"
+                  className="w-full cursor-pointer space-y-2.5 rounded-lg px-1 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)]/50 active:bg-[var(--bg-hover)]/70"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -1216,18 +1216,18 @@ export function UniverseTable({
                       {item.ext_price !== null &&
                         item.ext_price !== undefined &&
                         shouldShowExtSession(item.ext_session) && (
-                        <div className="text-[10px] leading-tight whitespace-nowrap">
-                          <span className="text-amber-600 dark:text-amber-400">
-                            {item.ext_session === "pre" ? "盘前" : "盘后"}
-                          </span>{" "}
-                          <span className="text-[var(--text-secondary)]">
-                            {formatPrice(item.ext_price)}
-                          </span>{" "}
-                          <span className={pctTextClass(item.ext_change_pct)}>
-                            {formatSignedPct(item.ext_change_pct)}
-                          </span>
-                        </div>
-                      )}
+                          <div className="text-[10px] leading-tight whitespace-nowrap">
+                            <span className="text-amber-600 dark:text-amber-400">
+                              {item.ext_session === "pre" ? "盘前" : "盘后"}
+                            </span>{" "}
+                            <span className="text-[var(--text-secondary)]">
+                              {formatPrice(item.ext_price)}
+                            </span>{" "}
+                            <span className={pctTextClass(item.ext_change_pct)}>
+                              {formatSignedPct(item.ext_change_pct)}
+                            </span>
+                          </div>
+                        )}
                     </div>
                   </div>
 

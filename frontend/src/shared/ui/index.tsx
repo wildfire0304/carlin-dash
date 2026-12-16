@@ -149,7 +149,7 @@ export function SegmentedTabs<T extends string>({
             type="button"
             disabled={item.disabled}
             onClick={() => onChange(item.key)}
-            className={`relative z-10 inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-transparent font-medium transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
+            className={`relative z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-transparent font-medium transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
               active
                 ? "text-[var(--text-primary)]"
                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"

@@ -331,3 +331,13 @@
     animation: none;
   }
 }
+
+/* Horizontal filter rails on small screens */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

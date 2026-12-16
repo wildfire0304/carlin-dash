@@ -95,109 +95,111 @@ export function MonthCalendarView({
   onSelectEvent: (item: UnifiedCalendarItem) => void;
 }) {
   return (
-    <SurfaceCard>
-      <div className="grid grid-cols-7 gap-1.5 pb-2 text-center text-xs font-medium text-[var(--text-muted)]">
-        {["周一", "周二", "周三", "周四", "周五", "周六", "周日"].map((d) => (
-          <div key={d}>{d}</div>
-        ))}
-      </div>
+    <SurfaceCard padding="none" className="overflow-x-auto">
+      <div className="min-w-[760px] p-4">
+        <div className="grid grid-cols-7 gap-1.5 pb-2 text-center text-xs font-medium text-[var(--text-muted)]">
+          {["周一", "周二", "周三", "周四", "周五", "周六", "周日"].map((d) => (
+            <div key={d}>{d}</div>
+          ))}
+        </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
-        {monthGrid.map((cell) => {
-          if (!cell.inMonth) {
+        <div className="grid grid-cols-7 gap-1.5">
+          {monthGrid.map((cell) => {
+            if (!cell.inMonth) {
+              return (
+                <div
+                  key={cell.dateStr}
+                  className="min-h-[112px] rounded-lg border border-[var(--border-subtle)]/50 bg-[var(--bg-canvas)]/30"
+                />
+              );
+            }
+
+            const summary = dayMap.get(cell.dateStr);
+            const items = summary?.items ?? [];
+            const notices = summary?.notices ?? [];
+            const signals = summary?.signals;
+            const isToday = cell.dateStr === todayStr;
+            const isHoliday = notices.some((n) => n.kind === "holiday");
+
             return (
               <div
                 key={cell.dateStr}
-                className="min-h-[112px] rounded-lg border border-[var(--border-subtle)]/50 bg-[var(--bg-canvas)]/30"
-              />
-            );
-          }
+                className={`flex min-h-[118px] min-w-0 overflow-hidden flex-col justify-between rounded-lg border p-1.5 text-xs ${
+                  isToday
+                    ? "border-[var(--accent-brand)] bg-[var(--accent-brand-soft)]/40"
+                    : isHoliday
+                      ? "border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)]/40"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70"
+                }`}
+              >
+                <div>
+                  <div className="mb-1 flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onSelectDay(cell.dateStr)}
+                      className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded px-1 font-num text-[11px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer ${
+                        isToday ? "bg-[var(--accent-brand)] text-white" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                    {items.length > 0 && (
+                      <span className="font-num text-[10px] text-[var(--text-muted)]">
+                        {items.length}
+                      </span>
+                    )}
+                  </div>
 
-          const summary = dayMap.get(cell.dateStr);
-          const items = summary?.items ?? [];
-          const notices = summary?.notices ?? [];
-          const signals = summary?.signals;
-          const isToday = cell.dateStr === todayStr;
-          const isHoliday = notices.some((n) => n.kind === "holiday");
+                  {notices.map((n) => (
+                    <div
+                      key={n.label}
+                      className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] font-medium ${
+                        n.kind === "holiday"
+                          ? "bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
+                          : n.kind === "early_close"
+                            ? "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
+                            : "bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]"
+                      }`}
+                      title={n.label}
+                    >
+                      {n.label}
+                    </div>
+                  ))}
 
-          return (
-            <div
-              key={cell.dateStr}
-              className={`flex min-h-[118px] min-w-0 overflow-hidden flex-col justify-between rounded-lg border p-1.5 text-xs ${
-                isToday
-                  ? "border-[var(--accent-brand)] bg-[var(--accent-brand-soft)]/40"
-                  : isHoliday
-                    ? "border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)]/40"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70"
-              }`}
-            >
-              <div>
-                <div className="mb-1 flex items-center justify-between gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectDay(cell.dateStr)}
-                    className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded px-1 font-num text-[11px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer ${
-                      isToday ? "bg-[var(--accent-brand)] text-white" : "text-[var(--text-muted)]"
-                    }`}
-                  >
-                    {cell.day}
-                  </button>
-                  {items.length > 0 && (
-                    <span className="font-num text-[10px] text-[var(--text-muted)]">
-                      {items.length}
-                    </span>
+                  <div className="space-y-1">
+                    {items.slice(0, 3).map((item) => (
+                      <EventCardCompact key={item.id} item={item} onSelectEvent={onSelectEvent} />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-1 space-y-1">
+                  {items.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectDay(cell.dateStr)}
+                      className="w-full rounded px-1 py-0.5 text-left text-[10px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      +{items.length - 3} 更多
+                    </button>
+                  )}
+                  {showSignals && signals && signals.count > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectDay(cell.dateStr)}
+                      className="flex w-full items-center gap-1 truncate rounded border border-dashed border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] px-1.5 py-0.5 text-[10px] text-[var(--accent-warn)] hover:opacity-85 cursor-pointer"
+                    >
+                      <Radio className="h-2.5 w-2.5 shrink-0" />
+                      <span className="truncate">
+                        {signals.count} 信号 · {signals.top_symbols.slice(0, 2).join(" · ")}
+                      </span>
+                    </button>
                   )}
                 </div>
-
-                {notices.map((n) => (
-                  <div
-                    key={n.label}
-                    className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] font-medium ${
-                      n.kind === "holiday"
-                        ? "bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
-                        : n.kind === "early_close"
-                          ? "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
-                          : "bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]"
-                    }`}
-                    title={n.label}
-                  >
-                    {n.label}
-                  </div>
-                ))}
-
-                <div className="space-y-1">
-                  {items.slice(0, 3).map((item) => (
-                    <EventCardCompact key={item.id} item={item} onSelectEvent={onSelectEvent} />
-                  ))}
-                </div>
               </div>
-
-              <div className="mt-1 space-y-1">
-                {items.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectDay(cell.dateStr)}
-                    className="w-full rounded px-1 py-0.5 text-left text-[10px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    +{items.length - 3} 更多
-                  </button>
-                )}
-                {showSignals && signals && signals.count > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectDay(cell.dateStr)}
-                    className="flex w-full items-center gap-1 truncate rounded border border-dashed border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] px-1.5 py-0.5 text-[10px] text-[var(--accent-warn)] hover:opacity-85 cursor-pointer"
-                  >
-                    <Radio className="h-2.5 w-2.5 shrink-0" />
-                    <span className="truncate">
-                      {signals.count} 信号 · {signals.top_symbols.slice(0, 2).join(" · ")}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </SurfaceCard>
   );
@@ -352,7 +354,7 @@ export function AgendaCalendarView({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectEvent(item)}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-brand-border)] cursor-pointer"
+                    className="flex w-full flex-col items-stretch gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-brand-border)] cursor-pointer sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -368,7 +370,7 @@ export function AgendaCalendarView({
                       )}
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 font-num text-[11px]">
+                    <div className="flex flex-wrap items-center gap-2 font-num text-[11px] sm:shrink-0">
                       {item.kind === "macro" &&
                         (item.actual || item.consensus || item.previous) && (
                           <span className="text-[var(--text-muted)]">

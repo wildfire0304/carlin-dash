@@ -17,13 +17,13 @@ export function ToolsPage() {
   return (
     <div className="space-y-4">
       {/* Compact Toolbar (no duplicate h1) */}
-      <section className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[var(--text-muted)]">
+      <section className="flex items-center justify-between gap-2">
+        <p className="hidden text-xs text-[var(--text-muted)] sm:block">
           公共池单表工作台 · 不污染个人自选 —— 战术预设捞鱼，点位、偏离与技术指标同屏
         </p>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] font-num text-[var(--text-muted)]">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:flex-none sm:justify-end">
+          <span className="truncate text-[10px] font-num text-[var(--text-muted)] sm:text-[11px]">
             交易日 {data?.as_of_date ?? "—"} · 同步于{" "}
             {formatTimestampInTz(
               (data as { updated_at?: string | null } | undefined)?.updated_at,
@@ -37,6 +37,7 @@ export function ToolsPage() {
             onClick={() => refetch()}
             disabled={isFetching}
             title="重新读取预计算快照"
+            className="h-8 w-8 shrink-0 p-0 sm:w-auto sm:px-3"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">刷新</span>

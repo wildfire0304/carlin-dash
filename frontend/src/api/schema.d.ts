@@ -2715,6 +2715,8 @@ export interface components {
        * @default 观察整理
        */
       signal_label: string;
+      /** Vol Ratio */
+      vol_ratio?: number | null;
       /** Market Cap */
       market_cap: number | null;
       /** Forward Pe */

@@ -10,6 +10,12 @@ import {
   parseOptionFlowText,
 } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
+import {
+  MaPointCell,
+  formatCap,
+  volRatioLabel,
+  volRatioTone,
+} from "@/features/tools/cells";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
   formatPrice,
@@ -44,12 +50,11 @@ import { useNavigate } from "react-router-dom";
 type FilterMode = "all" | "strong_trend" | "oversold" | "events";
 type GroupTab = "all" | WatchlistGroup;
 type SortField =
-  | "price"
   | "change_pct"
+  | "ret_1m_pct"
   | "drawdown_52w_pct"
-  | "dist_ema20_pct"
-  | "rs_vs_qqq_1m"
-  | "days_to_earnings";
+  | "vol_ratio"
+  | "market_cap";
 type SortDir = "asc" | "desc";
 
 const GROUP_SHORT_LABEL: Record<WatchlistGroup, string> = {
@@ -149,12 +154,11 @@ export function WatchlistPage() {
     "events",
   ]);
   const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
-    "price",
     "change_pct",
+    "ret_1m_pct",
     "drawdown_52w_pct",
-    "dist_ema20_pct",
-    "rs_vs_qqq_1m",
-    "days_to_earnings",
+    "vol_ratio",
+    "market_cap",
   ]);
   const [sortDir, setSortDir] = useUrlParam<SortDir>("dir", "desc", ["asc", "desc"]);
   const [legendOpen, setLegendOpen] = useState(false);
@@ -346,11 +350,6 @@ export function WatchlistPage() {
 
     const mult = sortDir === "desc" ? -1 : 1;
     return [...list].sort((a, b) => {
-      if (sortField === "days_to_earnings") {
-        const av = a.days_to_earnings ?? 999999;
-        const bv = b.days_to_earnings ?? 999999;
-        return (av - bv) * (sortDir === "asc" ? 1 : -1);
-      }
       const av = a[sortField] ?? (sortDir === "desc" ? -999999 : 999999);
       const bv = b[sortField] ?? (sortDir === "desc" ? -999999 : 999999);
       return (av - bv) * mult;
@@ -702,12 +701,11 @@ export function WatchlistPage() {
               <span>
                 {(
                   {
-                    price: "按现价",
                     change_pct: "按今日涨跌",
-                    dist_ema20_pct: "按距 EMA20",
-                    rs_vs_qqq_1m: "按相对强弱",
+                    ret_1m_pct: "按 30 日走势",
                     drawdown_52w_pct: "按回撤幅度",
-                    days_to_earnings: "按距财报天数",
+                    vol_ratio: "按量能比",
+                    market_cap: "按市值",
                   } as Record<string, string>
                 )[sortField] ?? "排序"}
               </span>
@@ -716,12 +714,11 @@ export function WatchlistPage() {
               <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1 space-y-0.5">
                 {(
                   [
-                    ["price", "按现价"],
                     ["change_pct", "按今日涨跌"],
-                    ["dist_ema20_pct", "按距 EMA20"],
-                    ["rs_vs_qqq_1m", "按相对强弱"],
+                    ["ret_1m_pct", "按 30 日走势"],
                     ["drawdown_52w_pct", "按回撤幅度"],
-                    ["days_to_earnings", "按距财报天数"],
+                    ["vol_ratio", "按量能比"],
+                    ["market_cap", "按市值"],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -729,9 +726,7 @@ export function WatchlistPage() {
                     type="button"
                     onClick={() => {
                       setSortField(key);
-                      setSortDir(
-                        key === "days_to_earnings" || key === "drawdown_52w_pct" ? "asc" : "desc",
-                      );
+                      setSortDir(key === "drawdown_52w_pct" ? "asc" : "desc");
                       setSortMenuOpen(false);
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
@@ -770,16 +765,7 @@ export function WatchlistPage() {
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                     <th className="pb-2.5 font-medium">标的 / 趋势结构</th>
-                    <th className="pb-2.5 font-medium text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("price", "desc")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        <span>现价</span>
-                        {renderSortIcon("price")}
-                      </button>
-                    </th>
+                    <th className="pb-2.5 font-medium text-right">现价</th>
                     <th className="pb-2.5 font-medium text-right">
                       <button
                         type="button"
@@ -790,7 +776,16 @@ export function WatchlistPage() {
                         {renderSortIcon("change_pct")}
                       </button>
                     </th>
-                    <th className="pb-2.5 font-medium text-center">30日走势</th>
+                    <th className="pb-2.5 font-medium text-center">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort("ret_1m_pct", "desc")}
+                        className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>30 日走势</span>
+                        {renderSortIcon("ret_1m_pct")}
+                      </button>
+                    </th>
                     <th className="pb-2.5 font-medium text-center">
                       <button
                         type="button"
@@ -801,25 +796,33 @@ export function WatchlistPage() {
                         {renderSortIcon("drawdown_52w_pct")}
                       </button>
                     </th>
-                    <th className="pb-2.5 font-medium text-right">
+                    <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">MA50</th>
+                    <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">MA200</th>
+                    <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">
+                      RS → E20 → ADX → RSI
+                    </th>
+                    <th className="pb-2.5 px-2 font-medium text-center whitespace-nowrap">
                       <button
                         type="button"
-                        onClick={() => toggleSort("rs_vs_qqq_1m", "desc")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
+                        onClick={() => toggleSort("vol_ratio", "desc")}
+                        className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
                       >
-                        <span>RS → E20 → ADX → RSI</span>
-                        {renderSortIcon("rs_vs_qqq_1m")}
+                        <span>量能比</span>
+                        {renderSortIcon("vol_ratio")}
                       </button>
                     </th>
-                    <th className="pb-2.5 font-medium text-right">
+                    <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">
                       <button
                         type="button"
-                        onClick={() => toggleSort("days_to_earnings", "asc")}
+                        onClick={() => toggleSort("market_cap", "desc")}
                         className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
                       >
-                        <span>下一次财报 / 窗口</span>
-                        {renderSortIcon("days_to_earnings")}
+                        <span>市值</span>
+                        {renderSortIcon("market_cap")}
                       </button>
+                    </th>
+                    <th className="pb-2.5 font-medium text-right whitespace-nowrap">
+                      下一次财报 / 窗口
                     </th>
                     <th className="pb-2.5 font-medium text-right pr-1">操作</th>
                   </tr>
@@ -951,6 +954,10 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
+                        {/* MA50 & MA200 */}
+                        <MaPointCell point={item.ma50} dist={item.dist_ma50_pct} />
+                        <MaPointCell point={item.ma200} dist={item.dist_ma200_pct} />
+
                         {/* RS -> E20 -> ADX -> RSI (color-coded micro-badges) */}
                         <td className="py-3 text-right font-num">
                           <div className="flex items-center justify-end gap-1 whitespace-nowrap">
@@ -983,6 +990,23 @@ export function WatchlistPage() {
                                 : "—"}
                             </span>
                           </div>
+                        </td>
+
+                        {/* Volume Ratio */}
+                        <td className="py-3 px-2 text-center">
+                          <span
+                            title={volRatioLabel(item.vol_ratio)}
+                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-num font-medium tabular-nums ${volRatioTone(item.vol_ratio)}`}
+                          >
+                            {item.vol_ratio !== null && item.vol_ratio !== undefined
+                              ? `${item.vol_ratio.toFixed(2)}x`
+                              : "—"}
+                          </span>
+                        </td>
+
+                        {/* Market Cap */}
+                        <td className="py-3 px-2 text-right font-num text-[var(--text-secondary)] whitespace-nowrap">
+                          {formatCap(item.market_cap)}
                         </td>
 
                         {/* Next Earnings + Insider Window */}

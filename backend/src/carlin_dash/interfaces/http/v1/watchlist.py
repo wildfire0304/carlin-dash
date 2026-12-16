@@ -68,6 +68,7 @@ class WatchlistItemDTO(BaseModel):
     rsi14_label: str = "—"
     signal_kind: SignalBadgeKind = "neutral"
     signal_label: str = "观察整理"
+    vol_ratio: float | None = None
     market_cap: float | None
     forward_pe: float | None = None
     trailing_pe: float | None = None
@@ -289,6 +290,7 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         rsi14_label=rsi14_label,
         signal_kind=signal_kind,
         signal_label=signal_label,
+        vol_ratio=float(lvls["vol_ratio_5_20"]) if lvls.get("vol_ratio_5_20") is not None else None,
         market_cap=d.get("market_cap"),
         forward_pe=val.get("forward_pe"),
         trailing_pe=val.get("trailing_pe"),

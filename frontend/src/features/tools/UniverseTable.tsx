@@ -36,7 +36,6 @@ type RsKey = "all" | "outperform" | "underperform";
 type ChgKey = "all" | "up_5" | "up_2" | "move_3" | "down_2" | "down_5";
 type SortKey =
   | "market_cap"
-  | "price"
   | "change_pct"
   | "ret_1m_pct"
   | "rs_vs_qqq_1m"
@@ -157,7 +156,6 @@ const CHG_BUCKETS: { key: ChgKey; label: string }[] = [
 
 const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: "asc" | "desc" }[] = [
   { key: "market_cap", label: "总市值", defaultDir: "desc" },
-  { key: "price", label: "现价", defaultDir: "desc" },
   { key: "change_pct", label: "今日涨跌", defaultDir: "desc" },
   { key: "ret_1m_pct", label: "近 1 月收益", defaultDir: "desc" },
   { key: "rs_vs_qqq_1m", label: "相对强弱 RS", defaultDir: "desc" },
@@ -1008,13 +1006,9 @@ export function UniverseTable({
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                     <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[152px]">标的</th>
-                    <SortTh
-                      field="price"
-                      label="现价"
-                      title="按现价排序"
-                      className="w-[100px]"
-                      {...sortProps}
-                    />
+                    <th className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[100px]">
+                      现价
+                    </th>
                     <SortTh
                       field="change_pct"
                       label="今日涨跌"

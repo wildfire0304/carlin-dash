@@ -316,31 +316,65 @@ def main() -> None:
             }
         )
 
-    # 4. Build cleaned 71-company supply-chain relation map
+    # 4. Build cleaned & symmetrized supply/competitor relation map
     clean_relations: dict[str, dict[str, list[dict[str, str]]]] = {}
+    seen_edges: dict[str, dict[str, set[str]]] = {}
+
+    def _add_edge(src: str, kind: str, target: str, note: str) -> None:
+        if src == target or src in EXCLUDED_TICKERS or target in EXCLUDED_TICKERS:
+            return
+        by_kind = seen_edges.setdefault(src, {})
+        targets = by_kind.setdefault(kind, set())
+        if target in targets:
+            return
+        targets.add(target)
+        target_meta = company_meta.get(target, {})
+        clean_relations.setdefault(src, {}).setdefault(kind, []).append(
+            {
+                "symbol": target,
+                "name_cn": target_meta.get("name_cn", target),
+                "note": note,
+            }
+        )
+
+    # First pass: direct authored edges
     for raw_sym, rels in sorted(pd_supply.items()):
         sym = str(raw_sym).strip().upper()
         if sym in EXCLUDED_TICKERS or not isinstance(rels, dict):
             continue
-        cleaned_entry: dict[str, list[dict[str, str]]] = {}
         for kind in ("suppliers", "customers", "partners", "competitors"):
-            items = []
             for item in rels.get(kind, []) or []:
                 target = str(item.get("t") or "").strip().upper()
                 if not target or target in EXCLUDED_TICKERS:
                     continue
-                target_meta = company_meta.get(target, {})
-                items.append(
-                    {
-                        "symbol": target,
-                        "name_cn": target_meta.get("name_cn", target),
-                        "note": str(item.get("note") or "").strip(),
-                    }
+                _add_edge(sym, kind, target, str(item.get("note") or "").strip())
+
+    # Second pass: symmetrize inverse edges (competitors<->competitors, partners<->partners,
+    # suppliers<->customers) so clicking either side always shows mutual relations
+    inverse_map = {
+        "competitors": ("competitors", "互为竞品"),
+        "partners": ("partners", "战略合作"),
+        "suppliers": ("customers", "下游客户"),
+        "customers": ("suppliers", "上游供应"),
+    }
+    direct_snapshot = {
+        sym: {k: list(v) for k, v in kinds.items()} for sym, kinds in clean_relations.items()
+    }
+    for src, kinds in direct_snapshot.items():
+        src_name = company_meta.get(src, {}).get("name_cn", src)
+        for kind, items in kinds.items():
+            inv_kind, inv_prefix = inverse_map[kind]
+            for it in items:
+                target = it["symbol"]
+                raw_note = it["note"]
+                inv_note = (
+                    f"{inv_prefix}（{src_name}：{raw_note}）"
+                    if raw_note
+                    else f"与 {src_name} 存在{inv_prefix}关系"
                 )
-            if items:
-                cleaned_entry[kind] = items
-        if cleaned_entry:
-            clean_relations[sym] = cleaned_entry
+                _add_edge(target, inv_kind, src, inv_note)
+
+    clean_relations = dict(sorted(clean_relations.items()))
 
     # 5. Collect Chinese display names for all referenced symbols
     referenced_syms: set[str] = set(clean_relations.keys())

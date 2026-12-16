@@ -565,7 +565,7 @@ export function StockDetailPage() {
               </div>
 
               {hasAnyRelations(supplyRelations) && (
-                <Card title="产业链上下游与竞品">
+                <Card title="产业关联与竞品">
                   <SupplyRelationsPanel relations={supplyRelations} compact />
                 </Card>
               )}

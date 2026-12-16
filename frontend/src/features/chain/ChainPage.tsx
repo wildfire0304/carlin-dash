@@ -179,10 +179,10 @@ function MembersTable({
                                 ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)]"
                                 : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                             }`}
-                            title="查看上下游供应链与竞品"
+                            title="查看上下游、合作与竞品关联"
                           >
                             <GitBranch className="w-3 h-3" />
-                            <span>供应链</span>
+                            <span>关联</span>
                           </button>
                         )}
                         <button
@@ -371,7 +371,7 @@ export function ChainPage() {
           </div>
           <p className="text-[11px] text-[var(--text-muted)]">
             {view === "ai"
-              ? "上游供给（左）→ 算力基础设施 → 模型与软件应用（右）· 结合机构 TAM 与 71 家供应链图谱"
+              ? "上游供给（左）→ 算力基础设施 → 模型与软件应用（右）· 结合机构 TAM 与 84 家产业关联图谱"
               : "剔除杂项池，按本站实时市值动态计算各赛道 Top 1 / Top 2 龙头"}
           </p>
         </section>

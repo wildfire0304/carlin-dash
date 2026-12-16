@@ -66,7 +66,7 @@ export function SupplyRelationsPanel({ relations, compact = false }: SupplyRelat
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           <GitBranch className="w-3.5 h-3.5 text-[var(--accent-brand)]" strokeWidth={1.75} />
-          <span>{relations.symbol} 产业链上下游与竞品</span>
+          <span>{relations.symbol} 产业关联与竞品</span>
         </div>
         <span className="text-[10px] text-[var(--text-muted)]">公开信息整理 · 点击跳转个股</span>
       </div>

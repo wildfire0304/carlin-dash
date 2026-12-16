@@ -1,11 +1,11 @@
 {
-  "name": "Carlin-Dash · 美股行情与投研终端",
-  "short_name": "Carlin-Dash",
+  "name": "Carlin Dash · 美股行情与投研终端",
+  "short_name": "Carlin Dash",
   "lang": "zh-CN",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0e14",
-  "theme_color": "#0b0e14",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "/favicon.svg",

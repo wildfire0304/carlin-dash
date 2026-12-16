@@ -309,7 +309,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!sidebarCollapsed && (
               <div className="truncate">
                 <div className="font-semibold tracking-tight text-sm leading-tight">
-                  Carlin-Dash
+                  Carlin Dash
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)] tracking-wide">
                   EQUITY TERMINAL
@@ -374,7 +374,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="flex items-center gap-2.5"
               >
                 <BrandLogo size={28} />
-                <span className="font-semibold text-sm tracking-tight">Carlin-Dash</span>
+                <span className="font-semibold text-sm tracking-tight">Carlin Dash</span>
               </NavLink>
               <button
                 type="button"
@@ -407,7 +407,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavLink to="/" className="lg:hidden flex items-center gap-2 shrink-0">
               <BrandLogo size={26} />
               <span className="hidden sm:inline font-semibold text-sm tracking-tight">
-                Carlin-Dash
+                Carlin Dash
               </span>
             </NavLink>
             <span className="hidden sm:inline lg:hidden text-[var(--border-strong)]">/</span>

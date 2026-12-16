@@ -8,25 +8,29 @@ export function BrandLogo({ size = 28 }: { size?: number }) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect width="32" height="32" rx="8" fill="#0B0E14" />
+      <rect width="32" height="32" rx="7" fill="#0F172A" />
       <rect
         x="0.75"
         y="0.75"
         width="30.5"
         height="30.5"
-        rx="7.25"
-        stroke="#3B82F6"
-        strokeOpacity="0.35"
-        strokeWidth="1.5"
+        rx="6.25"
+        stroke="#334155"
+        strokeWidth="1.25"
       />
       <path
-        d="M7 20.5L12.5 14.5L16.5 18L24.5 9.5"
-        stroke="#3B82F6"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M20.5 10.25H13.25C10.9028 10.25 9 12.1528 9 14.5V17.5C9 19.8472 10.9028 21.75 13.25 21.75H20.5"
+        stroke="#F8FAFC"
+        strokeWidth="2.4"
+        strokeLinecap="square"
       />
-      <circle cx="24.5" cy="9.5" r="2.25" fill="#10B981" />
+      <path
+        d="M15.5 19.5L22.5 12.5"
+        stroke="#94A3B8"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <circle cx="22.75" cy="9.75" r="2.1" fill="#D97706" />
     </svg>
   );
 }

@@ -79,15 +79,35 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4">
-      <div className="w-full max-w-sm rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6">
-        <div className="flex items-center gap-3 pb-4 border-b border-[var(--border-subtle)]">
-          <BrandLogo size={32} />
-          <div>
-            <h1 className="text-sm font-semibold tracking-tight leading-tight">Carlin-Dash</h1>
-            <p className="text-[11px] text-[var(--text-muted)]">邀请制美股行情与投研终端</p>
-          </div>
+    <div
+      className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4"
+      style={{
+        backgroundImage:
+          "linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)",
+        backgroundSize: "32px 32px",
+      }}
+    >
+      <div className="w-full max-w-sm rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 font-num text-[10px] tracking-wider text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+            CARLIN DASH // TERMINAL v1
+          </span>
+          <span>US EQUITIES</span>
         </div>
+
+        <div className="p-6">
+          <div className="flex items-center gap-3 pb-4 border-b border-[var(--border-subtle)]">
+            <BrandLogo size={34} />
+            <div>
+              <h1 className="text-[15px] font-semibold tracking-tight leading-tight">
+                Carlin Dash
+              </h1>
+              <p className="font-num text-[10px] tracking-wider text-[var(--text-muted)] mt-0.5">
+                EQUITY TERMINAL · INVITE-ONLY
+              </p>
+            </div>
+          </div>
 
         <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-canvas)] p-1 border border-[var(--border-subtle)]">
           <button
@@ -237,12 +257,13 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full h-9 rounded-lg bg-[var(--accent-brand)] text-white text-xs font-medium hover:opacity-90 disabled:opacity-60 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full h-9 rounded-lg bg-[#0F172A] text-white dark:bg-[#F8FAFC] dark:text-[#0F172A] text-xs font-medium hover:opacity-90 disabled:opacity-60 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{mode === "login" ? "进入终端" : "注册并进入"}</span>
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

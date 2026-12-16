@@ -432,7 +432,7 @@ export function SectorsPage() {
       </section>
 
       {/* Bottom Split: Rotation Leaderboard (Left 5) + Constituents Table (Right 7) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Sector Rotation Heat Score */}
         <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -577,7 +577,7 @@ export function SectorsPage() {
           </div>
 
           {/* Desktop High-Density Table */}
-          <div className="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-[var(--bg-surface)] z-10">
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
@@ -690,7 +690,7 @@ export function SectorsPage() {
           </div>
 
           {/* Mobile Compact Financial Cards */}
-          <div className="md:hidden divide-y divide-[var(--border-subtle)] max-h-[460px] overflow-y-auto">
+          <div className="md:hidden divide-y divide-[var(--border-subtle)]">
             {sortedConstituents.map((c) => {
               const starred = watchlist.includes(c.symbol);
               return (

@@ -1,10 +1,10 @@
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import structlog
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -57,6 +57,32 @@ def _resolve_dist_dir(cfg: Settings) -> Path:
     return (Path(__file__).resolve().parents[3] / "frontend" / "dist").resolve()
 
 
+_IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
+_DAILY_CACHE = "public, max-age=86400"
+_REVALIDATE_CACHE = "no-cache"
+
+
+def _static_cache_control(path: str, content_type: str) -> str | None:
+    """Cache policy for frontend files served by the SPA app.
+
+    - Vite's hashed bundles under /assets are immutable.
+    - The service worker, manifest and HTML shell must always revalidate so a
+      new deploy (even behind a CDN such as CloudFront) never pins a stale
+      shell or worker script.
+    - Brand/icon artwork is unhashed and cached for a day.
+    API routes are left untouched.
+    """
+    if path.startswith(("/api/", "/davi/")):
+        return None
+    if path.startswith("/assets/"):
+        return _IMMUTABLE_CACHE
+    if path in ("/sw.js", "/manifest.webmanifest") or content_type.startswith("text/html"):
+        return _REVALIDATE_CACHE
+    if path.startswith(("/brand/", "/icons/")) or path in ("/og-image.png", "/robots.txt"):
+        return _DAILY_CACHE
+    return None
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
     configure_logging(
@@ -99,6 +125,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def add_static_cache_headers(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        response = await call_next(request)
+        if request.method in ("GET", "HEAD") and "cache-control" not in response.headers:
+            cache_control = _static_cache_control(
+                request.url.path,
+                response.headers.get("content-type", ""),
+            )
+            if cache_control:
+                response.headers["Cache-Control"] = cache_control
+        return response
 
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(

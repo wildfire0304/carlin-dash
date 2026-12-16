@@ -97,4 +97,4 @@
 ### 3.4 生产上线与运维加固
 - [ ] **P3-07** `[Ops]` 云主机部署 `docker compose --profile prod up -d`（Caddy 自动 HTTPS + 接口 Rate Limit）
 - [ ] **P3-08** `[Ops]` 配置每日凌晨 `mongodump --gzip` 自动备份至对象存储（Cloudflare R2 / S3）并演练一次恢复
-- [ ] **P3-09** `[PWA]` 补齐移动端 PWA 图标（192/512/maskable）与保守 Service Worker，真机验证 iOS Safari / Android Chrome 主屏安装体验（图标、Manifest、Service Worker 与更新提示已实现；待 HTTPS 上线后做真机安装验证）
+- [ ] **P3-09** `[PWA]` 补齐移动端 PWA 图标（192/512/maskable）与保守 Service Worker，真机验证 iOS Safari / Android Chrome 主屏安装体验（已上线 `https://d3f65tk4pdtgo6.cloudfront.net`，Chrome 可安装性校验 `installabilityErrors: []`、Service Worker 激活与离线外壳均通过；真机主屏安装体验待人工确认）

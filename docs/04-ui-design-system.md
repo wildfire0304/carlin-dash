@@ -182,7 +182,7 @@
   - `/api/*`、`/davi/*`、`/sw.js` 以及非 GET / Range 请求完全放行，不缓存。
   - 新版本安装后不自动抢权：`pwa.ts` 监听 `updatefound → installed`，由 `PwaUpdateToast`（底部居中胶囊「新版本已就绪 · 立即刷新」）提示，点击后 `SKIP_WAITING` → `controllerchange` 再整页刷新；App 回到前台且距上次检查超过 30 分钟时自动 `registration.update()`。
 - **安全区**：`index.html` 保留 `viewport-fit=cover` + `black-translucent`；`AppShell` 顶栏 / 抽屉与 `AuthGatePage` 顶栏 / 底部 tape 均按 `env(safe-area-inset-top/bottom)` 扩展，独立窗口下内容不被状态栏与 Home 指示条遮挡（`lg:` 断点下桌面端不受影响）。
-- **前提**：Service Worker 与主屏安装要求 HTTPS（或 localhost）。生产环境需通过 Caddy 自动签发证书（`docker compose --profile prod up -d` + 指向服务器的域名或 sslip.io 主机名）后才会激活。
+- **HTTPS 与缓存策略（已上线）**：生产入口为 `https://d3f65tk4pdtgo6.cloudfront.net`（CloudFront → Lightsail 源站），Service Worker 与主屏安装已具备 HTTPS 前提。后端 `main.py` 的 `add_static_cache_headers` 中间件统一输出静态缓存策略：`/assets/*` → `public, max-age=31536000, immutable`；`/sw.js`、`/manifest.webmanifest` 与所有 HTML（含 SPA 回退路由）→ `no-cache`；`/brand/*`、`/icons/*`、`/og-image.png` → `public, max-age=86400`；`/api/*`、`/davi/*` 不改写。即使日后在 CloudFront 打开缓存，也不会钉住旧外壳或旧 Worker。
 
 ---
 

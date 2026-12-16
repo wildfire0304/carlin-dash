@@ -40,6 +40,7 @@ import {
   Users,
   X,
   XCircle,
+  ZoomIn,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -624,6 +625,20 @@ function TweetsOverviewTab({
   const [authorMenuOpen, setAuthorMenuOpen] = useState(false);
   const authorMenuRef = useRef<HTMLDivElement>(null);
   const [expandedOriginals, setExpandedOriginals] = useState<Set<string>>(() => new Set());
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    title: string;
+    sourceUrl?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewImage(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewImage]);
 
   useEffect(() => {
     if (!authorMenuOpen) return;
@@ -954,21 +969,33 @@ function TweetsOverviewTab({
                     </div>
                   )}
 
-                  {/* Inline Image Preview (when present) */}
+                  {/* Fixed-Height Image Thumbnail (prevents masonry layout shift) + Lightbox trigger */}
                   {card.image_url && (
-                    <a
-                      href={card.image_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: card.image_url as string,
+                          title: card.theme || card.author || "推文配图",
+                          sourceUrl: card.source_url,
+                        })
+                      }
+                      className="group relative block h-40 w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] cursor-zoom-in text-left"
                     >
                       <img
                         src={card.image_url}
                         alt={card.theme || "tweet image"}
-                        className="max-h-44 w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                         loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                       />
-                    </a>
+                      <span className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                        <ZoomIn className="h-3 w-3" />
+                        预览
+                      </span>
+                    </button>
                   )}
 
                   {/* Footer: Expand Original + Source Link */}
@@ -1058,6 +1085,54 @@ function TweetsOverviewTab({
               </Button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Image Lightbox Modal */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          onClick={() => setPreviewImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片预览"
+        >
+          <div
+            className="relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-3.5 py-2.5">
+              <div className="truncate text-xs font-medium text-[var(--text-primary)]">
+                {previewImage.title}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewImage.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                >
+                  新窗口打开
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage(null)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                  aria-label="关闭预览"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center justify-center bg-black/40 p-2">
+              <img
+                src={previewImage.url}
+                alt={previewImage.title}
+                className="max-h-[82vh] max-w-[88vw] w-auto object-contain rounded"
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

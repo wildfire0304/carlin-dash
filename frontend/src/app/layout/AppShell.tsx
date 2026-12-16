@@ -234,11 +234,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const renderNavGroups = (collapsed: boolean) => (
-    <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
-      {visibleNavGroups.map((group) => (
+    <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+      {visibleNavGroups.map((group, idx) => (
         <div key={group.title}>
-          {!collapsed && (
-            <div className="px-2.5 mb-1.5 text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+          {collapsed ? (
+            idx > 0 && <div className="mx-auto my-2 h-px w-5 bg-[var(--border-subtle)]" />
+          ) : (
+            <div className="px-2.5 mb-1.5 text-[10px] font-semibold tracking-[0.08em] text-[var(--text-muted)] uppercase">
               {group.title}
             </div>
           )}
@@ -251,15 +253,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setMobileDrawerOpen(false)}
                 title={collapsed ? label : undefined}
                 className={({ isActive }) =>
-                  `group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                  `relative group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
                     isActive
-                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] border border-transparent"
-                  } ${collapsed ? "justify-center" : ""}`
+                      ? "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] font-medium"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                  } ${collapsed ? "justify-center px-0" : ""}`
                 }
               >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                {!collapsed && <span className="truncate">{label}</span>}
+                {({ isActive }) => (
+                  <>
+                    {isActive && !collapsed && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-[var(--accent-brand)]"
+                      />
+                    )}
+                    <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2 : 1.5} />
+                    {!collapsed && <span className="truncate">{label}</span>}
+                  </>
+                )}
               </NavLink>
             ))}
           </div>
@@ -268,31 +280,60 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 
-  const renderFooterControls = (collapsed: boolean) => (
-    <div className="p-3 border-t border-[var(--border-subtle)] flex items-center justify-center">
-      {!collapsed ? (
-        <button
-          type="button"
-          onClick={() => setColorScheme(colorScheme === "cn" ? "us" : "cn")}
-          className="w-full py-1.5 px-3 rounded-lg text-xs border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between"
-        >
-          <span>涨跌配色</span>
-          <span className="font-medium text-[var(--text-primary)]">
-            {colorScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}
-          </span>
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setColorScheme(colorScheme === "cn" ? "us" : "cn")}
-          title={colorScheme === "cn" ? "红涨绿跌（点击切换）" : "绿涨红跌（点击切换）"}
-          className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-        >
-          {colorScheme === "cn" ? "红" : "绿"}
-        </button>
-      )}
-    </div>
-  );
+  const renderFooterControls = (collapsed: boolean) => {
+    const isCn = colorScheme === "cn";
+    return (
+      <div className="p-2.5 border-t border-[var(--border-subtle)] flex flex-col items-center gap-1.5">
+        {!collapsed ? (
+          <button
+            type="button"
+            onClick={() => setColorScheme(isCn ? "us" : "cn")}
+            className="w-full py-1.5 px-2.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-0.5">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`}
+                />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`}
+                />
+              </span>
+              <span>涨跌配色</span>
+            </span>
+            <span className="font-num text-[11px] font-medium text-[var(--text-primary)]">
+              {isCn ? "红涨绿跌" : "绿涨红跌"}
+            </span>
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => setColorScheme(isCn ? "us" : "cn")}
+              title={isCn ? "红涨绿跌（点击切换）" : "绿涨红跌（点击切换）"}
+              className="w-9 h-8 rounded-lg flex items-center justify-center gap-1 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`}
+              />
+              <span
+                className={`h-2 w-2 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="w-9 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              aria-label="展开侧边栏"
+              title="展开侧边栏"
+            >
+              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -303,8 +344,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         }`}
       >
         {/* Brand Header */}
-        <div className="h-14 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)]">
-          <NavLink to="/" className="flex items-center gap-2.5 overflow-hidden">
+        <div
+          className={`h-14 flex items-center border-b border-[var(--border-subtle)] ${
+            sidebarCollapsed ? "justify-center px-2" : "justify-between px-3.5"
+          }`}
+        >
+          <NavLink
+            to="/"
+            className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? "justify-center" : ""}`}
+            title={sidebarCollapsed ? "Carlin Dash" : undefined}
+          >
             <BrandLogo size={28} />
             {!sidebarCollapsed && (
               <div className="truncate">
@@ -317,18 +366,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
           </NavLink>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className="p-1.5 rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-            aria-label="切换侧边栏"
-          >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} />
-            ) : (
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="p-1.5 rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
+              aria-label="收起侧边栏"
+              title="收起侧边栏"
+            >
               <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
-            )}
-          </button>
+            </button>
+          )}
         </div>
 
         {/* Cmd+K Search Trigger */}

@@ -1,0 +1,365 @@
+[
+ {
+  "icon": "🏭",
+  "id": "upstream",
+  "name_en": "Foundry & Equipment",
+  "name_zh": "晶圆制造与设备",
+  "plain_en": "Every AI chip is physically made in this layer: foundries turn designs into silicon, and equipment makers sell the machines that make chips possible.",
+  "plain_zh": "所有 AI 芯片都得先在这一层被「造出来」：代工厂把设计图纸变成真芯片，设备厂卖的则是造芯片用的机器。这层是整条链的源头，它停摆，后面全停摆。",
+  "segments": [
+   {
+    "companies": [
+     "TSM",
+     "INTC"
+    ],
+    "growth": {
+     "kind": "yoy",
+     "label_en": "YoY, 2025",
+     "label_zh": "2025 年同比",
+     "source": "TrendForce",
+     "source_date": "2026-03",
+     "value": "+26.3%"
+    },
+    "id": "foundry",
+    "margin": {
+     "label_en": "TSMC gross margin (3Q25–3Q26 reports)",
+     "label_zh": "龙头台积电毛利率（2025Q3–2026Q3 财报）",
+     "source": "台积电财报",
+     "source_date": "2026-10",
+     "value": "59.5%–66.4%"
+    },
+    "name_en": "Wafer Foundry",
+    "name_zh": "晶圆代工",
+    "plain_en": "Factories that manufacture chips designed by others. Almost every leading-edge AI chip is made here, and TSMC alone holds roughly 70% share.",
+    "plain_zh": "自己不设计芯片、专门帮别人生产的工厂。全球最先进的 AI 芯片几乎都出自这里，台积电一家就占了约七成。",
+    "tam": {
+     "label_en": "Top-10 foundry revenue, 2025",
+     "label_zh": "2025 年全球前十大代工厂营收合计",
+     "source": "TrendForce",
+     "source_date": "2026-03",
+     "value_en": "$169.5B",
+     "value_zh": "$1,695 亿"
+    }
+   },
+   {
+    "companies": [
+     "ASML",
+     "AMAT",
+     "LRCX",
+     "KLAC",
+     "ONTO",
+     "FORM",
+     "COHU"
+    ],
+    "growth": {
+     "kind": "yoy",
+     "label_en": "YoY, 2025",
+     "label_zh": "2025 年同比",
+     "source": "SEMI（WWSEMS）",
+     "source_date": "2026-04",
+     "value": "+15%"
+    },
+    "id": "equipment",
+    "margin": null,
+    "name_en": "Equipment & Materials",
+    "name_zh": "设备与材料",
+    "plain_en": "The pick-and-shovel sellers: lithography, etch and inspection machines plus key materials. Every fab expansion starts with orders to this group.",
+    "plain_zh": "卖「造芯片的机器」的公司：光刻机、刻蚀机、检测设备，还有玻璃、光纤这类关键材料。芯片厂每扩产一次，就要先向它们下单。",
+    "tam": {
+     "label_en": "Global semiconductor equipment billings, 2025",
+     "label_zh": "2025 年全球半导体制造设备销售额",
+     "source": "SEMI（WWSEMS）",
+     "source_date": "2026-04",
+     "value_en": "$135.1B",
+     "value_zh": "$1,351 亿"
+    }
+   }
+  ]
+ },
+ {
+  "icon": "🧠",
+  "id": "chips",
+  "name_en": "Chips",
+  "name_zh": "芯片",
+  "plain_en": "The brain layer: the chips that actually run AI are designed here. Whoever computes fastest and feeds data quickest sets the pace for the whole chain.",
+  "plain_zh": "整条链的「大脑」层：真正干 AI 计算的芯片在这里被设计出来。谁的芯片算得快、谁的内存喂得饱，决定了整台 AI 机器的本事。",
+  "segments": [
+   {
+    "companies": [
+     "NVDA",
+     "AMD",
+     "AVGO",
+     "MRVL",
+     "QCOM",
+     "ARM",
+     "INTC"
+    ],
+    "growth": {
+     "kind": "cagr",
+     "label_en": "Implied CAGR from Gartner forecast endpoints, 2024–2029",
+     "label_zh": "CAGR 推算：GPU 与 AI 加速器 $800 亿（2024）→ $2,800 亿+（2029E）",
+     "source": "Gartner 预测推算",
+     "source_date": "2025-09",
+     "value": "约 +28%/年"
+    },
+    "id": "compute",
+    "margin": null,
+    "name_en": "AI Compute Chips (GPU / ASIC / CPU)",
+    "name_zh": "AI 计算芯片",
+    "plain_en": "The chips that do the math: NVIDIA GPUs lead, custom ASICs from cloud giants are catching up, and CPUs orchestrate the work.",
+    "plain_zh": "负责「算」的芯片：英伟达的 GPU 是主力，云厂商定制的 ASIC 在追赶，CPU 负责调度。AI 训练和推理都靠它们。",
+    "tam": {
+     "label_en": "AI processing semiconductor revenue, 2025 (Gartner preliminary)",
+     "label_zh": "2025 年 AI 处理半导体营收（Gartner 初步统计）",
+     "source": "Gartner",
+     "source_date": "2026-01",
+     "value_en": "$200B+",
+     "value_zh": "$2,000 亿+"
+    }
+   },
+   {
+    "companies": [
+     "MU",
+     "SNDK",
+     "WDC",
+     "STX"
+    ],
+    "growth": {
+     "kind": "forecast",
+     "label_en": "HBM revenue growth, 2025E (to $21B)",
+     "label_zh": "HBM 营收 2025 年预计增速（$210 亿）",
+     "source": "Gartner",
+     "source_date": "2024-10",
+     "value": "HBM +70%"
+    },
+    "id": "memory",
+    "margin": null,
+    "name_en": "Memory & HBM",
+    "name_zh": "存储与 HBM",
+    "plain_en": "The chips that remember: regular DRAM holds working data, while HBM sits next to the AI chip and feeds it at extreme speed.",
+    "plain_zh": "负责「记」的芯片：普通内存存临时数据，HBM 是贴在 AI 芯片旁边的高速内存——喂数据不够快，再强的芯片也要饿肚子。",
+    "tam": {
+     "label_en": "Memory semiconductor revenue, 2025E (Gartner forecast)",
+     "label_zh": "2025 年全球存储芯片营收（Gartner 的预测）",
+     "source": "Gartner",
+     "source_date": "2024-10",
+     "value_en": "$196.3B",
+     "value_zh": "$1,963 亿"
+    }
+   }
+  ]
+ },
+ {
+  "icon": "🔆",
+  "id": "optical",
+  "name_en": "Optical Interconnect",
+  "name_zh": "光互连",
+  "plain_en": "The highways between chips: tens of thousands of AI chips become one supercomputer only when optical modules and switches link them fast enough.",
+  "plain_zh": "芯片之间传数据的「高速公路」：一个 AI 集群有几万块芯片，要靠光模块和交换机连成一台超级计算机。速度不够，芯片再强也只能互相等。",
+  "segments": [
+   {
+    "companies": [
+     "COHR",
+     "LITE",
+     "AAOI",
+     "FN",
+     "GLW"
+    ],
+    "growth": {
+     "kind": "forecast",
+     "label_en": "Expected growth in 2026 (to $26B)",
+     "label_zh": "2026 年预计增速（→ $260 亿）",
+     "source": "TrendForce",
+     "source_date": "2026",
+     "value": "+57%"
+    },
+    "id": "modules",
+    "margin": null,
+    "name_en": "Optical Modules & Lasers",
+    "name_zh": "光模块与激光器",
+    "plain_en": "Small boxes that turn electrical signals into light to move data between servers and switches; 800G and 1.6T are their speed generations.",
+    "plain_zh": "把电信号变成光信号的小盒子，插在服务器和交换机之间传数据。800G、1.6T 这些数字说的就是它们一代比一代快。",
+    "tam": {
+     "label_en": "AI optical transceiver market, 2025",
+     "label_zh": "2025 年 AI 光收发模块市场",
+     "source": "TrendForce",
+     "source_date": "2026",
+     "value_en": "$16.5B",
+     "value_zh": "$165 亿"
+    }
+   },
+   {
+    "companies": [
+     "ANET",
+     "CSCO",
+     "CIEN",
+     "ALAB"
+    ],
+    "growth": null,
+    "id": "networking",
+    "margin": null,
+    "name_en": "Networking & Connectivity",
+    "name_zh": "网络交换与连接",
+    "plain_en": "The traffic controllers: switches and connectivity chips that route data between tens of thousands of chips without gridlock.",
+    "plain_zh": "负责「指挥交通」的交换机和连接芯片：决定几万块芯片之间的数据往哪条路走、不堵车。Arista、博通这一派就站在这个位置。",
+    "tam": {
+     "label_en": "AI networking spend, 2026 (Gartner AI spending table)",
+     "label_zh": "2026 年 AI 网络支出（Gartner 的 AI 支出表）",
+     "source": "Gartner",
+     "source_date": "2026-04",
+     "value_en": "$34.1B",
+     "value_zh": "$341 亿"
+    }
+   }
+  ]
+ },
+ {
+  "icon": "🗄️",
+  "id": "servers",
+  "name_en": "Servers & Systems",
+  "name_zh": "服务器与系统",
+  "plain_en": "The assembly layer: chips, memory and optics are built into working machines and racked by the row inside data centers. Thin margins, huge scale.",
+  "plain_zh": "组装层：把芯片、内存、光模块拼成一台台能直接干活的机器，再成排装进数据中心。赚的是整合和交付的钱，毛利薄、拼规模。",
+  "segments": [
+   {
+    "companies": [
+     "SMCI",
+     "DELL",
+     "HPE"
+    ],
+    "growth": {
+     "kind": "yoy",
+     "label_en": "YoY, 2025",
+     "label_zh": "2025 年同比（AI 基建超级周期）",
+     "source": "IDC",
+     "source_date": "2026-03",
+     "value": "+80.4%"
+    },
+    "id": "servers",
+    "margin": null,
+    "name_en": "AI Servers & Systems",
+    "name_zh": "AI 服务器与整机",
+    "plain_en": "The chips inside are the priciest part; server makers earn from integration, thermal design and fast delivery, riding cloud build-out plans.",
+    "plain_zh": "一台 AI 服务器里最贵的是芯片，整机厂商赚组装、散热设计和快速交付的钱。出货量跟着云厂商的建设计划走。",
+    "tam": {
+     "label_en": "Worldwide server revenue, 2025 (IDC; GPU servers over half)",
+     "label_zh": "2025 年全球服务器市场营收（IDC；其中 GPU 服务器占过半）",
+     "source": "IDC",
+     "source_date": "2026-03",
+     "value_en": "$444.1B",
+     "value_zh": "$4,441 亿"
+    }
+   }
+  ]
+ },
+ {
+  "icon": "🔌",
+  "id": "power",
+  "name_en": "Power & Cooling",
+  "name_zh": "电力与散热",
+  "plain_en": "AI machines are power-hungry and hot. This layer supplies electricity and removes heat; without it, even delivered chips cannot switch on.",
+  "plain_zh": "AI 机器特别费电、特别烫：这一层负责供电、发电和散热。电不够、热散不掉，芯片买得再多也开不了机——它现在是全链最紧的瓶颈之一。",
+  "segments": [
+   {
+    "companies": [
+     "VRT",
+     "ETN",
+     "GEV"
+    ],
+    "growth": {
+     "kind": "cagr",
+     "label_en": "CAGR 2025–2030 (Dell'Oro: mid-teens); thermal ~20%/yr",
+     "label_zh": "CAGR 2025–2030（Dell'Oro 原文 mid-teens）；其中散热约 20%/年",
+     "source": "Dell'Oro Group",
+     "source_date": "2026-02",
+     "value": "约 14%–16%/年"
+    },
+    "id": "powercool",
+    "margin": null,
+    "name_en": "Power & Thermal Infrastructure",
+    "name_zh": "供电与散热",
+    "plain_en": "UPS units, power distribution and liquid-cooling systems for data centers. As rack power climbs, this gear gets pricier and scarcer.",
+    "plain_zh": "给数据中心供电、配电、降温的设备：UPS、配电柜、液冷系统。机柜功率越堆越高，这层的东西就越贵、越缺。",
+    "tam": {
+     "label_en": "Data center physical infrastructure (DCPI) market by 2030E",
+     "label_zh": "数据中心物理基础设施（DCPI）2030 年预测规模",
+     "source": "Dell'Oro Group",
+     "source_date": "2026-02",
+     "value_en": "$80B+",
+     "value_zh": "$800 亿+"
+    }
+   },
+   {
+    "companies": [
+     "CEG",
+     "VST",
+     "NEE"
+    ],
+    "growth": null,
+    "id": "generation",
+    "margin": null,
+    "name_en": "Generation & Grid",
+    "name_zh": "发电与电网",
+    "plain_en": "The companies that actually generate and deliver electricity. Cloud giants now sign long-term deals directly with power plants to secure supply.",
+    "plain_zh": "真正发电和送电的公司：核电站、燃气电厂、电网运营。云厂商为了抢电，开始直接和电厂签长期合同，甚至自己建电厂。",
+    "tam": null
+   }
+  ]
+ },
+ {
+  "icon": "☁️",
+  "id": "cloud",
+  "name_en": "Cloud & Platforms",
+  "name_zh": "云与平台",
+  "plain_en": "The cash register of the chain: cloud providers buy everything upstream, package it as rentable AI compute, and charge by the hour.",
+  "plain_zh": "整条链的「收银台」：云厂商买下前面所有层的东西，拼成算力租给全世界要用 AI 的公司，按小时收钱。前面几层赚不赚钱，最终看这层愿不愿意继续花钱。",
+  "segments": [
+   {
+    "companies": [
+     "MSFT",
+     "AMZN",
+     "GOOGL",
+     "ORCL",
+     "META"
+    ],
+    "growth": {
+     "kind": "yoy",
+     "label_en": "YoY in 4Q25, GenAI-driven",
+     "label_zh": "2025 年四季度同比（GenAI 驱动，连续九个季度加速）",
+     "source": "Synergy Research",
+     "source_date": "2026-02",
+     "value": "+30%"
+    },
+    "id": "hyperscale",
+    "margin": null,
+    "name_en": "Hyperscale Cloud",
+    "name_zh": "超大规模云",
+    "plain_en": "Amazon, Microsoft, Google, Oracle and Meta: the biggest buyers of AI gear and the sellers renting that compute to everyone else.",
+    "plain_zh": "亚马逊、微软、谷歌、甲骨文、Meta 这几家巨头：既是最大的买家（每年几千亿资本开支），也是把算力卖给全世界的卖家。",
+    "tam": {
+     "label_en": "Cloud infrastructure services market, 2025 (Synergy)",
+     "label_zh": "2025 年全球云基础设施服务市场（Synergy 的统计）",
+     "source": "Synergy Research",
+     "source_date": "2026-02",
+     "value_en": "$419B",
+     "value_zh": "$4,190 亿"
+    }
+   },
+   {
+    "companies": [
+     "CRWV",
+     "NBIS",
+     "IREN"
+    ],
+    "growth": null,
+    "id": "neocloud",
+    "margin": null,
+    "name_en": "AI Neoclouds",
+    "name_zh": "AI 云（新云）",
+    "plain_en": "New GPU-rental clouds: no chips or power plants of their own, growing fast on rented facilities and financed GPUs — the youngest, boldest layer.",
+    "plain_zh": "新一代专门出租 GPU 算力的云：自己没芯片、没电厂，靠租机房和买显卡起家，长得快、欠债也多，是这条链上最年轻也最激进的一层。",
+    "tam": null
+   }
+  ]
+ }
+]

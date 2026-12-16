@@ -1,4 +1,3 @@
-import { AuthModal } from "@/features/auth/AuthModal";
 import { useAuthMe, useLogoutMutation } from "@/features/auth/api";
 import { useDashboardOverview } from "@/features/dashboard/api";
 import { useSymbolSearch } from "@/features/watchlist/api";
@@ -123,9 +122,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [tzMenuOpen, setTzMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const { data: authMe } = useAuthMe();
   const logoutMutation = useLogoutMutation();
+  const isAdmin = authMe?.user?.role === "admin";
   const { data: cmdSymbolMatches } = useSymbolSearch(cmdOpen ? cmdQuery : "");
   const cmdInputRef = useRef<HTMLInputElement>(null);
   const tzMenuRef = useRef<HTMLDivElement>(null);
@@ -204,7 +203,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const symbolResults = cmdSymbolMatches ?? [];
   const hasExactSymbol = symbolResults.some((s) => s.symbol === upperCmd);
 
-  const filteredItems = ALL_NAV_ITEMS.filter(
+  const visibleNavGroups = NAV_GROUPS.filter((g) => isAdmin || g.title !== "系统管理");
+  const visibleNavItems = visibleNavGroups.flatMap((g) => g.items);
+
+  const filteredItems = visibleNavItems.filter(
     (item) =>
       item.label.toLowerCase().includes(trimmedCmd.toLowerCase()) ||
       item.shortDesc.toLowerCase().includes(trimmedCmd.toLowerCase()),
@@ -218,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const renderNavGroups = (collapsed: boolean) => (
     <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
-      {NAV_GROUPS.map((group) => (
+      {visibleNavGroups.map((group) => (
         <div key={group.title}>
           {!collapsed && (
             <div className="px-2.5 mb-1.5 text-[11px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
@@ -496,8 +498,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
 
             {/* Simple Account Auth Pill */}
-            {authMe?.authenticated && authMe.user ? (
-              <div className="flex items-center gap-1 h-8 pl-2.5 pr-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-xs">
+            {authMe?.authenticated && authMe.user && (
+              <div className="flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-xs">
                 <User
                   className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0"
                   strokeWidth={1.75}
@@ -505,6 +507,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="font-medium text-[var(--text-primary)] max-w-[96px] truncate">
                   {authMe.user.username}
                 </span>
+                {isAdmin && (
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-brand)]/12 text-[var(--accent-brand)] text-[10px] font-medium leading-none">
+                    超管
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => logoutMutation.mutate()}
@@ -516,20 +523,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <User className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span className="hidden sm:inline">登录 / 注册</span>
-              </button>
             )}
           </div>
         </header>
-
-        <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
 
         <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">{children}</main>
       </div>

@@ -21,6 +21,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Auth Me */
+    get: operations["getAuthMe"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register User */
+    post: operations["registerUser"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login User */
+    post: operations["loginUser"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Logout User */
+    post: operations["logoutUser"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/watchlist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Auth Watchlist */
+    get: operations["getAuthWatchlist"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/dashboard/overview": {
     parameters: {
       query?: never;
@@ -530,24 +615,42 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/auth/me": {
+  "/api/v1/admin/invites": {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Get Auth Me */
-    get: operations["getAuthMe"];
+    /** List Admin Invites */
+    get: operations["listAdminInvites"];
+    put?: never;
+    /** Create Admin Invite */
+    post: operations["createAdminInvite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/invites/{code}/toggle": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /** Toggle Admin Invite */
+    patch: operations["toggleAdminInvite"];
     trace?: never;
   };
-  "/api/v1/auth/register": {
+  "/api/v1/admin/invites/{code}": {
     parameters: {
       query?: never;
       header?: never;
@@ -555,61 +658,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put?: never;
-    /** Register User */
-    post: operations["registerUser"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/auth/login": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Login User */
-    post: operations["loginUser"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/auth/logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Logout User */
-    post: operations["logoutUser"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/auth/watchlist": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Get Auth Watchlist */
-    get: operations["getAuthWatchlist"];
     put?: never;
     post?: never;
-    delete?: never;
+    /** Delete Admin Invite */
+    delete: operations["deleteAdminInvite"];
     options?: never;
     head?: never;
     patch?: never;
@@ -793,6 +845,11 @@ export interface components {
       /** Authenticated */
       authenticated: boolean;
       user?: components["schemas"]["UserDTO"] | null;
+      /**
+       * Needs Bootstrap
+       * @default false
+       */
+      needs_bootstrap: boolean;
     };
     /** BarDTO */
     BarDTO: {
@@ -1023,6 +1080,19 @@ export interface components {
       /** Retention Cn */
       retention_cn: string;
     };
+    /** CreateInviteRequest */
+    CreateInviteRequest: {
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Max Uses
+       * @default 1
+       */
+      max_uses: number;
+    };
     /** DailyBarsResponse */
     DailyBarsResponse: {
       /** Symbol */
@@ -1056,6 +1126,11 @@ export interface components {
       top_losers: components["schemas"]["MoverDTO"][];
       /** Macro */
       macro: components["schemas"]["MacroMetricDTO"][];
+    };
+    /** DeleteInviteResponse */
+    DeleteInviteResponse: {
+      /** Ok */
+      ok: boolean;
     };
     /** EarningsArchiveItemDTO */
     EarningsArchiveItemDTO: {
@@ -1250,6 +1325,43 @@ export interface components {
        * @enum {string}
        */
       source: "live" | "cache" | "none";
+    };
+    /** InviteCodeDTO */
+    InviteCodeDTO: {
+      /** Code */
+      code: string;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Max Uses
+       * @default 1
+       */
+      max_uses: number;
+      /**
+       * Used Count
+       * @default 0
+       */
+      used_count: number;
+      /**
+       * Active
+       * @default true
+       */
+      active: boolean;
+      /**
+       * Created By
+       * @default admin
+       */
+      created_by: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Last Used At */
+      last_used_at?: string | null;
     };
     /** JobRunLogDTO */
     JobRunLogDTO: {
@@ -2491,6 +2603,132 @@ export interface operations {
       };
     };
   };
+  getAuthMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthMeResponse"];
+        };
+      };
+    };
+  };
+  registerUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthMeResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  loginUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoginRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthMeResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  logoutUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogoutResponse"];
+        };
+      };
+    };
+  };
+  getAuthWatchlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserWatchlistResponse"];
+        };
+      };
+    };
+  };
   getDashboardOverview: {
     parameters: {
       query?: never;
@@ -3315,7 +3553,7 @@ export interface operations {
       };
     };
   };
-  getAuthMe: {
+  listAdminInvites: {
     parameters: {
       query?: never;
       header?: never;
@@ -3330,12 +3568,12 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AuthMeResponse"];
+          "application/json": components["schemas"]["InviteCodeDTO"][];
         };
       };
     };
   };
-  registerUser: {
+  createAdminInvite: {
     parameters: {
       query?: never;
       header?: never;
@@ -3344,7 +3582,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["RegisterRequest"];
+        "application/json": components["schemas"]["CreateInviteRequest"];
       };
     };
     responses: {
@@ -3354,7 +3592,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AuthMeResponse"];
+          "application/json": components["schemas"]["InviteCodeDTO"];
         };
       };
       /** @description Validation Error */
@@ -3368,18 +3606,16 @@ export interface operations {
       };
     };
   };
-  loginUser: {
+  toggleAdminInvite: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        code: string;
+      };
       cookie?: never;
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
-      };
-    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {
@@ -3387,7 +3623,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AuthMeResponse"];
+          "application/json": components["schemas"]["InviteCodeDTO"];
         };
       };
       /** @description Validation Error */
@@ -3401,11 +3637,13 @@ export interface operations {
       };
     };
   };
-  logoutUser: {
+  deleteAdminInvite: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        code: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -3416,27 +3654,16 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["LogoutResponse"];
+          "application/json": components["schemas"]["DeleteInviteResponse"];
         };
       };
-    };
-  };
-  getAuthWatchlist: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
+      /** @description Validation Error */
+      422: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["UserWatchlistResponse"];
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

@@ -33,7 +33,11 @@ export function useAuthMe() {
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/api/v1/auth/me");
       if (error || !data) {
-        return { authenticated: false, user: null } satisfies AuthMeResponse;
+        return {
+          authenticated: false,
+          user: null,
+          needs_bootstrap: false,
+        } satisfies AuthMeResponse;
       }
       return data;
     },
@@ -55,7 +59,7 @@ export function useLoginMutation() {
     onSuccess: async (data) => {
       queryClient.setQueryData(["auth", "me"], data);
       await syncWatchlistAfterAuth().catch(() => {});
-      queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      void queryClient.invalidateQueries();
     },
   });
 }
@@ -78,7 +82,7 @@ export function useRegisterMutation() {
     onSuccess: async (data) => {
       queryClient.setQueryData(["auth", "me"], data);
       await syncWatchlistAfterAuth().catch(() => {});
-      queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      void queryClient.invalidateQueries();
     },
   });
 }
@@ -96,8 +100,11 @@ export function useLogoutMutation() {
       queryClient.setQueryData(["auth", "me"], {
         authenticated: false,
         user: null,
+        needs_bootstrap: false,
       } satisfies AuthMeResponse);
-      queryClient.invalidateQueries({ queryKey: ["watchlist"] });
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "auth",
+      });
     },
   });
 }

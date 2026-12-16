@@ -1,4 +1,12 @@
-import { useAdminOverview, useToggleAdminJob, useTriggerAdminJob } from "@/features/admin/api";
+import {
+  useAdminInvites,
+  useAdminOverview,
+  useCreateAdminInvite,
+  useDeleteAdminInvite,
+  useToggleAdminInvite,
+  useToggleAdminJob,
+  useTriggerAdminJob,
+} from "@/features/admin/api";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { type ChartDrawing, useChartDrawingsStore } from "@/shared/stores/chartDrawings";
 import { usePreferencesStore } from "@/shared/stores/preferences";
@@ -6,12 +14,17 @@ import { type TradingPlan, useWatchlistStore } from "@/shared/stores/watchlist";
 import { Badge, Button, Skeleton, SurfaceCard } from "@/shared/ui";
 import {
   Activity,
+  Check,
   CheckCircle2,
+  Copy,
   Database,
   Download,
+  KeyRound,
   Pause,
   Play,
+  Plus,
   RefreshCw,
+  Trash2,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -41,6 +54,10 @@ export function AdminPage() {
   const { data, isLoading, isError, refetch, isFetching } = useAdminOverview();
   const triggerJob = useTriggerAdminJob();
   const toggleJob = useToggleAdminJob();
+  const { data: invites } = useAdminInvites();
+  const createInvite = useCreateAdminInvite();
+  const toggleInvite = useToggleAdminInvite();
+  const deleteInvite = useDeleteAdminInvite();
 
   const { symbols, plans, replaceAll: replaceWatchlist } = useWatchlistStore();
   const { bySymbol, hiddenMAs, replaceAll: replaceDrawings } = useChartDrawingsStore();
@@ -48,6 +65,9 @@ export function AdminPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [jobNotice, setJobNotice] = useState<string | null>(null);
+  const [inviteNote, setInviteNote] = useState("");
+  const [inviteMaxUses, setInviteMaxUses] = useState(1);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const handleExportBackup = () => {
     const payload: LocalBackupPayload = {
@@ -128,7 +148,7 @@ export function AdminPage() {
       {/* Top Toolbar */}
       <section className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--text-muted)]">
-          后台定时数据管线 · MongoDB TTL 自动淘汰 · 本地自选与画线配置备份
+          后台定时数据管线 · MongoDB TTL 自动淘汰 · 邀请码治理 · 本地自选与画线配置备份
         </p>
         <div className="flex items-center gap-2">
           {jobNotice && <span className="text-xs text-[var(--accent-brand)]">{jobNotice}</span>}
@@ -138,6 +158,131 @@ export function AdminPage() {
           </Button>
         </div>
       </section>
+
+      {/* Invite Code Governance (Superuser Only) */}
+      <SurfaceCard className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
+            <div>
+              <h2 className="text-sm font-semibold">邀请码发放与管理</h2>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                仅超级管理员可见；新用户注册必须输入有效邀请码
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={inviteNote}
+              onChange={(e) => setInviteNote(e.target.value)}
+              placeholder="备注（如：给某位好友）"
+              className="h-8 w-44 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
+            />
+            <select
+              value={inviteMaxUses}
+              onChange={(e) => setInviteMaxUses(Number(e.target.value))}
+              aria-label="可用次数"
+              className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs font-num text-[var(--text-primary)] outline-none focus:border-[var(--accent-brand)]"
+            >
+              <option value={1}>1 次</option>
+              <option value={3}>3 次</option>
+              <option value={5}>5 次</option>
+              <option value={10}>10 次</option>
+            </select>
+            <Button
+              size="sm"
+              disabled={createInvite.isPending}
+              onClick={() => {
+                createInvite.mutate(
+                  { note: inviteNote.trim(), max_uses: inviteMaxUses },
+                  { onSuccess: () => setInviteNote("") },
+                );
+              }}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>生成邀请码</span>
+            </Button>
+          </div>
+        </div>
+
+        <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] overflow-hidden">
+          {!invites || invites.length === 0 ? (
+            <div className="px-3 py-4 text-xs text-[var(--text-muted)] text-center">
+              暂无邀请码，点击右上角「生成邀请码」即可发放给其他人注册。
+            </div>
+          ) : (
+            invites.map((inv) => {
+              const exhausted = inv.used_count >= inv.max_uses;
+              const isValid = inv.active && !exhausted;
+              return (
+                <div
+                  key={inv.code}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[var(--bg-canvas)]/40 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <code className="font-num font-semibold tracking-wide text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">
+                      {inv.code}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(inv.code);
+                        setCopiedCode(inv.code);
+                        window.setTimeout(() => setCopiedCode(null), 1500);
+                      }}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      title="复制邀请码"
+                    >
+                      {copiedCode === inv.code ? (
+                        <>
+                          <Check className="w-3 h-3 text-[var(--up)]" />
+                          <span className="text-[var(--up)]">已复制</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>复制</span>
+                        </>
+                      )}
+                    </button>
+                    {inv.note && (
+                      <span className="text-[var(--text-muted)] truncate max-w-[180px]">
+                        {inv.note}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-num text-[11px] text-[var(--text-secondary)]">
+                      {inv.used_count} / {inv.max_uses} 次
+                    </span>
+                    <Badge tone={isValid ? "up" : "neutral"}>
+                      {!inv.active ? "已停用" : exhausted ? "已用完" : "有效"}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => toggleInvite.mutate(inv.code)}
+                      className="px-2 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      {inv.active ? "停用" : "启用"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteInvite.mutate(inv.code)}
+                      className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--down)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      title="删除"
+                      aria-label={`删除邀请码 ${inv.code}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </SurfaceCard>
 
       {/* Top KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

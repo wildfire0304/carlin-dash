@@ -1,12 +1,14 @@
+import secrets
 from datetime import datetime
 from typing import Any
 
 import structlog
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from carlin_dash import __version__
 from carlin_dash.application.scheduler import JOB_MAP, JOB_SPECS, SchedulerManager
+from carlin_dash.core.security import get_current_user_claims
 from carlin_dash.core.time import ensure_utc, utc_now
 
 logger = structlog.get_logger(__name__)
@@ -256,3 +258,122 @@ async def toggle_admin_job(
         raise HTTPException(status_code=404, detail=f"Unknown job_id: {job_id}")
     await scheduler.set_enabled(job_id, body.enabled)
     return ToggleJobResponse(job_id=job_id, enabled=body.enabled)
+
+
+class InviteCodeDTO(BaseModel):
+    code: str
+    note: str = ""
+    max_uses: int = 1
+    used_count: int = 0
+    active: bool = True
+    created_by: str = "admin"
+    created_at: datetime
+    last_used_at: datetime | None = None
+
+
+class CreateInviteRequest(BaseModel):
+    note: str = Field(default="", max_length=64)
+    max_uses: int = Field(default=1, ge=1, le=100)
+
+
+class DeleteInviteResponse(BaseModel):
+    ok: bool
+
+
+def _doc_to_invite_dto(doc: dict[str, Any]) -> InviteCodeDTO:
+    return InviteCodeDTO(
+        code=str(doc["code"]),
+        note=str(doc.get("note", "")),
+        max_uses=int(doc.get("max_uses", 1)),
+        used_count=int(doc.get("used_count", 0)),
+        active=bool(doc.get("active", True)),
+        created_by=str(doc.get("created_by", "admin")),
+        created_at=ensure_utc(doc["created_at"]) or utc_now(),
+        last_used_at=(
+            ensure_utc(doc["last_used_at"])
+            if isinstance(doc.get("last_used_at"), datetime)
+            else None
+        ),
+    )
+
+
+@router.get(
+    "/invites",
+    response_model=list[InviteCodeDTO],
+    operation_id="listAdminInvites",
+)
+async def list_admin_invites(request: Request) -> list[InviteCodeDTO]:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    cursor = mongo.db["invite_codes"].find({}).sort("created_at", -1).limit(100)
+    return [_doc_to_invite_dto(doc) async for doc in cursor]
+
+
+@router.post(
+    "/invites",
+    response_model=InviteCodeDTO,
+    operation_id="createAdminInvite",
+)
+async def create_admin_invite(
+    body: CreateInviteRequest,
+    request: Request,
+) -> InviteCodeDTO:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    claims = get_current_user_claims(request) or {}
+    created_by = str(claims.get("username") or "admin")
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    code = "CD-" + "".join(secrets.choice(alphabet) for _ in range(6))
+    now = utc_now()
+    doc: dict[str, Any] = {
+        "code": code,
+        "note": body.note.strip(),
+        "max_uses": body.max_uses,
+        "used_count": 0,
+        "active": True,
+        "created_by": created_by,
+        "created_at": now,
+        "last_used_at": None,
+    }
+    await mongo.db["invite_codes"].insert_one(doc)
+    return _doc_to_invite_dto(doc)
+
+
+@router.patch(
+    "/invites/{code}/toggle",
+    response_model=InviteCodeDTO,
+    operation_id="toggleAdminInvite",
+)
+async def toggle_admin_invite(code: str, request: Request) -> InviteCodeDTO:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    upper_code = code.strip().upper()
+    existing = await mongo.db["invite_codes"].find_one({"code": upper_code})
+    if not existing:
+        raise HTTPException(status_code=404, detail="邀请码不存在")
+
+    next_active = not bool(existing.get("active", True))
+    await mongo.db["invite_codes"].update_one(
+        {"code": upper_code},
+        {"$set": {"active": next_active}},
+    )
+    existing["active"] = next_active
+    return _doc_to_invite_dto(existing)
+
+
+@router.delete(
+    "/invites/{code}",
+    response_model=DeleteInviteResponse,
+    operation_id="deleteAdminInvite",
+)
+async def delete_admin_invite(code: str, request: Request) -> DeleteInviteResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    await mongo.db["invite_codes"].delete_one({"code": code.strip().upper()})
+    return DeleteInviteResponse(ok=True)

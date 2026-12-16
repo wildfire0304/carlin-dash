@@ -1,0 +1,1158 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-16T04:38:02.898Z",
+ "source": "Yahoo Finance v7 quote（marketCap 字段）",
+ "ruleZh": "龙头 = 同一个赛道分组里市值最大的公司。同一家公司的不同股票类别（如 GOOGL 与 GOOG）合并计算公司市值，不重复占名次。市值随股价实时变动，本站每 30 分钟按最新市值复核一次，换人后立刻更新标记。",
+ "ruleEn": "Leader = the company with the largest market cap in its track group, re-checked every 30 minutes against the latest market caps.",
+ "coverage": {
+  "listed": 4017,
+  "withCap": 3971
+ },
+ "tracks": {
+  "optical-network": {
+   "ticker": "CSCO",
+   "cap": 466943574016,
+   "runnerUp": {
+    "ticker": "ANET",
+    "cap": 240652877824
+   },
+   "members": 88,
+   "withCap": 86
+  },
+  "thermal": {
+   "ticker": "TT",
+   "cap": 85215952896,
+   "runnerUp": {
+    "ticker": "JCI",
+    "cap": 79358410752
+   },
+   "members": 13,
+   "withCap": 13
+  },
+  "hardware": {
+   "ticker": "AAPL",
+   "cap": 4761905528832,
+   "runnerUp": {
+    "ticker": "TSLA",
+    "cap": 1447420887040
+   },
+   "members": 67,
+   "withCap": 67
+  },
+  "platform": {
+   "ticker": "META",
+   "cap": 1681290821632,
+   "runnerUp": {
+    "ticker": "V",
+    "cap": 777524609024
+   },
+   "members": 253,
+   "withCap": 250
+  },
+  "ai-compute": {
+   "ticker": "NVDA",
+   "cap": 2861280002048,
+   "runnerUp": {
+    "ticker": "DELL",
+    "cap": 185999638528
+   },
+   "members": 31,
+   "withCap": 31
+  },
+  "grid": {
+   "ticker": "ETN",
+   "cap": 119013089280,
+   "runnerUp": {
+    "ticker": "PWR",
+    "cap": 87590133760
+   },
+   "members": 23,
+   "withCap": 22
+  },
+  "robotics": {
+   "ticker": "ISRG",
+   "cap": 139277975552,
+   "runnerUp": {
+    "ticker": "EMR",
+    "cap": 82536718336
+   },
+   "members": 50,
+   "withCap": 50
+  },
+  "semiconductors": {
+   "ticker": "AVGO",
+   "cap": 1670531907584,
+   "runnerUp": {
+    "ticker": "TSM",
+    "cap": 1646238367744
+   },
+   "members": 100,
+   "withCap": 100
+  },
+  "software": {
+   "ticker": "PLTR",
+   "cap": 428794216448,
+   "runnerUp": {
+    "ticker": "PANW",
+    "cap": 360944467968
+   },
+   "members": 209,
+   "withCap": 207
+  },
+  "power-storage": {
+   "ticker": "MPWR",
+   "cap": 62439133184,
+   "runnerUp": {
+    "ticker": "FSLR",
+    "cap": 14852820992
+   },
+   "members": 47,
+   "withCap": 46
+  },
+  "energy-infra": {
+   "ticker": "GEV",
+   "cap": 186904346624,
+   "runnerUp": {
+    "ticker": "NEE",
+    "cap": 166106644480
+   },
+   "members": 105,
+   "withCap": 101
+  },
+  "cloud-datacenter": {
+   "ticker": "GOOGL",
+   "cap": 3228035448832,
+   "alsoClasses": [
+    "GOOG"
+   ],
+   "runnerUp": {
+    "ticker": "MSFT",
+    "cap": 3135933251584
+   },
+   "members": 25,
+   "withCap": 25
+  },
+  "frontier": {
+   "ticker": "SPCX",
+   "cap": 2026973822976,
+   "runnerUp": {
+    "ticker": "RKLB",
+    "cap": 38372872192
+   },
+   "members": 30,
+   "withCap": 30
+  },
+  "storage": {
+   "ticker": "MU",
+   "cap": 843551277056,
+   "runnerUp": {
+    "ticker": "SKHY",
+    "cap": 828296527872
+   },
+   "members": 14,
+   "withCap": 14
+  }
+ },
+ "subs": {
+  "healthcare": {
+   "ticker": "LLY",
+   "cap": 1200261038080,
+   "runnerUp": {
+    "ticker": "JNJ",
+    "cap": 615477018624
+   },
+   "members": 768,
+   "withCap": 763
+  },
+  "energy-materials": {
+   "ticker": "XOM",
+   "cap": 598136389632,
+   "runnerUp": {
+    "ticker": "CVX",
+    "cap": 373508964352
+   },
+   "members": 430,
+   "withCap": 421
+  },
+  "transport-industrial": {
+   "ticker": "GE",
+   "cap": 340127776768,
+   "runnerUp": {
+    "ticker": "RTX",
+    "cap": 269415792640
+   },
+   "members": 521,
+   "withCap": 517
+  },
+  "finance-realestate": {
+   "ticker": "BRK-B",
+   "cap": 1177514803200,
+   "alsoClasses": [
+    "BRK-A"
+   ],
+   "runnerUp": {
+    "ticker": "JPM",
+    "cap": 771215589376
+   },
+   "members": 741,
+   "withCap": 732
+  },
+  "optical-modules": {
+   "ticker": "LITE",
+   "cap": 53076066304,
+   "runnerUp": {
+    "ticker": "COHR",
+    "cap": 49474048000
+   },
+   "members": 11,
+   "withCap": 11
+  },
+  "hvac": {
+   "ticker": "TT",
+   "cap": 85215952896,
+   "runnerUp": {
+    "ticker": "JCI",
+    "cap": 79358410752
+   },
+   "members": 10,
+   "withCap": 10
+  },
+  "consumer-retail": {
+   "ticker": "WMT",
+   "cap": 953067044864,
+   "runnerUp": {
+    "ticker": "COST",
+    "cap": 449042284544
+   },
+   "members": 502,
+   "withCap": 496
+  },
+  "consumer-electronics": {
+   "ticker": "AAPL",
+   "cap": 4761905528832,
+   "runnerUp": {
+    "ticker": "SONY",
+    "cap": 146389745664
+   },
+   "members": 11,
+   "withCap": 11
+  },
+  "ecommerce-local": {
+   "ticker": "SHOP",
+   "cap": 216804687872,
+   "runnerUp": {
+    "ticker": "BABA",
+    "cap": 206381219840
+   },
+   "members": 61,
+   "withCap": 61
+  },
+  "compute-cloud": {
+   "ticker": "NBIS",
+   "cap": 25063657472,
+   "runnerUp": {
+    "ticker": "CRWV",
+    "cap": 23223304192
+   },
+   "members": 17,
+   "withCap": 17
+  },
+  "transmission": {
+   "ticker": "ETN",
+   "cap": 119013089280,
+   "runnerUp": {
+    "ticker": "PWR",
+    "cap": 87590133760
+   },
+   "members": 21,
+   "withCap": 20
+  },
+  "content-social": {
+   "ticker": "META",
+   "cap": 1681290821632,
+   "runnerUp": {
+    "ticker": "NFLX",
+    "cap": 240507518976
+   },
+   "members": 96,
+   "withCap": 93
+  },
+  "iot-hardware": {
+   "ticker": "TRMB",
+   "cap": 11828938752,
+   "runnerUp": {
+    "ticker": "DGII",
+    "cap": 2313802752
+   },
+   "members": 25,
+   "withCap": 25
+  },
+  "robots-drones": {
+   "ticker": "ISRG",
+   "cap": 139277975552,
+   "runnerUp": {
+    "ticker": "AXON",
+    "cap": 31916736512
+   },
+   "members": 20,
+   "withCap": 20
+  },
+  "fintech": {
+   "ticker": "V",
+   "cap": 777524609024,
+   "runnerUp": {
+    "ticker": "MA",
+    "cap": 557448167424
+   },
+   "members": 81,
+   "withCap": 81
+  },
+  "semi-equipment": {
+   "ticker": "ASML",
+   "cap": 490247487488,
+   "runnerUp": {
+    "ticker": "AMAT",
+    "cap": 228369317888
+   },
+   "members": 19,
+   "withCap": 19
+  },
+  "telecom-services": {
+   "ticker": "VZ",
+   "cap": 198111789056,
+   "runnerUp": {
+    "ticker": "TMUS",
+    "cap": 165098225664
+   },
+   "members": 40,
+   "withCap": 38
+  },
+  "saas": {
+   "ticker": "SAP",
+   "cap": 225439186944,
+   "runnerUp": {
+    "ticker": "CRM",
+    "cap": 128235601920
+   },
+   "members": 60,
+   "withCap": 60
+  },
+  "eda-ip": {
+   "ticker": "ARM",
+   "cap": 167390806016,
+   "runnerUp": {
+    "ticker": "SNPS",
+    "cap": 85206589440
+   },
+   "members": 12,
+   "withCap": 12
+  },
+  "chip-design": {
+   "ticker": "AVGO",
+   "cap": 1670531907584,
+   "runnerUp": {
+    "ticker": "AMD",
+    "cap": 688159719424
+   },
+   "members": 46,
+   "withCap": 46
+  },
+  "ev-charging": {
+   "ticker": "ADSE",
+   "cap": 842083008,
+   "runnerUp": {
+    "ticker": "EVGO",
+    "cap": 355872384
+   },
+   "members": 6,
+   "withCap": 6
+  },
+  "vertical-software": {
+   "ticker": "ADSK",
+   "cap": 45111042048,
+   "runnerUp": {
+    "ticker": "ROP",
+    "cap": 44230660096
+   },
+   "members": 60,
+   "withCap": 59
+  },
+  "network-equipment": {
+   "ticker": "CSCO",
+   "cap": 466943574016,
+   "runnerUp": {
+    "ticker": "ANET",
+    "cap": 240652877824
+   },
+   "members": 28,
+   "withCap": 28
+  },
+  "generation": {
+   "ticker": "GEV",
+   "cap": 186904346624,
+   "runnerUp": {
+    "ticker": "NEE",
+    "cap": 166106644480
+   },
+   "members": 86,
+   "withCap": 82
+  },
+  "packaging-test": {
+   "ticker": "ASX",
+   "cap": 63600197632,
+   "runnerUp": {
+    "ticker": "KEYS",
+    "cap": 51413438464
+   },
+   "members": 9,
+   "withCap": 9
+  },
+  "machine-vision": {
+   "ticker": "TDY",
+   "cap": 29529137152,
+   "runnerUp": {
+    "ticker": "ZBRA",
+    "cap": 14208168960
+   },
+   "members": 16,
+   "withCap": 16
+  },
+  "ai-applications": {
+   "ticker": "APP",
+   "cap": 143310061568,
+   "runnerUp": {
+    "ticker": "BSP",
+    "cap": 26315536384
+   },
+   "members": 26,
+   "withCap": 26
+  },
+  "cloud-platforms": {
+   "ticker": "GOOGL",
+   "cap": 3228035448832,
+   "alsoClasses": [
+    "GOOG"
+   ],
+   "runnerUp": {
+    "ticker": "MSFT",
+    "cap": 3135933251584
+   },
+   "members": 16,
+   "withCap": 16
+  },
+  "batteries-storage": {
+   "ticker": "ALB",
+   "cap": 9059615744,
+   "runnerUp": {
+    "ticker": "ENS",
+    "cap": 4593179136
+   },
+   "members": 18,
+   "withCap": 18
+  },
+  "cybersecurity": {
+   "ticker": "PANW",
+   "cap": 360944467968,
+   "runnerUp": {
+    "ticker": "CRWD",
+    "cap": 238840741888
+   },
+   "members": 29,
+   "withCap": 29
+  },
+  "industrial-automation": {
+   "ticker": "EMR",
+   "cap": 82536718336,
+   "runnerUp": {
+    "ticker": "HON",
+    "cap": 68955660288
+   },
+   "members": 14,
+   "withCap": 14
+  },
+  "data-ai-platform": {
+   "ticker": "PLTR",
+   "cap": 428794216448,
+   "runnerUp": {
+    "ticker": "SNOW",
+    "cap": 100423467008
+   },
+   "members": 25,
+   "withCap": 24
+  },
+  "fiber-connect": {
+   "ticker": "APH",
+   "cap": 173811302400,
+   "runnerUp": {
+    "ticker": "GLW",
+    "cap": 85416534016
+   },
+   "members": 9,
+   "withCap": 9
+  },
+  "devtools": {
+   "ticker": "TEAM",
+   "cap": 31118952448,
+   "runnerUp": {
+    "ticker": "U",
+    "cap": 21175066624
+   },
+   "members": 9,
+   "withCap": 9
+  },
+  "quantum": {
+   "ticker": "QNT",
+   "cap": 14573446144,
+   "runnerUp": {
+    "ticker": "IONQ",
+    "cap": 13775365120
+   },
+   "members": 7,
+   "withCap": 7
+  },
+  "solar": {
+   "ticker": "FSLR",
+   "cap": 14852820992,
+   "runnerUp": {
+    "ticker": "NXT",
+    "cap": 10712027136
+   },
+   "members": 18,
+   "withCap": 17
+  },
+  "space": {
+   "ticker": "SPCX",
+   "cap": 2026973822976,
+   "runnerUp": {
+    "ticker": "RKLB",
+    "cap": 38372872192
+   },
+   "members": 23,
+   "withCap": 23
+  },
+  "semi-materials": {
+   "ticker": "Q",
+   "cap": 21470842880,
+   "runnerUp": {
+    "ticker": "ENTG",
+    "cap": 20597440512
+   },
+   "members": 10,
+   "withCap": 10
+  },
+  "hydrogen": {
+   "ticker": "BE",
+   "cap": 52674199552,
+   "runnerUp": {
+    "ticker": "PLUG",
+    "cap": 1412860544
+   },
+   "members": 4,
+   "withCap": 4
+  },
+  "ai-servers": {
+   "ticker": "DELL",
+   "cap": 185999638528,
+   "runnerUp": {
+    "ticker": "HPE",
+    "cap": 56010915840
+   },
+   "members": 12,
+   "withCap": 12
+  },
+  "data-protection": {
+   "ticker": "RBRK",
+   "cap": 22335574016,
+   "runnerUp": {
+    "ticker": "CVLT",
+    "cap": 6839357952
+   },
+   "members": 3,
+   "withCap": 3
+  },
+  "smart-meter": {
+   "ticker": "BMI",
+   "cap": 4389188608,
+   "runnerUp": {
+    "ticker": "ITRI",
+    "cap": 4300953600
+   },
+   "members": 2,
+   "withCap": 2
+  },
+  "gaming": {
+   "ticker": "NTES",
+   "cap": 69531770880,
+   "runnerUp": {
+    "ticker": "RBLX",
+    "cap": 51280863232
+   },
+   "members": 15,
+   "withCap": 15
+  },
+  "nuclear": {
+   "ticker": "CEG",
+   "cap": 85187706880,
+   "runnerUp": {
+    "ticker": "CCJ",
+    "cap": 27791360000
+   },
+   "members": 15,
+   "withCap": 15
+  },
+  "gpu-accelerators": {
+   "ticker": "NVDA",
+   "cap": 2861280002048,
+   "runnerUp": {
+    "ticker": "CBRS",
+    "cap": 26480076800
+   },
+   "members": 2,
+   "withCap": 2
+  },
+  "pc-peripherals": {
+   "ticker": "HPQ",
+   "cap": 24218142720,
+   "runnerUp": {
+    "ticker": "LOGI",
+    "cap": 12580722688
+   },
+   "members": 8,
+   "withCap": 8
+  },
+  "datacenter-ops": {
+   "ticker": "EQIX",
+   "cap": 100985905152,
+   "runnerUp": {
+    "ticker": "DLR",
+    "cap": 63442644992
+   },
+   "members": 9,
+   "withCap": 9
+  },
+  "electric-vehicles": {
+   "ticker": "TSLA",
+   "cap": 1447420887040,
+   "runnerUp": {
+    "ticker": "TM",
+    "cap": 245217558528
+   },
+   "members": 23,
+   "withCap": 23
+  },
+  "power-electronics": {
+   "ticker": "MPWR",
+   "cap": 62439133184,
+   "runnerUp": {
+    "ticker": "FPS",
+    "cap": 6368652288
+   },
+   "members": 5,
+   "withCap": 5
+  },
+  "foundry": {
+   "ticker": "TSM",
+   "cap": 1646238367744,
+   "runnerUp": {
+    "ticker": "UMC",
+    "cap": 30233944064
+   },
+   "members": 4,
+   "withCap": 4
+  },
+  "memory-chips": {
+   "ticker": "MU",
+   "cap": 843551277056,
+   "runnerUp": {
+    "ticker": "SKHY",
+    "cap": 828296527872
+   },
+   "members": 8,
+   "withCap": 8
+  },
+  "liquid-cooling": {
+   "ticker": "VRT",
+   "cap": 64774864896,
+   "runnerUp": {
+    "ticker": "NVT",
+    "cap": 17664284672
+   },
+   "members": 3,
+   "withCap": 3
+  },
+  "storage-systems": {
+   "ticker": "P",
+   "cap": 36235476992,
+   "runnerUp": {
+    "ticker": "NTAP",
+    "cap": 33165463552
+   },
+   "members": 3,
+   "withCap": 3
+  }
+ },
+ "changes": [
+  {
+   "at": "2026-12-15T14:38:05.416Z",
+   "level": "track",
+   "group": "semiconductors",
+   "groupZh": "半导体",
+   "groupEn": "Semiconductors",
+   "from": "TSM",
+   "to": "AVGO",
+   "fromCap": 1676268142592,
+   "toCap": 1704138113024
+  },
+  {
+   "at": "2026-12-15T14:38:05.416Z",
+   "level": "track",
+   "group": "storage",
+   "groupZh": "存储",
+   "groupEn": "Storage",
+   "from": "SKHY",
+   "to": "MU",
+   "fromCap": 875402100736,
+   "toCap": 873394339840
+  },
+  {
+   "at": "2026-12-15T14:38:05.416Z",
+   "level": "sub",
+   "group": "ecommerce-local",
+   "groupZh": "电商与本地生活",
+   "groupEn": "E-commerce & Local Services",
+   "track": "platform",
+   "from": "BABA",
+   "to": "SHOP",
+   "fromCap": 212480540672,
+   "toCap": 216637440000
+  },
+  {
+   "at": "2026-12-15T14:38:05.416Z",
+   "level": "sub",
+   "group": "memory-chips",
+   "groupZh": "存储芯片",
+   "groupEn": "Memory Chips",
+   "track": "storage",
+   "from": "SKHY",
+   "to": "MU",
+   "fromCap": 875402100736,
+   "toCap": 873394339840
+  },
+  {
+   "at": "2026-12-14T20:08:05.102Z",
+   "level": "sub",
+   "group": "ecommerce-local",
+   "groupZh": "电商与本地生活",
+   "groupEn": "E-commerce & Local Services",
+   "track": "platform",
+   "from": "SHOP",
+   "to": "BABA",
+   "fromCap": 212893646848,
+   "toCap": 212331167744
+  },
+  {
+   "at": "2026-12-14T18:38:05.379Z",
+   "level": "sub",
+   "group": "ecommerce-local",
+   "groupZh": "电商与本地生活",
+   "groupEn": "E-commerce & Local Services",
+   "track": "platform",
+   "from": "BABA",
+   "to": "SHOP",
+   "fromCap": 211907952640,
+   "toCap": 214617604096
+  },
+  {
+   "at": "2026-12-14T16:38:08.961Z",
+   "level": "track",
+   "group": "semiconductors",
+   "groupZh": "半导体",
+   "groupEn": "Semiconductors",
+   "from": "AVGO",
+   "to": "TSM",
+   "fromCap": 1734498451456,
+   "toCap": 1707698159616
+  },
+  {
+   "at": "2026-12-14T16:08:09.183Z",
+   "level": "track",
+   "group": "semiconductors",
+   "groupZh": "半导体",
+   "groupEn": "Semiconductors",
+   "from": "TSM",
+   "to": "AVGO",
+   "fromCap": 1725202432000,
+   "toCap": 1734498451456
+  },
+  {
+   "at": "2026-12-14T15:08:03.020Z",
+   "level": "track",
+   "group": "semiconductors",
+   "groupZh": "半导体",
+   "groupEn": "Semiconductors",
+   "from": "AVGO",
+   "to": "TSM",
+   "fromCap": 1740895158272,
+   "toCap": 1727285297152
+  },
+  {
+   "at": "2026-12-14T14:38:07.196Z",
+   "level": "track",
+   "group": "semiconductors",
+   "groupZh": "半导体",
+   "groupEn": "Semiconductors",
+   "from": "TSM",
+   "to": "AVGO",
+   "fromCap": 1716567015424,
+   "toCap": 1740895158272
+  },
+  {
+   "at": "2026-12-11T16:08:00.590Z",
+   "level": "sub",
+   "group": "quantum",
+   "groupZh": "量子计算",
+   "groupEn": "Quantum Computing",
+   "track": "frontier",
+   "from": "IONQ",
+   "to": "QNT",
+   "fromCap": 13618170880,
+   "toCap": 13558153216
+  },
+  {
+   "at": "2026-12-11T15:38:01.237Z",
+   "level": "track",
+   "group": "cloud-datacenter",
+   "groupZh": "云与数据中心",
+   "groupEn": "Cloud & Data Centers",
+   "from": "MSFT",
+   "to": "GOOGL",
+   "fromCap": 3252673052672,
+   "toCap": 3266945744896
+  },
+  {
+   "at": "2026-12-11T15:38:01.237Z",
+   "level": "sub",
+   "group": "cloud-platforms",
+   "groupZh": "云平台与服务",
+   "groupEn": "Cloud Platforms & Services",
+   "track": "cloud-datacenter",
+   "from": "MSFT",
+   "to": "GOOGL",
+   "fromCap": 3252673052672,
+   "toCap": 3266945744896
+  },
+  {
+   "at": "2026-12-11T15:08:00.477Z",
+   "level": "track",
+   "group": "cloud-datacenter",
+   "groupZh": "云与数据中心",
+   "groupEn": "Cloud & Data Centers",
+   "from": "GOOGL",
+   "to": "MSFT",
+   "fromCap": 3281883234304,
+   "toCap": 3252673052672
+  },
+  {
+   "at": "2026-12-11T15:08:00.477Z",
+   "level": "sub",
+   "group": "cloud-platforms",
+   "groupZh": "云平台与服务",
+   "groupEn": "Cloud Platforms & Services",
+   "track": "cloud-datacenter",
+   "from": "GOOGL",
+   "to": "MSFT",
+   "fromCap": 3281883234304,
+   "toCap": 3252673052672
+  },
+  {
+   "at": "2026-12-11T15:08:00.477Z",
+   "level": "sub",
+   "group": "quantum",
+   "groupZh": "量子计算",
+   "groupEn": "Quantum Computing",
+   "track": "frontier",
+   "from": "QNT",
+   "to": "IONQ",
+   "fromCap": 13199148032,
+   "toCap": 13201391616
+  },
+  {
+   "at": "2026-12-11T14:37:58.963Z",
+   "level": "sub",
+   "group": "quantum",
+   "groupZh": "量子计算",
+   "groupEn": "Quantum Computing",
+   "track": "frontier",
+   "from": "IONQ",
+   "to": "QNT",
+   "fromCap": 13895714816,
+   "toCap": 13199148032
+  },
+  {
+   "at": "2026-12-11T11:37:59.844Z",
+   "level": "track",
+   "group": "cloud-datacenter",
+   "groupZh": "云与数据中心",
+   "groupEn": "Cloud & Data Centers",
+   "from": "MSFT",
+   "to": "GOOGL",
+   "fromCap": 3959349575680,
+   "toCap": 3343722217472
+  },
+  {
+   "at": "2026-12-11T11:37:59.844Z",
+   "level": "sub",
+   "group": "cloud-platforms",
+   "groupZh": "云平台与服务",
+   "groupEn": "Cloud Platforms & Services",
+   "track": "cloud-datacenter",
+   "from": "MSFT",
+   "to": "GOOGL",
+   "fromCap": 3959349575680,
+   "toCap": 3343722217472
+  },
+  {
+   "at": "2026-12-11T11:37:59.844Z",
+   "level": "sub",
+   "group": "storage-systems",
+   "groupZh": "存储系统与设备",
+   "groupEn": "Storage Systems",
+   "track": "storage",
+   "from": "NTAP",
+   "to": "P",
+   "fromCap": 34567782400,
+   "toCap": 36348432384
+  },
+  {
+   "at": "2026-11-05T14:38:07.936Z",
+   "level": "sub",
+   "group": "storage-systems",
+   "groupZh": "存储系统与设备",
+   "groupEn": "Storage Systems",
+   "track": "storage",
+   "from": "P",
+   "to": "NTAP",
+   "fromCap": 37244809216,
+   "toCap": 35061776384
+  },
+  {
+   "at": "2026-11-03T05:08:06.170Z",
+   "level": "sub",
+   "group": "ev-charging",
+   "groupZh": "充电设施",
+   "groupEn": "EV Charging",
+   "track": "power-storage",
+   "from": "EVGO",
+   "to": "ADSE",
+   "fromCap": 581854080,
+   "toCap": 662388544
+  },
+  {
+   "at": "2026-11-02T14:38:10.218Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "JCI",
+   "to": "TT",
+   "fromCap": 90273644544,
+   "toCap": 91039670272
+  },
+  {
+   "at": "2026-11-02T14:38:10.218Z",
+   "level": "sub",
+   "group": "hvac",
+   "groupZh": "温控与精密空调",
+   "groupEn": "HVAC & Precision Cooling",
+   "track": "thermal",
+   "from": "JCI",
+   "to": "TT",
+   "fromCap": 90273644544,
+   "toCap": 91039670272
+  },
+  {
+   "at": "2026-10-31T01:03:49.922Z",
+   "level": "track",
+   "group": "cloud-datacenter",
+   "groupZh": "云与数据中心",
+   "groupEn": "Cloud & Data Centers",
+   "from": "GOOGL",
+   "to": "MSFT",
+   "fromCap": 3440352690176,
+   "toCap": 3875804807168
+  },
+  {
+   "at": "2026-10-31T01:03:49.922Z",
+   "level": "sub",
+   "group": "cloud-platforms",
+   "groupZh": "云平台与服务",
+   "groupEn": "Cloud Platforms & Services",
+   "track": "cloud-datacenter",
+   "from": "GOOGL",
+   "to": "MSFT",
+   "fromCap": 3440352690176,
+   "toCap": 3875804807168
+  },
+  {
+   "at": "2026-10-30T19:38:03.143Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "TT",
+   "to": "JCI",
+   "fromCap": 89805103104,
+   "toCap": 89710313472
+  },
+  {
+   "at": "2026-10-30T19:38:03.143Z",
+   "level": "sub",
+   "group": "hvac",
+   "groupZh": "温控与精密空调",
+   "groupEn": "HVAC & Precision Cooling",
+   "track": "thermal",
+   "from": "TT",
+   "to": "JCI",
+   "fromCap": 89805103104,
+   "toCap": 89710313472
+  },
+  {
+   "at": "2026-10-30T17:08:02.331Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "JCI",
+   "to": "TT",
+   "fromCap": 91303403520,
+   "toCap": 91114962944
+  },
+  {
+   "at": "2026-10-30T17:08:02.331Z",
+   "level": "sub",
+   "group": "hvac",
+   "groupZh": "温控与精密空调",
+   "groupEn": "HVAC & Precision Cooling",
+   "track": "thermal",
+   "from": "JCI",
+   "to": "TT",
+   "fromCap": 91303403520,
+   "toCap": 91114962944
+  },
+  {
+   "at": "2026-10-29T20:08:06.765Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "VRT",
+   "to": "JCI",
+   "fromCap": 95271297024,
+   "toCap": 95852527616
+  },
+  {
+   "at": "2026-10-29T19:38:08.007Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "JCI",
+   "to": "VRT",
+   "fromCap": 95152898048,
+   "toCap": 95271297024
+  },
+  {
+   "at": "2026-10-29T19:38:08.007Z",
+   "level": "sub",
+   "group": "vertical-software",
+   "groupZh": "垂直行业软件",
+   "groupEn": "Vertical Software",
+   "track": "software",
+   "from": "VEEV",
+   "to": "ADSK",
+   "fromCap": 50354491392,
+   "toCap": 50410799104
+  },
+  {
+   "at": "2026-10-29T19:08:09.623Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "VRT",
+   "to": "JCI",
+   "fromCap": 95319425024,
+   "toCap": 95152898048
+  },
+  {
+   "at": "2026-10-29T18:07:59.415Z",
+   "level": "sub",
+   "group": "vertical-software",
+   "groupZh": "垂直行业软件",
+   "groupEn": "Vertical Software",
+   "track": "software",
+   "from": "ADSK",
+   "to": "VEEV",
+   "fromCap": 50533064704,
+   "toCap": 50470227968
+  },
+  {
+   "at": "2026-10-29T17:38:00.077Z",
+   "level": "sub",
+   "group": "vertical-software",
+   "groupZh": "垂直行业软件",
+   "groupEn": "Vertical Software",
+   "track": "software",
+   "from": "VEEV",
+   "to": "ADSK",
+   "fromCap": 50675040256,
+   "toCap": 50533064704
+  },
+  {
+   "at": "2026-10-29T14:37:55.413Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "JCI",
+   "to": "VRT",
+   "fromCap": 94677385216,
+   "toCap": 97177182208
+  },
+  {
+   "at": "2026-10-29T13:37:57.294Z",
+   "level": "track",
+   "group": "thermal",
+   "groupZh": "散热与液冷",
+   "groupEn": "Thermal & Cooling",
+   "from": "TT",
+   "to": "JCI",
+   "fromCap": 98673795072,
+   "toCap": 94786420736
+  },
+  {
+   "at": "2026-10-29T13:37:57.294Z",
+   "level": "sub",
+   "group": "transport-industrial",
+   "groupZh": "交通与工业",
+   "groupEn": "Transport & Industrials",
+   "track": "other-covered",
+   "from": "CAT",
+   "to": "GE",
+   "fromCap": 327922876416,
+   "toCap": 316570664960
+  },
+  {
+   "at": "2026-10-29T13:37:57.294Z",
+   "level": "sub",
+   "group": "hvac",
+   "groupZh": "温控与精密空调",
+   "groupEn": "HVAC & Precision Cooling",
+   "track": "thermal",
+   "from": "TT",
+   "to": "JCI",
+   "fromCap": 98673795072,
+   "toCap": 94786420736
+  }
+ ]
+}

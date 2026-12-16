@@ -33,6 +33,7 @@ class UserDTO(BaseModel):
 class AuthMeResponse(BaseModel):
     authenticated: bool
     user: UserDTO | None = None
+    needs_bootstrap: bool = False
 
 
 class RegisterRequest(BaseModel):
@@ -87,18 +88,31 @@ def _doc_to_user_dto(doc: dict[str, Any]) -> UserDTO:
 
 @router.get("/me", response_model=AuthMeResponse, operation_id="getAuthMe")
 async def get_auth_me(request: Request) -> AuthMeResponse:
-    claims = get_current_user_claims(request)
-    if not claims or not claims.get("sub"):
-        return AuthMeResponse(authenticated=False, user=None)
-
     mongo = getattr(request.app.state, "mongo", None)
-    if mongo is None:
-        return AuthMeResponse(authenticated=False, user=None)
+    needs_bootstrap = False
+    if mongo is not None:
+        needs_bootstrap = (await mongo.db["users"].count_documents({})) == 0
+
+    claims = get_current_user_claims(request)
+    if not claims or not claims.get("sub") or mongo is None:
+        return AuthMeResponse(
+            authenticated=False,
+            user=None,
+            needs_bootstrap=needs_bootstrap,
+        )
 
     doc = await mongo.db["users"].find_one({"_id": str(claims["sub"])})
     if not doc:
-        return AuthMeResponse(authenticated=False, user=None)
-    return AuthMeResponse(authenticated=True, user=_doc_to_user_dto(doc))
+        return AuthMeResponse(
+            authenticated=False,
+            user=None,
+            needs_bootstrap=needs_bootstrap,
+        )
+    return AuthMeResponse(
+        authenticated=True,
+        user=_doc_to_user_dto(doc),
+        needs_bootstrap=False,
+    )
 
 
 @router.post("/register", response_model=AuthMeResponse, operation_id="registerUser")
@@ -131,7 +145,11 @@ async def register_user(
     if existing:
         raise HTTPException(status_code=409, detail="用户名或邮箱已被注册")
 
+    is_first_user = (await mongo.db["users"].count_documents({})) == 0
     code = (body.invite_code or "").strip().upper()
+    if not is_first_user and not code:
+        raise HTTPException(status_code=400, detail="本站为邀请制，请输入邀请码")
+
     if code:
         invite = await mongo.db["invite_codes"].find_one({"code": code, "active": True})
         if not invite:
@@ -141,11 +159,10 @@ async def register_user(
         if used_count >= max_uses:
             raise HTTPException(status_code=400, detail="邀请码已达到使用上限")
         await mongo.db["invite_codes"].update_one(
-            {"_id": invite["_id"]},
+            {"code": code},
             {"$inc": {"used_count": 1}, "$set": {"last_used_at": utc_now()}},
         )
 
-    is_first_user = (await mongo.db["users"].count_documents({})) == 0
     role = "admin" if is_first_user else "member"
     user_id = f"usr_{uuid.uuid4().hex[:16]}"
     now = utc_now()

@@ -1,0 +1,196 @@
+{
+ "note": "赛道展示元数据（颜色/短名/大白话）与子赛道→产业链环节对应关系。公司归属唯一事实源是 data/taxonomy.json（扁平库）；本文件只管展示与环节映射。颜色取自全站轮盘令牌色系（--wheel-c1..c6 的中间调）。segment_ref: full=与产业链环节一一对应（继承 TAM/增速/毛利率）；part=合并环节拆出的一部分（不继承数字）；未声明=无对应环节。",
+ "tracks": {
+  "semiconductors": {
+   "color": "#3E74D6",
+   "short_zh": "半导体",
+   "short_en": "Semis",
+   "plain_zh": "一切 AI 芯片的起点：设计图先在晶圆厂变成真芯片，靠的是设备厂卖的机器和材料。这一层是整条链的源头，它一停摆，后面全停摆。",
+   "plain_en": "Where every AI chip begins: designs become real silicon in foundries, using machines and materials from equipment makers. If this layer stops, everything downstream stops."
+  },
+  "ai-compute": {
+   "color": "#7156D6",
+   "short_zh": "AI 算力",
+   "short_en": "AI Compute",
+   "plain_zh": "真正干计算活的一层：GPU 和各类 AI 加速芯片在这里诞生，算力云公司再把这些芯片租出去、按小时卖。这一层是整条链的心脏，跳得最快也最贵。",
+   "plain_en": "The layer that does the actual computing: GPUs and AI accelerators are made here, and compute clouds rent them out by the hour. It is the heart of the chain — the fastest-beating and the priciest."
+  },
+  "optical-network": {
+   "color": "#1E8A94",
+   "short_zh": "光互连",
+   "short_en": "Optics & Net",
+   "plain_zh": "数据中心里成千上万台机器要互相传数据，靠的就是光：光模块、激光器和交换机决定数据跑多快。芯片再强，数据传不动也白搭。",
+   "plain_en": "Thousands of machines inside a data center talk to each other through light: optical modules, lasers and switches decide how fast data moves. The strongest chip is wasted if the data cannot flow."
+  },
+  "software": {
+   "color": "#C2438F",
+   "short_zh": "软件",
+   "short_en": "Software",
+   "plain_zh": "把算力打包成服务的软件与平台层：云厂商把机房、芯片和软件租给全世界，AI 公司在上面训练和运行模型。圆盘里先收了超大规模云这一块，更多软件公司随分类库扩容补进来。",
+   "plain_en": "The software and platform layer that packages compute into services: cloud providers rent out data centers, chips and software to the world, and AI companies train and run models on top. The wheel starts with the hyperscalers; more software names arrive as the taxonomy grows."
+  },
+  "hardware": {
+   "color": "#5F748E",
+   "short_zh": "硬件",
+   "short_en": "Hardware",
+   "plain_zh": "把芯片、内存和光模块装成一台台能干活的机器——AI 服务器与整机。模型跑得快不快，一半看芯片，另一半看整机怎么搭、怎么交付。",
+   "plain_en": "The layer that assembles chips, memory and optics into working machines — AI servers and systems. How fast a model runs depends as much on the box as on the silicon inside it."
+  },
+  "cloud-datacenter": {
+   "color": "#5B8AD6",
+   "short_zh": "云计算",
+   "short_en": "Cloud",
+   "plain_zh": "云厂商和数据中心运营商：把算力和机房租给别人用，是 AI 扩张里最直接掏钱的一方——盖楼、买芯片、拉电，全从这里出。",
+   "plain_en": "Cloud providers and data-center operators: they rent out compute and floor space, and they are the ones writing the checks in the AI build-out — buildings, chips and power all start here."
+  },
+  "storage": {
+   "color": "#2A7F76",
+   "short_zh": "存储",
+   "short_en": "Storage",
+   "plain_zh": "AI 训练要吞海量数据：存不下、喂不快，芯片就得干等。这一层管存储芯片（HBM 高带宽内存、闪存）和硬盘，是整条链的粮仓。",
+   "plain_en": "AI training devours data; if storage cannot hold it and feed it fast enough, the chips sit idle. This layer is the chain’s granary: HBM, flash memory and disk drives."
+  },
+  "power-storage": {
+   "color": "#C26C1D",
+   "short_zh": "电力储能",
+   "short_en": "Power",
+   "plain_zh": "AI 机房是吃电大户：先要有电厂发电，再要有配电和不断电系统，把电稳稳送到每一台机器。这一层管发电和供电两头。",
+   "plain_en": "AI data centers are power hogs: plants must generate the electricity, and distribution plus backup systems must deliver it steadily to every rack. This layer covers both ends — generation and delivery."
+  },
+  "thermal": {
+   "color": "#C25E3A",
+   "short_zh": "散热",
+   "short_en": "Cooling",
+   "plain_zh": "芯片跑起来热得烫手，热散不出去就得降速、甚至烧坏。这一层专门给机房降温：空调、液冷和各种温控设备，越算越热、越热越离不开它。",
+   "plain_en": "Chips run hot; if the heat cannot escape, they throttle down or burn out. This layer keeps data centers cool — air conditioning, liquid cooling and thermal equipment."
+  },
+  "grid": {
+   "color": "#B98A2E",
+   "short_zh": "电网",
+   "short_en": "Grid",
+   "plain_zh": "电从电厂到机房，中间隔着一张大电网。AI 用电暴涨，老电网要扩容、要升级，变压器和电网设备这些平时不起眼的环节，反而成了瓶颈。",
+   "plain_en": "Between the power plant and the data center sits the grid. AI’s power surge forces it to expand and modernize — transformers and grid equipment, normally invisible, have become the bottleneck."
+  },
+  "energy-infra": {
+   "color": "#A85B14",
+   "short_zh": "能源基建",
+   "short_en": "Energy Infra",
+   "plain_zh": "能源基建：核电、氢能和发电资产。数据中心再能算，也得先有电——这一层管的是电从哪来。",
+   "plain_en": "Energy infrastructure: nuclear, hydrogen and generation assets. However much compute gets built, it needs power first — this track is where the power comes from."
+  },
+  "robotics": {
+   "color": "#8B74D6",
+   "short_zh": "机器人",
+   "short_en": "Robotics",
+   "plain_zh": "机器人与自动化：工厂里的机械臂、机器视觉、仓储机器人和无人机，把人力活变成机器活。",
+   "plain_en": "Robots and automation: factory arms, machine vision, warehouse robots and drones — turning manual work into machine work."
+  },
+  "frontier": {
+   "color": "#5A48B8",
+   "short_zh": "前沿科技",
+   "short_en": "Frontier",
+   "plain_zh": "量子计算、太空这类还在早期的前沿方向：想象空间大，但离大规模赚钱还远，先看懂、别当成已经兑现的故事。",
+   "plain_en": "Quantum computing, space and other early frontiers: big imagination, far from large-scale earnings — filed here to understand, not to price as proven businesses."
+  },
+  "platform": {
+   "color": "#CE6BA6",
+   "short_zh": "互联网平台",
+   "short_en": "Platforms",
+   "plain_zh": "互联网平台：电商、社交、内容、金融科技和游戏。大家天天打开的 App，背后基本是这一层的公司在收钱。",
+   "plain_en": "Internet platforms: e-commerce, social, content, fintech and gaming. The apps people open every day mostly make money for companies in this track."
+  },
+  "other-covered": {
+   "color": "#7C8DA6",
+   "short_zh": "其他",
+   "short_en": "Others",
+   "plain_zh": "还没归进上面赛道、但本站已在跟踪的公司：医疗、消费零售、金融、交通工业等，先收进来，分类库扩容时再慢慢细分。它不是一个真赛道，所以总图圆盘上固定只画一小格、不按家数放大；点开后按 5 个子类一家不少地列全。",
+   "plain_en": "Companies this site tracks that do not fit the tracks above yet — healthcare, consumer, finance, transport and industrials; they will be split into finer tracks as the taxonomy expands. It is not a real track, so on the overview wheel it is drawn as one fixed small wedge rather than sized by its company count; click in and all of its companies are listed under 5 sub-groups, none left out."
+  }
+ },
+ "segment_ref": {
+  "semiconductors/foundry": {
+   "id": "foundry",
+   "scope": "full"
+  },
+  "semiconductors/semi-equipment": {
+   "id": "equipment",
+   "scope": "part"
+  },
+  "semiconductors/semi-materials": {
+   "id": "equipment",
+   "scope": "part"
+  },
+  "storage/memory-chips": {
+   "id": "memory",
+   "scope": "part"
+  },
+  "storage/storage-systems": {
+   "id": "memory",
+   "scope": "part"
+  },
+  "ai-compute/gpu-accelerators": {
+   "id": "compute",
+   "scope": "full"
+  },
+  "ai-compute/ai-servers": {
+   "id": "servers",
+   "scope": "full"
+  },
+  "ai-compute/compute-cloud": {
+   "id": "neocloud",
+   "scope": "part"
+  },
+  "optical-network/optical-modules": {
+   "id": "modules",
+   "scope": "full"
+  },
+  "optical-network/network-equipment": {
+   "id": "networking",
+   "scope": "full"
+  },
+  "optical-network/fiber-connect": {
+   "id": "networking",
+   "scope": "part"
+  },
+  "cloud-datacenter/cloud-platforms": {
+   "id": "hyperscale",
+   "scope": "full"
+  },
+  "cloud-datacenter/datacenter-ops": {
+   "id": "hyperscale",
+   "scope": "part"
+  },
+  "power-storage/solar": {
+   "id": "generation",
+   "scope": "part"
+  },
+  "power-storage/power-electronics": {
+   "id": "powercool",
+   "scope": "part"
+  },
+  "thermal/liquid-cooling": {
+   "id": "powercool",
+   "scope": "part"
+  },
+  "thermal/hvac": {
+   "id": "powercool",
+   "scope": "part"
+  },
+  "grid/transmission": {
+   "id": "powercool",
+   "scope": "part"
+  },
+  "grid/smart-meter": {
+   "id": "powercool",
+   "scope": "part"
+  },
+  "energy-infra/generation": {
+   "id": "generation",
+   "scope": "part"
+  },
+  "energy-infra/nuclear": {
+   "id": "generation",
+   "scope": "part"
+  }
+ }
+}

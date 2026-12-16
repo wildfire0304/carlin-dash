@@ -4,7 +4,7 @@ from typing import Any
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from carlin_dash.core.config import Settings, get_settings
 from carlin_dash.core.time import utc_now
@@ -68,3 +68,17 @@ def get_active_user_id(request: Request) -> str:
     if claims and isinstance(claims.get("sub"), str) and claims["sub"]:
         return str(claims["sub"])
     return "default"
+
+
+async def require_authenticated_user(request: Request) -> dict[str, Any]:
+    claims = get_current_user_claims(request)
+    if not claims or not claims.get("sub"):
+        raise HTTPException(status_code=401, detail="请先登录后再访问")
+    return claims
+
+
+async def require_admin_user(request: Request) -> dict[str, Any]:
+    claims = await require_authenticated_user(request)
+    if claims.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="仅超级管理员可访问")
+    return claims

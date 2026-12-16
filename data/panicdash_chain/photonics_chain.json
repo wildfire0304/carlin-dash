@@ -1,0 +1,228 @@
+[
+ {
+  "companies": [
+   "COHR",
+   "LITE",
+   "AAOI"
+  ],
+  "growth": {
+   "kind": "cagr",
+   "label_en": "Forecast CAGR, 2025–2032",
+   "label_zh": "2025–2032 年复合增速（CAGR）预测",
+   "source": "Global Info Research",
+   "source_date": "2026-08",
+   "value": "13.5%"
+  },
+  "id": "laser-chips",
+  "margin": null,
+  "name_en": "Laser Chips & Emitters",
+  "name_zh": "光芯片与激光器",
+  "plain_en": "The source of the whole optical chain: chips that turn electricity into laser light. AI data centers talk in light, and the light is born here — laser chips (EML, high-power CW) grown on small indium-phosphide (InP) wafers, then built into transceivers. Few players and slow capacity adds (a fab takes a year or two to ramp) make this the chain's tightest bottleneck: module makers queue for laser chips.",
+  "plain_zh": "整条光链的源头：把电信号变成激光的芯片。AI 机房之间传数据靠光，光就从这里出生——激光器芯片（EML、CW 大功率激光等）在一小片磷化铟（InP）晶圆上长出来，再装进光模块。这一段玩家少、扩产慢（一座厂从建到量产要一两年），是全行业公认最紧的瓶颈：下游模块厂排队等激光芯片。",
+  "tam": {
+   "label_en": "Global InP laser diode chip market, 2025",
+   "label_zh": "2025 年全球磷化铟（InP）激光二极管芯片市场",
+   "source": "Global Info Research",
+   "source_date": "2026-08",
+   "value_en": "$1.32B",
+   "value_zh": "$13 亿"
+  }
+ },
+ {
+  "companies": [
+   "VIAV",
+   "GLW",
+   "LITE"
+  ],
+  "growth": null,
+  "id": "components",
+  "margin": null,
+  "name_en": "Optical Components",
+  "name_zh": "光器件与组件",
+  "plain_en": "After the laser fires, the light still needs tidying before it travels: filters pick wavelengths, isolators block reflections, optical films and lenses shape the beam, and test gear verifies every stage. Unit prices are modest but the craft is deep (thin-film coating, precision optics) — the invisible suppliers behind the module makers.",
+  "plain_zh": "激光发出来之后，还要被「收拾干净」才能上路：滤光片挑波长、隔离器防反射光捣乱、光学薄膜和透镜把光束整形，测试仪器负责在每个环节验货。这一段单价不高、技术却很吃功夫（薄膜镀层、精密光学），是模块厂背后的隐形供应商。",
+  "tam": null
+ },
+ {
+  "companies": [
+   "MRVL",
+   "CRDO",
+   "ALAB",
+   "MTSI",
+   "SMTC",
+   "MXL"
+  ],
+  "growth": {
+   "kind": "cagr",
+   "label_en": "Forecast CAGR, 2025–2034",
+   "label_zh": "2025–2034 年复合增速（CAGR）预测",
+   "source": "Dataintelo",
+   "source_date": "2026-10",
+   "value": "15.0%"
+  },
+  "id": "dsp",
+  "margin": null,
+  "name_en": "Signal-Chain Chips (DSP / Driver / TIA)",
+  "name_zh": "信号链电芯片（DSP / 驱动 / TIA）",
+  "plain_en": "Light hauls the distance; electronics translate and correct. As data enters or leaves a transceiver, DSP chips reshape, error-correct and PAM4-encode it; drivers push the laser while TIAs amplify the faint received signal back. Every doubling of line rate forces a new chip generation — the priciest silicon inside a module.",
+  "plain_zh": "光负责跑长途，电负责「翻译和纠错」：数据进出光模块时，先由 DSP（数字信号处理）芯片整形、纠错，再按 PAM4 格式编码；驱动器把激光推满，跨阻放大器（TIA）把收到的微弱光信号放大还原。速率每翻一倍，这一段的芯片就要重新设计一代，是光模块里单价最高的电芯片。",
+  "tam": {
+   "label_en": "Global PAM4 DSP chip market revenue, 2025",
+   "label_zh": "2025 年全球 PAM4 DSP 芯片市场收入",
+   "source": "Dataintelo",
+   "source_date": "2026-10",
+   "value_en": "$2.5B",
+   "value_zh": "$25 亿"
+  }
+ },
+ {
+  "companies": [
+   "COHR",
+   "LITE",
+   "AAOI",
+   "FN"
+  ],
+  "growth": {
+   "kind": "yoy",
+   "label_en": "YoY growth, 2025",
+   "label_zh": "2025 年同比增速",
+   "source": "LightCounting",
+   "source_date": "2026-03",
+   "value": "+50%"
+  },
+  "id": "modules",
+  "margin": null,
+  "name_en": "Optical Transceivers & Modules",
+  "name_zh": "光模块与光收发器",
+  "plain_en": "The chain's assembly line and shipping dock: laser chips, electronics and components packaged into palm-sized pluggable modules (800G, 1.6T) that slide into switches. One AI cluster network eats hundreds of thousands of them — the largest revenue pool in the chain, and the most volume-sensitive: cloud build-out speed sets its orders directly. Fabrinet assembles for the brands; the brands also build their high-end models in-house.",
+  "plain_zh": "全链条的「组装车间 + 出货口」：把激光芯片、电芯片、光器件封装成一个手掌大的可插拔模块（800G、1.6T），插进交换机就能用。一个 AI 集群的网络要用几十万只模块，这里是整条链金额最大、对出货量最敏感的一段——云厂商扩机房的速度，直接决定这一段的订单。代工厂 Fabrinet 替品牌厂组装，品牌厂自己也做高端型号。",
+  "tam": {
+   "label_en": "Global sales of optical transceivers & related products, 2025",
+   "label_zh": "2025 年全球光收发器及相关产品销售额",
+   "source": "LightCounting",
+   "source_date": "2026-03",
+   "value_en": "$23B+",
+   "value_zh": "$230 亿+"
+  }
+ },
+ {
+  "companies": [
+   "AVGO",
+   "MRVL",
+   "TSM",
+   "INTC"
+  ],
+  "growth": {
+   "kind": "cagr",
+   "label_en": "Module market CAGR to 2029",
+   "label_zh": "硅光模块市场复合增速（CAGR，至 2029 年）",
+   "source": "Yole Group",
+   "source_date": "2025",
+   "value": "45%"
+  },
+  "id": "silicon-photonics",
+  "margin": null,
+  "name_en": "Silicon Photonics",
+  "name_zh": "硅光集成",
+  "plain_en": "Printing optical paths straight onto silicon wafers — mass-produced like chips — instead of assembling discrete parts: costs fall with volume, and size and power shrink. Mainstream transceivers are steadily switching to silicon photonics; TSMC's COUPE platform and Broadcom, Marvell and Intel silicon-photonics chips lead the way. Optics, chip-ified.",
+  "plain_zh": "把原来要用一堆分立零件搭出来的光路，直接「印」到硅晶圆上，像印芯片一样批量生产——成本随出货量往下掉，体积和功耗也更小。现在主流光模块越来越多改用硅光方案；台积电的硅光平台（COUPE）和博通、美满、英特尔的硅光芯片是这条路的主力。说白了，就是光器件的「芯片化」。",
+  "tam": {
+   "label_en": "Silicon-photonics module market, 2029 (forecast)",
+   "label_zh": "2029 年硅光模块市场规模（预测）",
+   "source": "Yole Group",
+   "source_date": "2025",
+   "value_en": "$10.3B",
+   "value_zh": "$103 亿"
+  }
+ },
+ {
+  "companies": [
+   "NVDA",
+   "AVGO",
+   "MRVL",
+   "COHR"
+  ],
+  "growth": {
+   "kind": "volume",
+   "label_en": "CPO port shipments, 2030 (forecast)",
+   "label_zh": "2030 年 CPO 端口出货量（预测）",
+   "source": "LightCounting",
+   "source_date": "2025-12",
+   "value": "近 1 亿个",
+   "value_en": "~100M ports"
+  },
+  "id": "cpo",
+  "margin": null,
+  "name_en": "Co-Packaged Optics (CPO)",
+  "name_zh": "CPO 共封装光学",
+  "plain_en": "One step further: the optical engine is packaged right next to the switch chip, so signals travel only millimetres as electricity before turning to light — cutting power and signal loss sharply. The trade-off: a failed unit can't be hot-swapped like a pluggable, so CPO lands first inside switches and AI accelerators. Small volumes in 2026, ramping from 2027, is the current industry consensus.",
+  "plain_zh": "再往前一步：把光引擎直接封到交换芯片旁边，电信号只走几毫米就变成光，功耗和信号损耗都明显下降。代价是坏了不能像可插拔模块那样拔下来换，所以先在交换机、AI 加速卡这些整机场景落地。2026 年开始小批量、2027 年起放量，是目前行业的普遍预期。",
+  "tam": {
+   "label_en": "CPO market, 2030 (forecast; only ~$46M in 2024)",
+   "label_zh": "2030 年 CPO 市场规模（预测；2024 年仅约 0.46 亿美元）",
+   "source": "Yole Group",
+   "source_date": "2025",
+   "value_en": "$8.1B",
+   "value_zh": "$81 亿"
+  }
+ },
+ {
+  "companies": [
+   "GLW",
+   "APH",
+   "VISN"
+  ],
+  "growth": {
+   "kind": "cagr",
+   "label_en": "CAGR to 2035",
+   "label_zh": "复合增速（CAGR，至 2035 年）",
+   "source": "Reports and Data",
+   "source_date": "2025-12",
+   "value": "7.3%"
+  },
+  "id": "fiber",
+  "margin": null,
+  "name_en": "Fiber, Cable & Connectivity",
+  "name_zh": "光纤、光缆与连接",
+  "plain_en": "The road the light travels: glass strands thinner than hair. Multimode fiber covers short in-building runs, single-mode links buildings and cities, and connectors align two light paths at every joint — off by a hair and the signal dies. Corning invented optical fiber (Gorilla Glass is theirs too); Amphenol and Vistance handle connectors and cabling. Slow growth but steady: wherever the road goes, fiber is buried first.",
+  "plain_zh": "光走的路：比头发还细的玻璃丝。数据中心内部短距离用多模光纤，机房之间、城市之间用单模光纤，连接器负责在每一处接口把两段光路对准——差一根头发丝的宽度，信号就废了。康宁是光纤的发明者（手机的大猩猩玻璃也是它家），安费诺和 Vistance 做连接器与布线。这一段增速不快，但胜在稳：路修到哪里，光纤先埋到哪里。",
+  "tam": {
+   "label_en": "Global fiber optic cable market, 2025",
+   "label_zh": "2025 年全球光纤光缆市场",
+   "source": "Reports and Data",
+   "source_date": "2025-12",
+   "value_en": "$15.8B",
+   "value_zh": "$158 亿"
+  }
+ },
+ {
+  "companies": [
+   "CIEN",
+   "NOK",
+   "ANET",
+   "CSCO"
+  ],
+  "growth": {
+   "kind": "yoy",
+   "label_en": "YoY, 2025; direct DCI equipment purchases by cloud providers grew ~40%",
+   "label_zh": "2025 年同比；其中云厂商直采的数据中心互联（DCI）设备额增长近 40%",
+   "source": "Dell'Oro Group",
+   "source_date": "2026-02",
+   "value": "+10%"
+  },
+  "id": "transport",
+  "margin": null,
+  "name_en": "Optical Transport & Networking Systems",
+  "name_zh": "光传输与网络系统",
+  "plain_en": "Downstream integration: organising thousands of modules into a schedulable network. Switches route data between servers inside the building (Arista, Cisco); optical transport systems carry it between cities and oceans (Ciena, Nokia coherent systems). Boxes plus software plus services — a steadier margin structure than selling parts, and the purchase order cloud providers sign when they expand data-center interconnect (DCI).",
+  "plain_zh": "链条的下游总装：把成千上万只模块组织成一张能调度的网。交换机在机房里给服务器分发数据（Arista、思科），光传输系统把数据送出机房、跨城跨海（Ciena、诺基亚的相干光系统）。这一段卖的是整机 + 软件 + 服务，毛利结构比单卖零件稳，也是云厂商做「数据中心互联」（DCI）扩容时下单的整机口。",
+  "tam": {
+   "label_en": "Global optical transport equipment revenue, 2025",
+   "label_zh": "2025 年全球光传输设备市场收入",
+   "source": "Dell'Oro Group",
+   "source_date": "2026-02",
+   "value_en": "$16B",
+   "value_zh": "$160 亿"
+  }
+ }
+]

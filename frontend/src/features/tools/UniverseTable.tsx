@@ -17,7 +17,12 @@ import {
   volRatioTone,
 } from "@/features/tools/cells";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
-import { formatPrice, formatSignedPct, shouldShowExtSession } from "@/shared/lib/format";
+import {
+  formatPrice,
+  formatSignedPct,
+  getUsMarketSession,
+  shouldShowExtSession,
+} from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -596,13 +601,20 @@ export function UniverseTable({
   const visibleRows = rows.slice(0, visibleCount);
 
   const toggleSort = (key: SortKey) => {
-    if (sort === key) {
-      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
-      return;
-    }
     const option = SORT_OPTIONS.find((o) => o.key === key);
-    setSort(key);
-    setSortDir(option?.defaultDir ?? "desc");
+    const nextDir: "asc" | "desc" =
+      sort === key ? (sortDir === "desc" ? "asc" : "desc") : (option?.defaultDir ?? "desc");
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (key === "market_cap") p.delete("sort");
+        else p.set("sort", key);
+        if (nextDir === "desc") p.delete("dir");
+        else p.set("dir", nextDir);
+        return p;
+      },
+      { replace: true },
+    );
   };
 
   const sortProps = { current: sort, dir: sortDir, onSort: toggleSort };
@@ -1180,9 +1192,20 @@ export function UniverseTable({
                       </div>
                     </div>
                     <div className="text-right font-num shrink-0 space-y-1">
-                      <div className="text-[17px] font-semibold tracking-tight leading-none">
-                        ${formatPrice(item.price)}
-                      </div>
+                      {getUsMarketSession() !== "regular" &&
+                      !(
+                        item.ext_price !== null &&
+                        item.ext_price !== undefined &&
+                        shouldShowExtSession(item.ext_session)
+                      ) ? (
+                        <span className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[14px] font-semibold text-[var(--accent-warn)] leading-none">
+                          C{formatPrice(item.price)}
+                        </span>
+                      ) : (
+                        <div className="text-[17px] font-semibold tracking-tight leading-none">
+                          ${formatPrice(item.price)}
+                        </div>
+                      )}
                       <div>
                         <span
                           className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(item.change_pct)}`}

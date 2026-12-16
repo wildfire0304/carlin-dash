@@ -21,6 +21,7 @@ import {
   formatPrice,
   formatSignedPct,
   formatTimestampInTz,
+  getUsMarketSession,
   shouldShowExtSession,
 } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
@@ -45,7 +46,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 type FilterMode = "all" | "strong_trend" | "oversold" | "events";
 type GroupTab = "all" | WatchlistGroup;
@@ -153,23 +154,35 @@ export function WatchlistPage() {
     "oversold",
     "events",
   ]);
-  const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
+  const [, setSearchParams] = useSearchParams();
+  const [sortField] = useUrlParam<SortField>("sort", "change_pct", [
     "change_pct",
     "ret_1m_pct",
     "drawdown_52w_pct",
     "vol_ratio",
     "market_cap",
   ]);
-  const [sortDir, setSortDir] = useUrlParam<SortDir>("dir", "desc", ["asc", "desc"]);
+  const [sortDir] = useUrlParam<SortDir>("dir", "desc", ["asc", "desc"]);
   const [legendOpen, setLegendOpen] = useState(false);
 
+  const updateSort = (field: SortField, nextDir: SortDir) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (field === "change_pct") p.delete("sort");
+        else p.set("sort", field);
+        if (nextDir === "desc") p.delete("dir");
+        else p.set("dir", nextDir);
+        return p;
+      },
+      { replace: true },
+    );
+  };
+
   const toggleSort = (field: SortField, defaultDir: SortDir = "desc") => {
-    if (sortField === field) {
-      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
-    } else {
-      setSortField(field);
-      setSortDir(defaultDir);
-    }
+    const nextDir: SortDir =
+      sortField === field ? (sortDir === "desc" ? "asc" : "desc") : defaultDir;
+    updateSort(field, nextDir);
   };
 
   const renderSortIcon = (field: SortField) => {
@@ -725,8 +738,7 @@ export function WatchlistPage() {
                     key={key}
                     type="button"
                     onClick={() => {
-                      setSortField(key);
-                      setSortDir(key === "drawdown_52w_pct" ? "asc" : "desc");
+                      updateSort(key, key === "drawdown_52w_pct" ? "asc" : "desc");
                       setSortMenuOpen(false);
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
@@ -894,7 +906,21 @@ export function WatchlistPage() {
 
                         {/* Price + Extended Hours Pill */}
                         <td className="py-3 text-right font-num">
-                          <div className="font-medium text-sm">${formatPrice(item.price)}</div>
+                          {getUsMarketSession() !== "regular" &&
+                          !(
+                            item.ext_price !== null &&
+                            item.ext_price !== undefined &&
+                            shouldShowExtSession(item.ext_session)
+                          ) ? (
+                            <span
+                              title="盘前/盘后暂无成交，显示最近收盘价"
+                              className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)]"
+                            >
+                              C{formatPrice(item.price)}
+                            </span>
+                          ) : (
+                            <div className="font-medium text-sm">${formatPrice(item.price)}</div>
+                          )}
                           {item.ext_price !== null &&
                             item.ext_price !== undefined &&
                             shouldShowExtSession(item.ext_session) && (

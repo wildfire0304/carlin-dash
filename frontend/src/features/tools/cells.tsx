@@ -1,6 +1,11 @@
 import type { ScreenerItem } from "@/features/tools/api";
 import { Sparkline } from "@/shared/components/Sparkline";
-import { formatPrice, formatSignedPct, shouldShowExtSession } from "@/shared/lib/format";
+import {
+  formatPrice,
+  formatSignedPct,
+  getUsMarketSession,
+  shouldShowExtSession,
+} from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { ArrowDown, ArrowUp, ArrowUpDown, Star } from "lucide-react";
@@ -75,19 +80,33 @@ export function WatchStar({ symbol }: { symbol: string }) {
 }
 
 /**
- * 现价单元格（表格用）：现价 →（仅盘前/盘后时段显示）盘前/盘后报价条。
+ * 现价单元格（表格用）：
+ * - 盘中：显示现价 $xx
+ * - 盘前/盘后有成交：显示现价 + 盘前/盘后报价条
+ * - 盘前/盘后无成交：按 IBKR 风格显示黄底 Cxx（最近收盘价）
  */
 export function PriceCell({ item }: { item: ScreenerItem }) {
+  const isRegular = getUsMarketSession() === "regular";
   const hasExt =
     item.ext_price !== null &&
     item.ext_price !== undefined &&
     shouldShowExtSession(item.ext_session);
+  const showCloseFallback = !isRegular && !hasExt;
 
   return (
     <div className="text-right font-num whitespace-nowrap">
-      <div className="text-[13px] font-medium text-[var(--text-primary)] leading-tight">
-        ${formatPrice(item.price)}
-      </div>
+      {showCloseFallback ? (
+        <span
+          title="盘前/盘后暂无成交，显示最近收盘价"
+          className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)] leading-tight"
+        >
+          C{formatPrice(item.price)}
+        </span>
+      ) : (
+        <div className="text-[13px] font-medium text-[var(--text-primary)] leading-tight">
+          ${formatPrice(item.price)}
+        </div>
+      )}
       {hasExt && (
         <div className="mt-1 inline-flex flex-wrap items-center justify-end gap-1 rounded-[var(--radius-pill)] px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
           <span className="font-medium text-[var(--accent-warn)]">

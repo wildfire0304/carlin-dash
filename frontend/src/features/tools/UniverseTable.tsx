@@ -30,7 +30,8 @@ type PresetKey =
   | "below_ma50"
   | "deep_oversold";
 
-type ScopeKey = "all" | "core" | "etf" | "ai_chain" | "theme";
+type ScopeKey = "all" | "equity" | "etf";
+type LeaderKey = "all" | "only";
 type CapKey = "all" | "mega" | "large" | "mid" | "small";
 type MaDir = "any" | "above" | "below";
 type DdKey = "all" | "shallow" | "moderate" | "deep" | "crushed";
@@ -51,6 +52,7 @@ type SortKey =
 interface FilterState {
   preset: PresetKey;
   scope: ScopeKey;
+  leader: LeaderKey;
   aiStage: string;
   sector: string;
   cap: CapKey;
@@ -66,6 +68,7 @@ interface FilterState {
 const INITIAL_FILTERS: FilterState = {
   preset: "all",
   scope: "all",
+  leader: "all",
   aiStage: "all",
   sector: "all",
   cap: "all",
@@ -91,11 +94,9 @@ const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[]
 ];
 
 const SCOPES: { key: ScopeKey; label: string }[] = [
-  { key: "all", label: "全池正股" },
-  { key: "core", label: "核心龙头" },
-  { key: "etf", label: "核心 ETF" },
-  { key: "ai_chain", label: "AI 产业链" },
-  { key: "theme", label: "主题赛道" },
+  { key: "all", label: "全池" },
+  { key: "equity", label: "正股" },
+  { key: "etf", label: "ETF" },
 ];
 
 // Mirrors backend `domain/taxonomy.py`: curated seed keys are bare, GICS fallbacks
@@ -202,17 +203,19 @@ function matchesPreset(item: ScreenerItem, preset: PresetKey): boolean {
 }
 
 function matchesScope(item: ScreenerItem, f: FilterState): boolean {
-  if (f.scope === "etf") return Boolean(item.is_etf);
-  if (item.is_etf) return false;
-  if (f.scope === "core") return item.is_core_leader;
-  if (f.scope === "ai_chain") {
+  if (f.scope === "etf" && !item.is_etf) return false;
+  if (f.scope === "equity" && item.is_etf) return false;
+  if (f.leader === "only" && !item.is_core_leader) return false;
+  if (f.aiStage !== "all") {
     if (!item.ai_chain_stage_key) return false;
-    return f.aiStage === "all" || item.ai_chain_stage_key === f.aiStage;
+    if (f.aiStage !== "any_ai" && item.ai_chain_stage_key !== f.aiStage) return false;
   }
-  if (f.scope === "theme") {
-    if (f.sector === UNCLASSIFIED_SECTOR) return !item.sector_key;
-    if (!item.sector_key) return false;
-    return f.sector === "all" || item.sector_key === f.sector;
+  if (f.sector !== "all") {
+    if (f.sector === UNCLASSIFIED_SECTOR) {
+      if (item.sector_key) return false;
+    } else if (item.sector_key !== f.sector) {
+      return false;
+    }
   }
   return true;
 }
@@ -404,7 +407,10 @@ export function UniverseTable({
   const filters: FilterState = useMemo(
     () => ({
       preset: (searchParams.get("preset") as PresetKey) ?? INITIAL_FILTERS.preset,
-      scope: (searchParams.get("scope") as ScopeKey) ?? INITIAL_FILTERS.scope,
+      scope: ["all", "equity", "etf"].includes(searchParams.get("scope") ?? "")
+        ? (searchParams.get("scope") as ScopeKey)
+        : INITIAL_FILTERS.scope,
+      leader: (searchParams.get("leader") as LeaderKey) ?? INITIAL_FILTERS.leader,
       aiStage: searchParams.get("aiStage") ?? INITIAL_FILTERS.aiStage,
       sector: searchParams.get("sector") ?? INITIAL_FILTERS.sector,
       cap: (searchParams.get("cap") as CapKey) ?? INITIAL_FILTERS.cap,
@@ -506,6 +512,8 @@ export function UniverseTable({
     return {
       preset: bucket(PRESETS, "preset"),
       scope: bucket(SCOPES, "scope"),
+      leaderOnly: apply({ leader: "only" }),
+      anyAi: apply({ aiStage: "any_ai" }),
       cap: bucket(CAP_BUCKETS, "cap"),
       dd: bucket(DD_BUCKETS, "dd"),
       vol: bucket(VOL_BUCKETS, "vol"),
@@ -602,7 +610,14 @@ export function UniverseTable({
                   <button
                     key={s.key}
                     type="button"
-                    onClick={() => patch({ scope: s.key, aiStage: "all", sector: "all" })}
+                    onClick={() =>
+                      patch({
+                        scope: s.key,
+                        ...(s.key === "etf"
+                          ? { leader: "all", aiStage: "all", sector: "all" }
+                          : {}),
+                      })
+                    }
                     className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1 ${
                       active
                         ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
@@ -665,98 +680,120 @@ export function UniverseTable({
         {/* Row 2: Linear-style compact dropdown filters + match count */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex flex-wrap items-center gap-1.5">
-            {filters.scope === "ai_chain" && (
-              <FilterDropdown
-                label="产业链"
-                activeLabel={aiStageActiveLabel}
-                isOpen={openMenu === "aiStage"}
-                onToggle={() => setOpenMenu((m) => (m === "aiStage" ? null : "aiStage"))}
-                onClear={() => patch({ aiStage: "all" })}
-              >
-                <DropdownOption
-                  label="全部环节"
-                  selected={filters.aiStage === "all"}
-                  onClick={() => {
-                    patch({ aiStage: "all" });
-                    setOpenMenu(null);
-                  }}
-                />
-                {aiStages.map((stage) => (
-                  <DropdownOption
-                    key={stage.key}
-                    label={stage.label}
-                    count={stage.count}
-                    selected={filters.aiStage === stage.key}
-                    onClick={() => {
-                      patch({ aiStage: stage.key });
-                      setOpenMenu(null);
-                    }}
-                  />
-                ))}
-              </FilterDropdown>
-            )}
+            {filters.scope !== "etf" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => patch({ leader: filters.leader === "only" ? "all" : "only" })}
+                  className={`h-7 px-2.5 rounded-lg border text-[11px] whitespace-nowrap transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                    filters.leader === "only"
+                      ? "border-[var(--accent-brand)]/40 bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  }`}
+                >
+                  <span>核心龙头</span>
+                  <span className="font-num text-[10px] opacity-75">{facetCounts.leaderOnly}</span>
+                </button>
 
-            {filters.scope === "theme" && (
-              <FilterDropdown
-                label="赛道"
-                activeLabel={sectorActiveLabel}
-                isOpen={openMenu === "sector"}
-                onToggle={() => setOpenMenu((m) => (m === "sector" ? null : "sector"))}
-                onClear={() => patch({ sector: "all" })}
-              >
-                <div className="max-h-72 overflow-y-auto space-y-0.5">
+                <FilterDropdown
+                  label="赛道"
+                  activeLabel={sectorActiveLabel}
+                  isOpen={openMenu === "sector"}
+                  onToggle={() => setOpenMenu((m) => (m === "sector" ? null : "sector"))}
+                  onClear={() => patch({ sector: "all" })}
+                >
+                  <div className="max-h-72 overflow-y-auto space-y-0.5">
+                    <DropdownOption
+                      label="全部赛道"
+                      selected={filters.sector === "all"}
+                      onClick={() => {
+                        patch({ sector: "all" });
+                        setOpenMenu(null);
+                      }}
+                    />
+                    {curatedSectors.map((sec) => (
+                      <DropdownOption
+                        key={sec.key}
+                        label={sec.label}
+                        count={sec.count}
+                        selected={filters.sector === sec.key}
+                        onClick={() => {
+                          patch({ sector: sec.key });
+                          setOpenMenu(null);
+                        }}
+                      />
+                    ))}
+                    {gicsSectors.length > 0 && (
+                      <div className="pt-1 mt-1 border-t border-[var(--border-subtle)]">
+                        <div className="px-2.5 py-1 text-[10px] text-[var(--text-muted)]">
+                          GICS 大类
+                        </div>
+                        {gicsSectors.map((sec) => (
+                          <DropdownOption
+                            key={sec.key}
+                            label={sec.label}
+                            count={sec.count}
+                            selected={filters.sector === sec.key}
+                            onClick={() => {
+                              patch({ sector: sec.key });
+                              setOpenMenu(null);
+                            }}
+                          />
+                        ))}
+                        {unclassifiedSector && (
+                          <DropdownOption
+                            label="未分类"
+                            count={unclassifiedSector.count}
+                            selected={filters.sector === UNCLASSIFIED_SECTOR}
+                            onClick={() => {
+                              patch({ sector: UNCLASSIFIED_SECTOR });
+                              setOpenMenu(null);
+                            }}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </FilterDropdown>
+
+                <FilterDropdown
+                  label="产业链"
+                  activeLabel={filters.aiStage === "any_ai" ? "全部 AI 产业链" : aiStageActiveLabel}
+                  isOpen={openMenu === "aiStage"}
+                  onToggle={() => setOpenMenu((m) => (m === "aiStage" ? null : "aiStage"))}
+                  onClear={() => patch({ aiStage: "all" })}
+                >
                   <DropdownOption
-                    label="全部赛道"
-                    selected={filters.sector === "all"}
+                    label="不限"
+                    selected={filters.aiStage === "all"}
                     onClick={() => {
-                      patch({ sector: "all" });
+                      patch({ aiStage: "all" });
                       setOpenMenu(null);
                     }}
                   />
-                  {curatedSectors.map((sec) => (
+                  <DropdownOption
+                    label="全部 AI 产业链"
+                    count={facetCounts.anyAi}
+                    selected={filters.aiStage === "any_ai"}
+                    onClick={() => {
+                      patch({ aiStage: "any_ai" });
+                      setOpenMenu(null);
+                    }}
+                  />
+                  {aiStages.map((stage) => (
                     <DropdownOption
-                      key={sec.key}
-                      label={sec.label}
-                      count={sec.count}
-                      selected={filters.sector === sec.key}
+                      key={stage.key}
+                      label={stage.label}
+                      count={stage.count}
+                      selected={filters.aiStage === stage.key}
                       onClick={() => {
-                        patch({ sector: sec.key });
+                        patch({ aiStage: stage.key });
                         setOpenMenu(null);
                       }}
                     />
                   ))}
-                  {gicsSectors.length > 0 && (
-                    <div className="pt-1 mt-1 border-t border-[var(--border-subtle)]">
-                      <div className="px-2.5 py-1 text-[10px] text-[var(--text-muted)]">
-                        GICS 大类
-                      </div>
-                      {gicsSectors.map((sec) => (
-                        <DropdownOption
-                          key={sec.key}
-                          label={sec.label}
-                          count={sec.count}
-                          selected={filters.sector === sec.key}
-                          onClick={() => {
-                            patch({ sector: sec.key });
-                            setOpenMenu(null);
-                          }}
-                        />
-                      ))}
-                      {unclassifiedSector && (
-                        <DropdownOption
-                          label="未分类"
-                          count={unclassifiedSector.count}
-                          selected={filters.sector === UNCLASSIFIED_SECTOR}
-                          onClick={() => {
-                            patch({ sector: UNCLASSIFIED_SECTOR });
-                            setOpenMenu(null);
-                          }}
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-              </FilterDropdown>
+                </FilterDropdown>
+              </>
             )}
 
             <FilterDropdown

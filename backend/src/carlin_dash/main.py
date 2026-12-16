@@ -78,7 +78,11 @@ def _static_cache_control(path: str, content_type: str) -> str | None:
         return _IMMUTABLE_CACHE
     if path in ("/sw.js", "/manifest.webmanifest") or content_type.startswith("text/html"):
         return _REVALIDATE_CACHE
-    if path.startswith(("/brand/", "/icons/")) or path in ("/og-image.png", "/robots.txt"):
+    if path.startswith(("/brand/", "/icons/")) or path in (
+        "/favicon.svg",
+        "/og-image.png",
+        "/robots.txt",
+    ):
         return _DAILY_CACHE
     return None
 

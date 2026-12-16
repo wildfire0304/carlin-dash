@@ -12,6 +12,7 @@ def _make_dist(tmp_path: Path) -> Path:
     (dist / "brand").mkdir()
     (dist / "icons").mkdir()
     (dist / "index.html").write_text("<!doctype html><title>Carlin</title>", encoding="utf-8")
+    (dist / "favicon.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8")
     (dist / "sw.js").write_text("self.addEventListener('fetch', () => {});", encoding="utf-8")
     (dist / "manifest.webmanifest").write_text("{}", encoding="utf-8")
     (dist / "assets" / "index-abc123.js").write_text("console.log(1)", encoding="utf-8")
@@ -47,6 +48,10 @@ def test_static_cache_headers(tmp_path: Path) -> None:
         mark = client.get("/brand/carlin-mark.png")
         assert mark.status_code == 200
         assert mark.headers["cache-control"] == "public, max-age=86400"
+
+        favicon = client.get("/favicon.svg")
+        assert favicon.status_code == 200
+        assert favicon.headers["cache-control"] == "public, max-age=86400"
 
         health = client.get("/api/v1/health")
         assert health.status_code == 200

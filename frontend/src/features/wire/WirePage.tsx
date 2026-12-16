@@ -38,17 +38,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 type WireTab = "feed" | "alerts";
-type FeedFilter =
-  | "all"
-  | "important"
-  | "watchlist"
-  | "sec_8k"
-  | "macro"
-  | "earnings"
-  | "rating"
-  | "mover"
-  | "bullish"
-  | "bearish";
+type CategoryFilter = "all" | "macro" | "earnings" | "sec_8k" | "rating_mover";
 
 const CATEGORY_LABEL: Record<WireItem["category"], string> = {
   macro: "宏观",
@@ -86,18 +76,15 @@ export function WirePage() {
   const [searchParams] = useSearchParams();
 
   const [activeTab, setActiveTab] = useUrlParam<WireTab>("tab", "feed", ["feed", "alerts"]);
-  const [filter, setFilter] = useUrlParam<FeedFilter>("filter", "all", [
+  const [category, setCategory] = useUrlParam<CategoryFilter>("cat", "all", [
     "all",
-    "important",
-    "watchlist",
-    "sec_8k",
     "macro",
     "earnings",
-    "rating",
-    "mover",
-    "bullish",
-    "bearish",
+    "sec_8k",
+    "rating_mover",
   ]);
+  const [onlyWatchlist, setOnlyWatchlist] = useState(false);
+  const [onlyImportant, setOnlyImportant] = useState(false);
   const [searchQuery, setSearchQuery] = useUrlParam<string>("symbol", "");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [visibleCount, setVisibleCount] = useState(20);
@@ -142,79 +129,58 @@ export function WirePage() {
     item.category === "macro" ||
     item.category === "earnings";
 
+  const scopedItems = useMemo(() => {
+    return searchedItems.filter((item) => {
+      if (onlyWatchlist && !item.symbols.some((s) => watchlistSet.has(s))) return false;
+      if (onlyImportant && !isImportant(item)) return false;
+      return true;
+    });
+  }, [searchedItems, onlyWatchlist, onlyImportant, watchlistSet]);
+
   const counts = useMemo(() => {
     let important = 0;
     let watchlist = 0;
     let sec8k = 0;
     let macro = 0;
     let earnings = 0;
-    let rating = 0;
-    let mover = 0;
-    let bullish = 0;
-    let bearish = 0;
+    let ratingMover = 0;
     for (const item of searchedItems) {
-      if (
-        item.symbols.some((s) => watchlistSet.has(s)) ||
-        item.category === "sec_8k" ||
-        item.category === "macro" ||
-        item.category === "earnings"
-      ) {
-        important += 1;
-      }
+      if (isImportant(item)) important += 1;
       if (item.symbols.some((s) => watchlistSet.has(s))) watchlist += 1;
+    }
+    for (const item of scopedItems) {
       if (item.category === "sec_8k") sec8k += 1;
       if (item.category === "macro") macro += 1;
       if (item.category === "earnings") earnings += 1;
-      if (item.category === "rating") rating += 1;
-      if (item.category === "mover") mover += 1;
-      if (item.sentiment === "bullish") bullish += 1;
-      if (item.sentiment === "bearish") bearish += 1;
+      if (item.category === "rating" || item.category === "mover") ratingMover += 1;
     }
     return {
-      all: searchedItems.length,
+      all: scopedItems.length,
       important,
       watchlist,
       sec_8k: sec8k,
       macro,
       earnings,
-      rating,
-      mover,
-      bullish,
-      bearish,
+      rating_mover: ratingMover,
     };
-  }, [searchedItems, watchlistSet]);
+  }, [searchedItems, scopedItems, watchlistSet]);
 
   const filteredItems = useMemo(() => {
-    return searchedItems.filter((item) => {
-      switch (filter) {
-        case "important":
-          return (
-            item.symbols.some((s) => watchlistSet.has(s)) ||
-            item.category === "sec_8k" ||
-            item.category === "macro" ||
-            item.category === "earnings"
-          );
-        case "watchlist":
-          return item.symbols.some((s) => watchlistSet.has(s));
+    return scopedItems.filter((item) => {
+      switch (category) {
         case "sec_8k":
           return item.category === "sec_8k";
         case "macro":
           return item.category === "macro";
         case "earnings":
           return item.category === "earnings";
-        case "rating":
-          return item.category === "rating";
-        case "mover":
-          return item.category === "mover";
-        case "bullish":
-          return item.sentiment === "bullish";
-        case "bearish":
-          return item.sentiment === "bearish";
+        case "rating_mover":
+          return item.category === "rating" || item.category === "mover";
         default:
           return true;
       }
     });
-  }, [searchedItems, filter, watchlistSet]);
+  }, [scopedItems, category]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleCount),
@@ -249,17 +215,12 @@ export function WirePage() {
     });
   };
 
-  const filterPills: { key: FeedFilter; label: string; count: number }[] = [
+  const categoryTabs: { key: CategoryFilter; label: string; count: number }[] = [
     { key: "all", label: "全部", count: counts.all },
-    { key: "important", label: "重要精选", count: counts.important },
-    { key: "watchlist", label: "仅自选", count: counts.watchlist },
-    { key: "sec_8k", label: "SEC 8-K", count: counts.sec_8k },
     { key: "macro", label: "宏观", count: counts.macro },
     { key: "earnings", label: "财报", count: counts.earnings },
-    { key: "rating", label: "评级", count: counts.rating },
-    { key: "mover", label: "异动", count: counts.mover },
-    { key: "bullish", label: "偏多", count: counts.bullish },
-    { key: "bearish", label: "偏空", count: counts.bearish },
+    { key: "sec_8k", label: "SEC 8-K", count: counts.sec_8k },
+    { key: "rating_mover", label: "评级与异动", count: counts.rating_mover },
   ];
 
   return (
@@ -321,24 +282,44 @@ export function WirePage() {
 
       {activeTab === "feed" ? (
         <div className="space-y-4">
-          {/* Search + Filter Pills */}
+          {/* Orthogonal Filter Toolbar: Category Tabs | Watchlist & Important Toggles | Search */}
           <SurfaceCard
             padding="sm"
             className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between"
           >
-            <div className="flex flex-wrap items-center gap-1">
-              {filterPills.map((pill) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentedTabs
+                size="sm"
+                value={category}
+                onChange={(k) => {
+                  setCategory(k);
+                  setVisibleCount(20);
+                }}
+                items={categoryTabs}
+              />
+              <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)]" />
+              <div className="flex items-center gap-1.5">
                 <FilterPill
-                  key={pill.key}
-                  label={pill.label}
-                  count={pill.count}
-                  active={filter === pill.key}
+                  mode="multi"
+                  label="仅自选"
+                  count={counts.watchlist}
+                  active={onlyWatchlist}
                   onClick={() => {
-                    setFilter(pill.key);
+                    setOnlyWatchlist((v) => !v);
                     setVisibleCount(20);
                   }}
                 />
-              ))}
+                <FilterPill
+                  mode="multi"
+                  label="只看重要"
+                  count={counts.important}
+                  active={onlyImportant}
+                  onClick={() => {
+                    setOnlyImportant((v) => !v);
+                    setVisibleCount(20);
+                  }}
+                />
+              </div>
             </div>
 
             <SearchInput
@@ -349,35 +330,32 @@ export function WirePage() {
             />
           </SurfaceCard>
 
-          {/* Timeline Feed */}
+          {/* Swiss Precision Feed List */}
           {feedQuery.isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <Skeleton className="h-5 w-24" />
-              {Array.from({ length: 5 }).map((_, i) => (
-                <SurfaceCard key={`wire-sk-${i.toString()}`} padding="sm" className="space-y-2.5">
-                  <div className="flex items-center justify-between">
+            <SurfaceCard padding="none" className="divide-y divide-[var(--border-subtle)]" >
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={`wire-sk-${i.toString()}`} className="flex gap-4 px-4 py-3.5" aria-busy="true">
+                  <Skeleton className="h-3.5 w-11 shrink-0" />
+                  <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-2">
-                      <Skeleton className="h-3.5 w-20" />
-                      <Skeleton className="h-4 w-14" />
-                      <Skeleton className="h-4 w-10" />
+                      <Skeleton className="h-3.5 w-14" />
+                      <Skeleton className="h-3.5 w-12" />
                     </div>
-                    <Skeleton className="h-3.5 w-10" />
+                    <Skeleton className="h-4 w-11/12" />
                   </div>
-                  <Skeleton className="h-4 w-11/12" />
-                  <Skeleton className="h-4 w-3/4" />
-                </SurfaceCard>
+                </div>
               ))}
-            </div>
+            </SurfaceCard>
           ) : visibleItems.length === 0 ? (
             <SurfaceCard className="py-10 text-center text-xs text-[var(--text-muted)]">
-              当前筛选条件下暂无快讯记录，可点击右上角「立即同步」拉取最新数据。
+              当前筛选条件下暂无快讯记录，可放宽筛选或点击右上角「立即同步」拉取最新数据。
             </SurfaceCard>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {groupedTimeline.map((group) => (
-                <section key={group.label} className="space-y-2.5">
-                  <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg-canvas)]/90 py-1 backdrop-blur-sm">
-                    <span className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-0.5 font-num text-xs font-semibold text-[var(--text-primary)]">
+                <SurfaceCard key={group.label} padding="none" className="overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 px-4 py-2">
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
                       {group.label}
                     </span>
                     <span className="font-num text-[11px] text-[var(--text-muted)]">
@@ -385,137 +363,144 @@ export function WirePage() {
                     </span>
                   </div>
 
-                  <div className="relative space-y-2.5 pl-4 before:absolute before:bottom-2 before:left-1.5 before:top-2 before:w-px before:bg-[var(--border-subtle)]">
+                  <div className="divide-y divide-[var(--border-subtle)]">
                     {group.items.map((item) => {
                       const isSec = item.source === "sec_8k";
                       const hasWatch = item.symbols.some((s) => watchlistSet.has(s));
-                      const highlightBorder = hasWatch
-                        ? "border-l-2 border-l-[var(--accent-warn)]"
-                        : isSec
-                          ? "border-l-2 border-l-[var(--accent-brand)]"
-                          : item.category === "macro"
-                            ? "border-l-2 border-l-[var(--accent-secondary)]"
-                            : "";
-
                       const optionFlow = parseOptionFlowText(item.text);
                       const { headline, body } = splitHeadlineAndBody(item.text);
-                      const isLong = body.length > 130 || body.split("\n").length > 3;
+                      const isLong = body.length > 140 || body.split("\n").length > 3;
                       const expanded = expandedIds.has(item.external_id);
-                      const imp = isImportant(item);
+                      const fullTs = formatTimestampInTz(item.published_at, timezone);
+                      const hmOnly = fullTs.includes(" ") ? fullTs.split(" ").pop() : fullTs;
+
+                      const tagLabel = optionFlow
+                        ? "期权异动"
+                        : isSec
+                          ? "SEC 8-K"
+                          : CATEGORY_LABEL[item.category] ?? "快讯";
+                      const tagTone = isSec
+                        ? "brand"
+                        : item.category === "macro"
+                          ? "secondary"
+                          : "neutral";
 
                       return (
                         <article
                           key={item.external_id}
-                          className={`relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${highlightBorder}`}
+                          className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)] sm:flex-row sm:gap-4"
                         >
-                          <span
-                            className={`absolute -left-[13px] top-5 h-2 w-2 rounded-full ring-2 ring-[var(--bg-canvas)] ${
-                              hasWatch
-                                ? "bg-[var(--accent-warn)]"
-                                : imp
-                                  ? "bg-[var(--accent-brand)]"
-                                  : "bg-[var(--text-muted)]/50"
-                            }`}
-                          />
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-num text-[11px] text-[var(--text-muted)]">
-                                {formatTimestampInTz(item.published_at, timezone)}
-                              </span>
-                              <Badge tone={isSec ? "brand" : "neutral"}>
-                                {optionFlow ? "期权异动" : isSec ? "SEC 8-K" : "市场快讯"}
-                              </Badge>
-                              {!optionFlow && (
-                                <Badge tone={item.category === "macro" ? "secondary" : "neutral"}>
-                                  {CATEGORY_LABEL[item.category]}
-                                </Badge>
-                              )}
-                              {optionFlow?.side && <Badge tone="neutral">{optionFlow.side}</Badge>}
-                              {item.sentiment === "bullish" && <Badge tone="up">偏多</Badge>}
-                              {item.sentiment === "bearish" && <Badge tone="down">偏空</Badge>}
-                            </div>
-
-                            {item.url && item.source !== "bubbleseek" && (
-                              <a
-                                href={item.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
-                              >
-                                原文
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            )}
+                          {/* Left Time Rail */}
+                          <div className="flex items-center gap-1.5 sm:w-14 sm:shrink-0 sm:pt-0.5">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                                hasWatch ? "bg-[var(--accent-warn)]" : "bg-transparent"
+                              }`}
+                              title={hasWatch ? "命中自选股" : undefined}
+                            />
+                            <span
+                              className="font-num text-[11px] text-[var(--text-muted)]"
+                              title={fullTs}
+                            >
+                              {hmOnly}
+                            </span>
                           </div>
 
-                          {optionFlow ? (
-                            <OptionFlowCard flow={optionFlow} />
-                          ) : (
-                            <div className="mt-2 space-y-1">
-                              <div
-                                className={`text-sm leading-snug text-[var(--text-primary)] ${
-                                  body ? "font-semibold" : ""
-                                }`}
-                              >
-                                {headline}
+                          {/* Main Content Column */}
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge tone={tagTone}>{tagLabel}</Badge>
+                                {optionFlow?.side && <Badge tone="neutral">{optionFlow.side}</Badge>}
+                                {!optionFlow &&
+                                  item.symbols.slice(0, 5).map((sym) => {
+                                    const inWatchlist = watchlistSet.has(sym);
+                                    return (
+                                      <Link
+                                        key={sym}
+                                        to={`/stock/${sym}?tab=news`}
+                                        className={`font-num text-[11px] font-semibold transition-colors hover:underline ${
+                                          inWatchlist
+                                            ? "text-[var(--accent-warn)]"
+                                            : "text-[var(--accent-brand)]"
+                                        }`}
+                                      >
+                                        ${sym}
+                                      </Link>
+                                    );
+                                  })}
+                                {item.sentiment === "bullish" && (
+                                  <span className="text-[11px] font-medium text-[var(--up)]">
+                                    偏多
+                                  </span>
+                                )}
+                                {item.sentiment === "bearish" && (
+                                  <span className="text-[11px] font-medium text-[var(--down)]">
+                                    偏空
+                                  </span>
+                                )}
                               </div>
-                              {body && (
-                                <div>
-                                  <p
-                                    className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-muted)] ${
-                                      isLong && !expanded ? "line-clamp-3" : ""
-                                    }`}
-                                  >
-                                    {body}
-                                  </p>
-                                  {isLong && (
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleExpand(item.external_id)}
-                                      className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
-                                    >
-                                      {expanded ? (
-                                        <>
-                                          收起 <ChevronUp className="h-3 w-3" />
-                                        </>
-                                      ) : (
-                                        <>
-                                          展开全文 <ChevronDown className="h-3 w-3" />
-                                        </>
-                                      )}
-                                    </button>
-                                  )}
-                                </div>
+
+                              {item.url && item.source !== "bubbleseek" && (
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
+                                >
+                                  原文
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
                               )}
                             </div>
-                          )}
 
-                          {!optionFlow && item.symbols.length > 0 && (
-                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                              {item.symbols.map((sym) => {
-                                const inWatchlist = watchlistSet.has(sym);
-                                return (
-                                  <Link
-                                    key={sym}
-                                    to={`/stock/${sym}?tab=news`}
-                                    className={`inline-flex items-center rounded-md border px-2 py-0.5 font-num text-[11px] font-medium transition-colors hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)] ${
-                                      inWatchlist
-                                        ? "border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
-                                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-primary)]"
-                                    }`}
-                                  >
-                                    ${sym}
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          )}
+                            {optionFlow ? (
+                              <OptionFlowCard flow={optionFlow} />
+                            ) : (
+                              <div className="space-y-1">
+                                <div
+                                  className={`text-[13px] leading-snug text-[var(--text-primary)] ${
+                                    body ? "font-semibold" : "font-medium"
+                                  }`}
+                                >
+                                  {headline}
+                                </div>
+                                {body && (
+                                  <div>
+                                    <p
+                                      className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-secondary)] ${
+                                        isLong && !expanded ? "line-clamp-2" : ""
+                                      }`}
+                                    >
+                                      {body}
+                                    </p>
+                                    {isLong && (
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleExpand(item.external_id)}
+                                        className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
+                                      >
+                                        {expanded ? (
+                                          <>
+                                            收起 <ChevronUp className="h-3 w-3" />
+                                          </>
+                                        ) : (
+                                          <>
+                                            展开全文 <ChevronDown className="h-3 w-3" />
+                                          </>
+                                        )}
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </article>
                       );
                     })}
                   </div>
-                </section>
+                </SurfaceCard>
               ))}
 
               <InfiniteScrollSentinel

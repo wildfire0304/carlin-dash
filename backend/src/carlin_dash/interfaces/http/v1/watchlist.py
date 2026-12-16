@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
+from carlin_dash.core.security import get_active_user_id
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.metrics import (
     MaStructure,
@@ -483,16 +484,17 @@ async def sync_watchlist_symbols(
         )
     )[:50]
     now = utc_now()
+    user_id = get_active_user_id(request)
     await mongo.db["user_watchlists"].delete_many(
-        {"user_id": "default", "symbol": {"$nin": clean}}
+        {"user_id": user_id, "symbol": {"$nin": clean}}
     )
     if clean:
         from pymongo import UpdateOne
 
         ops = [
             UpdateOne(
-                {"user_id": "default", "symbol": sym},
-                {"$set": {"user_id": "default", "symbol": sym, "updated_at": now}},
+                {"user_id": user_id, "symbol": sym},
+                {"$set": {"user_id": user_id, "symbol": sym, "updated_at": now}},
                 upsert=True,
             )
             for sym in clean

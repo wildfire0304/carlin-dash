@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from carlin_dash.interfaces.http.v1.admin import router as admin_router
+from carlin_dash.interfaces.http.v1.auth import router as auth_router
 from carlin_dash.interfaces.http.v1.calendar import router as calendar_router
 from carlin_dash.interfaces.http.v1.chips import router as chips_router
 from carlin_dash.interfaces.http.v1.dashboard import router as dashboard_router
@@ -22,3 +23,4 @@ api_v1_router.include_router(chips_router)
 api_v1_router.include_router(wire_router)
 api_v1_router.include_router(calendar_router)
 api_v1_router.include_router(admin_router)
+api_v1_router.include_router(auth_router)

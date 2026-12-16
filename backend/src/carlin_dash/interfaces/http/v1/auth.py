@@ -1,0 +1,230 @@
+import re
+import uuid
+from datetime import datetime
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
+
+from carlin_dash.core.config import get_settings
+from carlin_dash.core.security import (
+    create_session_token,
+    get_active_user_id,
+    get_current_user_claims,
+    hash_password,
+    verify_password,
+)
+from carlin_dash.core.time import ensure_utc, utc_now
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9_.\-\u4e00-\u9fff]{2,32}$")
+
+
+class UserDTO(BaseModel):
+    id: str
+    username: str
+    email: str | None = None
+    role: str = "member"
+    created_at: datetime
+
+
+class AuthMeResponse(BaseModel):
+    authenticated: bool
+    user: UserDTO | None = None
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=32)
+    password: str = Field(min_length=6, max_length=128)
+    email: str | None = None
+    invite_code: str | None = None
+
+
+class LoginRequest(BaseModel):
+    account: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class LogoutResponse(BaseModel):
+    ok: bool
+
+
+class UserWatchlistResponse(BaseModel):
+    symbols: list[str]
+
+
+def _set_session_cookie(response: Response, user_id: str, username: str, role: str) -> None:
+    cfg = get_settings()
+    token = create_session_token(user_id=user_id, username=username, role=role, settings=cfg)
+    response.set_cookie(
+        key=cfg.session_cookie_name,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=(cfg.app_env == "production"),
+        max_age=cfg.session_ttl_days * 86400,
+        path="/",
+    )
+
+
+def _doc_to_user_dto(doc: dict[str, Any]) -> UserDTO:
+    raw_email = doc.get("email")
+    visible_email = (
+        str(raw_email)
+        if doc.get("has_email") and isinstance(raw_email, str)
+        else None
+    )
+    return UserDTO(
+        id=str(doc["_id"]),
+        username=str(doc["username"]),
+        email=visible_email,
+        role=str(doc.get("role", "member")),
+        created_at=ensure_utc(doc["created_at"]) or utc_now(),
+    )
+
+
+@router.get("/me", response_model=AuthMeResponse, operation_id="getAuthMe")
+async def get_auth_me(request: Request) -> AuthMeResponse:
+    claims = get_current_user_claims(request)
+    if not claims or not claims.get("sub"):
+        return AuthMeResponse(authenticated=False, user=None)
+
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        return AuthMeResponse(authenticated=False, user=None)
+
+    doc = await mongo.db["users"].find_one({"_id": str(claims["sub"])})
+    if not doc:
+        return AuthMeResponse(authenticated=False, user=None)
+    return AuthMeResponse(authenticated=True, user=_doc_to_user_dto(doc))
+
+
+@router.post("/register", response_model=AuthMeResponse, operation_id="registerUser")
+async def register_user(
+    request: Request,
+    response: Response,
+    body: RegisterRequest,
+) -> AuthMeResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    username = body.username.strip()
+    if not _USERNAME_RE.match(username):
+        raise HTTPException(
+            status_code=400,
+            detail="用户名需为 2-32 位字母、数字、中文或 _.-",
+        )
+    username_lower = username.lower()
+
+    raw_email = (body.email or "").strip().lower()
+    has_email = bool(raw_email)
+    if has_email and "@" not in raw_email:
+        raise HTTPException(status_code=400, detail="邮箱格式不正确")
+    stored_email = raw_email if has_email else f"{username_lower}@users.carlin.local"
+
+    existing = await mongo.db["users"].find_one(
+        {"$or": [{"username_lower": username_lower}, {"email": stored_email}]}
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail="用户名或邮箱已被注册")
+
+    code = (body.invite_code or "").strip().upper()
+    if code:
+        invite = await mongo.db["invite_codes"].find_one({"code": code, "active": True})
+        if not invite:
+            raise HTTPException(status_code=400, detail="邀请码无效或已停用")
+        max_uses = int(invite.get("max_uses", 1))
+        used_count = int(invite.get("used_count", 0))
+        if used_count >= max_uses:
+            raise HTTPException(status_code=400, detail="邀请码已达到使用上限")
+        await mongo.db["invite_codes"].update_one(
+            {"_id": invite["_id"]},
+            {"$inc": {"used_count": 1}, "$set": {"last_used_at": utc_now()}},
+        )
+
+    is_first_user = (await mongo.db["users"].count_documents({})) == 0
+    role = "admin" if is_first_user else "member"
+    user_id = f"usr_{uuid.uuid4().hex[:16]}"
+    now = utc_now()
+
+    doc = {
+        "_id": user_id,
+        "username": username,
+        "username_lower": username_lower,
+        "email": stored_email,
+        "has_email": has_email,
+        "password_hash": hash_password(body.password),
+        "role": role,
+        "invite_code": code or None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    try:
+        await mongo.db["users"].insert_one(doc)
+    except DuplicateKeyError as exc:
+        raise HTTPException(status_code=409, detail="用户名或邮箱已被注册") from exc
+
+    _set_session_cookie(response, user_id=user_id, username=username, role=role)
+    return AuthMeResponse(authenticated=True, user=_doc_to_user_dto(doc))
+
+
+@router.post("/login", response_model=AuthMeResponse, operation_id="loginUser")
+async def login_user(
+    request: Request,
+    response: Response,
+    body: LoginRequest,
+) -> AuthMeResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    account = body.account.strip().lower()
+    if not account:
+        raise HTTPException(status_code=400, detail="请输入用户名或邮箱")
+
+    doc = await mongo.db["users"].find_one(
+        {
+            "$or": [
+                {"username_lower": account},
+                {"username": body.account.strip()},
+                {"email": account},
+            ]
+        }
+    )
+    if not doc or not verify_password(body.password, str(doc.get("password_hash", ""))):
+        raise HTTPException(status_code=401, detail="账号或密码错误")
+
+    user_dto = _doc_to_user_dto(doc)
+    _set_session_cookie(
+        response, user_id=user_dto.id, username=user_dto.username, role=user_dto.role
+    )
+    return AuthMeResponse(authenticated=True, user=user_dto)
+
+
+@router.post("/logout", response_model=LogoutResponse, operation_id="logoutUser")
+async def logout_user(response: Response) -> LogoutResponse:
+    cfg = get_settings()
+    response.delete_cookie(key=cfg.session_cookie_name, path="/")
+    return LogoutResponse(ok=True)
+
+
+@router.get(
+    "/watchlist",
+    response_model=UserWatchlistResponse,
+    operation_id="getAuthWatchlist",
+)
+async def get_auth_watchlist(request: Request) -> UserWatchlistResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    user_id = get_active_user_id(request)
+    cursor = mongo.db["user_watchlists"].find(
+        {"user_id": user_id},
+        {"symbol": 1},
+    ).sort("updated_at", 1)
+    symbols = [str(d["symbol"]) async for d in cursor if d.get("symbol")]
+    return UserWatchlistResponse(symbols=symbols)

@@ -530,6 +530,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Auth Me */
+    get: operations["getAuthMe"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register User */
+    post: operations["registerUser"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login User */
+    post: operations["loginUser"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Logout User */
+    post: operations["logoutUser"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/watchlist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Auth Watchlist */
+    get: operations["getAuthWatchlist"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -702,6 +787,12 @@ export interface components {
       candles_30d: components["schemas"]["MiniCandleDTO"][];
       /** As Of Date */
       as_of_date: string;
+    };
+    /** AuthMeResponse */
+    AuthMeResponse: {
+      /** Authenticated */
+      authenticated: boolean;
+      user?: components["schemas"]["UserDTO"] | null;
     };
     /** BarDTO */
     BarDTO: {
@@ -1189,6 +1280,18 @@ export interface components {
      * @enum {string}
      */
     JobStatus: "running" | "succeeded" | "failed" | "degraded";
+    /** LoginRequest */
+    LoginRequest: {
+      /** Account */
+      account: string;
+      /** Password */
+      password: string;
+    };
+    /** LogoutResponse */
+    LogoutResponse: {
+      /** Ok */
+      ok: boolean;
+    };
     /** MacroMetricDTO */
     MacroMetricDTO: {
       /** Series Id */
@@ -1367,6 +1470,17 @@ export interface components {
       debt_to_equity?: number | null;
       /** Trailing Eps */
       trailing_eps?: number | null;
+    };
+    /** RegisterRequest */
+    RegisterRequest: {
+      /** Username */
+      username: string;
+      /** Password */
+      password: string;
+      /** Email */
+      email?: string | null;
+      /** Invite Code */
+      invite_code?: string | null;
     };
     /** RevenueTrendPointDTO */
     RevenueTrendPointDTO: {
@@ -1980,6 +2094,30 @@ export interface components {
       triggered: boolean;
       /** Message */
       message: string;
+    };
+    /** UserDTO */
+    UserDTO: {
+      /** Id */
+      id: string;
+      /** Username */
+      username: string;
+      /** Email */
+      email?: string | null;
+      /**
+       * Role
+       * @default member
+       */
+      role: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** UserWatchlistResponse */
+    UserWatchlistResponse: {
+      /** Symbols */
+      symbols: string[];
     };
     /** ValidationError */
     ValidationError: {
@@ -3173,6 +3311,132 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getAuthMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthMeResponse"];
+        };
+      };
+    };
+  };
+  registerUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthMeResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  loginUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoginRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthMeResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  logoutUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogoutResponse"];
+        };
+      };
+    };
+  };
+  getAuthWatchlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserWatchlistResponse"];
         };
       };
     };

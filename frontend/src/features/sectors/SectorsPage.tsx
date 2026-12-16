@@ -11,7 +11,12 @@ import {
   useSectorsWorkspace,
 } from "@/features/sectors/api";
 import { Sparkline } from "@/shared/components/Sparkline";
-import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import {
+  formatPrice,
+  formatSignedPct,
+  getUsMarketSession,
+  shouldShowExtSession,
+} from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
@@ -607,13 +612,31 @@ export function SectorsPage() {
                         </div>
                       </td>
                       <td className="py-2.5 text-right font-num">
-                        <div>${formatPrice(c.price)}</div>
-                        {c.ext_session && c.ext_change_pct != null && (
-                          <div className={`text-[10px] ${pctTextClass(c.ext_change_pct)}`}>
-                            {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
-                            {formatSignedPct(c.ext_change_pct)}
-                          </div>
-                        )}
+                        {(() => {
+                          const hasExt =
+                            shouldShowExtSession(c.ext_session) && c.ext_change_pct != null;
+                          const showCloseFallback = getUsMarketSession() !== "regular" && !hasExt;
+                          return (
+                            <>
+                              {showCloseFallback ? (
+                                <span
+                                  title="盘前/盘后暂无成交，显示最近收盘价"
+                                  className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)]"
+                                >
+                                  C{formatPrice(c.price)}
+                                </span>
+                              ) : (
+                                <div>${formatPrice(c.price)}</div>
+                              )}
+                              {hasExt && (
+                                <div className={`text-[10px] ${pctTextClass(c.ext_change_pct)}`}>
+                                  {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
+                                  {formatSignedPct(c.ext_change_pct)}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 text-right font-num">
                         <span
@@ -707,18 +730,35 @@ export function SectorsPage() {
                     onClick={() => navigate(`/stock/${c.symbol}`)}
                     className="cursor-pointer text-right font-num shrink-0"
                   >
-                    <div className="text-sm font-medium">${formatPrice(c.price)}</div>
-                    <span
-                      className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(c.change_pct)}`}
-                    >
-                      {formatSignedPct(c.change_pct)}
-                    </span>
-                    {c.ext_session && c.ext_change_pct != null && (
-                      <div className={`text-[10px] mt-0.5 ${pctTextClass(c.ext_change_pct)}`}>
-                        {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
-                        {formatSignedPct(c.ext_change_pct)}
-                      </div>
-                    )}
+                    {(() => {
+                      const hasExt =
+                        shouldShowExtSession(c.ext_session) && c.ext_change_pct != null;
+                      const showCloseFallback = getUsMarketSession() !== "regular" && !hasExt;
+                      return (
+                        <>
+                          {showCloseFallback ? (
+                            <span className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)]">
+                              C{formatPrice(c.price)}
+                            </span>
+                          ) : (
+                            <div className="text-sm font-medium">${formatPrice(c.price)}</div>
+                          )}
+                          <div>
+                            <span
+                              className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(c.change_pct)}`}
+                            >
+                              {formatSignedPct(c.change_pct)}
+                            </span>
+                          </div>
+                          {hasExt && (
+                            <div className={`text-[10px] mt-0.5 ${pctTextClass(c.ext_change_pct)}`}>
+                              {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
+                              {formatSignedPct(c.ext_change_pct)}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </button>
                 </div>
               );

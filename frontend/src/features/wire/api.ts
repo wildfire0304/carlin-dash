@@ -138,3 +138,43 @@ export function useWireAlertLogs() {
     meta: { persist: true },
   });
 }
+
+export interface WireTweetItem {
+  external_id: string;
+  author_name: string;
+  author_handle: string;
+  author_avatar: string;
+  text: string;
+  summary_cn: string;
+  symbols: string[];
+  sentiment: "bullish" | "bearish" | "neutral";
+  url: string;
+  media_urls: string[];
+  published_at: string;
+  received_at: string;
+}
+
+export interface WireTweetsResponse {
+  total_items: number;
+  authors: string[];
+  items: WireTweetItem[];
+}
+
+export function useWireTweets(options?: { limit?: number; refetchIntervalMs?: number | false }) {
+  const limit = options?.limit ?? 200;
+  return useQuery({
+    queryKey: ["wire", "tweets", limit],
+    queryFn: async () => {
+      const res = await fetch(`/api/v1/wire/tweets?limit=${limit}`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to load tweets (${res.status})`);
+      }
+      return (await res.json()) as WireTweetsResponse;
+    },
+    staleTime: 20_000,
+    refetchInterval: options?.refetchIntervalMs ?? false,
+    refetchOnWindowFocus: false,
+  });
+}

@@ -1,6 +1,7 @@
 import { OptionFlowCard, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import {
   type WireItem,
+  type WireTweetItem,
   useSyncWireFeed,
   useTestWireAlert,
   useTriggerWireDigest,
@@ -8,6 +9,7 @@ import {
   useWireAlertConfig,
   useWireAlertLogs,
   useWireFeed,
+  useWireTweets,
 } from "@/features/wire/api";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatTimestampInTz } from "@/shared/lib/format";
@@ -25,10 +27,13 @@ import {
 } from "@/shared/ui";
 import {
   Bell,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   ExternalLink,
+  MessageSquareText,
   Radio,
   RefreshCw,
   Send,
@@ -37,7 +42,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-type WireTab = "feed" | "alerts";
+type WireTab = "feed" | "tweets" | "alerts";
 type CategoryFilter = "all" | "macro" | "earnings" | "sec_8k" | "rating_mover";
 
 const CATEGORY_LABEL: Record<WireItem["category"], string> = {
@@ -75,7 +80,11 @@ function splitHeadlineAndBody(text: string): { headline: string; body: string } 
 export function WirePage() {
   const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useUrlParam<WireTab>("tab", "feed", ["feed", "alerts"]);
+  const [activeTab, setActiveTab] = useUrlParam<WireTab>("tab", "feed", [
+    "feed",
+    "tweets",
+    "alerts",
+  ]);
   const [category, setCategory] = useUrlParam<CategoryFilter>("cat", "all", [
     "all",
     "macro",
@@ -83,8 +92,10 @@ export function WirePage() {
     "sec_8k",
     "rating_mover",
   ]);
-  const [onlyWatchlist, setOnlyWatchlist] = useState(false);
-  const [onlyImportant, setOnlyImportant] = useState(false);
+  const [wlParam, setWlParam] = useUrlParam<"0" | "1">("wl", "0", ["0", "1"]);
+  const [impParam, setImpParam] = useUrlParam<"0" | "1">("imp", "0", ["0", "1"]);
+  const onlyWatchlist = wlParam === "1";
+  const onlyImportant = impParam === "1";
   const [searchQuery, setSearchQuery] = useUrlParam<string>("symbol", "");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [visibleCount, setVisibleCount] = useState(20);
@@ -101,6 +112,10 @@ export function WirePage() {
     limit: 300,
     refetchIntervalMs: activeTab === "feed" && autoRefresh ? 60_000 : false,
     refresh: autoRefresh,
+  });
+  const tweetsQuery = useWireTweets({
+    limit: 200,
+    refetchIntervalMs: activeTab === "tweets" && autoRefresh ? 30_000 : false,
   });
   const syncMutation = useSyncWireFeed();
 
@@ -238,6 +253,12 @@ export function WirePage() {
               icon: <Radio className="h-3.5 w-3.5" />,
             },
             {
+              key: "tweets",
+              label: "推文速览",
+              count: tweetsQuery.data?.total_items ?? 0,
+              icon: <MessageSquareText className="h-3.5 w-3.5" />,
+            },
+            {
               key: "alerts",
               label: "告警与推送",
               icon: <Bell className="h-3.5 w-3.5" />,
@@ -305,7 +326,7 @@ export function WirePage() {
                   count={counts.watchlist}
                   active={onlyWatchlist}
                   onClick={() => {
-                    setOnlyWatchlist((v) => !v);
+                    setWlParam(onlyWatchlist ? "0" : "1");
                     setVisibleCount(20);
                   }}
                 />
@@ -315,7 +336,7 @@ export function WirePage() {
                   count={counts.important}
                   active={onlyImportant}
                   onClick={() => {
-                    setOnlyImportant((v) => !v);
+                    setImpParam(onlyImportant ? "0" : "1");
                     setVisibleCount(20);
                   }}
                 />
@@ -512,8 +533,331 @@ export function WirePage() {
             </div>
           )}
         </div>
+      ) : activeTab === "tweets" ? (
+        <TweetsOverviewTab
+          items={tweetsQuery.data?.items ?? []}
+          isLoading={tweetsQuery.isLoading}
+          onlyWatchlist={onlyWatchlist}
+          onToggleWatchlist={() => setWlParam(onlyWatchlist ? "0" : "1")}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          onRefresh={() => tweetsQuery.refetch()}
+        />
       ) : (
         <AlertsConfigTab />
+      )}
+    </div>
+  );
+}
+
+function TweetsOverviewTab({
+  items,
+  isLoading,
+  onlyWatchlist,
+  onToggleWatchlist,
+  searchQuery,
+  onSearchChange,
+  onRefresh,
+}: {
+  items: WireTweetItem[];
+  isLoading: boolean;
+  onlyWatchlist: boolean;
+  onToggleWatchlist: () => void;
+  searchQuery: string;
+  onSearchChange: (val: string) => void;
+  onRefresh: () => void;
+}) {
+  const timezone = usePreferencesStore((s) => s.timezone);
+  const watchlistSymbols = useWatchlistStore((s) => s.symbols);
+  const watchlistSet = useMemo(
+    () => new Set(watchlistSymbols.map((s) => s.toUpperCase())),
+    [watchlistSymbols],
+  );
+  const [selectedAuthor, setSelectedAuthor] = useUrlParam<string>("author", "all");
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
+
+  const webhookUrl = `${window.location.origin}/api/v1/wire/webhook/tweets`;
+
+  const authorCounts = useMemo(() => {
+    const map = new Map<string, { handle: string; name: string; count: number }>();
+    for (const it of items) {
+      const key = it.author_handle || it.author_name;
+      const cur = map.get(key);
+      if (cur) cur.count += 1;
+      else map.set(key, { handle: key, name: it.author_name, count: 1 });
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((it) => {
+      if (selectedAuthor !== "all" && (it.author_handle || it.author_name) !== selectedAuthor) {
+        return false;
+      }
+      if (onlyWatchlist && !it.symbols.some((s) => watchlistSet.has(s))) {
+        return false;
+      }
+      if (
+        q &&
+        !it.text.toLowerCase().includes(q) &&
+        !it.summary_cn.toLowerCase().includes(q) &&
+        !it.author_name.toLowerCase().includes(q) &&
+        !it.author_handle.toLowerCase().includes(q) &&
+        !it.symbols.some((s) => s.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [items, selectedAuthor, onlyWatchlist, searchQuery, watchlistSet]);
+
+  const grouped = useMemo(() => {
+    const groups: { label: string; items: WireTweetItem[] }[] = [];
+    for (const it of filtered) {
+      const label = getDateGroupLabel(it.published_at);
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) last.items.push(it);
+      else groups.push({ label, items: [it] });
+    }
+    return groups;
+  }, [filtered]);
+
+  const handleCopyWebhook = () => {
+    void navigator.clipboard?.writeText(webhookUrl).catch(() => undefined);
+    setCopiedWebhook(true);
+    window.setTimeout(() => setCopiedWebhook(false), 1800);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Webhook Strip */}
+      <SurfaceCard
+        padding="sm"
+        className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+          <Badge tone="brand">Webhook</Badge>
+          <span className="text-[var(--text-secondary)]">Muse 推文推送地址：</span>
+          <code className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-num text-[11px] text-[var(--text-primary)] select-all truncate max-w-full">
+            POST {webhookUrl}
+          </code>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button size="sm" variant="secondary" onClick={handleCopyWebhook}>
+            {copiedWebhook ? (
+              <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            <span>{copiedWebhook ? "已复制地址" : "复制地址"}</span>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onRefresh} title="刷新推文">
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </SurfaceCard>
+
+      {/* Filter Bar */}
+      <SurfaceCard
+        padding="sm"
+        className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <FilterPill
+            label="全部大V"
+            count={items.length}
+            active={selectedAuthor === "all"}
+            onClick={() => setSelectedAuthor("all")}
+          />
+          {authorCounts.slice(0, 8).map((a) => (
+            <FilterPill
+              key={a.handle}
+              label={`@${a.handle}`}
+              count={a.count}
+              active={selectedAuthor === a.handle}
+              onClick={() => setSelectedAuthor(a.handle)}
+            />
+          ))}
+          <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)] mx-0.5" />
+          <FilterPill
+            mode="multi"
+            label="仅自选"
+            active={onlyWatchlist}
+            onClick={onToggleWatchlist}
+          />
+        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={onSearchChange}
+          placeholder="搜索大V / 代码 / 关键词..."
+          className="w-full shrink-0 lg:w-52"
+        />
+      </SurfaceCard>
+
+      {/* Tweet Stream */}
+      {isLoading ? (
+        <SurfaceCard padding="none" className="divide-y divide-[var(--border-subtle)]">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={`tw-sk-${i.toString()}`} className="flex gap-4 px-4 py-3.5">
+              <Skeleton className="h-3.5 w-11 shrink-0" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-4 w-11/12" />
+              </div>
+            </div>
+          ))}
+        </SurfaceCard>
+      ) : grouped.length === 0 ? (
+        <SurfaceCard className="py-10 text-center space-y-2">
+          <div className="text-xs font-medium text-[var(--text-primary)]">
+            {items.length === 0 ? "尚未收到推文转发" : "当前筛选条件下暂无匹配推文"}
+          </div>
+          {items.length === 0 && (
+            <p className="text-[11px] text-[var(--text-muted)] max-w-lg mx-auto leading-relaxed">
+              将上方 Webhook 地址配到 Muse 后，支持推送单条 JSON 或{" "}
+              <code className="font-num">{"{ items: [...] }"}</code> 批量数组（字段兼容{" "}
+              <code className="font-num">author / handle / text / summary_cn / url / symbols</code>
+              ），会自动提取 <code className="font-num">$NVDA</code> 代码并渲染在这里。
+            </p>
+          )}
+        </SurfaceCard>
+      ) : (
+        <div className="space-y-4">
+          {grouped.map((group) => (
+            <SurfaceCard key={group.label} padding="none" className="overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 px-4 py-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  {group.label}
+                </span>
+                <span className="font-num text-[11px] text-[var(--text-muted)]">
+                  {group.items.length} 条
+                </span>
+              </div>
+              <div className="divide-y divide-[var(--border-subtle)]">
+                {group.items.map((tw) => {
+                  const hasWatch = tw.symbols.some((s) => watchlistSet.has(s));
+                  const fullTs = formatTimestampInTz(tw.published_at, timezone);
+                  const hmOnly = fullTs.includes(" ") ? fullTs.split(" ").pop() : fullTs;
+                  const initial = (tw.author_name || tw.author_handle || "X").slice(0, 1).toUpperCase();
+                  return (
+                    <article
+                      key={tw.external_id}
+                      className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-[var(--bg-hover)] sm:flex-row sm:gap-4"
+                    >
+                      <div className="flex items-center gap-1.5 sm:w-14 sm:shrink-0 sm:pt-0.5">
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                            hasWatch ? "bg-[var(--accent-warn)]" : "bg-transparent"
+                          }`}
+                        />
+                        <span
+                          className="font-num text-[11px] text-[var(--text-muted)]"
+                          title={fullTs}
+                        >
+                          {hmOnly}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            {tw.author_avatar ? (
+                              <img
+                                src={tw.author_avatar}
+                                alt={tw.author_name}
+                                className="h-4 w-4 rounded-full object-cover shrink-0"
+                              />
+                            ) : (
+                              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[10px] font-semibold text-[var(--text-secondary)] shrink-0">
+                                {initial}
+                              </span>
+                            )}
+                            <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                              {tw.author_name}
+                            </span>
+                            {tw.author_handle && tw.author_handle !== tw.author_name && (
+                              <span className="font-num text-[11px] text-[var(--text-muted)]">
+                                @{tw.author_handle}
+                              </span>
+                            )}
+                            {tw.symbols.slice(0, 5).map((sym) => (
+                              <Link
+                                key={sym}
+                                to={`/stock/${sym}?tab=news`}
+                                className={`font-num text-[11px] font-semibold hover:underline ${
+                                  watchlistSet.has(sym)
+                                    ? "text-[var(--accent-warn)]"
+                                    : "text-[var(--accent-brand)]"
+                                }`}
+                              >
+                                ${sym}
+                              </Link>
+                            ))}
+                            {tw.sentiment === "bullish" && (
+                              <span className="text-[11px] font-medium text-[var(--up)]">偏多</span>
+                            )}
+                            {tw.sentiment === "bearish" && (
+                              <span className="text-[11px] font-medium text-[var(--down)]">偏空</span>
+                            )}
+                          </div>
+
+                          {tw.url && (
+                            <a
+                              href={tw.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
+                            >
+                              原推
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+
+                        {tw.summary_cn && tw.summary_cn !== tw.text && (
+                          <div className="text-[13px] font-medium leading-snug text-[var(--text-primary)]">
+                            {tw.summary_cn}
+                          </div>
+                        )}
+                        <p
+                          className={`whitespace-pre-line leading-relaxed ${
+                            tw.summary_cn && tw.summary_cn !== tw.text
+                              ? "text-xs text-[var(--text-secondary)]"
+                              : "text-[13px] text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {tw.text}
+                        </p>
+
+                        {tw.media_urls.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {tw.media_urls.map((img) => (
+                              <a
+                                key={img}
+                                href={img}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)]"
+                              >
+                                <img
+                                  src={img}
+                                  alt="tweet media"
+                                  className="h-24 w-auto object-cover"
+                                  loading="lazy"
+                                />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </SurfaceCard>
+          ))}
+        </div>
       )}
     </div>
   );

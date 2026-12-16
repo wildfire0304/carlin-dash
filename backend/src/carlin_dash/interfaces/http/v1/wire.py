@@ -1,11 +1,14 @@
 import asyncio
-from datetime import datetime, timedelta
+import hashlib
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from pymongo import UpdateOne
+
+from carlin_dash.core.config import get_settings
 
 from carlin_dash.adapters.notifiers.webhook import (
     WebhookSendResult,
@@ -37,6 +40,7 @@ from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/wire", tags=["wire"])
+public_router = APIRouter(prefix="/wire", tags=["wire"])
 _wire_sync_flight = Singleflight()
 
 WireSource = Literal["bubbleseek", "sec_8k", "yfinance"]
@@ -658,3 +662,274 @@ async def get_wire_alert_logs(request: Request) -> WireAlertLogsResponse:
         async for d in cursor
     ]
     return WireAlertLogsResponse(items=items)
+
+
+class WireTweetDTO(BaseModel):
+    external_id: str
+    author_name: str
+    author_handle: str
+    author_avatar: str = ""
+    text: str
+    summary_cn: str = ""
+    symbols: list[str] = Field(default_factory=list)
+    sentiment: WireSentiment = "neutral"
+    url: str = ""
+    media_urls: list[str] = Field(default_factory=list)
+    published_at: datetime
+    received_at: datetime
+
+
+class WireTweetsResponse(BaseModel):
+    total_items: int
+    authors: list[str]
+    items: list[WireTweetDTO]
+
+
+class WireTweetWebhookResponse(BaseModel):
+    ok: bool = True
+    received: int
+    upserted: int
+
+
+def _parse_tweet_datetime(raw: Any) -> datetime:
+    if isinstance(raw, datetime):
+        return ensure_utc(raw)
+    if isinstance(raw, (int, float)):
+        ts = float(raw)
+        if ts > 1e12:
+            ts /= 1000.0
+        try:
+            return datetime.fromtimestamp(ts, tz=UTC)
+        except (ValueError, OSError):
+            return utc_now()
+    if isinstance(raw, str) and raw.strip():
+        s = raw.strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        try:
+            return ensure_utc(datetime.fromisoformat(s))
+        except ValueError:
+            pass
+    return utc_now()
+
+
+def _normalize_tweet_payload(raw: dict[str, Any], now: datetime) -> dict[str, Any] | None:
+    text = str(
+        raw.get("text")
+        or raw.get("content")
+        or raw.get("full_text")
+        or raw.get("body")
+        or raw.get("title")
+        or ""
+    ).strip()
+    summary_cn = str(
+        raw.get("summary_cn")
+        or raw.get("translation")
+        or raw.get("text_cn")
+        or raw.get("summary")
+        or ""
+    ).strip()
+    if not text and not summary_cn:
+        return None
+    if not text:
+        text = summary_cn
+
+    author_obj = raw.get("author") if isinstance(raw.get("author"), dict) else {}
+    author_handle = str(
+        raw.get("author_handle")
+        or raw.get("handle")
+        or raw.get("screen_name")
+        or raw.get("username")
+        or author_obj.get("handle")
+        or author_obj.get("screen_name")
+        or author_obj.get("username")
+        or ""
+    ).strip().lstrip("@")
+    author_name = str(
+        raw.get("author_name")
+        or (raw.get("author") if isinstance(raw.get("author"), str) else "")
+        or author_obj.get("name")
+        or author_handle
+        or "未知大V"
+    ).strip()
+    if not author_handle:
+        author_handle = author_name
+    author_avatar = str(
+        raw.get("author_avatar")
+        or raw.get("avatar")
+        or author_obj.get("avatar")
+        or ""
+    ).strip()
+
+    url = str(raw.get("url") or raw.get("tweet_url") or raw.get("link") or "").strip()
+    raw_id = str(raw.get("external_id") or raw.get("tweet_id") or raw.get("id") or "").strip()
+    if raw_id:
+        ext_id = f"tweet-{raw_id}"
+    else:
+        digest = hashlib.sha256(f"{author_handle}|{url}|{text[:180]}".encode()).hexdigest()[:16]
+        ext_id = f"tweet-{digest}"
+
+    raw_syms = raw.get("symbols") or raw.get("tickers") or []
+    explicit_syms: list[str] = []
+    if isinstance(raw_syms, list):
+        explicit_syms = [str(s).strip().lstrip("$").upper() for s in raw_syms if str(s).strip()]
+    elif isinstance(raw_syms, str):
+        explicit_syms = [
+            s.strip().lstrip("$").upper() for s in raw_syms.split(",") if s.strip()
+        ]
+    inferred_syms = extract_symbols(f"{text}\n{summary_cn}")
+    symbols = sorted(set(explicit_syms + inferred_syms))[:10]
+
+    raw_sent = str(raw.get("sentiment") or "").lower().strip()
+    sentiment: WireSentiment = (
+        raw_sent
+        if raw_sent in ("bullish", "bearish", "neutral")
+        else classify_sentiment(f"{text}\n{summary_cn}")
+    )
+
+    raw_media = raw.get("media_urls") or raw.get("images") or []
+    media_urls = [str(u).strip() for u in raw_media if isinstance(u, str) and u.strip()][:6]
+
+    published_at = _parse_tweet_datetime(
+        raw.get("published_at") or raw.get("created_at") or raw.get("timestamp")
+    )
+
+    return {
+        "external_id": ext_id,
+        "author_name": author_name,
+        "author_handle": author_handle,
+        "author_avatar": author_avatar,
+        "text": text,
+        "summary_cn": summary_cn,
+        "symbols": symbols,
+        "sentiment": sentiment,
+        "url": url,
+        "media_urls": media_urls,
+        "published_at": published_at,
+        "received_at": now,
+    }
+
+
+@public_router.post(
+    "/webhook/tweets",
+    response_model=WireTweetWebhookResponse,
+    operation_id="ingestWireTweetsWebhook",
+)
+async def ingest_wire_tweets_webhook(
+    request: Request,
+    secret: str | None = Query(default=None),
+) -> WireTweetWebhookResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    expected = get_settings().wire_webhook_secret.strip()
+    if expected:
+        header_secret = (
+            request.headers.get("x-webhook-secret")
+            or request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+            or (secret or "").strip()
+        )
+        if header_secret != expected:
+            raise HTTPException(status_code=401, detail="Invalid webhook secret")
+
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON payload: {exc}") from exc
+
+    raw_items: list[dict[str, Any]] = []
+    if isinstance(payload, list):
+        raw_items = [x for x in payload if isinstance(x, dict)]
+    elif isinstance(payload, dict):
+        nested = payload.get("items") or payload.get("tweets") or payload.get("data")
+        if isinstance(nested, list):
+            raw_items = [x for x in nested if isinstance(x, dict)]
+        elif isinstance(nested, dict):
+            raw_items = [nested]
+        else:
+            raw_items = [payload]
+
+    now = utc_now()
+    ops: list[UpdateOne] = []
+    for raw in raw_items:
+        doc = _normalize_tweet_payload(raw, now)
+        if doc is None:
+            continue
+        ops.append(
+            UpdateOne(
+                {"external_id": doc["external_id"]},
+                {"$set": doc},
+                upsert=True,
+            )
+        )
+
+    upserted = 0
+    if ops:
+        res = await mongo.db["wire_tweets"].bulk_write(ops, ordered=False)
+        upserted = int(res.upserted_count + res.modified_count)
+
+    return WireTweetWebhookResponse(ok=True, received=len(ops), upserted=upserted)
+
+
+@router.get(
+    "/tweets",
+    response_model=WireTweetsResponse,
+    operation_id="getWireTweets",
+)
+async def get_wire_tweets(
+    request: Request,
+    limit: Annotated[int, Query(ge=1, le=300)] = 100,
+    author: str | None = Query(default=None),
+    symbol: str | None = Query(default=None),
+) -> WireTweetsResponse:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    query: dict[str, Any] = {}
+    if author:
+        query["author_handle"] = author.strip().lstrip("@")
+    if symbol:
+        query["symbols"] = symbol.strip().lstrip("$").upper()
+
+    cursor = mongo.db["wire_tweets"].find(query).sort("published_at", -1).limit(limit)
+    items: list[WireTweetDTO] = []
+    author_set: set[str] = set()
+    async for d in cursor:
+        handle = str(d.get("author_handle") or "")
+        if handle:
+            author_set.add(handle)
+        items.append(
+            WireTweetDTO(
+                external_id=str(d.get("external_id") or ""),
+                author_name=str(d.get("author_name") or handle or "未知大V"),
+                author_handle=handle,
+                author_avatar=str(d.get("author_avatar") or ""),
+                text=str(d.get("text") or ""),
+                summary_cn=str(d.get("summary_cn") or ""),
+                symbols=list(d.get("symbols") or []),
+                sentiment=d.get("sentiment") or "neutral",
+                url=str(d.get("url") or ""),
+                media_urls=list(d.get("media_urls") or []),
+                published_at=ensure_utc(d["published_at"]),
+                received_at=ensure_utc(d.get("received_at") or d["published_at"]),
+            )
+        )
+    return WireTweetsResponse(
+        total_items=len(items),
+        authors=sorted(author_set),
+        items=items,
+    )
+
+
+@router.delete(
+    "/tweets/{external_id}",
+    operation_id="deleteWireTweet",
+)
+async def delete_wire_tweet(request: Request, external_id: str) -> dict[str, Any]:
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    res = await mongo.db["wire_tweets"].delete_one({"external_id": external_id})
+    return {"deleted": res.deleted_count}

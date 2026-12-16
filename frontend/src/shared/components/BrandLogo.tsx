@@ -9,24 +9,13 @@ export function BrandLogo({ size = 28 }: { size?: number }) {
       className="shrink-0"
     >
       <rect width="32" height="32" rx="7" fill="#1D4ED8" />
-      <rect
-        x="0.75"
-        y="0.75"
-        width="30.5"
-        height="30.5"
-        rx="6.25"
-        stroke="#60A5FA"
-        strokeOpacity="0.4"
-        strokeWidth="1.25"
-      />
       <path
-        d="M20.25 10H13.5C11.0147 10 9 12.0147 9 14.5V17.5C9 19.9853 11.0147 22 13.5 22H20.25"
+        d="M21.5 10.5C20.1 9.1 18.2 8.25 16 8.25C11.7198 8.25 8.25 11.7198 8.25 16C8.25 20.2802 11.7198 23.75 16 23.75C18.2 23.75 20.1 22.9 21.5 21.5"
         stroke="#FFFFFF"
-        strokeWidth="2.5"
+        strokeWidth="3.2"
         strokeLinecap="round"
       />
-      <rect x="15" y="14.5" width="2.25" height="4.5" rx="1" fill="#93C5FD" />
-      <rect x="19" y="12.25" width="2.25" height="6.75" rx="1" fill="#FFFFFF" />
+      <rect x="19" y="13" width="3.2" height="6" rx="1.6" fill="#93C5FD" />
     </svg>
   );
 }

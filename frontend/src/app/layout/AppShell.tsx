@@ -1,5 +1,5 @@
 import { useAuthMe, useLogoutMutation } from "@/features/auth/api";
-import { useDashboardOverview } from "@/features/dashboard/api";
+import { useDashboardOverview, useLiveBenchmarks } from "@/features/dashboard/api";
 import { useSymbolSearch } from "@/features/watchlist/api";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
@@ -138,14 +138,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { data: overview } = useDashboardOverview();
+  const { data: liveBenchmarks } = useLiveBenchmarks();
 
   const headerTickers = ["^GSPC", "^IXIC", "^RUI", "^VIX"].map((sym) => {
     const found = overview?.benchmarks.find((b) => b.symbol === sym);
+    const live = liveBenchmarks?.items?.[sym];
     const short = sym.replace("^", "").replace("GSPC", "SPX");
+    const priceVal = live?.price ?? found?.price;
+    const chgVal = live?.change_pct ?? found?.change_pct ?? null;
     return {
       short,
-      price: found ? formatPrice(found.price) : "—",
-      changePct: found?.change_pct ?? null,
+      price: priceVal !== undefined ? formatPrice(priceVal) : "—",
+      changePct: chgVal,
+      proxyChg: live?.proxy_change_pct ?? null,
+      proxyLabel: live?.proxy_label ?? null,
     };
   });
 
@@ -415,14 +421,25 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Right Controls: Ticker Strip + Custom Timezone Dropdown + Theme Toggle */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden xl:flex items-center gap-3.5 px-3 py-1.5 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num">
+            <div className="hidden xl:flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num">
               {headerTickers.map((t) => (
-                <span key={t.short} className="inline-flex items-center gap-1.5">
+                <span
+                  key={t.short}
+                  className={`${t.short === "RUI" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-1 whitespace-nowrap`}
+                >
                   <span className="text-[var(--text-muted)]">{t.short}</span>
                   <span className="text-[var(--text-primary)] font-medium">{t.price}</span>
                   {t.changePct !== null && (
                     <span className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}>
                       {formatSignedPct(t.changePct)}
+                    </span>
+                  )}
+                  {t.proxyChg !== null && (
+                    <span
+                      title={`${t.proxyLabel ?? "盘前期货"} ${formatSignedPct(t.proxyChg)}`}
+                      className="inline-flex items-center rounded px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-none text-[var(--accent-warn)] font-medium"
+                    >
+                      期{formatSignedPct(t.proxyChg)}
                     </span>
                   )}
                 </span>

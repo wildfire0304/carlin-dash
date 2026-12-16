@@ -71,16 +71,18 @@ def _us_market_session(now_utc: datetime) -> str:
     return "closed"
 
 
-def _fetch_one_fast_info(sym: str) -> tuple[str, float | None, float | None]:
+def _fetch_one_quote(sym: str) -> tuple[str, float | None, float | None]:
     try:
-        fi = yf.Ticker(sym).fast_info
-        lp = fi.get("lastPrice")
-        pc = fi.get("previousClose") or fi.get("regularMarketPreviousClose")
+        info = yf.Ticker(sym).info
+        lp = info.get("regularMarketPrice")
+        chg = info.get("regularMarketChangePercent")
         if lp is None:
             return sym, None, None
-        price = float(lp)
-        chg = ((price - float(pc)) / float(pc) * 100.0) if pc and float(pc) > 0 else None
-        return sym, round(price, 4), round(chg, 2) if chg is not None else None
+        return (
+            sym,
+            round(float(lp), 4),
+            round(float(chg), 2) if chg is not None else None,
+        )
     except Exception:
         return sym, None, None
 
@@ -89,7 +91,7 @@ def _fetch_live_benchmarks_sync() -> LiveBenchmarksResponse:
     now = datetime.now(UTC)
     session = _us_market_session(now)
     with ThreadPoolExecutor(max_workers=len(_BENCH_SYMBOLS)) as pool:
-        results = list(pool.map(_fetch_one_fast_info, _BENCH_SYMBOLS))
+        results = list(pool.map(_fetch_one_quote, _BENCH_SYMBOLS))
 
     raw: dict[str, tuple[float | None, float | None]] = {
         sym: (price, chg) for sym, price, chg in results

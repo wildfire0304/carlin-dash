@@ -8,6 +8,12 @@
       "name_cn": "能源与电力",
       "name_en": "Energy & Power",
       "desc_cn": "核电/SMR、铀矿、电网输配电、燃料电池储能与绿电",
+      "supply_links": [
+        { "from": "CCJ", "to": ["CEG", "VST"], "note_cn": "核燃料铀矿供应" },
+        { "from": "CEG", "to": ["MSFT", "META"], "note_cn": "数据中心无碳核电长协" },
+        { "from": "GEV", "to": ["ETN", "PWR"], "note_cn": "燃气轮机与电网输配电" },
+        { "from": "BE", "to": ["ORCL", "CRWV"], "note_cn": "数据中心固态燃料电池供电" }
+      ],
       "subsectors": [
         { "key": "nuclear_smr", "name_cn": "核电与核能", "symbols": ["CEG", "VST", "OKLO", "SMR", "TLN"] },
         { "key": "uranium_fuel", "name_cn": "铀矿与核燃料", "symbols": ["CCJ", "LEU", "UEC"] },
@@ -23,6 +29,13 @@
       "name_cn": "计算硬件与半导体",
       "name_en": "Compute Hardware",
       "desc_cn": "GPU、ASIC、CPU、HBM、先进封装、晶圆代工、设备与材料",
+      "supply_links": [
+        { "from": "ASML", "to": ["TSM", "INTC"], "note_cn": "EUV 光刻机独家供应" },
+        { "from": "AMAT", "to": ["TSM", "MU", "INTC"], "note_cn": "薄膜沉积与刻蚀设备" },
+        { "from": "TSM", "to": ["NVDA", "AVGO", "AMD", "AAPL"], "note_cn": "先进制程与 CoWoS 封装" },
+        { "from": "MU", "to": ["NVDA", "AMD"], "note_cn": "HBM3E 高带宽内存" },
+        { "from": "SNPS", "to": ["NVDA", "AVGO", "MRVL"], "note_cn": "芯片设计 EDA 工具与 IP" }
+      ],
       "subsectors": [
         { "key": "gpu_accel", "name_cn": "GPU / AI 加速器", "symbols": ["NVDA", "AMD", "CBRS"] },
         { "key": "custom_asic", "name_cn": "ASIC / 定制芯片", "symbols": ["AVGO", "MRVL"] },
@@ -42,6 +55,13 @@
       "name_cn": "数据中心与网络",
       "name_en": "Data Center & Networking",
       "desc_cn": "AI 服务器、ODM、交换机、CPO/光模块、液冷、IDC REIT 与存储系统",
+      "supply_links": [
+        { "from": "NVDA", "to": ["SMCI", "DELL", "HPE"], "note_cn": "AI GPU 模组与参考架构" },
+        { "from": "COHR", "to": ["NVDA", "MSFT", "GOOGL"], "note_cn": "800G/1.6T 高速光模块" },
+        { "from": "ANET", "to": ["META", "MSFT"], "note_cn": "AI 集群高速以太网交换机" },
+        { "from": "VRT", "to": ["EQIX", "DLR", "MSFT"], "note_cn": "数据中心液冷与高密配电" },
+        { "from": "ALAB", "to": ["NVDA", "AMZN"], "note_cn": "PCIe / AEC 高速互联芯片" }
+      ],
       "subsectors": [
         { "key": "ai_servers", "name_cn": "AI 服务器", "symbols": ["SMCI", "DELL", "HPE"] },
         { "key": "server_odm", "name_cn": "服务器 ODM 制造", "symbols": ["CLS", "JBL"] },
@@ -60,6 +80,11 @@
       "name_cn": "云计算与算力服务",
       "name_en": "Cloud & Infrastructure",
       "desc_cn": "区分超大规模公有云（Hyperscaler）与 GPU 算力云（Neocloud）",
+      "supply_links": [
+        { "from": "NVDA", "to": ["MSFT", "AMZN", "GOOGL", "CRWV"], "note_cn": "数据中心 GPU 算力底座" },
+        { "from": "AVGO", "to": ["GOOGL", "META"], "note_cn": "定制 AI ASIC (TPU/MTIA)" },
+        { "from": "CRWV", "to": ["MSFT", "META"], "note_cn": "GPU 租赁算力集群" }
+      ],
       "subsectors": [
         { "key": "hyperscalers", "name_cn": "Hyperscaler 超大云", "symbols": ["MSFT", "AMZN", "GOOGL", "ORCL"] },
         { "key": "neocloud", "name_cn": "GPU Cloud / Neocloud", "symbols": ["CRWV", "NBIS", "IREN", "CIFR", "WULF"] },
@@ -73,6 +98,10 @@
       "name_cn": "数据与模型",
       "name_en": "Data & AI Models",
       "desc_cn": "前沿大模型、AI 数据平台、向量数据库与模型监控工具链",
+      "supply_links": [
+        { "from": "MSFT", "to": ["PLTR", "NOW"], "note_cn": "Azure 云与基础模型底座" },
+        { "from": "AMZN", "to": ["ANT", "SNOW"], "note_cn": "AWS Trainium 与云数据平台" }
+      ],
       "subsectors": [
         { "key": "foundation_models", "name_cn": "基础大模型", "symbols": ["ANT"] },
         { "key": "ai_data_platform", "name_cn": "AI 数据与向量库", "symbols": ["SNOW", "MDB", "CFLT", "ESTC"] },

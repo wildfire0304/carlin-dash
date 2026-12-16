@@ -1,6 +1,7 @@
 from dataclasses import asdict
 from datetime import datetime
-from typing import Any
+from statistics import median
+from typing import Any, Literal
 from uuid import uuid4
 
 import structlog
@@ -138,6 +139,7 @@ class DashboardOverviewResponse(BaseModel):
 
 class SectorConstituentDTO(BaseModel):
     symbol: str
+    name: str | None = None
     sector_key: str
     sector_cn: str
     price: float
@@ -151,6 +153,11 @@ class SectorConstituentDTO(BaseModel):
     ma200: float | None
     dist_ma50_pct: float | None
     market_cap: float | None
+    cap_share_pct: float | None = None
+    gross_margin_pct: float | None = None
+    ext_session: Literal["pre", "post"] | None = None
+    ext_price: float | None = None
+    ext_change_pct: float | None = None
     vol_ratio_5_20: float | None
     sparkline_30d: list[float]
 
@@ -180,10 +187,29 @@ class RotationRankDTO(BaseModel):
     regime_tag: str
 
 
+class SupplyLinkTargetDTO(BaseModel):
+    symbol: str
+    name: str | None = None
+    change_pct: float | None = None
+
+
+class SupplyLinkDTO(BaseModel):
+    from_symbol: str
+    from_name: str | None = None
+    from_change_pct: float | None = None
+    targets: list[SupplyLinkTargetDTO] = []
+    note_cn: str
+
+
 class AiSubsectorDTO(BaseModel):
     key: str
     name_cn: str
     stock_count: int
+    total_market_cap: float = 0.0
+    leader_symbol: str | None = None
+    leader_cap_share_pct: float | None = None
+    runner_up_symbol: str | None = None
+    median_gross_margin_pct: float | None = None
     avg_change_pct: float
     avg_ret_1w_pct: float | None
     avg_ret_1m_pct: float | None
@@ -201,11 +227,16 @@ class AiStageDTO(BaseModel):
     stock_count: int
     subsector_count: int
     total_market_cap: float = 0.0
+    leader_symbol: str | None = None
+    leader_cap_share_pct: float | None = None
+    runner_up_symbol: str | None = None
+    median_gross_margin_pct: float | None = None
     avg_change_pct: float
     avg_ret_1w_pct: float | None
     avg_ret_1m_pct: float | None
     avg_drawdown_52w_pct: float
     subsectors: list[AiSubsectorDTO]
+    supply_links: list[SupplyLinkDTO] = []
 
 
 class SectorsWorkspaceResponse(BaseModel):
@@ -953,6 +984,17 @@ class OverviewSyncService:
         snap_cursor = self._db["market_snapshots"].find({"category": "equity"})
         snaps = {d["symbol"]: d async for d in snap_cursor}
 
+        fin_cursor = self._db["stock_financials"].find(
+            {}, {"_id": 1, "revenue_trend": {"$slice": -1}}
+        )
+        gm_map: dict[str, float] = {}
+        async for fdoc in fin_cursor:
+            trend = fdoc.get("revenue_trend")
+            if isinstance(trend, list) and trend:
+                gm_val = trend[-1].get("gross_margin_pct")
+                if gm_val is not None:
+                    gm_map[str(fdoc["_id"])] = float(gm_val)
+
         def _build_constituent(
             sym: str, sector_key: str, sector_cn: str
         ) -> SectorConstituentDTO | None:
@@ -961,8 +1003,19 @@ class OverviewSyncService:
                 return None
             rets = d.get("returns") or {}
             lvls = d.get("levels") or {}
+            ext = d.get("ext_quote") or {}
+            ext_session_raw = ext.get("session")
+            ext_session: Literal["pre", "post"] | None = (
+                ext_session_raw if ext_session_raw in ("pre", "post") else None
+            )
+            gm = gm_map.get(sym)
+            if gm is None:
+                prof_gm = (d.get("profile") or {}).get("gross_margin_pct")
+                if prof_gm is not None:
+                    gm = float(prof_gm)
             return SectorConstituentDTO(
                 symbol=sym,
+                name=str(d.get("name") or sym),
                 sector_key=sector_key,
                 sector_cn=sector_cn,
                 price=d["quote"]["price"],
@@ -976,9 +1029,50 @@ class OverviewSyncService:
                 ma200=lvls.get("ma200"),
                 dist_ma50_pct=lvls.get("dist_ma50_pct"),
                 market_cap=d.get("market_cap"),
+                gross_margin_pct=round(gm, 1) if gm is not None else None,
+                ext_session=ext_session,
+                ext_price=ext.get("price"),
+                ext_change_pct=ext.get("change_pct"),
                 vol_ratio_5_20=lvls.get("vol_ratio_5_20"),
                 sparkline_30d=d.get("sparkline_30d", []),
             )
+
+        def _enrich_group_stats(
+            consts: list[SectorConstituentDTO],
+        ) -> tuple[
+            list[SectorConstituentDTO],
+            float,
+            str | None,
+            float | None,
+            str | None,
+            float | None,
+        ]:
+            ordered = sorted(consts, key=lambda c: c.market_cap or 0.0, reverse=True)
+            total_mcap = sum(c.market_cap or 0.0 for c in ordered)
+            enriched = [
+                c.model_copy(
+                    update={
+                        "cap_share_pct": (
+                            round((c.market_cap / total_mcap) * 100.0, 1)
+                            if total_mcap > 0 and c.market_cap
+                            else None
+                        )
+                    }
+                )
+                for c in ordered
+            ]
+            leader_sym = (
+                enriched[0].symbol if enriched and (enriched[0].market_cap or 0.0) > 0 else None
+            )
+            leader_share = enriched[0].cap_share_pct if leader_sym else None
+            runner_up_sym = (
+                enriched[1].symbol
+                if len(enriched) > 1 and (enriched[1].market_cap or 0.0) > 0
+                else None
+            )
+            gms = [c.gross_margin_pct for c in enriched if c.gross_margin_pct is not None]
+            med_gm = round(float(median(gms)), 1) if gms else None
+            return enriched, total_mcap, leader_sym, leader_share, runner_up_sym, med_gm
 
         def _avg(vals: list[float]) -> float:
             return round(sum(vals) / len(vals), 2) if vals else 0.0
@@ -1008,7 +1102,7 @@ class OverviewSyncService:
             ]
             if not constituents:
                 continue
-            constituents.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
+            constituents, *_ = _enrich_group_stats(constituents)
             chg_vals = [c.change_pct for c in constituents if c.change_pct is not None]
             w1_vals = [c.ret_1w_pct for c in constituents if c.ret_1w_pct is not None]
             m1_vals = [c.ret_1m_pct for c in constituents if c.ret_1m_pct is not None]
@@ -1041,7 +1135,7 @@ class OverviewSyncService:
             ]
             if not constituents:
                 continue
-            constituents.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
+            constituents, *_ = _enrich_group_stats(constituents)
             chg_vals = [c.change_pct for c in constituents if c.change_pct is not None]
             w1_vals = [c.ret_1w_pct for c in constituents if c.ret_1w_pct is not None]
             m1_vals = [c.ret_1m_pct for c in constituents if c.ret_1m_pct is not None]
@@ -1075,29 +1169,73 @@ class OverviewSyncService:
                 ]
                 if not sub_consts:
                     continue
-                sub_consts.sort(key=lambda c: c.market_cap or 0.0, reverse=True)
                 for c in sub_consts:
                     stage_unique[c.symbol] = c
-                sub_chg = [c.change_pct for c in sub_consts if c.change_pct is not None]
-                sub_w1 = [c.ret_1w_pct for c in sub_consts if c.ret_1w_pct is not None]
-                sub_m1 = [c.ret_1m_pct for c in sub_consts if c.ret_1m_pct is not None]
+                (
+                    sub_enriched,
+                    sub_mcap,
+                    sub_leader,
+                    sub_leader_share,
+                    sub_runner_up,
+                    sub_med_gm,
+                ) = _enrich_group_stats(sub_consts)
+                sub_chg = [c.change_pct for c in sub_enriched if c.change_pct is not None]
+                sub_w1 = [c.ret_1w_pct for c in sub_enriched if c.ret_1w_pct is not None]
+                sub_m1 = [c.ret_1m_pct for c in sub_enriched if c.ret_1m_pct is not None]
                 subs_out.append(
                     AiSubsectorDTO(
                         key=sub.key,
                         name_cn=sub.name_cn,
-                        stock_count=len(sub_consts),
+                        stock_count=len(sub_enriched),
+                        total_market_cap=sub_mcap,
+                        leader_symbol=sub_leader,
+                        leader_cap_share_pct=sub_leader_share,
+                        runner_up_symbol=sub_runner_up,
+                        median_gross_margin_pct=sub_med_gm,
                         avg_change_pct=_avg(sub_chg),
                         avg_ret_1w_pct=_avg(sub_w1) if sub_w1 else None,
                         avg_ret_1m_pct=_avg(sub_m1) if sub_m1 else None,
-                        avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in sub_consts]),
-                        constituents=sub_consts,
+                        avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in sub_enriched]),
+                        constituents=sub_enriched,
                     )
                 )
-            all_st = list(stage_unique.values())
-            st_chg = [c.change_pct for c in all_st if c.change_pct is not None]
-            st_w1 = [c.ret_1w_pct for c in all_st if c.ret_1w_pct is not None]
-            st_m1 = [c.ret_1m_pct for c in all_st if c.ret_1m_pct is not None]
-            st_mcap = sum(c.market_cap or 0.0 for c in all_st)
+            (
+                st_enriched,
+                st_mcap,
+                st_leader,
+                st_leader_share,
+                st_runner_up,
+                st_med_gm,
+            ) = _enrich_group_stats(list(stage_unique.values()))
+            st_chg = [c.change_pct for c in st_enriched if c.change_pct is not None]
+            st_w1 = [c.ret_1w_pct for c in st_enriched if c.ret_1w_pct is not None]
+            st_m1 = [c.ret_1m_pct for c in st_enriched if c.ret_1m_pct is not None]
+
+            stage_links: list[SupplyLinkDTO] = []
+            for link in stage.supply_links:
+                from_snap = snaps.get(link.from_symbol)
+                from_quote = (from_snap or {}).get("quote") or {}
+                targets_out: list[SupplyLinkTargetDTO] = []
+                for tgt_sym in link.to:
+                    tgt_snap = snaps.get(tgt_sym)
+                    tgt_quote = (tgt_snap or {}).get("quote") or {}
+                    targets_out.append(
+                        SupplyLinkTargetDTO(
+                            symbol=tgt_sym,
+                            name=(tgt_snap or {}).get("name") or tgt_sym,
+                            change_pct=tgt_quote.get("change_pct"),
+                        )
+                    )
+                stage_links.append(
+                    SupplyLinkDTO(
+                        from_symbol=link.from_symbol,
+                        from_name=(from_snap or {}).get("name") or link.from_symbol,
+                        from_change_pct=from_quote.get("change_pct"),
+                        targets=targets_out,
+                        note_cn=link.note_cn,
+                    )
+                )
+
             ai_chain_out.append(
                 AiStageDTO(
                     key=stage.key,
@@ -1106,14 +1244,19 @@ class OverviewSyncService:
                     name_cn=stage.name_cn,
                     name_en=stage.name_en,
                     desc_cn=stage.desc_cn,
-                    stock_count=len(all_st),
+                    stock_count=len(st_enriched),
                     subsector_count=len(subs_out),
                     total_market_cap=st_mcap,
+                    leader_symbol=st_leader,
+                    leader_cap_share_pct=st_leader_share,
+                    runner_up_symbol=st_runner_up,
+                    median_gross_margin_pct=st_med_gm,
                     avg_change_pct=_avg(st_chg),
                     avg_ret_1w_pct=_avg(st_w1) if st_w1 else None,
                     avg_ret_1m_pct=_avg(st_m1) if st_m1 else None,
-                    avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in all_st]),
+                    avg_drawdown_52w_pct=_avg([c.drawdown_52w_pct for c in st_enriched]),
                     subsectors=subs_out,
+                    supply_links=stage_links,
                 )
             )
         ai_chain_out.sort(key=lambda st: st.total_market_cap, reverse=True)

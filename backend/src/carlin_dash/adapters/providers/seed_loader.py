@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class BenchmarkSeed(BaseModel):
@@ -38,6 +38,12 @@ class AiSubsectorSeed(BaseModel):
     symbols: list[str]
 
 
+class SupplyLinkSeed(BaseModel):
+    from_symbol: str = Field(alias="from")
+    to: list[str]
+    note_cn: str
+
+
 class AiStageSeed(BaseModel):
     key: str
     order: int
@@ -46,6 +52,7 @@ class AiStageSeed(BaseModel):
     name_en: str
     desc_cn: str
     subsectors: list[AiSubsectorSeed]
+    supply_links: list[SupplyLinkSeed] = []
 
 
 class AiChainConfig(BaseModel):

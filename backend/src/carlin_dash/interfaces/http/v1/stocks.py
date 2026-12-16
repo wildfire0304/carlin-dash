@@ -89,6 +89,7 @@ class ProfileDTO(BaseModel):
     price_to_sales: float | None = None
     revenue_growth_pct: float | None = None
     earnings_growth_pct: float | None = None
+    gross_margin_pct: float | None = None
     profit_margin_pct: float | None = None
     roe_pct: float | None = None
     debt_to_equity: float | None = None
@@ -278,6 +279,7 @@ def _fetch_profile_sync(symbol: str) -> dict[str, Any]:
         "price_to_sales": _num(info.get("priceToSalesTrailing12Months")),
         "revenue_growth_pct": _num(info.get("revenueGrowth"), pct=True),
         "earnings_growth_pct": _num(info.get("earningsGrowth"), pct=True),
+        "gross_margin_pct": _num(info.get("grossMargins"), pct=True),
         "profit_margin_pct": _num(info.get("profitMargins"), pct=True),
         "roe_pct": _num(info.get("returnOnEquity"), pct=True),
         "debt_to_equity": _num(info.get("debtToEquity")),

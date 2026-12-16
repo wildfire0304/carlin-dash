@@ -581,6 +581,14 @@ export interface components {
        * @default 0
        */
       total_market_cap: number;
+      /** Leader Symbol */
+      leader_symbol?: string | null;
+      /** Leader Cap Share Pct */
+      leader_cap_share_pct?: number | null;
+      /** Runner Up Symbol */
+      runner_up_symbol?: string | null;
+      /** Median Gross Margin Pct */
+      median_gross_margin_pct?: number | null;
       /** Avg Change Pct */
       avg_change_pct: number;
       /** Avg Ret 1W Pct */
@@ -591,6 +599,11 @@ export interface components {
       avg_drawdown_52w_pct: number;
       /** Subsectors */
       subsectors: components["schemas"]["AiSubsectorDTO"][];
+      /**
+       * Supply Links
+       * @default []
+       */
+      supply_links: components["schemas"]["SupplyLinkDTO"][];
     };
     /** AiSubsectorDTO */
     AiSubsectorDTO: {
@@ -600,6 +613,19 @@ export interface components {
       name_cn: string;
       /** Stock Count */
       stock_count: number;
+      /**
+       * Total Market Cap
+       * @default 0
+       */
+      total_market_cap: number;
+      /** Leader Symbol */
+      leader_symbol?: string | null;
+      /** Leader Cap Share Pct */
+      leader_cap_share_pct?: number | null;
+      /** Runner Up Symbol */
+      runner_up_symbol?: string | null;
+      /** Median Gross Margin Pct */
+      median_gross_margin_pct?: number | null;
       /** Avg Change Pct */
       avg_change_pct: number;
       /** Avg Ret 1W Pct */
@@ -1315,6 +1341,8 @@ export interface components {
       revenue_growth_pct?: number | null;
       /** Earnings Growth Pct */
       earnings_growth_pct?: number | null;
+      /** Gross Margin Pct */
+      gross_margin_pct?: number | null;
       /** Profit Margin Pct */
       profit_margin_pct?: number | null;
       /** Roe Pct */
@@ -1484,6 +1512,8 @@ export interface components {
     SectorConstituentDTO: {
       /** Symbol */
       symbol: string;
+      /** Name */
+      name?: string | null;
       /** Sector Key */
       sector_key: string;
       /** Sector Cn */
@@ -1510,6 +1540,16 @@ export interface components {
       dist_ma50_pct: number | null;
       /** Market Cap */
       market_cap: number | null;
+      /** Cap Share Pct */
+      cap_share_pct?: number | null;
+      /** Gross Margin Pct */
+      gross_margin_pct?: number | null;
+      /** Ext Session */
+      ext_session?: ("pre" | "post") | null;
+      /** Ext Price */
+      ext_price?: number | null;
+      /** Ext Change Pct */
+      ext_change_pct?: number | null;
       /** Vol Ratio 5 20 */
       vol_ratio_5_20: number | null;
       /** Sparkline 30D */
@@ -1838,6 +1878,31 @@ export interface components {
       annual: components["schemas"]["FinancialStatementsBundleDTO"];
       /** Cached At */
       cached_at?: string | null;
+    };
+    /** SupplyLinkDTO */
+    SupplyLinkDTO: {
+      /** From Symbol */
+      from_symbol: string;
+      /** From Name */
+      from_name?: string | null;
+      /** From Change Pct */
+      from_change_pct?: number | null;
+      /**
+       * Targets
+       * @default []
+       */
+      targets: components["schemas"]["SupplyLinkTargetDTO"][];
+      /** Note Cn */
+      note_cn: string;
+    };
+    /** SupplyLinkTargetDTO */
+    SupplyLinkTargetDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name */
+      name?: string | null;
+      /** Change Pct */
+      change_pct?: number | null;
     };
     /** SymbolSearchResponse */
     SymbolSearchResponse: {

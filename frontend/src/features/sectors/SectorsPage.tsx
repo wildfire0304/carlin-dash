@@ -1,5 +1,11 @@
 import { useTriggerDashboardSync } from "@/features/dashboard/api";
 import {
+  AiChainFlowStrip,
+  CapShareInsightsPanel,
+  SupplyLinksPanel,
+  getActiveInsightTarget,
+} from "@/features/sectors/AiChainInsights";
+import {
   type HeatmapMetric,
   SectorTreemap,
   type WeightMode,
@@ -16,15 +22,22 @@ import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
 import { useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
-type SortField = "change_pct" | "drawdown_52w_pct" | "dist_ma50_pct" | "market_cap";
+type SortField =
+  | "change_pct"
+  | "drawdown_52w_pct"
+  | "dist_ma50_pct"
+  | "market_cap"
+  | "gross_margin_pct";
 
-function formatStageCap(cap: number | undefined): string {
+function formatMarketCapCompact(cap: number | null | undefined): string {
   if (!cap || cap <= 0) return "—";
-  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(1)}T`;
-  return `$${(cap / 1e9).toFixed(0)}B`;
+  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(2)}T`;
+  if (cap >= 1e9) return `$${(cap / 1e9).toFixed(0)}B`;
+  return `$${(cap / 1e6).toFixed(0)}M`;
 }
 
 function pctBadgeClass(val: number | null | undefined): string {
@@ -47,6 +60,8 @@ function regimePillClass(tag: string): string {
 }
 
 export function SectorsPage() {
+  const navigate = useNavigate();
+  const [, setSearchParams] = useSearchParams();
   const { colorScheme } = usePreferencesStore();
   const { symbols: watchlist, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useSectorsWorkspace();
@@ -73,18 +88,36 @@ export function SectorsPage() {
   const [groupParam, setGroupParam] = useUrlParam<string>("group", "");
   const activeGroupKey = groupParam || null;
   const setActiveGroupKey = (next: string | null) => setGroupParam(next ?? "");
+  const selectAiStage = (nextStage: string | null) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (nextStage) p.set("stage", nextStage);
+        else p.delete("stage");
+        p.delete("group");
+        return p;
+      },
+      { replace: true },
+    );
+  };
   const [horizon, setHorizon] = useUrlParam<RotationHorizon>("horizon", "1m", ["1w", "1m", "3m"]);
   const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
     "change_pct",
     "drawdown_52w_pct",
     "dist_ma50_pct",
     "market_cap",
+    "gross_margin_pct",
   ]);
 
   const activeAiStage = useMemo(() => {
     if (!data?.ai_chain?.length || !activeAiStageKey) return null;
     return data.ai_chain.find((s) => s.key === activeAiStageKey) ?? null;
   }, [data?.ai_chain, activeAiStageKey]);
+
+  const insightTarget = useMemo(
+    () => getActiveInsightTarget(activeAiStage, activeGroupKey),
+    [activeAiStage, activeGroupKey],
+  );
 
   // Build normalized SectorDetail[] fed into SectorTreemap based on current perspective
   const treemapGroups: SectorDetail[] = useMemo(() => {
@@ -115,9 +148,19 @@ export function SectorsPage() {
           if (!seen.has(c.symbol)) seen.set(c.symbol, c);
         }
       }
-      const deduped = Array.from(seen.values()).sort(
-        (a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0),
-      );
+      const stageDenom =
+        st.total_market_cap > 0
+          ? st.total_market_cap
+          : Array.from(seen.values()).reduce((acc, c) => acc + (c.market_cap ?? 0), 0);
+      const deduped = Array.from(seen.values())
+        .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
+        .map((c) => ({
+          ...c,
+          cap_share_pct:
+            stageDenom > 0 && c.market_cap
+              ? Number(((c.market_cap / stageDenom) * 100).toFixed(1))
+              : c.cap_share_pct,
+        }));
       return {
         key: st.key,
         name_cn: st.name_cn,
@@ -159,8 +202,7 @@ export function SectorsPage() {
   const handleTreemapSelect = (key: string | null) => {
     if (perspective === "ai_chain" && !activeAiStage) {
       // Drill down from 8 primary stages -> secondary subsectors of that stage
-      setActiveAiStageKey(key);
-      setActiveGroupKey(null);
+      selectAiStage(key);
       return;
     }
     setActiveGroupKey(key);
@@ -239,45 +281,37 @@ export function SectorsPage() {
 
       {/* AI Industry Chain 8-Stage Value Flow Strip (only in AI Chain view) */}
       {perspective === "ai_chain" && (data.ai_chain?.length ?? 0) > 0 && (
-        <section className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
-          {(data.ai_chain ?? []).map((stage) => {
-            const active = activeAiStageKey === stage.key;
-            return (
-              <button
-                key={stage.key}
-                type="button"
-                onClick={() => {
-                  setActiveAiStageKey(active ? null : stage.key);
-                  setActiveGroupKey(null);
-                }}
-                className={`text-left rounded-xl border p-2.5 transition-colors space-y-1 ${
-                  active
-                    ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
-                }`}
-              >
-                <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                  <span className="font-num font-medium text-[var(--text-secondary)]">
-                    {formatStageCap(stage.total_market_cap)}
-                  </span>
-                  <span className="font-num">{stage.subsector_count} 细分</span>
-                </div>
-                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                  {stage.name_cn}
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-num">
-                  <span className={pctTextClass(stage.avg_change_pct)}>
-                    {formatSignedPct(stage.avg_change_pct)}
-                  </span>
-                  <span className="text-[10px] text-[var(--text-muted)]">
-                    {stage.stock_count}股
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </section>
+        <AiChainFlowStrip
+          stages={data.ai_chain ?? []}
+          activeStageKey={activeAiStageKey}
+          onSelectStage={selectAiStage}
+        />
       )}
+
+      {/* Stage / Subsector Cap Share & Gross Margin Insights */}
+      {perspective === "ai_chain" && insightTarget && (
+        <CapShareInsightsPanel
+          title={insightTarget.title}
+          totalMarketCap={insightTarget.totalMarketCap}
+          leaderSymbol={insightTarget.leaderSymbol}
+          leaderCapSharePct={insightTarget.leaderCapSharePct}
+          runnerUpSymbol={insightTarget.runnerUpSymbol}
+          medianGrossMarginPct={insightTarget.medianGrossMarginPct}
+          avgChangePct={insightTarget.avgChangePct}
+          avgDrawdown52wPct={insightTarget.avgDrawdown52wPct}
+          constituents={insightTarget.constituents}
+        />
+      )}
+
+      {/* Supply Chain Links ("谁卖给谁") for Selected AI Stage */}
+      {perspective === "ai_chain" &&
+        activeAiStage &&
+        (activeAiStage.supply_links?.length ?? 0) > 0 && (
+          <SupplyLinksPanel
+            stageNameCn={activeAiStage.name_cn}
+            links={activeAiStage.supply_links ?? []}
+          />
+        )}
 
       {/* Heatmap Card */}
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5 space-y-3.5">
@@ -485,21 +519,22 @@ export function SectorsPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
               {(
                 [
                   ["change_pct", "涨跌"],
+                  ["market_cap", "市值"],
+                  ["gross_margin_pct", "毛利率"],
                   ["drawdown_52w_pct", "深回撤"],
                   ["dist_ma50_pct", "距MA50"],
-                  ["market_cap", "市值"],
                 ] as const
               ).map(([field, label]) => (
                 <button
                   key={field}
                   type="button"
                   onClick={() => setSortField(field)}
-                  className={`px-2 py-1 rounded-md whitespace-nowrap border transition-colors ${
+                  className={`cursor-pointer px-2 py-1 rounded-md whitespace-nowrap border transition-colors ${
                     sortField === field
                       ? "bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium"
                       : "border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
@@ -540,6 +575,8 @@ export function SectorsPage() {
                   <th className="pb-2 font-medium">代码</th>
                   <th className="pb-2 font-medium text-right">现价</th>
                   <th className="pb-2 font-medium text-right">今日涨跌</th>
+                  <th className="pb-2 font-medium text-right">市值 / 占比</th>
+                  <th className="pb-2 font-medium text-right">毛利率 GM</th>
                   <th className="pb-2 font-medium text-center">30日走势</th>
                   <th className="pb-2 font-medium text-right">52W回撤</th>
                   <th className="pb-2 font-medium text-right">距MA50</th>
@@ -550,17 +587,56 @@ export function SectorsPage() {
                 {sortedConstituents.map((c) => {
                   const starred = watchlist.includes(c.symbol);
                   return (
-                    <tr key={c.symbol} className="hover:bg-[var(--bg-hover)] transition-colors">
-                      <td className="py-2.5 font-num font-semibold text-[var(--text-primary)]">
-                        {c.symbol}
+                    <tr
+                      key={c.symbol}
+                      tabIndex={0}
+                      onClick={() => navigate(`/stock/${c.symbol}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          navigate(`/stock/${c.symbol}`);
+                        }
+                      }}
+                      className="cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
+                    >
+                      <td className="py-2.5 pr-2">
+                        <div className="font-num font-semibold text-[var(--text-primary)]">
+                          {c.symbol}
+                        </div>
+                        {c.name && c.name !== c.symbol && (
+                          <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[110px]">
+                            {c.name}
+                          </div>
+                        )}
                       </td>
-                      <td className="py-2.5 text-right font-num">${formatPrice(c.price)}</td>
+                      <td className="py-2.5 text-right font-num">
+                        <div>${formatPrice(c.price)}</div>
+                        {c.ext_session && c.ext_change_pct != null && (
+                          <div className={`text-[10px] ${pctTextClass(c.ext_change_pct)}`}>
+                            {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
+                            {formatSignedPct(c.ext_change_pct)}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-2.5 text-right font-num">
                         <span
                           className={`px-1.5 py-0.5 rounded font-medium ${pctBadgeClass(c.change_pct)}`}
                         >
                           {formatSignedPct(c.change_pct)}
                         </span>
+                      </td>
+                      <td className="py-2.5 text-right font-num">
+                        <div className="text-[var(--text-primary)]">
+                          {formatMarketCapCompact(c.market_cap)}
+                        </div>
+                        {c.cap_share_pct != null && (
+                          <div className="text-[10px] text-[var(--text-muted)]">
+                            {c.cap_share_pct.toFixed(1)}%
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 text-right font-num text-[var(--text-secondary)]">
+                        {c.gross_margin_pct != null ? `${c.gross_margin_pct.toFixed(1)}%` : "—"}
                       </td>
                       <td className="py-2.5">
                         <div className="flex justify-center">
@@ -583,9 +659,12 @@ export function SectorsPage() {
                       <td className="py-2.5 text-right pr-1">
                         <button
                           type="button"
-                          onClick={() => toggleSymbol(c.symbol)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSymbol(c.symbol);
+                          }}
                           aria-label={`切换自选 ${c.symbol}`}
-                          className="p-1 rounded hover:bg-[var(--bg-elevated)]"
+                          className="cursor-pointer p-1 rounded hover:bg-[var(--bg-elevated)]"
                         >
                           <Star
                             className={`w-3.5 h-3.5 ${
@@ -606,12 +685,15 @@ export function SectorsPage() {
             {sortedConstituents.map((c) => {
               const starred = watchlist.includes(c.symbol);
               return (
-                <div key={c.symbol} className="py-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div
+                  key={c.symbol}
+                  className="py-3 flex items-center justify-between gap-2 hover:bg-[var(--bg-hover)] transition-colors"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <button
                       type="button"
                       onClick={() => toggleSymbol(c.symbol)}
-                      className="p-1"
+                      className="cursor-pointer p-1 shrink-0"
                       aria-label={`切换自选 ${c.symbol}`}
                     >
                       <Star
@@ -620,22 +702,44 @@ export function SectorsPage() {
                         }`}
                       />
                     </button>
-                    <div>
-                      <div className="font-num font-semibold text-sm">{c.symbol}</div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/stock/${c.symbol}`)}
+                      className="cursor-pointer min-w-0 flex-1 text-left"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-num font-semibold text-sm">{c.symbol}</span>
+                        {c.cap_share_pct != null && (
+                          <span className="text-[10px] font-num text-[var(--text-muted)]">
+                            {formatMarketCapCompact(c.market_cap)} · {c.cap_share_pct.toFixed(1)}%
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] font-num text-[var(--text-muted)]">
-                        回撤 {formatSignedPct(c.drawdown_52w_pct)} · MA50{" "}
+                        GM {c.gross_margin_pct != null ? `${c.gross_margin_pct.toFixed(1)}%` : "—"}{" "}
+                        · 回撤 {formatSignedPct(c.drawdown_52w_pct)} · MA50{" "}
                         {formatSignedPct(c.dist_ma50_pct)}
                       </div>
-                    </div>
+                    </button>
                   </div>
-                  <div className="text-right font-num shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/stock/${c.symbol}`)}
+                    className="cursor-pointer text-right font-num shrink-0"
+                  >
                     <div className="text-sm font-medium">${formatPrice(c.price)}</div>
                     <span
                       className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(c.change_pct)}`}
                     >
                       {formatSignedPct(c.change_pct)}
                     </span>
-                  </div>
+                    {c.ext_session && c.ext_change_pct != null && (
+                      <div className={`text-[10px] mt-0.5 ${pctTextClass(c.ext_change_pct)}`}>
+                        {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
+                        {formatSignedPct(c.ext_change_pct)}
+                      </div>
+                    )}
+                  </button>
                 </div>
               );
             })}

@@ -8,6 +8,7 @@ export type SectorConstituent = components["schemas"]["SectorConstituentDTO"];
 export type RotationRank = components["schemas"]["RotationRankDTO"];
 export type AiStage = components["schemas"]["AiStageDTO"];
 export type AiSubsector = components["schemas"]["AiSubsectorDTO"];
+export type SupplyLink = components["schemas"]["SupplyLinkDTO"];
 
 export function useSectorsWorkspace() {
   return useQuery({

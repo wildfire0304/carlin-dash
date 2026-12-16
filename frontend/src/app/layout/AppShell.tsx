@@ -289,31 +289,31 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setColorScheme(isCn ? "us" : "cn")}
-              className="w-full py-1.5 px-2.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between cursor-pointer"
+              className="w-full h-8 px-2.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between whitespace-nowrap overflow-hidden cursor-pointer"
             >
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 shrink-0">
                 <span className="inline-flex items-center gap-0.5">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`}
+                    className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`}
                   />
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`}
+                    className={`h-2 w-2 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`}
                   />
                 </span>
                 <span>涨跌配色</span>
               </span>
-              <span className="font-num text-[11px] font-medium text-[var(--text-primary)]">
+              <span className="font-num text-[11px] font-medium text-[var(--text-primary)] shrink-0">
                 {isCn ? "红涨绿跌" : "绿涨红跌"}
               </span>
             </button>
             <button
               type="button"
               onClick={toggleSidebar}
-              className="w-full py-1.5 px-2.5 rounded-lg text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between cursor-pointer"
+              className="w-full h-8 px-2.5 rounded-lg text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between whitespace-nowrap overflow-hidden cursor-pointer"
               aria-label="收起侧边栏"
             >
               <span>收起侧边栏</span>
-              <ChevronsLeft className="w-4 h-4" strokeWidth={1.75} />
+              <ChevronsLeft className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             </button>
           </>
         ) : (

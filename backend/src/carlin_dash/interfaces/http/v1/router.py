@@ -4,6 +4,7 @@ from carlin_dash.core.security import require_authenticated_user
 from carlin_dash.interfaces.http.v1.admin import router as admin_router
 from carlin_dash.interfaces.http.v1.auth import router as auth_router
 from carlin_dash.interfaces.http.v1.calendar import router as calendar_router
+from carlin_dash.interfaces.http.v1.chain import router as chain_router
 from carlin_dash.interfaces.http.v1.chips import router as chips_router
 from carlin_dash.interfaces.http.v1.dashboard import router as dashboard_router
 from carlin_dash.interfaces.http.v1.health import router as health_router
@@ -20,6 +21,7 @@ api_v1_router.include_router(health_router)
 api_v1_router.include_router(auth_router)
 api_v1_router.include_router(dashboard_router, dependencies=_auth_deps)
 api_v1_router.include_router(sectors_router, dependencies=_auth_deps)
+api_v1_router.include_router(chain_router, dependencies=_auth_deps)
 api_v1_router.include_router(watchlist_router, dependencies=_auth_deps)
 api_v1_router.include_router(screener_router, dependencies=_auth_deps)
 api_v1_router.include_router(stocks_router, dependencies=_auth_deps)

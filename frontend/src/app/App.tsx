@@ -4,6 +4,7 @@ import { UsersPage } from "@/features/admin/UsersPage";
 import { AuthGatePage } from "@/features/auth/AuthGatePage";
 import { useAuthMe } from "@/features/auth/api";
 import { CalendarPage } from "@/features/calendar/CalendarPage";
+import { ChainPage } from "@/features/chain/ChainPage";
 import { ChipsPage } from "@/features/chips/ChipsPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { SectorsPage } from "@/features/sectors/SectorsPage";
@@ -54,6 +55,7 @@ function AuthenticatedApp() {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/sectors" element={<SectorsPage />} />
+        <Route path="/chain" element={<ChainPage />} />
         <Route path="/watchlist" element={<WatchlistPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/chips" element={<ChipsPage />} />

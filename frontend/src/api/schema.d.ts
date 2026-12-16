@@ -157,6 +157,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/chain/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Chain Overview */
+    get: operations["getChainOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/chain/relations/{symbol}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Symbol Supply Relations */
+    get: operations["getSymbolSupplyRelations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/watchlist/quotes": {
     parameters: {
       query?: never;
@@ -963,6 +997,17 @@ export interface components {
       /** V */
       v: number;
     };
+    /** BenchmarkMetricDTO */
+    BenchmarkMetricDTO: {
+      /** Value */
+      value: string;
+      /** Label Cn */
+      label_cn: string;
+      /** Source */
+      source: string;
+      /** Source Date */
+      source_date: string;
+    };
     /** BreadthOverviewDTO */
     BreadthOverviewDTO: {
       /** Total Tracked */
@@ -1148,6 +1193,148 @@ export interface components {
        * Format: date-time
        */
       synced_at: string;
+    };
+    /** ChainMemberDTO */
+    ChainMemberDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * Blurb Cn
+       * @default
+       */
+      blurb_cn: string;
+      /** Price */
+      price?: number | null;
+      /** Change Pct */
+      change_pct?: number | null;
+      /** Ret 1W Pct */
+      ret_1w_pct?: number | null;
+      /** Ret 1M Pct */
+      ret_1m_pct?: number | null;
+      /** Drawdown 52W Pct */
+      drawdown_52w_pct?: number | null;
+      /** Market Cap */
+      market_cap?: number | null;
+      /** Cap Share Pct */
+      cap_share_pct?: number | null;
+      /** Gross Margin Pct */
+      gross_margin_pct?: number | null;
+      /**
+       * Sparkline 30D
+       * @default []
+       */
+      sparkline_30d: number[];
+      /**
+       * Has Relations
+       * @default false
+       */
+      has_relations: boolean;
+    };
+    /** ChainOverviewResponse */
+    ChainOverviewResponse: {
+      /** Version */
+      version: string;
+      /** Ai Stages */
+      ai_stages: components["schemas"]["ChainStageDTO"][];
+      /** Photonics Segments */
+      photonics_segments: components["schemas"]["PhotonicsSegmentDTO"][];
+      /** Tracks */
+      tracks: components["schemas"]["ChainTrackDTO"][];
+      /** Supply Relations */
+      supply_relations: {
+        [key: string]: components["schemas"]["SupplyRelationsDTO"];
+      };
+    };
+    /** ChainStageDTO */
+    ChainStageDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Name En */
+      name_en: string;
+      /** Summary Cn */
+      summary_cn: string;
+      /**
+       * Has Photonics Zoom
+       * @default false
+       */
+      has_photonics_zoom: boolean;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct?: number | null;
+      /** Total Market Cap */
+      total_market_cap?: number | null;
+      /** Leader Symbol */
+      leader_symbol?: string | null;
+      /** Leader Name Cn */
+      leader_name_cn?: string | null;
+      /** Leader Change Pct */
+      leader_change_pct?: number | null;
+      /** Subsectors */
+      subsectors: components["schemas"]["ChainSubsectorDTO"][];
+    };
+    /** ChainSubsectorDTO */
+    ChainSubsectorDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      tam?: components["schemas"]["BenchmarkMetricDTO"] | null;
+      growth?: components["schemas"]["BenchmarkMetricDTO"] | null;
+      margin?: components["schemas"]["BenchmarkMetricDTO"] | null;
+      /**
+       * Has Photonics Zoom
+       * @default false
+       */
+      has_photonics_zoom: boolean;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct?: number | null;
+      /** Total Market Cap */
+      total_market_cap?: number | null;
+      /** Members */
+      members: components["schemas"]["ChainMemberDTO"][];
+    };
+    /** ChainTrackDTO */
+    ChainTrackDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Summary Cn */
+      summary_cn: string;
+      /**
+       * Has Photonics Zoom
+       * @default false
+       */
+      has_photonics_zoom: boolean;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct?: number | null;
+      /** Total Market Cap */
+      total_market_cap?: number | null;
+      /** Leader Symbol */
+      leader_symbol?: string | null;
+      /** Leader Name Cn */
+      leader_name_cn?: string | null;
+      /** Leader Market Cap */
+      leader_market_cap?: number | null;
+      /** Runner Up Symbol */
+      runner_up_symbol?: string | null;
+      /** Runner Up Name Cn */
+      runner_up_name_cn?: string | null;
+      /** Runner Up Market Cap */
+      runner_up_market_cap?: number | null;
+      /** Subtracks */
+      subtracks: components["schemas"]["TrackSubgroupDTO"][];
     };
     /** CnnComparisonDTO */
     CnnComparisonDTO: {
@@ -1613,6 +1800,27 @@ export interface components {
       drawdown_52w_pct?: number | null;
       /** Market Cap */
       market_cap?: number | null;
+    };
+    /** PhotonicsSegmentDTO */
+    PhotonicsSegmentDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Name En */
+      name_en: string;
+      /** Summary Cn */
+      summary_cn: string;
+      tam?: components["schemas"]["BenchmarkMetricDTO"] | null;
+      growth?: components["schemas"]["BenchmarkMetricDTO"] | null;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct?: number | null;
+      /** Total Market Cap */
+      total_market_cap?: number | null;
+      /** Members */
+      members: components["schemas"]["ChainMemberDTO"][];
     };
     /** PipelineJobDTO */
     PipelineJobDTO: {
@@ -2243,6 +2451,44 @@ export interface components {
       /** Change Pct */
       change_pct?: number | null;
     };
+    /** SupplyRelationItemDTO */
+    SupplyRelationItemDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Note */
+      note: string;
+      /** Price */
+      price?: number | null;
+      /** Change Pct */
+      change_pct?: number | null;
+    };
+    /** SupplyRelationsDTO */
+    SupplyRelationsDTO: {
+      /** Symbol */
+      symbol: string;
+      /**
+       * Suppliers
+       * @default []
+       */
+      suppliers: components["schemas"]["SupplyRelationItemDTO"][];
+      /**
+       * Customers
+       * @default []
+       */
+      customers: components["schemas"]["SupplyRelationItemDTO"][];
+      /**
+       * Partners
+       * @default []
+       */
+      partners: components["schemas"]["SupplyRelationItemDTO"][];
+      /**
+       * Competitors
+       * @default []
+       */
+      competitors: components["schemas"]["SupplyRelationItemDTO"][];
+    };
     /** SymbolSearchResponse */
     SymbolSearchResponse: {
       /** Results */
@@ -2294,6 +2540,21 @@ export interface components {
       pct_held?: number | null;
       /** Shares */
       shares?: number | null;
+    };
+    /** TrackSubgroupDTO */
+    TrackSubgroupDTO: {
+      /** Key */
+      key: string;
+      /** Name Cn */
+      name_cn: string;
+      /** Stock Count */
+      stock_count: number;
+      /** Avg Change Pct */
+      avg_change_pct?: number | null;
+      /** Total Market Cap */
+      total_market_cap?: number | null;
+      /** Members */
+      members: components["schemas"]["ChainMemberDTO"][];
     };
     /** TriggerJobResponse */
     TriggerJobResponse: {
@@ -2887,6 +3148,57 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SectorsWorkspaceResponse"];
+        };
+      };
+    };
+  };
+  getChainOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChainOverviewResponse"];
+        };
+      };
+    };
+  };
+  getSymbolSupplyRelations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplyRelationsDTO"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

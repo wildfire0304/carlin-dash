@@ -1,0 +1,4502 @@
+{
+  "version": "1.0.0",
+  "ai_stages": [
+    {
+      "key": "energy_power",
+      "name_cn": "能源与电力",
+      "name_en": "Energy & Power",
+      "summary_cn": "AI 数据中心集群扩建的基础能源约束环节，覆盖核电、铀燃料、输配电电网、储能与燃气/绿电供应，直接决定机房供电交付周期。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "nuclear_smr",
+          "name_cn": "核电与核能",
+          "symbols": [
+            "CEG",
+            "VST",
+            "OKLO",
+            "SMR",
+            "TLN"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "uranium_fuel",
+          "name_cn": "铀矿与核燃料",
+          "symbols": [
+            "CCJ",
+            "LEU",
+            "UEC"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "grid_power",
+          "name_cn": "电网与输配电",
+          "symbols": [
+            "GEV",
+            "ETN",
+            "PWR",
+            "HUBB"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "fuel_cell_storage",
+          "name_cn": "燃料电池与储能",
+          "symbols": [
+            "BE",
+            "PLUG",
+            "FLNC",
+            "ENPH",
+            "FSLR"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "renewables_ipp",
+          "name_cn": "绿电与发电商",
+          "symbols": [
+            "NEE",
+            "NRG",
+            "SO",
+            "DUK"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "compute_hardware",
+      "name_cn": "计算硬件与半导体",
+      "name_en": "Compute Hardware",
+      "summary_cn": "AI 算力供给的核心半导体底座，涵盖先进晶圆代工、光刻与刻蚀设备、GPU/ASIC 计算芯片及 HBM 高带宽存储，具备高技术壁垒与强资本开支弹性。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "gpu_accel",
+          "name_cn": "GPU / AI 加速器",
+          "symbols": [
+            "NVDA",
+            "AMD"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "custom_asic",
+          "name_cn": "ASIC / 定制芯片",
+          "symbols": [
+            "AVGO",
+            "MRVL"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "cpu_arch",
+          "name_cn": "CPU 与架构 IP",
+          "symbols": [
+            "INTC",
+            "ARM"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "hbm_memory",
+          "name_cn": "HBM 高带宽内存",
+          "symbols": [
+            "MU"
+          ],
+          "tam": {
+            "value": "$1,963 亿",
+            "label_cn": "2025 年全球存储芯片营收（Gartner 的预测）",
+            "source": "Gartner",
+            "source_date": "2024-10"
+          },
+          "growth": {
+            "value": "HBM +70%",
+            "label_cn": "HBM 营收 2025 年预计增速（$210 亿）",
+            "source": "Gartner",
+            "source_date": "2024-10"
+          },
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "dram_nand",
+          "name_cn": "DRAM / NAND 存储",
+          "symbols": [
+            "WDC",
+            "STX",
+            "SNDK"
+          ],
+          "tam": {
+            "value": "$1,963 亿",
+            "label_cn": "2025 年全球存储芯片营收（Gartner 的预测）",
+            "source": "Gartner",
+            "source_date": "2024-10"
+          },
+          "growth": {
+            "value": "HBM +70%",
+            "label_cn": "HBM 营收 2025 年预计增速（$210 亿）",
+            "source": "Gartner",
+            "source_date": "2024-10"
+          },
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "foundry",
+          "name_cn": "晶圆代工",
+          "symbols": [
+            "TSM",
+            "GFS"
+          ],
+          "tam": {
+            "value": "$1,695 亿",
+            "label_cn": "2025 年全球前十大代工厂营收合计",
+            "source": "TrendForce",
+            "source_date": "2026-03"
+          },
+          "growth": {
+            "value": "+26.3%",
+            "label_cn": "2025 年同比",
+            "source": "TrendForce",
+            "source_date": "2026-03"
+          },
+          "margin": {
+            "value": "59.5%–66.4%",
+            "label_cn": "龙头台积电毛利率（2025Q3–2026Q3 财报）",
+            "source": "台积电财报",
+            "source_date": "2026-10"
+          },
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "adv_packaging",
+          "name_cn": "先进封装",
+          "symbols": [
+            "AMKR",
+            "ASX"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "semi_equipment",
+          "name_cn": "半导体设备",
+          "symbols": [
+            "ASML",
+            "AMAT",
+            "LRCX",
+            "KLAC",
+            "ONTO"
+          ],
+          "tam": {
+            "value": "$1,351 亿",
+            "label_cn": "2025 年全球半导体制造设备销售额",
+            "source": "SEMI（WWSEMS）",
+            "source_date": "2026-04"
+          },
+          "growth": {
+            "value": "+15%",
+            "label_cn": "2025 年同比",
+            "source": "SEMI（WWSEMS）",
+            "source_date": "2026-04"
+          },
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "eda_materials",
+          "name_cn": "EDA 与半导体材料",
+          "symbols": [
+            "SNPS",
+            "CDNS",
+            "ENTG"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "datacenter_networking",
+      "name_cn": "数据中心与网络",
+      "name_en": "Data Center & Networking",
+      "summary_cn": "将单卡算力聚合为万卡级集群的物理基础设施层，覆盖 AI 服务器整机、高速交换网络、800G/1.6T 光互连、液冷热管理与数据中心 REIT。",
+      "has_photonics_zoom": true,
+      "subsectors": [
+        {
+          "key": "ai_servers",
+          "name_cn": "AI 服务器",
+          "symbols": [
+            "SMCI",
+            "DELL",
+            "HPE"
+          ],
+          "tam": {
+            "value": "$4,441 亿",
+            "label_cn": "2025 年全球服务器市场营收（IDC；其中 GPU 服务器占过半）",
+            "source": "IDC",
+            "source_date": "2026-03"
+          },
+          "growth": {
+            "value": "+80.4%",
+            "label_cn": "2025 年同比（AI 基建超级周期）",
+            "source": "IDC",
+            "source_date": "2026-03"
+          },
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "server_odm",
+          "name_cn": "服务器 ODM 制造",
+          "symbols": [
+            "CLS",
+            "JBL"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "switches_net",
+          "name_cn": "交换机与高速互联",
+          "symbols": [
+            "ANET",
+            "CSCO",
+            "ALAB",
+            "CRDO"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "optical_cpo",
+          "name_cn": "光模块与 CPO/硅光",
+          "symbols": [
+            "COHR",
+            "LITE",
+            "AAOI",
+            "FN"
+          ],
+          "tam": {
+            "value": "$165 亿",
+            "label_cn": "2025 年 AI 光收发模块市场",
+            "source": "TrendForce",
+            "source_date": "2026"
+          },
+          "growth": {
+            "value": "+57%",
+            "label_cn": "2026 年预计增速（→ $260 亿）",
+            "source": "TrendForce",
+            "source_date": "2026"
+          },
+          "margin": null,
+          "has_photonics_zoom": true
+        },
+        {
+          "key": "fiber_comms",
+          "name_cn": "光纤与光通信",
+          "symbols": [
+            "CIEN",
+            "GLW"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "cooling_ups",
+          "name_cn": "液冷与电源热管理",
+          "symbols": [
+            "VRT",
+            "MOD",
+            "TT",
+            "APH"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "dc_reits",
+          "name_cn": "数据中心 REIT",
+          "symbols": [
+            "EQIX",
+            "DLR",
+            "IRM",
+            "APLD"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "storage_sys",
+          "name_cn": "数据存储系统",
+          "symbols": [
+            "NTAP"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "cloud_infrastructure",
+      "name_cn": "云计算与算力服务",
+      "name_en": "Cloud & Infrastructure",
+      "summary_cn": "AI 资本开支的核心买方与算力商业化枢纽，由超大规模云厂商与专业 GPU 算力云构成，向上游传导 CapEx 订单，向下游输出标准化算力服务。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "hyperscalers",
+          "name_cn": "Hyperscaler 超大云",
+          "symbols": [
+            "MSFT",
+            "AMZN",
+            "GOOGL",
+            "ORCL"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "neocloud",
+          "name_cn": "GPU Cloud / Neocloud",
+          "symbols": [
+            "CRWV",
+            "NBIS",
+            "IREN",
+            "CIFR",
+            "WULF"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "cloud_native",
+          "name_cn": "云原生与边缘设施",
+          "symbols": [
+            "NET",
+            "DDOG",
+            "AKAM"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "data_models",
+      "name_cn": "数据与模型",
+      "name_en": "Data & AI Models",
+      "summary_cn": "大模型训练与推理的数据底座及工程化工具层，涵盖基础模型、向量与湖仓数据平台、可观测性运维与企业级数据标注治理。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "foundation_models",
+          "name_cn": "基础大模型",
+          "symbols": [
+            "ANT"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "ai_data_platform",
+          "name_cn": "AI 数据与向量库",
+          "symbols": [
+            "SNOW",
+            "MDB",
+            "ESTC"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "model_ops",
+          "name_cn": "模型运维与监控",
+          "symbols": [
+            "DT",
+            "GTLB"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "data_vertical_ai",
+          "name_cn": "企业模型与数据标注",
+          "symbols": [
+            "AI"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "ai_software_agents",
+      "name_cn": "AI 软件与智能体",
+      "name_en": "AI Software & Agents",
+      "summary_cn": "将底层模型能力转化为企业生产力的软件层，聚焦 AI Agent 协同、业务工作流自动化、云原生网络安全与数据情报分析。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "ai_agent_saas",
+          "name_cn": "AI Agent 与企业软件",
+          "symbols": [
+            "PLTR",
+            "CRM",
+            "NOW",
+            "WDAY",
+            "HUBS"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "workflow_auto",
+          "name_cn": "AI 工作流自动化",
+          "symbols": [
+            "PATH",
+            "INTU"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "ai_cybersecurity",
+          "name_cn": "AI 网络安全",
+          "symbols": [
+            "CRWD",
+            "PANW",
+            "ZS",
+            "FTNT",
+            "OKTA",
+            "S"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "data_governance",
+          "name_cn": "数据情报与风控",
+          "symbols": [
+            "FICO",
+            "SPGI",
+            "MCO"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "ai_applications",
+      "name_cn": "AI 应用",
+      "name_en": "AI Applications",
+      "summary_cn": "面向终端消费与垂直行业的商业变现层，覆盖数字广告推荐、智能终端生态、AI 医疗与基因测序、药物研发及金融科技。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "ai_ads_media",
+          "name_cn": "AI 广告与消费平台",
+          "symbols": [
+            "META",
+            "APP",
+            "TTD",
+            "NFLX",
+            "SPOT",
+            "DUOL"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "ai_creative_ecom",
+          "name_cn": "AI 终端与生态应用",
+          "symbols": [
+            "AAPL",
+            "ADBE",
+            "SHOP"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "ai_healthcare",
+          "name_cn": "AI 医疗与基因",
+          "symbols": [
+            "LLY",
+            "NVO",
+            "TEM",
+            "TWST",
+            "MRNA"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "ai_drug_discovery",
+          "name_cn": "AI 药物研发",
+          "symbols": [
+            "RXRX",
+            "SDGR"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "ai_fintech_service",
+          "name_cn": "AI 金融与智能客服",
+          "symbols": [
+            "HOOD",
+            "COIN",
+            "MSTR",
+            "SOFI",
+            "NICE"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    },
+    {
+      "key": "robotics_physical_ai",
+      "name_cn": "机器人与物理 AI",
+      "name_en": "Robotics & Physical AI",
+      "summary_cn": "AI 向物理世界延伸的具身智能与自动化环节，包括人形机器人与自动驾驶、工业及医疗机器人、机器视觉传感与商业航天。",
+      "has_photonics_zoom": false,
+      "subsectors": [
+        {
+          "key": "humanoid_auto",
+          "name_cn": "人形机器人与智驾",
+          "symbols": [
+            "TSLA",
+            "UBER",
+            "MBLY",
+            "RIVN"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "industrial_robots",
+          "name_cn": "工业与医疗机器人",
+          "symbols": [
+            "TER",
+            "ROK",
+            "SYM",
+            "ISRG"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "smart_mfg_vision",
+          "name_cn": "智能制造与机器视觉",
+          "symbols": [
+            "HON",
+            "CAT",
+            "DE",
+            "CGNX"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "drones_space",
+          "name_cn": "无人机与商业航天",
+          "symbols": [
+            "RKLB",
+            "ASTS",
+            "AVAV",
+            "KTOS",
+            "LMT",
+            "RTX"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        },
+        {
+          "key": "edge_ai",
+          "name_cn": "边缘 AI 芯片",
+          "symbols": [
+            "QCOM"
+          ],
+          "tam": null,
+          "growth": null,
+          "margin": null,
+          "has_photonics_zoom": false
+        }
+      ]
+    }
+  ],
+  "photonics_segments": [
+    {
+      "key": "laser-chips",
+      "name_cn": "光芯片与激光器",
+      "name_en": "Laser Chips & Emitters",
+      "summary_cn": "光通信上游核心芯片环节，基于磷化铟（InP）外延片制造 EML 调制激光器与大功率 CW 光源。晶圆扩产周期长达 1–2 年、行业集中度高，是高速光模块放量的核心产能瓶颈。",
+      "tam": {
+        "value": "$13 亿",
+        "label_cn": "2025 年全球磷化铟（InP）激光二极管芯片市场",
+        "source": "Global Info Research",
+        "source_date": "2026-08"
+      },
+      "growth": {
+        "value": "13.5%",
+        "label_cn": "2025–2032 年复合增速（CAGR）预测",
+        "source": "Global Info Research",
+        "source_date": "2026-08"
+      },
+      "symbols": [
+        "COHR",
+        "LITE",
+        "AAOI"
+      ]
+    },
+    {
+      "key": "components",
+      "name_cn": "光器件与组件",
+      "name_en": "Optical Components",
+      "summary_cn": "负责光束整形、波分复用与链路校验的无源及测试环节，涵盖光学滤光片、隔离器、精密薄膜镀层与高速光通信测试仪表，技术壁垒集中于精密光学工艺。",
+      "tam": null,
+      "growth": null,
+      "symbols": [
+        "VIAV",
+        "GLW",
+        "LITE"
+      ]
+    },
+    {
+      "key": "dsp",
+      "name_cn": "信号链电芯片（DSP / 驱动 / TIA）",
+      "name_en": "Signal-Chain Chips (DSP / Driver / TIA)",
+      "summary_cn": "光模块内部单价最高的电芯片环节，包含 PAM4 DSP 数字信号处理芯片、激光驱动器（Driver）与跨阻放大器（TIA），承担高速信号整形、纠错与光电转换放大，随传输速率翻倍迭代。",
+      "tam": {
+        "value": "$25 亿",
+        "label_cn": "2025 年全球 PAM4 DSP 芯片市场收入",
+        "source": "Dataintelo",
+        "source_date": "2026-10"
+      },
+      "growth": {
+        "value": "15.0%",
+        "label_cn": "2025–2034 年复合增速（CAGR）预测",
+        "source": "Dataintelo",
+        "source_date": "2026-10"
+      },
+      "symbols": [
+        "MRVL",
+        "CRDO",
+        "ALAB",
+        "MTSI",
+        "SMTC",
+        "MXL"
+      ]
+    },
+    {
+      "key": "modules",
+      "name_cn": "光模块与光收发器",
+      "name_en": "Optical Transceivers & Modules",
+      "summary_cn": "光通信产业链产值最大、对云厂商 CapEx 最敏感的封装出货环节，将光芯片、电芯片与器件集成为 800G/1.6T 可插拔光模块，涵盖品牌自产与 Fabrinet 等专业代工模式。",
+      "tam": {
+        "value": "$230 亿+",
+        "label_cn": "2025 年全球光收发器及相关产品销售额",
+        "source": "LightCounting",
+        "source_date": "2026-03"
+      },
+      "growth": {
+        "value": "+50%",
+        "label_cn": "2025 年同比增速",
+        "source": "LightCounting",
+        "source_date": "2026-03"
+      },
+      "symbols": [
+        "COHR",
+        "LITE",
+        "AAOI",
+        "FN"
+      ]
+    },
+    {
+      "key": "silicon-photonics",
+      "name_cn": "硅光集成",
+      "name_en": "Silicon Photonics",
+      "summary_cn": "利用 CMOS 硅晶圆工艺将分立光路集成化制造的技术路线，显著降低高速光引擎的单位成本、封装体积与功耗，正加速渗透 800G 及以上速率的数据中心光模块市场。",
+      "tam": {
+        "value": "$103 亿",
+        "label_cn": "2029 年硅光模块市场规模（预测）",
+        "source": "Yole Group",
+        "source_date": "2025"
+      },
+      "growth": {
+        "value": "45%",
+        "label_cn": "硅光模块市场复合增速（CAGR，至 2029 年）",
+        "source": "Yole Group",
+        "source_date": "2025"
+      },
+      "symbols": [
+        "AVGO",
+        "MRVL",
+        "TSM",
+        "INTC"
+      ]
+    },
+    {
+      "key": "cpo",
+      "name_cn": "CPO 共封装光学",
+      "name_en": "Co-Packaged Optics (CPO)",
+      "summary_cn": "共封装光学（Co-Packaged Optics）架构，将光引擎与交换芯片或 AI 加速卡近距合封，大幅缩短电信号路径以降低超高带宽下的系统功耗，预计 2026–2027 年进入规模商用导入期。",
+      "tam": {
+        "value": "$81 亿",
+        "label_cn": "2030 年 CPO 市场规模（预测；2024 年仅约 0.46 亿美元）",
+        "source": "Yole Group",
+        "source_date": "2025"
+      },
+      "growth": {
+        "value": "近 1 亿个",
+        "label_cn": "2030 年 CPO 端口出货量（预测）",
+        "source": "LightCounting",
+        "source_date": "2025-12"
+      },
+      "symbols": [
+        "NVDA",
+        "AVGO",
+        "MRVL",
+        "COHR"
+      ]
+    },
+    {
+      "key": "fiber",
+      "name_cn": "光纤、光缆与连接",
+      "name_en": "Fiber, Cable & Connectivity",
+      "summary_cn": "数据中心内部及跨机房互联的物理传输介质与连接件，涵盖多模/单模光纤光缆、高密度光连接器及高速铜缆互联方案，需求随数据中心布线密度稳步扩张。",
+      "tam": {
+        "value": "$158 亿",
+        "label_cn": "2025 年全球光纤光缆市场",
+        "source": "Reports and Data",
+        "source_date": "2025-12"
+      },
+      "growth": {
+        "value": "7.3%",
+        "label_cn": "复合增速（CAGR，至 2035 年）",
+        "source": "Reports and Data",
+        "source_date": "2025-12"
+      },
+      "symbols": [
+        "GLW",
+        "APH",
+        "VISN"
+      ]
+    },
+    {
+      "key": "transport",
+      "name_cn": "光传输与网络系统",
+      "name_en": "Optical Transport & Networking Systems",
+      "summary_cn": "光通信下游整机与系统集成层，包括机房内部高速以太网交换机与跨城/跨海相干光传输设备（DCI），商业模式兼具硬件交付与网络操作系统软件粘性，毛利结构相对稳健。",
+      "tam": {
+        "value": "$160 亿",
+        "label_cn": "2025 年全球光传输设备市场收入",
+        "source": "Dell'Oro Group",
+        "source_date": "2026-02"
+      },
+      "growth": {
+        "value": "+10%",
+        "label_cn": "2025 年同比；其中云厂商直采的数据中心互联（DCI）设备额增长近 40%",
+        "source": "Dell'Oro Group",
+        "source_date": "2026-02"
+      },
+      "symbols": [
+        "CIEN",
+        "NOK",
+        "ANET",
+        "CSCO"
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "key": "semiconductors",
+      "name_cn": "半导体",
+      "summary_cn": "覆盖芯片设计、晶圆代工、制造设备、材料、封测及 EDA/IP 全链条，是算力与电子产业的底层供给核心。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "chip-design",
+          "name_cn": "芯片设计",
+          "symbols": [
+            "ADI",
+            "ALAB",
+            "AMD",
+            "AVGO",
+            "INTC",
+            "LAES",
+            "MCHP",
+            "MRVL",
+            "NXPI",
+            "ON",
+            "QCOM",
+            "SWKS",
+            "TXN"
+          ]
+        },
+        {
+          "key": "semi-equipment",
+          "name_cn": "半导体设备",
+          "symbols": [
+            "AMAT",
+            "ASML",
+            "KLAC",
+            "LRCX",
+            "ONTO"
+          ]
+        },
+        {
+          "key": "packaging-test",
+          "name_cn": "封测与检测",
+          "symbols": [
+            "AMKR",
+            "ASX",
+            "KEYS",
+            "TER"
+          ]
+        },
+        {
+          "key": "eda-ip",
+          "name_cn": "EDA 与 IP",
+          "symbols": [
+            "ARM",
+            "CDNS",
+            "SNPS"
+          ]
+        },
+        {
+          "key": "semi-materials",
+          "name_cn": "半导体材料与元件",
+          "symbols": [
+            "ENTG",
+            "Q"
+          ]
+        },
+        {
+          "key": "foundry",
+          "name_cn": "制造与代工",
+          "symbols": [
+            "GFS",
+            "TSM"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "storage",
+      "name_cn": "存储",
+      "summary_cn": "涵盖 DRAM/HBM、NAND 闪存、企业级 SSD、机械硬盘及数据保护系统，受益于 AI 训练与推理的数据吞吐扩张。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "memory-chips",
+          "name_cn": "存储芯片",
+          "symbols": [
+            "MU",
+            "SNDK",
+            "STX",
+            "WDC"
+          ]
+        },
+        {
+          "key": "storage-systems",
+          "name_cn": "存储系统与设备",
+          "symbols": [
+            "NTAP",
+            "P"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ai-compute",
+      "name_cn": "GPU 与 AI 算力",
+      "summary_cn": "聚焦 GPU/AI 加速器、AI 服务器整机及专业算力云托管，直接承接大模型训练与推理资本开支。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "compute-cloud",
+          "name_cn": "算力云与托管",
+          "symbols": [
+            "APLD",
+            "CIFR",
+            "CLSK",
+            "CRWV",
+            "IREN",
+            "MARA",
+            "NBIS",
+            "RIOT",
+            "WULF"
+          ]
+        },
+        {
+          "key": "ai-servers",
+          "name_cn": "AI 服务器与整机",
+          "symbols": [
+            "CLS",
+            "DELL",
+            "FLEX",
+            "HPE",
+            "JBL",
+            "SMCI"
+          ]
+        },
+        {
+          "key": "gpu-accelerators",
+          "name_cn": "GPU 与 AI 加速器",
+          "symbols": [
+            "NVDA"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "optical-network",
+      "name_cn": "光互连与网络",
+      "summary_cn": "覆盖高速光模块、数据中心交换机、光纤光缆及电信传输设施，决定万卡集群的互联带宽上限。",
+      "has_photonics_zoom": true,
+      "subtracks": [
+        {
+          "key": "telecom-services",
+          "name_cn": "通信服务与设施",
+          "symbols": [
+            "AMT",
+            "CCI",
+            "ECHO",
+            "SBAC",
+            "T",
+            "TMUS",
+            "VZ"
+          ]
+        },
+        {
+          "key": "optical-modules",
+          "name_cn": "光模块与光器件",
+          "symbols": [
+            "AAOI",
+            "COHR",
+            "CRDO",
+            "FN",
+            "LITE"
+          ]
+        },
+        {
+          "key": "network-equipment",
+          "name_cn": "网络设备",
+          "symbols": [
+            "ANET",
+            "CIEN",
+            "CSCO",
+            "FFIV",
+            "MSI"
+          ]
+        },
+        {
+          "key": "fiber-connect",
+          "name_cn": "光纤光缆与连接",
+          "symbols": [
+            "APH",
+            "GLW",
+            "TEL"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "software",
+      "name_cn": "软件与 AI 平台",
+      "summary_cn": "涵盖企业级 SaaS、网络安全、数据与 AI 平台、开发运维工具及垂直行业应用软件，具备高毛利与订阅制特征。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "cybersecurity",
+          "name_cn": "网络安全",
+          "symbols": [
+            "CHKP",
+            "CRWD",
+            "FTNT",
+            "GEN",
+            "NET",
+            "OKTA",
+            "PANW",
+            "S",
+            "ZS"
+          ]
+        },
+        {
+          "key": "data-ai-platform",
+          "name_cn": "数据与 AI 平台",
+          "symbols": [
+            "CSGP",
+            "DDOG",
+            "EFX",
+            "ESTC",
+            "FICO",
+            "MDB",
+            "PLTR",
+            "SNOW",
+            "VRSK"
+          ]
+        },
+        {
+          "key": "saas",
+          "name_cn": "SaaS 与企业应用",
+          "symbols": [
+            "ADBE",
+            "ADP",
+            "CRM",
+            "HUBS",
+            "INTU",
+            "NOW",
+            "TWLO",
+            "WDAY"
+          ]
+        },
+        {
+          "key": "ai-applications",
+          "name_cn": "AI 应用软件",
+          "symbols": [
+            "AI",
+            "APP",
+            "NICE",
+            "PATH",
+            "RXRX",
+            "SDGR",
+            "TEM",
+            "TTD"
+          ]
+        },
+        {
+          "key": "vertical-software",
+          "name_cn": "垂直行业软件",
+          "symbols": [
+            "ADSK",
+            "DUOL",
+            "IT",
+            "PTC",
+            "ROP",
+            "TYL",
+            "VEEV"
+          ]
+        },
+        {
+          "key": "devtools",
+          "name_cn": "开发与运维工具",
+          "symbols": [
+            "DT",
+            "GTLB"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "hardware",
+      "name_cn": "硬件与终端",
+      "summary_cn": "包括消费电子、PC 外设、物联网智能硬件与电动汽车，承担端侧 AI 落地与交互入口角色。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "electric-vehicles",
+          "name_cn": "电动汽车",
+          "symbols": [
+            "F",
+            "GM",
+            "RIVN",
+            "TSLA"
+          ]
+        },
+        {
+          "key": "consumer-electronics",
+          "name_cn": "消费电子与终端",
+          "symbols": [
+            "AAPL",
+            "GRMN",
+            "SONY"
+          ]
+        },
+        {
+          "key": "pc-peripherals",
+          "name_cn": "PC 与外设",
+          "symbols": [
+            "HPQ"
+          ]
+        },
+        {
+          "key": "iot-hardware",
+          "name_cn": "智能硬件与物联网",
+          "symbols": [
+            "TRMB"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "cloud-datacenter",
+      "name_cn": "云与数据中心",
+      "summary_cn": "由超大规模公有云平台与数据中心 REIT/运营商组成，是全球 AI 基础设施投资的核心出资方。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "cloud-platforms",
+          "name_cn": "云平台与服务",
+          "symbols": [
+            "AKAM",
+            "AMZN",
+            "FSLY",
+            "GDDY",
+            "GOOG",
+            "GOOGL",
+            "IBM",
+            "MSFT",
+            "ORCL",
+            "VRSN"
+          ]
+        },
+        {
+          "key": "datacenter-ops",
+          "name_cn": "数据中心运营",
+          "symbols": [
+            "DLR",
+            "EQIX",
+            "IRM"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "power-storage",
+      "name_cn": "电力与储能",
+      "summary_cn": "涵盖电池储能、光伏、电源管理电力电子与充电设施，支撑新能源消纳与数据中心稳定供电。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "batteries-storage",
+          "name_cn": "电池与储能",
+          "symbols": [
+            "ALB",
+            "FLNC"
+          ]
+        },
+        {
+          "key": "solar",
+          "name_cn": "太阳能",
+          "symbols": [
+            "ENPH",
+            "FSLR"
+          ]
+        },
+        {
+          "key": "power-electronics",
+          "name_cn": "电源与电力电子",
+          "symbols": [
+            "MPWR"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "thermal",
+      "name_cn": "散热与液冷",
+      "summary_cn": "覆盖机柜液冷系统、热管理组件与精密温控空调，随单机柜功率密度提升成为数据中心关键增量。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "hvac",
+          "name_cn": "温控与精密空调",
+          "symbols": [
+            "CARR",
+            "FIX",
+            "JCI",
+            "LII",
+            "TT"
+          ]
+        },
+        {
+          "key": "liquid-cooling",
+          "name_cn": "液冷与热管理",
+          "symbols": [
+            "MOD",
+            "VRT"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "grid",
+      "name_cn": "电网升级",
+      "summary_cn": "聚焦输配电设备、变压器、电力工程总包及智能计量，受益于 AI 负荷增长驱动的北美电网扩容周期。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "transmission",
+          "name_cn": "输配电设备与工程",
+          "symbols": [
+            "EME",
+            "ETN",
+            "GNRC",
+            "HUBB",
+            "PWR"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "energy-infra",
+      "name_cn": "能源基建",
+      "summary_cn": "覆盖核电与先进核能、氢能燃料电池及独立发电商，为高耗能算力中心提供基荷电力保障。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "generation",
+          "name_cn": "发电与公用电力",
+          "symbols": [
+            "AEE",
+            "AEP",
+            "ATO",
+            "AWK",
+            "CMS",
+            "CNP",
+            "D",
+            "DTE",
+            "DUK",
+            "ED",
+            "EIX",
+            "ES",
+            "ETR",
+            "EVRG",
+            "EXC",
+            "FE",
+            "GEV",
+            "LNT",
+            "NEE",
+            "NI",
+            "NRG",
+            "PCG",
+            "PEG",
+            "PNW",
+            "PPL",
+            "SO",
+            "SRE",
+            "TLN",
+            "VST",
+            "WEC",
+            "XEL"
+          ]
+        },
+        {
+          "key": "nuclear",
+          "name_cn": "核电与先进核能",
+          "symbols": [
+            "CCJ",
+            "CEG",
+            "LEU",
+            "NXE",
+            "OKLO",
+            "SMR"
+          ]
+        },
+        {
+          "key": "hydrogen",
+          "name_cn": "氢能与燃料电池",
+          "symbols": [
+            "BE",
+            "PLUG"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "robotics",
+      "name_cn": "机器人与自动化",
+      "summary_cn": "涵盖工业自动化控制、医疗/人形/仓储机器人、无人机与机器视觉传感，推动物理 AI 产业化。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "industrial-automation",
+          "name_cn": "工业自动化",
+          "symbols": [
+            "AME",
+            "EMR",
+            "HON",
+            "ROK",
+            "SYM"
+          ]
+        },
+        {
+          "key": "robots-drones",
+          "name_cn": "机器人与无人机",
+          "symbols": [
+            "AUR",
+            "AVAV",
+            "AXON",
+            "ISRG",
+            "KTOS"
+          ]
+        },
+        {
+          "key": "machine-vision",
+          "name_cn": "机器视觉与传感",
+          "symbols": [
+            "CGNX",
+            "MBLY",
+            "TDY",
+            "ZBRA"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "frontier",
+      "name_cn": "量子与前沿科技",
+      "summary_cn": "聚焦量子计算与商业航天卫星通信等前沿技术赛道，处于早期技术验证与商业化探索阶段。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "space",
+          "name_cn": "太空与卫星",
+          "symbols": [
+            "ASTS",
+            "RKLB"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "platform",
+      "name_cn": "互联网平台与数字服务",
+      "summary_cn": "覆盖电商与本地生活、社交内容、数字金融科技及互动娱乐，拥有庞大用户规模与 AI 变现场景。",
+      "has_photonics_zoom": false,
+      "subtracks": [
+        {
+          "key": "fintech",
+          "name_cn": "金融科技与市场服务",
+          "symbols": [
+            "AFRM",
+            "BR",
+            "CBOE",
+            "CME",
+            "COIN",
+            "CPAY",
+            "FDS",
+            "FIS",
+            "FISV",
+            "GPN",
+            "HOOD",
+            "ICE",
+            "JKHY",
+            "MA",
+            "MCO",
+            "MSCI",
+            "MSTR",
+            "NDAQ",
+            "PYPL",
+            "SOFI",
+            "SPGI",
+            "V",
+            "XYZ"
+          ]
+        },
+        {
+          "key": "content-social",
+          "name_cn": "内容与社交",
+          "symbols": [
+            "CHTR",
+            "CMCSA",
+            "DIS",
+            "FOX",
+            "FOXA",
+            "LYV",
+            "META",
+            "NFLX",
+            "NWS",
+            "NWSA",
+            "OMC",
+            "RDDT",
+            "SKYD",
+            "SPOT",
+            "TKO"
+          ]
+        },
+        {
+          "key": "ecommerce-local",
+          "name_cn": "电商与本地生活",
+          "symbols": [
+            "ABNB",
+            "BKNG",
+            "CVNA",
+            "DASH",
+            "EBAY",
+            "EXPE",
+            "SHOP",
+            "UBER"
+          ]
+        },
+        {
+          "key": "gaming",
+          "name_cn": "游戏娱乐",
+          "symbols": [
+            "TTWO"
+          ]
+        }
+      ]
+    }
+  ],
+  "supply_relations": {
+    "AAPL": {
+      "suppliers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "A 系列与 M 系列芯片由台积电独家代工"
+        },
+        {
+          "symbol": "QCOM",
+          "name_cn": "高通",
+          "note": "iPhone 采购高通基带芯片"
+        },
+        {
+          "symbol": "AVGO",
+          "name_cn": "博通",
+          "note": "采购博通的射频与连接芯片"
+        },
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "采购美光的内存与存储芯片"
+        },
+        {
+          "symbol": "GLW",
+          "name_cn": "康宁",
+          "note": "康宁为 iPhone 供应盖板玻璃"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "安卓阵营与手机 AI 的对手"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "在 PC 与 AI 生态上竞争"
+        }
+      ]
+    },
+    "ADI": {
+      "competitors": [
+        {
+          "symbol": "TXN",
+          "name_cn": "德州仪器",
+          "note": "与德州仪器是模拟芯片市场的老对手"
+        }
+      ]
+    },
+    "AKAM": {
+      "competitors": [
+        {
+          "symbol": "NET",
+          "name_cn": "Cloudflare",
+          "note": "云厂商与 Cloudflare 正在抢它的内容分发地盘"
+        }
+      ]
+    },
+    "AMAT": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电是其半导体设备的最大客户之一"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔采购其制造设备"
+        },
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "存储厂商采购其设备扩产"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "LRCX",
+          "name_cn": "泛林集团",
+          "note": "刻蚀与沉积设备市场的老对手"
+        },
+        {
+          "symbol": "KLAC",
+          "name_cn": "KLA科磊",
+          "note": "在检测设备领域部分竞争"
+        }
+      ]
+    },
+    "AMD": {
+      "suppliers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电代工 AMD 的 CPU 与 GPU"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软云采用 AMD 的服务器 CPU 与 GPU"
+        },
+        {
+          "symbol": "META",
+          "name_cn": "Meta",
+          "note": "Meta 是 AMD AI 芯片的重要客户"
+        },
+        {
+          "symbol": "SMCI",
+          "name_cn": "超微电脑",
+          "note": "超微的服务器大量采用 AMD 平台"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "AI GPU 市场的绝对龙头，AMD 在追赶"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "CPU 市场几十年的老对手"
+        },
+        {
+          "symbol": "QCOM",
+          "name_cn": "高通",
+          "note": "在 PC 与终端芯片上竞争"
+        }
+      ]
+    },
+    "AMKR": {
+      "customers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "为英伟达等 AI 芯片公司提供封装与测试产能"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "ASX",
+          "name_cn": "日月光投控",
+          "note": "与日月光是全球封测市场的前两名"
+        }
+      ]
+    },
+    "AMZN": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "AWS 采购英伟达 GPU，同时推自研芯片"
+        },
+        {
+          "symbol": "MRVL",
+          "name_cn": "美满电子",
+          "note": "与美满合作设计 Trainium 等定制芯片"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "RIVN",
+          "name_cn": "Rivian",
+          "note": "亚马逊订购了大量 Rivian 电动送货车"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "云计算市场第一之争"
+        },
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "云与广告市场双线竞争"
+        },
+        {
+          "symbol": "WMT",
+          "name_cn": "沃尔玛",
+          "note": "零售市场与沃尔玛正面对位"
+        }
+      ]
+    },
+    "ANET": {
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软是 Arista 数据中心交换机的核心客户"
+        },
+        {
+          "symbol": "META",
+          "name_cn": "Meta",
+          "note": "Meta 的数据中心网络大量采用 Arista"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "CSCO",
+          "name_cn": "思科",
+          "note": "思科是企业网络市场的老牌对手"
+        },
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "英伟达以 Spectrum/InfiniBand 网络切入同一市场"
+        }
+      ]
+    },
+    "ARM": {
+      "customers": [
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "苹果芯片基于 Arm 架构授权"
+        },
+        {
+          "symbol": "QCOM",
+          "name_cn": "高通",
+          "note": "高通骁龙基于 Arm 架构"
+        },
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "英伟达 Grace CPU 采用 Arm 架构"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "Arm 架构与 x86 架构之争"
+        }
+      ]
+    },
+    "ASML": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电是阿斯麦 EUV 光刻机的最大买家"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔大量采购 EUV 设备重振制程"
+        },
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "美光等存储厂也采购其光刻设备"
+        }
+      ]
+    },
+    "ASX": {
+      "customers": [
+        {
+          "symbol": "QCOM",
+          "name_cn": "高通",
+          "note": "为高通等芯片设计公司做封装测试，芯片做好后由它封装出厂"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AMKR",
+          "name_cn": "安靠科技",
+          "note": "与安靠是全球封测市场的前两名"
+        }
+      ]
+    },
+    "AVGO": {
+      "suppliers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电代工博通的网络与定制芯片"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "博通与谷歌合作设计 TPU 定制 AI 芯片"
+        },
+        {
+          "symbol": "META",
+          "name_cn": "Meta",
+          "note": "为 Meta 设计定制 AI 芯片"
+        },
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "向苹果供应射频与连接类芯片"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "定制 ASIC 与英伟达通用 GPU 争夺云厂商订单"
+        },
+        {
+          "symbol": "MRVL",
+          "name_cn": "美满电子",
+          "note": "定制芯片与数据中心互联市场的直接对手"
+        },
+        {
+          "symbol": "QCOM",
+          "name_cn": "高通",
+          "note": "在手机与连接芯片上竞争"
+        }
+      ]
+    },
+    "BE": {
+      "customers": [
+        {
+          "symbol": "AEP",
+          "name_cn": "American Electric Power",
+          "note": "与美国电力 AEP 签约，用燃料电池为数据中心等大客户供电"
+        }
+      ]
+    },
+    "CEG": {
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "与微软签了 20 年供电协议，将重启三里岛核电站为它的数据中心供电"
+        }
+      ]
+    },
+    "CIEN": {
+      "customers": [
+        {
+          "symbol": "T",
+          "name_cn": "AT&T",
+          "note": "为 AT&T 等电信运营商和云厂商搭建长途光传输网络"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "CSCO",
+          "name_cn": "思科",
+          "note": "在光传输与路由设备上与思科竞争"
+        }
+      ]
+    },
+    "COHR": {
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软等云厂商的数据中心采购其光模块"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "亚马逊数据中心是光模块大买家"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "LITE",
+          "name_cn": "Lumentum",
+          "note": "光通信器件市场的直接对手"
+        },
+        {
+          "symbol": "AAOI",
+          "name_cn": "应用光电",
+          "note": "在数据中心光模块上竞争"
+        },
+        {
+          "symbol": "FN",
+          "name_cn": "Fabrinet",
+          "note": "Fabrinet 为多家光器件商代工，与自产模式对照"
+        }
+      ]
+    },
+    "COHU": {
+      "customers": [
+        {
+          "symbol": "AMKR",
+          "name_cn": "安靠科技",
+          "note": "安靠等封测厂用它的分选机给芯片做测试后的分选"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "TER",
+          "name_cn": "泰瑞达",
+          "note": "在芯片测试分选设备上与泰瑞达竞争"
+        }
+      ]
+    },
+    "CRM": {
+      "competitors": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软 Dynamics 与之争夺企业客户管理市场"
+        },
+        {
+          "symbol": "NOW",
+          "name_cn": "ServiceNow",
+          "note": "在企业工作流软件上竞争"
+        },
+        {
+          "symbol": "ORCL",
+          "name_cn": "甲骨文",
+          "note": "企业软件老牌对手"
+        }
+      ]
+    },
+    "CRWD": {
+      "competitors": [
+        {
+          "symbol": "PANW",
+          "name_cn": "Palo Alto Networks",
+          "note": "在终端安全市场与 Palo Alto Networks 正面竞争"
+        }
+      ]
+    },
+    "CRWV": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "算力集群几乎全部基于英伟达 GPU"
+        },
+        {
+          "symbol": "SMCI",
+          "name_cn": "超微电脑",
+          "note": "采购超微等厂商的整机服务器"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软曾是其最大的算力租赁客户之一"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "NBIS",
+          "name_cn": "Nebius",
+          "note": "同为新兴 AI 云厂商，直接竞争"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "AWS 是算力租赁的巨头对手"
+        }
+      ]
+    },
+    "CSCO": {
+      "competitors": [
+        {
+          "symbol": "ANET",
+          "name_cn": "Arista Networks",
+          "note": "Arista 在数据中心交换机市场抢份额"
+        },
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "英伟达网络产品线切入其腹地"
+        }
+      ]
+    },
+    "DDOG": {
+      "competitors": [
+        {
+          "symbol": "DT",
+          "name_cn": "Dynatrace",
+          "note": "在应用监控与可观测性平台上与 Dynatrace 竞争"
+        }
+      ]
+    },
+    "DELL": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "AI 服务器采用英伟达 GPU 方案"
+        },
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "采用 AMD 服务器平台"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "PC 与服务器长期采用英特尔 CPU"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "SMCI",
+          "name_cn": "超微电脑",
+          "note": "超微在 AI 服务器整机市场抢单"
+        },
+        {
+          "symbol": "HPE",
+          "name_cn": "慧与",
+          "note": "企业 IT 市场的老对手"
+        }
+      ]
+    },
+    "ENTG": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "为台积电等晶圆厂供应过滤器与高纯材料，管住造芯过程中的污染"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "DHR",
+          "name_cn": "丹纳赫",
+          "note": "丹纳赫旗下的颇尔（Pall）在过滤产品上与它竞争"
+        }
+      ]
+    },
+    "ETN": {
+      "competitors": [
+        {
+          "symbol": "VRT",
+          "name_cn": "维谛技术",
+          "note": "数据中心供电与热管理市场对手"
+        }
+      ]
+    },
+    "FN": {
+      "customers": [
+        {
+          "symbol": "CSCO",
+          "name_cn": "思科",
+          "note": "思科是它的重要客户，它替光通信厂商代工生产光器件与模块，自己不卖品牌"
+        }
+      ]
+    },
+    "FORM": {
+      "customers": [
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "美光等存储厂用它的探针卡，在晶圆阶段扎针逐颗测芯片"
+        }
+      ]
+    },
+    "FTNT": {
+      "competitors": [
+        {
+          "symbol": "PANW",
+          "name_cn": "Palo Alto Networks",
+          "note": "网络安全平台头名之争"
+        },
+        {
+          "symbol": "CSCO",
+          "name_cn": "思科",
+          "note": "企业网络与安全市场对手"
+        }
+      ]
+    },
+    "GEV": {
+      "customers": [
+        {
+          "symbol": "NEE",
+          "name_cn": "新纪元能源",
+          "note": "为 NextEra 等公用事业公司供应燃气轮机、风机与电网设备"
+        }
+      ]
+    },
+    "GLW": {
+      "customers": [
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "为 iPhone 供应盖板玻璃，「摔不坏的玻璃」是它的招牌生意"
+        }
+      ]
+    },
+    "GOOGL": {
+      "suppliers": [
+        {
+          "symbol": "AVGO",
+          "name_cn": "博通",
+          "note": "博通与谷歌合作设计 TPU 定制芯片"
+        },
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "TPU 与手机芯片由台积电代工"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "AI 与云市场的头号对手"
+        },
+        {
+          "symbol": "META",
+          "name_cn": "Meta",
+          "note": "数字广告市场双寡头"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "云计算市场竞争"
+        }
+      ]
+    },
+    "HPE": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "采购英伟达 GPU，组装成 AI 服务器卖给企业客户"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "DELL",
+          "name_cn": "戴尔",
+          "note": "与戴尔在服务器市场贴身竞争"
+        }
+      ]
+    },
+    "IBM": {
+      "competitors": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "在云计算与企业 AI 服务上与微软竞争"
+        }
+      ]
+    },
+    "INTC": {
+      "suppliers": [
+        {
+          "symbol": "ASML",
+          "name_cn": "阿斯麦",
+          "note": "英特尔是阿斯麦光刻机的大客户与早期股东之一"
+        },
+        {
+          "symbol": "AMAT",
+          "name_cn": "应用材料",
+          "note": "采购应用材料的半导体制造设备"
+        },
+        {
+          "symbol": "LRCX",
+          "name_cn": "泛林集团",
+          "note": "采购泛林的刻蚀设备"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "DELL",
+          "name_cn": "戴尔",
+          "note": "戴尔 PC 与服务器大量采用英特尔 CPU"
+        },
+        {
+          "symbol": "HPE",
+          "name_cn": "慧与",
+          "note": "慧与服务器采用英特尔至强处理器"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "CPU 市场的老对手，份额此消彼长"
+        },
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "AI 加速芯片领域英特尔明显落后"
+        },
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "晶圆代工业务上英特尔想抢台积电的客户"
+        },
+        {
+          "symbol": "ARM",
+          "name_cn": "Arm",
+          "note": "Arm 架构正在 PC 与服务器端蚕食 x86"
+        }
+      ]
+    },
+    "KLAC": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电用 KLA 设备做制程检测"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔采购其检测量测设备"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AMAT",
+          "name_cn": "应用材料",
+          "note": "应用材料在检测领域有部分产品线"
+        },
+        {
+          "symbol": "ONTO",
+          "name_cn": "Onto Innovation",
+          "note": "在量测细分市场竞争"
+        }
+      ]
+    },
+    "LITE": {
+      "customers": [
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "云数据中心采购其光器件"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软数据中心是其客户群之一"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "COHR",
+          "name_cn": "Coherent相干",
+          "note": "光模块与激光器市场的头号对手"
+        },
+        {
+          "symbol": "AAOI",
+          "name_cn": "应用光电",
+          "note": "在光模块市场竞争"
+        }
+      ]
+    },
+    "LRCX": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电采购其刻蚀设备"
+        },
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "存储厂是刻蚀设备的大客户"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔采购其设备"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AMAT",
+          "name_cn": "应用材料",
+          "note": "半导体设备双雄之一与之对位"
+        },
+        {
+          "symbol": "KLAC",
+          "name_cn": "KLA科磊",
+          "note": "在部分制程设备上竞争"
+        }
+      ]
+    },
+    "LSCC": {
+      "competitors": [
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "可编程逻辑芯片（FPGA）两强之一，与收购了赛灵思的 AMD 正面竞争"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔旗下的 Altera 也在 FPGA 市场与它竞争"
+        }
+      ]
+    },
+    "MCHP": {
+      "competitors": [
+        {
+          "symbol": "TXN",
+          "name_cn": "德州仪器",
+          "note": "在单片机与嵌入式控制芯片上与德州仪器竞争"
+        }
+      ]
+    },
+    "META": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "大批量采购英伟达 GPU 训练 Llama 等模型"
+        },
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "同时采购 AMD GPU 分散供应"
+        }
+      ],
+      "partners": [
+        {
+          "symbol": "AVGO",
+          "name_cn": "博通",
+          "note": "与博通合作设计自研 MTIA 定制芯片"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "广告与 AI 双线对手"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "AI 人才与算力军备竞赛对手"
+        }
+      ]
+    },
+    "MKSI": {
+      "customers": [
+        {
+          "symbol": "AMAT",
+          "name_cn": "应用材料",
+          "note": "为应用材料等设备厂供应真空、射频电源等造芯设备的关键零部件"
+        }
+      ]
+    },
+    "MPWR": {
+      "customers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "为英伟达的 AI 服务器平台供应电源管理芯片，专管 GPU 的供电"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "TXN",
+          "name_cn": "德州仪器",
+          "note": "在电源管理芯片上与德州仪器竞争"
+        }
+      ]
+    },
+    "MRVL": {
+      "suppliers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电代工其数据中心芯片"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "为亚马逊设计定制 AI 与网络芯片"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "为微软设计定制芯片"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AVGO",
+          "name_cn": "博通",
+          "note": "定制芯片市场的头号对手"
+        },
+        {
+          "symbol": "ALAB",
+          "name_cn": "Astera Labs",
+          "note": "在 AI 服务器连接芯片上竞争"
+        }
+      ]
+    },
+    "MSFT": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "Azure 采购英伟达 GPU 扩建 AI 算力"
+        },
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "同时采用 AMD 的 GPU 与 CPU 分散供应"
+        },
+        {
+          "symbol": "MRVL",
+          "name_cn": "美满电子",
+          "note": "与美满合作设计自研定制芯片"
+        }
+      ],
+      "partners": [
+        {
+          "symbol": "ORCL",
+          "name_cn": "甲骨文",
+          "note": "与甲骨文互联云服务、数据库上 Azure"
+        },
+        {
+          "symbol": "PLTR",
+          "name_cn": "Palantir",
+          "note": "Palantir 平台可部署在 Azure 上供政府客户使用"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "云与 AI 助手市场的头号对手"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "AWS 与 Azure 争夺云计算第一"
+        },
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "在终端与生态上长期竞争"
+        }
+      ]
+    },
+    "MU": {
+      "suppliers": [
+        {
+          "symbol": "ASML",
+          "name_cn": "阿斯麦",
+          "note": "采购阿斯麦光刻设备扩产"
+        },
+        {
+          "symbol": "AMAT",
+          "name_cn": "应用材料",
+          "note": "采购应用材料的制造设备"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "向英伟达供应 AI 芯片用的 HBM 高带宽内存"
+        },
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "为苹果设备供应内存与存储芯片"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "数据中心采购美光内存与 SSD"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "SNDK",
+          "name_cn": "闪迪",
+          "note": "在 NAND 闪存与 SSD 市场竞争"
+        },
+        {
+          "symbol": "WDC",
+          "name_cn": "西部数据",
+          "note": "存储市场老对手"
+        },
+        {
+          "symbol": "STX",
+          "name_cn": "希捷",
+          "note": "在企业级存储市场竞争"
+        }
+      ]
+    },
+    "NBIS": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "其 AI 云基于英伟达 GPU 建设，与英伟达有战略合作"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "CRWV",
+          "name_cn": "CoreWeave",
+          "note": "新兴 AI 云的直接对手"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "与 hyperscaler 云厂商争夺 AI 客户"
+        }
+      ]
+    },
+    "NEE": {
+      "suppliers": [
+        {
+          "symbol": "GEV",
+          "name_cn": "GE Vernova",
+          "note": "采购 GE Vernova 的燃气轮机与风电设备来扩建电厂"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "CEG",
+          "name_cn": "Constellation Energy",
+          "note": "同为大型电力公司，在核电与新能源发电上是对手"
+        }
+      ]
+    },
+    "NET": {
+      "competitors": [
+        {
+          "symbol": "AKAM",
+          "name_cn": "Akamai Technologies",
+          "note": "在内容分发与网络安全上与 Akamai 竞争"
+        }
+      ]
+    },
+    "NFLX": {
+      "competitors": [
+        {
+          "symbol": "DIS",
+          "name_cn": "迪士尼",
+          "note": "Disney+ 是流媒体头号对手"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "Prime Video 与之争夺观看时长"
+        },
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "YouTube 争夺用户注意力与广告预算"
+        }
+      ]
+    },
+    "NOK": {
+      "partners": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "与英伟达联手做 AI 基站（AI-RAN），英伟达还入股了诺基亚"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "CSCO",
+          "name_cn": "思科",
+          "note": "在电信与网络设备市场与思科竞争"
+        }
+      ]
+    },
+    "NOW": {
+      "competitors": [
+        {
+          "symbol": "CRM",
+          "name_cn": "赛富时",
+          "note": "企业软件与工作流市场对手"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软的企业软件套件与之竞争"
+        }
+      ]
+    },
+    "NVDA": {
+      "suppliers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电为英伟达代工生产 GPU 与 AI 芯片"
+        },
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "美光向英伟达供应 HBM 高带宽内存"
+        },
+        {
+          "symbol": "ASML",
+          "name_cn": "阿斯麦",
+          "note": "其代工厂的关键光刻设备来自阿斯麦"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软云 Azure 大批量采购英伟达 GPU 建 AI 数据中心"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "亚马逊 AWS 是英伟达 GPU 的大买家"
+        },
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "谷歌云采购英伟达 GPU，同时自研 TPU"
+        },
+        {
+          "symbol": "META",
+          "name_cn": "Meta",
+          "note": "Meta 囤积英伟达 GPU 训练自家大模型"
+        },
+        {
+          "symbol": "ORCL",
+          "name_cn": "甲骨文",
+          "note": "甲骨文云以英伟达 GPU 集群对外出租算力"
+        },
+        {
+          "symbol": "CRWV",
+          "name_cn": "CoreWeave",
+          "note": "CoreWeave 的算力机房几乎全是英伟达 GPU"
+        }
+      ],
+      "partners": [
+        {
+          "symbol": "SMCI",
+          "name_cn": "超微电脑",
+          "note": "超微把英伟达芯片装成整机服务器交付客户"
+        },
+        {
+          "symbol": "DELL",
+          "name_cn": "戴尔",
+          "note": "戴尔的 AI 服务器主力采用英伟达方案"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "AMD 的 MI 系列 GPU 是最直接的对手"
+        },
+        {
+          "symbol": "AVGO",
+          "name_cn": "博通",
+          "note": "博通帮云厂商做的定制 AI 芯片在分流需求"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔以 Gaudi 系列与代工业务参与竞争"
+        }
+      ]
+    },
+    "ON": {
+      "customers": [
+        {
+          "symbol": "TSLA",
+          "name_cn": "特斯拉",
+          "note": "为特斯拉等电动车厂供应碳化硅功率器件，管电驱的电能转换"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "ADI",
+          "name_cn": "Analog Devices",
+          "note": "在汽车与工业用的模拟、功率芯片上竞争"
+        }
+      ]
+    },
+    "ONTO": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电等晶圆厂用它的量测检测设备盯住制程良率"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "KLAC",
+          "name_cn": "KLA科磊",
+          "note": "在量测与缺陷检测设备上与科磊竞争"
+        }
+      ]
+    },
+    "ORCL": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "OCI 云以英伟达 GPU 集群吸引 AI 客户"
+        }
+      ],
+      "partners": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "甲骨文数据库服务进驻 Azure"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "云与数据库市场老对手"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "云计算市场竞争"
+        },
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "云计算市场竞争"
+        }
+      ]
+    },
+    "PANW": {
+      "competitors": [
+        {
+          "symbol": "FTNT",
+          "name_cn": "飞塔",
+          "note": "防火墙与平台化安全之争"
+        },
+        {
+          "symbol": "CSCO",
+          "name_cn": "思科",
+          "note": "思科安全产品线与之竞争"
+        },
+        {
+          "symbol": "CRWD",
+          "name_cn": "众击",
+          "note": "终端安全新贵 CrowdStrike 与之正面竞争"
+        }
+      ]
+    },
+    "PLTR": {
+      "partners": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "其平台可运行在 Azure 政府云上"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "SNOW",
+          "name_cn": "Snowflake",
+          "note": "在企业数据平台预算上竞争"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "微软的企业 AI 平台与之部分重叠"
+        }
+      ]
+    },
+    "PWR": {
+      "customers": [
+        {
+          "symbol": "NEE",
+          "name_cn": "新纪元能源",
+          "note": "为 NextEra 等公用事业公司承建输电线路与变电站"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "MYRG",
+          "name_cn": "MYR Group",
+          "note": "在电力工程施工市场与 MasTec 竞争"
+        }
+      ]
+    },
+    "QCOM": {
+      "suppliers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "骁龙芯片由台积电代工"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "向苹果供应 iPhone 基带芯片"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "苹果自研基带意在替代高通"
+        },
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "在车载与终端 AI 芯片上竞争"
+        }
+      ]
+    },
+    "SMCI": {
+      "suppliers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "采购英伟达 GPU 组装成 AI 服务器整机"
+        },
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "采用 AMD 的 CPU 与 GPU 平台"
+        },
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "采用英特尔至强平台"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "CRWV",
+          "name_cn": "CoreWeave",
+          "note": "AI 云厂商采购其整机扩建机房"
+        },
+        {
+          "symbol": "NBIS",
+          "name_cn": "Nebius",
+          "note": "Nebius 等新兴 AI 云是其客户群"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "云与企业客户采购其服务器"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "DELL",
+          "name_cn": "戴尔",
+          "note": "戴尔是 AI 服务器市场的头号对手"
+        },
+        {
+          "symbol": "HPE",
+          "name_cn": "慧与",
+          "note": "慧与在企业服务器市场竞争"
+        }
+      ]
+    },
+    "SNDK": {
+      "partners": [
+        {
+          "symbol": "WDC",
+          "name_cn": "西部数据",
+          "note": "2025 年从西部数据分拆独立上市，专注做闪存"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "MU",
+          "name_cn": "美光",
+          "note": "在 NAND 闪存市场与美光等厂商竞争"
+        }
+      ]
+    },
+    "SNOW": {
+      "partners": [
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "其数据平台主要运行在 AWS 等公有云上"
+        },
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "与 Azure 生态深度集成"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "PLTR",
+          "name_cn": "Palantir",
+          "note": "企业数据与 AI 平台预算竞争"
+        },
+        {
+          "symbol": "GOOGL",
+          "name_cn": "谷歌母公司Alphabet",
+          "note": "谷歌云 BigQuery 是直接竞品"
+        }
+      ]
+    },
+    "STX": {
+      "competitors": [
+        {
+          "symbol": "WDC",
+          "name_cn": "西部数据",
+          "note": "与西部数据是机械硬盘市场的双寡头"
+        }
+      ]
+    },
+    "TER": {
+      "customers": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "台积电等晶圆厂与封测厂用它的自动测试机，给量产芯片做「出厂体检」"
+        }
+      ]
+    },
+    "TSLA": {
+      "competitors": [
+        {
+          "symbol": "RIVN",
+          "name_cn": "Rivian",
+          "note": "电动皮卡与 SUV 细分市场对手"
+        },
+        {
+          "symbol": "LCID",
+          "name_cn": "Lucid",
+          "note": "豪华电动车细分市场对手"
+        },
+        {
+          "symbol": "F",
+          "name_cn": "福特",
+          "note": "福特的电马与电动皮卡与之竞争"
+        },
+        {
+          "symbol": "XPEV",
+          "name_cn": "小鹏汽车",
+          "note": "中国智能电动车厂商在本土市场竞争"
+        }
+      ]
+    },
+    "TSM": {
+      "suppliers": [
+        {
+          "symbol": "ASML",
+          "name_cn": "阿斯麦",
+          "note": "先进制程光刻机由阿斯麦独家供应"
+        },
+        {
+          "symbol": "AMAT",
+          "name_cn": "应用材料",
+          "note": "采购应用材料的制造设备"
+        },
+        {
+          "symbol": "LRCX",
+          "name_cn": "泛林集团",
+          "note": "采购泛林的刻蚀设备"
+        },
+        {
+          "symbol": "KLAC",
+          "name_cn": "KLA科磊",
+          "note": "采购 KLA 的检测量测设备"
+        }
+      ],
+      "customers": [
+        {
+          "symbol": "NVDA",
+          "name_cn": "英伟达",
+          "note": "为英伟达代工几乎全部高端 AI 芯片"
+        },
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "苹果 A 系列、M 系列芯片由台积电独家代工"
+        },
+        {
+          "symbol": "AMD",
+          "name_cn": "AMD超威半导体",
+          "note": "为 AMD 代工 CPU 与 GPU"
+        },
+        {
+          "symbol": "AVGO",
+          "name_cn": "博通",
+          "note": "为博通代工网络与定制芯片"
+        },
+        {
+          "symbol": "QCOM",
+          "name_cn": "高通",
+          "note": "为高通代工骁龙芯片"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "INTC",
+          "name_cn": "英特尔",
+          "note": "英特尔代工业务想从台积电手里抢客户"
+        }
+      ]
+    },
+    "TXN": {
+      "competitors": [
+        {
+          "symbol": "ADI",
+          "name_cn": "Analog Devices",
+          "note": "模拟芯片双雄，在电源与信号链芯片上全面竞争"
+        }
+      ]
+    },
+    "UMC": {
+      "competitors": [
+        {
+          "symbol": "TSM",
+          "name_cn": "台积电",
+          "note": "同为晶圆代工厂，规模小于台积电，主攻成熟制程"
+        }
+      ]
+    },
+    "VIAV": {
+      "customers": [
+        {
+          "symbol": "AAPL",
+          "name_cn": "苹果",
+          "note": "为苹果的人脸识别供应光学滤光片，手机 3D 感测里有它的零件"
+        }
+      ]
+    },
+    "VRT": {
+      "customers": [
+        {
+          "symbol": "MSFT",
+          "name_cn": "微软",
+          "note": "云厂商数据中心采购其供电与液冷系统"
+        },
+        {
+          "symbol": "AMZN",
+          "name_cn": "亚马逊",
+          "note": "亚马逊数据中心是其重要客户群"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "ETN",
+          "name_cn": "伊顿",
+          "note": "伊顿在数据中心配电市场与之竞争"
+        }
+      ]
+    },
+    "WDC": {
+      "partners": [
+        {
+          "symbol": "SNDK",
+          "name_cn": "闪迪",
+          "note": "闪存业务 2025 年从西部数据分拆出来，就是独立上市的闪迪"
+        }
+      ],
+      "competitors": [
+        {
+          "symbol": "STX",
+          "name_cn": "希捷",
+          "note": "机械硬盘双雄，与希捷瓜分市场"
+        }
+      ]
+    }
+  },
+  "symbol_profiles": {
+    "AAOI": {
+      "name_cn": "应用光电",
+      "name_en": "Applied Optoelectronics",
+      "blurb_cn": "做光纤通信零件的，把电信号变成光信号的激光器和模块，卖给数据中心和电信公司。"
+    },
+    "AAPL": {
+      "name_cn": "苹果",
+      "name_en": "Apple",
+      "blurb_cn": "卖 iPhone、Mac 电脑和各种服务的，就是人手一部的那个苹果。"
+    },
+    "ABNB": {
+      "name_cn": "爱彼迎",
+      "name_en": "Airbnb",
+      "blurb_cn": "订民宿的平台，全世界人家里的空房、整套房子都能在上面短租，它抽佣金。"
+    },
+    "ADBE": {
+      "name_cn": "Adobe",
+      "name_en": "Adobe",
+      "blurb_cn": "做 Photoshop、PDF 阅读器这些软件的公司，现在按月订阅收费，设计师和办公室都在用。"
+    },
+    "ADI": {
+      "name_cn": "Analog Devices",
+      "name_en": "Analog Devices",
+      "blurb_cn": "做模拟芯片的，把声音、温度、压力这些真实世界的信号变成数字，汽车和工厂里到处用。"
+    },
+    "ADP": {
+      "name_cn": "ADP",
+      "name_en": "Automatic Data Processing",
+      "blurb_cn": "帮公司发工资、管人事考勤的服务商，美国很多人的工资单都是它算的。"
+    },
+    "ADSK": {
+      "name_cn": "Autodesk",
+      "name_en": "Autodesk",
+      "blurb_cn": "做建筑和工程设计软件的，盖楼、修路、做产品建模都用它家的 AutoCAD 一类工具。"
+    },
+    "AEE": {
+      "name_cn": "Ameren",
+      "name_en": "Ameren",
+      "blurb_cn": "给美国中部供电供气的公用事业公司，靠卖电卖气收稳定的账单钱。"
+    },
+    "AEP": {
+      "name_cn": "American Electric Power",
+      "name_en": "American Electric Power",
+      "blurb_cn": "美国最大的电力公司之一，电网横跨十几个州，给几百万家庭供电。"
+    },
+    "AFRM": {
+      "name_cn": "Affirm",
+      "name_en": "Affirm",
+      "blurb_cn": "美国版花呗：买东西先拿走、以后分期还，它和商家分手续费。"
+    },
+    "AI": {
+      "name_cn": "C3.ai",
+      "name_en": "C3.ai",
+      "blurb_cn": "做企业 AI 应用软件，卖给大公司和政府。"
+    },
+    "AKAM": {
+      "name_cn": "Akamai Technologies",
+      "name_en": "Akamai Technologies",
+      "blurb_cn": "做内容分发网络的，把网站和视频提前存到离你最近的服务器，上网打开得快，还帮网站挡黑客攻击。"
+    },
+    "ALAB": {
+      "name_cn": "Astera Labs",
+      "name_en": "Astera Labs",
+      "blurb_cn": "做 AI 数据中心连接芯片的，让服务器里的芯片互相传数据更快。"
+    },
+    "ALB": {
+      "name_cn": "雅保公司",
+      "name_en": "Albemarle",
+      "blurb_cn": "全球锂盐龙头，电动车电池的原料供应商。"
+    },
+    "AMAT": {
+      "name_cn": "应用材料",
+      "name_en": "Applied Materials",
+      "blurb_cn": "卖造芯片的机器给台积电、三星这些芯片厂，是半导体设备的龙头之一。"
+    },
+    "AMD": {
+      "name_cn": "AMD超威半导体",
+      "name_en": "Advanced Micro Devices",
+      "blurb_cn": "做电脑和服务器芯片的，CPU 和显卡都在跟英特尔、英伟达抢市场。"
+    },
+    "AME": {
+      "name_cn": "阿美特克",
+      "name_en": "AMETEK",
+      "blurb_cn": "做电子仪器和机电设备。"
+    },
+    "AMKR": {
+      "name_cn": "安靠科技",
+      "name_en": "Amkor Technology",
+      "blurb_cn": "全球大芯片封测厂，把芯片封装好、测试好再交付。"
+    },
+    "AMT": {
+      "name_cn": "美国电塔",
+      "name_en": "American Tower",
+      "blurb_cn": "把手机信号塔租给运营商收租金。"
+    },
+    "AMZN": {
+      "name_cn": "亚马逊",
+      "name_en": "Amazon",
+      "blurb_cn": "网上卖东西的巨头，还做云计算 AWS，全世界公司都在租它的服务器。"
+    },
+    "ANET": {
+      "name_cn": "Arista Networks",
+      "name_en": "Arista Networks",
+      "blurb_cn": "做数据中心网络交换机的，AI 机房里成千上万台服务器互相说话靠它。"
+    },
+    "APH": {
+      "name_cn": "安费诺",
+      "name_en": "Amphenol",
+      "blurb_cn": "做插头和接口的大厂，各种电子设备里的连接器很多是它家的，闷声赚钱。"
+    },
+    "APLD": {
+      "name_cn": "应用数字",
+      "name_en": "Applied Digital",
+      "blurb_cn": "建 AI 数据中心再把算力租出去。"
+    },
+    "APP": {
+      "name_cn": "AppLovin",
+      "name_en": "AppLovin",
+      "blurb_cn": "帮手机游戏和 App 投广告赚钱的公司，用 AI 把广告精准推给会掏钱的人。"
+    },
+    "ARM": {
+      "name_cn": "Arm",
+      "name_en": "Arm Holdings",
+      "blurb_cn": "设计手机芯片图纸的，全世界几乎每部手机的芯片都用它的设计，它收授权费。"
+    },
+    "ASML": {
+      "name_cn": "阿斯麦",
+      "name_en": "ASML",
+      "blurb_cn": "荷兰公司，做造最先进芯片必须用的光刻机，全世界只有它能造，台积电都排队买。"
+    },
+    "ASTS": {
+      "name_cn": "AST SpaceMobile",
+      "name_en": "AST SpaceMobile",
+      "blurb_cn": "想把卫星当手机信号塔的公司，让普通手机在没信号的地方也能直连卫星上网。"
+    },
+    "ASX": {
+      "name_cn": "日月光投控",
+      "name_en": "ASE Technology",
+      "blurb_cn": "全球最大芯片封测集团日月光的控股公司。"
+    },
+    "ATO": {
+      "name_cn": "Atmos Energy",
+      "name_en": "Atmos Energy",
+      "blurb_cn": "美国最大的天然气配送公司之一，把天然气送到家里烧火取暖。"
+    },
+    "AUR": {
+      "name_cn": "Aurora Innovation",
+      "name_en": "Aurora Innovation",
+      "blurb_cn": "自动驾驶卡车公司 Aurora，给货运公司提供无人驾驶系统。"
+    },
+    "AVAV": {
+      "name_cn": "AeroVironment",
+      "name_en": "AeroVironment",
+      "blurb_cn": "做军用小型无人机，美军在用。"
+    },
+    "AVGO": {
+      "name_cn": "博通",
+      "name_en": "Broadcom",
+      "blurb_cn": "做各种芯片和企业软件的大公司，手机射频芯片、网络芯片和 VMware 软件都是它的。"
+    },
+    "AWK": {
+      "name_cn": "American Water Works",
+      "name_en": "American Water Works",
+      "blurb_cn": "美国最大的水务公司，自来水和污水处理都归它管，水费就是它的收入。"
+    },
+    "AXON": {
+      "name_cn": "Axon Enterprise",
+      "name_en": "Axon Enterprise",
+      "blurb_cn": "给警察做泰瑟电击枪和执法记录仪的，现在还卖警用无人机和配套软件。"
+    },
+    "BE": {
+      "name_cn": "布卢姆能源",
+      "name_en": "Bloom Energy",
+      "blurb_cn": "做固体氧化物燃料电池，给数据中心供电。"
+    },
+    "BKNG": {
+      "name_cn": "Booking集团",
+      "name_en": "Booking Holdings",
+      "blurb_cn": "订酒店机票的平台巨头，Booking.com、Priceline、Kayak 都是它家的。"
+    },
+    "BR": {
+      "name_cn": "Broadridge",
+      "name_en": "Broadridge",
+      "blurb_cn": "给华尔街做股东通讯和代理投票后台的，你收到过的股东大会投票材料多半经它手。"
+    },
+    "CARR": {
+      "name_cn": "开利公司",
+      "name_en": "Carrier Global",
+      "blurb_cn": "做空调和冷链设备，老牌暖通龙头。"
+    },
+    "CAT": {
+      "name_cn": "卡特彼勒",
+      "name_en": "Caterpillar",
+      "blurb_cn": "造挖掘机、推土机的大黄机器就是它，工地和矿山的机械龙头。"
+    },
+    "CBOE": {
+      "name_cn": "Cboe Global Markets",
+      "name_en": "Cboe Global Markets",
+      "blurb_cn": "芝加哥期权交易所的母公司，美股期权和 VIX 波动率指数交易的大本营。"
+    },
+    "CCI": {
+      "name_cn": "冠城国际",
+      "name_en": "Crown Castle",
+      "blurb_cn": "拥有通信塔和光纤网络，出租给运营商。"
+    },
+    "CCJ": {
+      "name_cn": "卡梅科",
+      "name_en": "Cameco",
+      "blurb_cn": "全球主要铀矿公司，挖核电站的燃料。"
+    },
+    "CDNS": {
+      "name_cn": "楷登电子",
+      "name_en": "Cadence Design Systems",
+      "blurb_cn": "卖设计芯片用的软件，芯片公司画图纸离不开它。"
+    },
+    "CEG": {
+      "name_cn": "Constellation Energy",
+      "name_en": "Constellation Energy",
+      "blurb_cn": "美国最大的核电运营商，最近因为 AI 数据中心缺电、要买它的核电而出名。"
+    },
+    "CGNX": {
+      "name_cn": "康耐视",
+      "name_en": "Cognex",
+      "blurb_cn": "做机器视觉相机和读码器，工厂流水线的眼睛。"
+    },
+    "CHKP": {
+      "name_cn": "Check Point",
+      "name_en": "Check Point Software Technologies",
+      "blurb_cn": "老牌防火墙和网络安全公司。"
+    },
+    "CHTR": {
+      "name_cn": "特许通讯",
+      "name_en": "Charter Communications",
+      "blurb_cn": "美国有线电视和宽带公司，Spectrum 宽带就是它，家里上网可能用的就是它。"
+    },
+    "CIEN": {
+      "name_cn": "Ciena",
+      "name_en": "Ciena",
+      "blurb_cn": "做光纤网络设备的，让城市之间、数据中心之间传数据的光网络靠它。"
+    },
+    "CIFR": {
+      "name_cn": "Cipher Mining",
+      "name_en": "Cipher Digital",
+      "blurb_cn": "比特币矿企，正在往 AI 算力托管扩张。"
+    },
+    "CLS": {
+      "name_cn": "天弘科技",
+      "name_en": "Celestica",
+      "blurb_cn": "给科技巨头代工 AI 服务器和电子产品。"
+    },
+    "CLSK": {
+      "name_cn": "CleanSpark",
+      "name_en": "CleanSpark",
+      "blurb_cn": "它的主业是比特币挖矿与算力设施，运营数据中心用大量计算设备挖比特币。"
+    },
+    "CMCSA": {
+      "name_cn": "康卡斯特",
+      "name_en": "Comcast",
+      "blurb_cn": "美国最大的有线电视和宽带公司，还拥有 NBC 环球（电影、电视台）。"
+    },
+    "CME": {
+      "name_cn": "芝加哥商品交易所",
+      "name_en": "CME Group",
+      "blurb_cn": "全世界最大的期货交易所，买卖利率、农产品、股指期货都在它这儿撮合，它收手续费。"
+    },
+    "CMS": {
+      "name_cn": "CMS Energy",
+      "name_en": "CMS Energy",
+      "blurb_cn": "密歇根州的公用事业公司，给当地居民供电供气。"
+    },
+    "CNP": {
+      "name_cn": "CenterPoint Energy",
+      "name_en": "CenterPoint Energy",
+      "blurb_cn": "给美国中南部供电供气的公用事业公司，总部在休斯顿。"
+    },
+    "COHR": {
+      "name_cn": "Coherent相干",
+      "name_en": "Coherent",
+      "blurb_cn": "做激光和光通信零件的，AI 数据中心之间传数据用的光模块，它家是主力之一。"
+    },
+    "COHU": {
+      "name_cn": "Cohu",
+      "name_en": "Cohu",
+      "blurb_cn": "卖测试芯片的设备，芯片做好了要先过它家的机器检查合不合格。"
+    },
+    "COIN": {
+      "name_cn": "Coinbase",
+      "name_en": "Coinbase",
+      "blurb_cn": "美国最大的加密货币交易所，买比特币、以太币的地方，它收交易手续费。"
+    },
+    "CPAY": {
+      "name_cn": "Corpay",
+      "name_en": "Corpay",
+      "blurb_cn": "给企业做车队加油卡和商旅支付的，帮公司管司机加油和员工报销。"
+    },
+    "CRDO": {
+      "name_cn": "Credo Technology",
+      "name_en": "Credo Technology",
+      "blurb_cn": "做高速互连芯片和线缆，AI 机房里连服务器用。"
+    },
+    "CRM": {
+      "name_cn": "赛富时",
+      "name_en": "Salesforce",
+      "blurb_cn": "卖企业管理客户软件的，全世界销售团队基本都在用它管客户。"
+    },
+    "CRWD": {
+      "name_cn": "众击",
+      "name_en": "CrowdStrike",
+      "blurb_cn": "做终端安全软件，防黑客入侵公司电脑。"
+    },
+    "CRWV": {
+      "name_cn": "CoreWeave",
+      "name_en": "CoreWeave",
+      "blurb_cn": "专门出租 AI 算力的公司，买了一大堆英伟达显卡建机房，租给科技公司训练 AI。"
+    },
+    "CSCO": {
+      "name_cn": "思科",
+      "name_en": "Cisco Systems",
+      "blurb_cn": "做网络设备的老牌巨头，公司、政府的路由器交换机很多是思科的。"
+    },
+    "CSGP": {
+      "name_cn": "CoStar Group",
+      "name_en": "CoStar Group",
+      "blurb_cn": "做商业地产数据的，写字楼、仓库值多少钱、租多少钱，行业里都查它的数据。"
+    },
+    "CVNA": {
+      "name_cn": "Carvana",
+      "name_en": "Carvana",
+      "blurb_cn": "在网上卖二手车的，还能送车上门，美国年轻人买二手车的新选择。"
+    },
+    "D": {
+      "name_cn": "Dominion Energy",
+      "name_en": "Dominion Energy",
+      "blurb_cn": "给美国东海岸几个州供电的公用事业公司，还在建海上风电。"
+    },
+    "DASH": {
+      "name_cn": "DoorDash",
+      "name_en": "DoorDash",
+      "blurb_cn": "美国最大的外卖平台，点餐送上门，跟美团外卖一个模式。"
+    },
+    "DDOG": {
+      "name_cn": "Datadog",
+      "name_en": "Datadog",
+      "blurb_cn": "帮公司盯着服务器和软件运行状态的，出问题第一时间报警，云时代的监控室。"
+    },
+    "DE": {
+      "name_cn": "Deere & Company",
+      "name_en": "Deere & Company",
+      "blurb_cn": "约翰迪尔，全球最大的农机公司，拖拉机和收割机的代名词。"
+    },
+    "DELL": {
+      "name_cn": "戴尔",
+      "name_en": "Dell Technologies",
+      "blurb_cn": "卖电脑和服务器的戴尔，AI 服务器卖得很火，企业机房里全是它。"
+    },
+    "DHR": {
+      "name_cn": "丹纳赫",
+      "name_en": "Danaher",
+      "blurb_cn": "做生命科学仪器和医疗诊断设备的大集团，实验室里很多精密仪器是它家的。"
+    },
+    "DIS": {
+      "name_cn": "迪士尼",
+      "name_en": "Walt Disney",
+      "blurb_cn": "迪士尼乐园、动画电影、Disney+ 流媒体都是它的，米老鼠的东家。"
+    },
+    "DLR": {
+      "name_cn": "数字房地产信托",
+      "name_en": "Digital Realty Trust",
+      "blurb_cn": "数据中心房东，专门出租机柜空间。"
+    },
+    "DT": {
+      "name_cn": "Dynatrace",
+      "name_en": "Dynatrace",
+      "blurb_cn": "做应用性能监控软件，网站慢了能查出原因。"
+    },
+    "DTE": {
+      "name_cn": "DTE Energy",
+      "name_en": "DTE Energy",
+      "blurb_cn": "底特律的公用事业公司，给密歇根州供电供气。"
+    },
+    "DUK": {
+      "name_cn": "杜克能源",
+      "name_en": "Duke Energy",
+      "blurb_cn": "美国大型电力公用事业公司。"
+    },
+    "DUOL": {
+      "name_cn": "多邻国",
+      "name_en": "Duolingo",
+      "blurb_cn": "做语言学习 App 多邻国，全球几亿人用它学外语。"
+    },
+    "EBAY": {
+      "name_cn": "eBay",
+      "name_en": "eBay",
+      "blurb_cn": "老牌二手和拍卖电商，老外在上面买卖各种东西，跟闲鱼有点像。"
+    },
+    "ECHO": {
+      "name_cn": "EchoStar",
+      "name_en": "EchoStar",
+      "blurb_cn": "做卫星电视（DISH）和卫星通信的公司，用天上的卫星给偏远地区送电视和网络信号。"
+    },
+    "ED": {
+      "name_cn": "Consolidated Edison",
+      "name_en": "Consolidated Edison",
+      "blurb_cn": "给纽约市供电供气供蒸汽的老牌公用事业公司，纽约的灯火归它管。"
+    },
+    "EFX": {
+      "name_cn": "Equifax",
+      "name_en": "Equifax",
+      "blurb_cn": "美国三大征信局之一，收集每个人的信用记录，银行批贷款前先查它的数据。"
+    },
+    "EIX": {
+      "name_cn": "Edison International",
+      "name_en": "Edison International",
+      "blurb_cn": "南加州爱迪生电力的母公司，给洛杉矶周边一千多万人供电。"
+    },
+    "EME": {
+      "name_cn": "EMCOR Group",
+      "name_en": "EMCOR Group",
+      "blurb_cn": "做电气和机械工程安装的大承包商，楼宇和工厂的电线管道很多是它装的。"
+    },
+    "EMR": {
+      "name_cn": "艾默生电气",
+      "name_en": "Emerson Electric",
+      "blurb_cn": "做工业自动化设备和测量仪表。"
+    },
+    "ENPH": {
+      "name_cn": "Enphase",
+      "name_en": "Enphase Energy",
+      "blurb_cn": "做屋顶太阳能配套设备的，把太阳能发的电变成家里能用的电，装在很多美国家庭屋顶上。"
+    },
+    "ENTG": {
+      "name_cn": "英特格",
+      "name_en": "Entegris",
+      "blurb_cn": "供应半导体材料和超纯过滤产品，管化学品的纯净度。"
+    },
+    "EQIX": {
+      "name_cn": "Equinix",
+      "name_en": "Equinix",
+      "blurb_cn": "全球最大的数据中心运营商，出租机房给各大公司。"
+    },
+    "ES": {
+      "name_cn": "Eversource Energy",
+      "name_en": "Eversource Energy",
+      "blurb_cn": "给美国东北部新英格兰地区供电供气的公用事业公司。"
+    },
+    "ESTC": {
+      "name_cn": "Elastic",
+      "name_en": "Elastic",
+      "blurb_cn": "做搜索和数据分析软件，能快速翻海量日志。"
+    },
+    "ETN": {
+      "name_cn": "伊顿",
+      "name_en": "Eaton",
+      "blurb_cn": "做电力管理设备的，数据中心和电网的配电、不断电系统很多是它家的。"
+    },
+    "ETR": {
+      "name_cn": "Entergy",
+      "name_en": "Entergy",
+      "blurb_cn": "给美国南部墨西哥湾沿岸供电的公用事业公司，还有核电站。"
+    },
+    "EVRG": {
+      "name_cn": "Evergy",
+      "name_en": "Evergy",
+      "blurb_cn": "给堪萨斯和密苏里一带供电的公用事业公司。"
+    },
+    "EXC": {
+      "name_cn": "Exelon",
+      "name_en": "Exelon",
+      "blurb_cn": "美国最大的核电运营商之一，还拥有多家城市配电公司。"
+    },
+    "EXPE": {
+      "name_cn": "Expedia",
+      "name_en": "Expedia Group",
+      "blurb_cn": "订机票酒店的平台，Expedia、Hotels.com 都是它家的。"
+    },
+    "F": {
+      "name_cn": "福特",
+      "name_en": "Ford Motor",
+      "blurb_cn": "美国老牌车厂福特，F-150 皮卡是美国销量王，也在转电动车。"
+    },
+    "FDS": {
+      "name_cn": "FactSet",
+      "name_en": "FactSet",
+      "blurb_cn": "给基金经理和分析师卖金融数据终端的，和彭博抢生意。"
+    },
+    "FE": {
+      "name_cn": "FirstEnergy",
+      "name_en": "FirstEnergy",
+      "blurb_cn": "给美国中东部几个州供电的公用事业公司。"
+    },
+    "FFIV": {
+      "name_cn": "F5 公司",
+      "name_en": "F5",
+      "blurb_cn": "做应用交付和流量管理产品，帮网站分流不崩。"
+    },
+    "FICO": {
+      "name_cn": "费埃哲",
+      "name_en": "Fair Isaac",
+      "blurb_cn": "做 FICO 信用评分，就是美国人贷款看的那个分。"
+    },
+    "FIS": {
+      "name_cn": "Fidelity National Information Services",
+      "name_en": "Fidelity National Information Services",
+      "blurb_cn": "给银行做后台系统的，银行的核心账务和刷卡处理很多跑在它家系统上。"
+    },
+    "FISV": {
+      "name_cn": "Fiserv",
+      "name_en": "Fiserv",
+      "blurb_cn": "给银行和商家做支付处理的，你刷卡付款、手机转账背后常有它的系统。"
+    },
+    "FIX": {
+      "name_cn": "Comfort Systems",
+      "name_en": "Comfort Systems USA",
+      "blurb_cn": "给楼宇和数据中心安装暖通空调系统。"
+    },
+    "FLEX": {
+      "name_cn": "伟创力",
+      "name_en": "Flex",
+      "blurb_cn": "电子代工和供应链服务商，帮品牌造硬件。"
+    },
+    "FLNC": {
+      "name_cn": "Fluence Energy",
+      "name_en": "Fluence Energy",
+      "blurb_cn": "做电网级储能系统，给电网配大电池。"
+    },
+    "FN": {
+      "name_cn": "Fabrinet",
+      "name_en": "Fabrinet",
+      "blurb_cn": "帮光通信公司代工制造的，光模块这些精密零件很多在它泰国工厂组装。"
+    },
+    "FORM": {
+      "name_cn": "FormFactor",
+      "name_en": "FormFactor",
+      "blurb_cn": "做芯片测试探针卡的，芯片做出来先扎一扎测好坏，用的就是它家的卡。"
+    },
+    "FOX": {
+      "name_cn": "Fox Corporation",
+      "name_en": "Fox Corporation",
+      "blurb_cn": "福克斯媒体公司，这是 B 类股票，旗下有福克斯新闻和福克斯电视台，靠新闻和体育节目赚钱。"
+    },
+    "FOXA": {
+      "name_cn": "Fox Corporation",
+      "name_en": "Fox Corporation",
+      "blurb_cn": "福克斯媒体公司，这是 A 类股票（和 FOX 是同一家公司、投票权不同），做新闻台和电视网。"
+    },
+    "FSLR": {
+      "name_cn": "第一太阳能",
+      "name_en": "First Solar",
+      "blurb_cn": "做薄膜太阳能板，是美国光伏龙头。"
+    },
+    "FSLY": {
+      "name_cn": "Fastly",
+      "name_en": "Fastly",
+      "blurb_cn": "Fastly 做边缘云和内容分发，帮网站把内容缓存在离用户近的地方，打开更快、也挡网络攻击。"
+    },
+    "FTNT": {
+      "name_cn": "飞塔",
+      "name_en": "Fortinet",
+      "blurb_cn": "做网络安全防火墙的，保护公司网络不被黑客打进来。"
+    },
+    "GDDY": {
+      "name_cn": "GoDaddy",
+      "name_en": "GoDaddy",
+      "blurb_cn": "全球最大的域名注册和网站托管商，小商家开网店、建网站大多从它这儿起步。"
+    },
+    "GEN": {
+      "name_cn": "Gen Digital",
+      "name_en": "Gen Digital",
+      "blurb_cn": "做诺顿杀毒等消费级安全软件。"
+    },
+    "GEV": {
+      "name_cn": "GE Vernova",
+      "name_en": "GE Vernova",
+      "blurb_cn": "做发电设备和电网的，燃气轮机、电网设备卖给全世界电力公司，从 GE 拆出来的。"
+    },
+    "GFS": {
+      "name_cn": "格芯",
+      "name_en": "GlobalFoundries",
+      "blurb_cn": "芯片代工厂，帮别人把芯片设计变成实物。"
+    },
+    "GLW": {
+      "name_cn": "康宁",
+      "name_en": "Corning",
+      "blurb_cn": "做特种玻璃的，手机屏幕的大猩猩玻璃、光纤都是康宁的。"
+    },
+    "GM": {
+      "name_cn": "通用汽车",
+      "name_en": "General Motors",
+      "blurb_cn": "通用汽车，美国老牌车企，雪佛兰、凯迪拉克是它家的，现在也在猛推电动车。"
+    },
+    "GNRC": {
+      "name_cn": "Generac",
+      "name_en": "Generac",
+      "blurb_cn": "做家用备用发电机的龙头，美国一停电，装了它家发电机的房子自动就有电。"
+    },
+    "GOOG": {
+      "name_cn": "Alphabet",
+      "name_en": "Alphabet",
+      "blurb_cn": "谷歌的母公司，这是它的 C 类股票（和 GOOGL 是同一家公司、投票权不同），靠搜索广告和云计算赚钱。"
+    },
+    "GOOGL": {
+      "name_cn": "谷歌母公司Alphabet",
+      "name_en": "Alphabet",
+      "blurb_cn": "谷歌的母公司，搜索、YouTube、安卓、云计算和 AI（Gemini）都是它家的。"
+    },
+    "GPN": {
+      "name_cn": "Global Payments",
+      "name_en": "Global Payments",
+      "blurb_cn": "做商户收单的支付公司，商店刷卡机的钱要经过它的网络结算。"
+    },
+    "GRMN": {
+      "name_cn": "佳明",
+      "name_en": "Garmin",
+      "blurb_cn": "做运动手表和导航设备，跑步骑行的人爱用。"
+    },
+    "GTLB": {
+      "name_cn": "GitLab",
+      "name_en": "GitLab",
+      "blurb_cn": "做代码托管和开发运维一体化平台。"
+    },
+    "HON": {
+      "name_cn": "霍尼韦尔",
+      "name_en": "Honeywell",
+      "blurb_cn": "老牌工业集团，做飞机零部件、楼宇控制，什么都做，正打算拆分。"
+    },
+    "HOOD": {
+      "name_cn": "Robinhood",
+      "name_en": "Robinhood",
+      "blurb_cn": "年轻人手机炒股的 App，零佣金带火了散户炒股，还做加密货币。"
+    },
+    "HPE": {
+      "name_cn": "慧与",
+      "name_en": "Hewlett Packard Enterprise",
+      "blurb_cn": "从惠普拆出来的企业业务，卖服务器和企业 IT 设备，AI 服务器也在卖。"
+    },
+    "HPQ": {
+      "name_cn": "惠普公司",
+      "name_en": "HP",
+      "blurb_cn": "卖个人电脑和打印机的惠普，2015 年从老惠普拆出来的那一半：电脑卖给个人和公司，打印机装到家里和办公室后靠墨水和服务继续挣钱。"
+    },
+    "HUBB": {
+      "name_cn": "Hubbell",
+      "name_en": "Hubbell",
+      "blurb_cn": "做电气连接件和电网部件，电线杆上用的东西。"
+    },
+    "HUBS": {
+      "name_cn": "HubSpot",
+      "name_en": "HubSpot",
+      "blurb_cn": "做营销和客户管理云软件，中小公司拉客户用。"
+    },
+    "IBM": {
+      "name_cn": "IBM",
+      "name_en": "IBM",
+      "blurb_cn": "百年科技老店，现在主打企业云计算、AI 和咨询服务。"
+    },
+    "ICE": {
+      "name_cn": "Intercontinental Exchange",
+      "name_en": "Intercontinental Exchange",
+      "blurb_cn": "洲际交易所，旗下有纽约证券交易所，还做大宗商品期货和房贷数据。"
+    },
+    "INTC": {
+      "name_cn": "英特尔",
+      "name_en": "Intel",
+      "blurb_cn": "老牌芯片巨头，电脑 CPU 的老大哥，如今在追赶台积电和英伟达。"
+    },
+    "INTU": {
+      "name_cn": "Intuit",
+      "name_en": "Intuit",
+      "blurb_cn": "做报税和小企业记账软件的，TurboTax 是它家的，美国人报税离不开。"
+    },
+    "IREN": {
+      "name_cn": "IREN",
+      "name_en": "IREN Limited",
+      "blurb_cn": "原来挖比特币的，现在把场地改成 AI 数据中心出租算力。"
+    },
+    "IRM": {
+      "name_cn": "铁山公司",
+      "name_en": "Iron Mountain",
+      "blurb_cn": "存纸质档案起家，现在也运营数据中心。"
+    },
+    "ISRG": {
+      "name_cn": "直觉外科",
+      "name_en": "Intuitive Surgical",
+      "blurb_cn": "做达芬奇手术机器人，医生操控它做微创手术。"
+    },
+    "IT": {
+      "name_cn": "Gartner",
+      "name_en": "Gartner",
+      "blurb_cn": "做科技行业研究报告的，公司买它的报告决定买什么 IT 产品，它收订阅费。"
+    },
+    "JBL": {
+      "name_cn": "捷普科技",
+      "name_en": "Jabil",
+      "blurb_cn": "大型电子制造服务商，代工服务器等硬件。"
+    },
+    "JCI": {
+      "name_cn": "江森自控",
+      "name_en": "Johnson Controls International",
+      "blurb_cn": "做楼宇温控、安防和消防系统。"
+    },
+    "JKHY": {
+      "name_cn": "Jack Henry",
+      "name_en": "Jack Henry",
+      "blurb_cn": "专门给中小银行和信用社做核心系统的金融科技公司。"
+    },
+    "KEYS": {
+      "name_cn": "是德科技",
+      "name_en": "Keysight Technologies",
+      "blurb_cn": "做电子测试测量仪器，是工程师的高级万用表。"
+    },
+    "KLAC": {
+      "name_cn": "KLA科磊",
+      "name_en": "KLA Corporation",
+      "blurb_cn": "卖检查芯片缺陷的设备，芯片厂用它找次品，是半导体检测龙头。"
+    },
+    "KTOS": {
+      "name_cn": "Kratos Defense",
+      "name_en": "Kratos Defense & Security Solutions",
+      "blurb_cn": "做无人机靶机和国防电子系统。"
+    },
+    "LAES": {
+      "name_cn": "SEALSQ",
+      "name_en": "SEALSQ",
+      "blurb_cn": "安全芯片公司，做带防篡改和加密功能的安全半导体芯片，装在物联网设备、智能电表和身份证件里防止数据被盗改，还布局抗量子计算的加密技术，靠卖芯片和安全服务赚钱。"
+    },
+    "LCID": {
+      "name_cn": "Lucid",
+      "name_en": "Lucid Group",
+      "blurb_cn": "美国造豪华电动车的新公司，续航特别长，对手是特斯拉。"
+    },
+    "LEU": {
+      "name_cn": "Centrus Energy",
+      "name_en": "Centrus Energy",
+      "blurb_cn": "给核电站供应浓缩铀燃料。"
+    },
+    "LII": {
+      "name_cn": "雷诺士",
+      "name_en": "Lennox International",
+      "blurb_cn": "做家用和商用空调设备。"
+    },
+    "LITE": {
+      "name_cn": "Lumentum",
+      "name_en": "Lumentum",
+      "blurb_cn": "做光通信激光器的，数据中心和电信网络传数据的光零件主力厂。"
+    },
+    "LLY": {
+      "name_cn": "礼来",
+      "name_en": "Eli Lilly",
+      "blurb_cn": "大药厂礼来，现在最火的是减肥药（替尔泊肽），市值冲到医药第一。"
+    },
+    "LMT": {
+      "name_cn": "洛克希德·马丁",
+      "name_en": "Lockheed Martin",
+      "blurb_cn": "美国最大军工公司，F-35 战斗机就是它造的，客户是各国军方。"
+    },
+    "LNT": {
+      "name_cn": "Alliant Energy",
+      "name_en": "Alliant Energy",
+      "blurb_cn": "给美国中西部爱荷华、威斯康星供电供气的公用事业公司。"
+    },
+    "LRCX": {
+      "name_cn": "泛林集团",
+      "name_en": "Lam Research",
+      "blurb_cn": "卖刻蚀芯片的机器，造芯片时把电路刻出来靠它家设备，半导体设备三巨头之一。"
+    },
+    "LSCC": {
+      "name_cn": "莱迪思半导体",
+      "name_en": "Lattice Semiconductor",
+      "blurb_cn": "做小型低功耗可编程芯片（FPGA）的，用在汽车、工业设备和服务器里。"
+    },
+    "LYV": {
+      "name_cn": "Live Nation Entertainment",
+      "name_en": "Live Nation Entertainment",
+      "blurb_cn": "全球最大的演唱会主办和售票公司，Ticketmaster 卖票平台也是它家的。"
+    },
+    "MA": {
+      "name_cn": "万事达",
+      "name_en": "Mastercard",
+      "blurb_cn": "银行卡组织万事达，刷卡时它负责搭桥，靠每笔交易抽一点手续费，Visa 的死对头。"
+    },
+    "MARA": {
+      "name_cn": "MARA Holdings",
+      "name_en": "MARA Holdings",
+      "blurb_cn": "它的主业是比特币挖矿与算力设施，运营大型矿场用计算设备挖比特币。"
+    },
+    "MBLY": {
+      "name_cn": "Mobileye",
+      "name_en": "Mobileye Global",
+      "blurb_cn": "做自动驾驶视觉芯片和系统，车的眼睛。"
+    },
+    "MCHP": {
+      "name_cn": "微芯科技",
+      "name_en": "Microchip Technology",
+      "blurb_cn": "做单片机和模拟芯片，各种电器里的小控制芯片就是它这类。"
+    },
+    "MCO": {
+      "name_cn": "穆迪",
+      "name_en": "Moody's",
+      "blurb_cn": "给债券和公司打信用评级的，AAA、垃圾级这些评级就是它和标普发的。"
+    },
+    "MDB": {
+      "name_cn": "MongoDB",
+      "name_en": "MongoDB",
+      "blurb_cn": "做数据库软件，开发者存数据的主流选择之一。"
+    },
+    "META": {
+      "name_cn": "Meta",
+      "name_en": "Meta Platforms",
+      "blurb_cn": "Facebook、Instagram、WhatsApp 的母公司，靠广告赚钱，还在砸大钱搞 AI。"
+    },
+    "MKSI": {
+      "name_cn": "应美盛",
+      "name_en": "MKS",
+      "blurb_cn": "做半导体设备用的仪器、真空和射频部件。"
+    },
+    "MOD": {
+      "name_cn": "摩丁制造",
+      "name_en": "Modine Manufacturing",
+      "blurb_cn": "做散热器和数据中心液冷设备，AI 机房降温用。"
+    },
+    "MPWR": {
+      "name_cn": "芯源系统",
+      "name_en": "Monolithic Power Systems",
+      "blurb_cn": "做电源管理芯片，AI 服务器供电要靠它。"
+    },
+    "MRNA": {
+      "name_cn": "Moderna",
+      "name_en": "Moderna",
+      "blurb_cn": "用 mRNA 技术做疫苗出名的公司，新冠疫苗就是它和辉瑞最先做出来。"
+    },
+    "MRVL": {
+      "name_cn": "美满电子",
+      "name_en": "Marvell Technology",
+      "blurb_cn": "给数据中心做定制芯片和连接芯片的，亚马逊、微软的 AI 芯片背后常有它的设计。"
+    },
+    "MSCI": {
+      "name_cn": "MSCI",
+      "name_en": "MSCI",
+      "blurb_cn": "编股票指数的公司，全球基金选股、比业绩都拿它的指数当尺子，靠收授权费赚钱。"
+    },
+    "MSFT": {
+      "name_cn": "微软",
+      "name_en": "Microsoft",
+      "blurb_cn": "卖 Windows 和 Office 的微软，现在靠云计算 Azure 和 AI（Copilot、投资 OpenAI）领跑。"
+    },
+    "MSI": {
+      "name_cn": "Motorola Solutions",
+      "name_en": "Motorola Solutions",
+      "blurb_cn": "给警察、消防和军队做对讲机和指挥调度系统的，公共安全通信的龙头。"
+    },
+    "MSTR": {
+      "name_cn": "微策略Strategy",
+      "name_en": "Strategy",
+      "blurb_cn": "本来做软件的，现在主业是借钱买比特币囤着，被当成比特币的杠杆股票。"
+    },
+    "MTSI": {
+      "name_cn": "MACOM Technology Solutions",
+      "name_en": "MACOM Technology Solutions",
+      "blurb_cn": "做高速通信和射频芯片的，用在光网络、数据中心和卫星通信设备里，卖给通信设备厂商。"
+    },
+    "MU": {
+      "name_cn": "美光",
+      "name_en": "Micron Technology",
+      "blurb_cn": "做内存和存储芯片的，手机、电脑、AI 服务器里的内存很多是美光的，跟三星、海力士三分天下。"
+    },
+    "MXL": {
+      "name_cn": "迈凌科技",
+      "name_en": "MaxLinear",
+      "blurb_cn": "做宽带通信和光互连芯片。"
+    },
+    "MYRG": {
+      "name_cn": "MYR Group",
+      "name_en": "MYR",
+      "blurb_cn": "承建输配电线路工程。"
+    },
+    "NBIS": {
+      "name_cn": "Nebius",
+      "name_en": "Nebius Group",
+      "blurb_cn": "做 AI 云计算的，出租英伟达显卡算力给公司训练 AI，前身是 Yandex 的海外业务。"
+    },
+    "NDAQ": {
+      "name_cn": "纳斯达克交易所",
+      "name_en": "Nasdaq",
+      "blurb_cn": "纳斯达克证券交易所的运营公司，科技股都在它那上市，它收上市费和交易费。"
+    },
+    "NEE": {
+      "name_cn": "新纪元能源",
+      "name_en": "NextEra Energy",
+      "blurb_cn": "美国最大的风电太阳能公司，也是大型电力公司，绿电龙头。"
+    },
+    "NET": {
+      "name_cn": "Cloudflare",
+      "name_en": "Cloudflare",
+      "blurb_cn": "给网站做加速和防护的，挡黑客攻击、让网站打开更快，很多网站背后都有它。"
+    },
+    "NFLX": {
+      "name_cn": "奈飞",
+      "name_en": "Netflix",
+      "blurb_cn": "付费看剧的奈飞，《鱿鱼游戏》就是它投的，全世界几亿会员。"
+    },
+    "NI": {
+      "name_cn": "NiSource",
+      "name_en": "NiSource",
+      "blurb_cn": "给美国中部和东部供电供气的公用事业公司。"
+    },
+    "NICE": {
+      "name_cn": "NICE",
+      "name_en": "NICE",
+      "blurb_cn": "以色列软件公司 NICE，做客服中心软件和金融防欺诈系统。"
+    },
+    "NOK": {
+      "name_cn": "诺基亚",
+      "name_en": "Nokia",
+      "blurb_cn": "芬兰公司，以前做手机，现在专做 5G 基站和电信网络设备，卖给运营商。"
+    },
+    "NOW": {
+      "name_cn": "ServiceNow",
+      "name_en": "ServiceNow",
+      "blurb_cn": "卖企业办公软件的，帮大公司把 IT 报修、流程审批搬到线上自动跑。"
+    },
+    "NRG": {
+      "name_cn": "NRG Energy",
+      "name_en": "NRG Energy",
+      "blurb_cn": "发电并卖电的公司，美国主要电力零售商之一。"
+    },
+    "NTAP": {
+      "name_cn": "NetApp",
+      "name_en": "NetApp",
+      "blurb_cn": "做企业数据存储系统和混合云存储，公司的文件柜。"
+    },
+    "NVDA": {
+      "name_cn": "英伟达",
+      "name_en": "NVIDIA",
+      "blurb_cn": "做 AI 芯片（显卡 GPU）的绝对龙头，训练 ChatGPT 这类大模型用的芯片基本都是它家的。"
+    },
+    "NVO": {
+      "name_cn": "诺和诺德",
+      "name_en": "Novo Nordisk",
+      "blurb_cn": "丹麦药企，靠糖尿病和减肥药（GLP-1）出名，是全球胰岛素龙头。"
+    },
+    "NWS": {
+      "name_cn": "News Corporation",
+      "name_en": "News Corporation",
+      "blurb_cn": "默多克的新闻集团，这是 B 类股票，旗下有华尔街日报、道琼斯等报纸和出版业务。"
+    },
+    "NWSA": {
+      "name_cn": "News Corporation",
+      "name_en": "News Corporation",
+      "blurb_cn": "默多克的新闻集团，这是 A 类股票（和 NWS 是同一家公司、投票权不同），做报纸和数字地产服务。"
+    },
+    "NXE": {
+      "name_cn": "NexGen Energy",
+      "name_en": "Nexgen Energy",
+      "blurb_cn": "加拿大的铀矿开发公司，核心资产是萨斯喀彻温省的 Rook I 项目（里头是 Arrow 大矿床），矿山还在建设期、还没正式卖铀，涨跌主要看铀价和建设进展。"
+    },
+    "NXPI": {
+      "name_cn": "恩智浦",
+      "name_en": "NXP Semiconductors",
+      "blurb_cn": "做汽车芯片的大厂，车里的控制芯片、钥匙感应很多是它家的。"
+    },
+    "OKLO": {
+      "name_cn": "Oklo",
+      "name_en": "Oklo",
+      "blurb_cn": "做小型核反应堆的新公司，想给数据中心供电，还没正式商用。"
+    },
+    "OKTA": {
+      "name_cn": "Okta",
+      "name_en": "Okta",
+      "blurb_cn": "做员工登录身份管理，一个账号进所有系统。"
+    },
+    "OMC": {
+      "name_cn": "Omnicom Group",
+      "name_en": "Omnicom Group",
+      "blurb_cn": "全球最大的广告集团之一，给大品牌做广告投放和营销策划。"
+    },
+    "ON": {
+      "name_cn": "安森美",
+      "name_en": "ON Semiconductor",
+      "blurb_cn": "做功率和传感器芯片的，电动车、工业设备里用得多。"
+    },
+    "ONTO": {
+      "name_cn": "Onto Innovation",
+      "name_en": "Onto Innovation",
+      "blurb_cn": "卖检测芯片的量测设备，帮芯片厂盯住生产质量。"
+    },
+    "ORCL": {
+      "name_cn": "甲骨文",
+      "name_en": "Oracle",
+      "blurb_cn": "卖数据库和企业云的大公司，最近靠给 AI 公司建数据中心又火了。"
+    },
+    "P": {
+      "name_cn": "Everpure",
+      "name_en": "Everpure",
+      "blurb_cn": "做全闪存存储和数据管理平台，原名 Pure Storage（2026 年改名、代码由 PSTG 改为 P）。"
+    },
+    "PANW": {
+      "name_cn": "Palo Alto Networks",
+      "name_en": "Palo Alto Networks",
+      "blurb_cn": "全世界最大的网络安全公司之一，帮大企业防黑客。"
+    },
+    "PATH": {
+      "name_cn": "UiPath",
+      "name_en": "UiPath",
+      "blurb_cn": "做流程自动化软件，让机器人替人点鼠标办流程。"
+    },
+    "PCG": {
+      "name_cn": "PG&E Corporation",
+      "name_en": "PG&E Corporation",
+      "blurb_cn": "加州最大的公用事业公司，给北加州供电供气，旧金山一带的电就是它送的。"
+    },
+    "PEG": {
+      "name_cn": "Public Service Enterprise Group",
+      "name_en": "Public Service Enterprise Group",
+      "blurb_cn": "新泽西州的公用事业公司，供电供气，还有核电站。"
+    },
+    "PLTR": {
+      "name_cn": "Palantir",
+      "name_en": "Palantir",
+      "blurb_cn": "做大数据分析软件的，帮政府和军队把海量数据变成决策情报，现在也卖 AI 平台。"
+    },
+    "PLUG": {
+      "name_cn": "普拉格能源",
+      "name_en": "Plug Power",
+      "blurb_cn": "做氢燃料电池和绿氢设备。"
+    },
+    "PNW": {
+      "name_cn": "Pinnacle West Capital",
+      "name_en": "Pinnacle West Capital",
+      "blurb_cn": "亚利桑那州最大的电力公司，凤凰城的电归它供，夏天空调全靠它。"
+    },
+    "PPL": {
+      "name_cn": "PPL Corporation",
+      "name_en": "PPL Corporation",
+      "blurb_cn": "给美国东部几个州供电的公用事业公司。"
+    },
+    "PTC": {
+      "name_cn": "PTC",
+      "name_en": "PTC",
+      "blurb_cn": "给工厂做设计和管理软件的，帮制造企业画产品图纸、管产品全生命周期。"
+    },
+    "PWR": {
+      "name_cn": "Quanta Services",
+      "name_en": "Quanta Services",
+      "blurb_cn": "承建输电线路和能源基建工程的工程商。"
+    },
+    "PYPL": {
+      "name_cn": "PayPal",
+      "name_en": "PayPal",
+      "blurb_cn": "网上支付的 PayPal，相当于美国版支付宝，网购结账常用。"
+    },
+    "Q": {
+      "name_cn": "Qnity Electronics",
+      "name_en": "Qnity Electronics",
+      "blurb_cn": "从杜邦分出来的电子材料公司，卖造芯片用的化学材料和薄膜，芯片厂离不开它。"
+    },
+    "QCOM": {
+      "name_cn": "高通",
+      "name_en": "Qualcomm",
+      "blurb_cn": "做手机芯片的高通，安卓手机的心脏和 5G 专利大户，苹果也要买它的基带。"
+    },
+    "RDDT": {
+      "name_cn": "Reddit",
+      "name_en": "Reddit",
+      "blurb_cn": "美国最大的论坛社区，老外版贴吧加知乎，讨论什么的都有。"
+    },
+    "RIOT": {
+      "name_cn": "Riot Platforms",
+      "name_en": "Riot Platforms",
+      "blurb_cn": "Riot 是比特币挖矿和数据中心公司，在德州等地运营大型矿场，靠电力和算力挖比特币，近年也布局高性能计算机房。"
+    },
+    "RIVN": {
+      "name_cn": "Rivian",
+      "name_en": "Rivian",
+      "blurb_cn": "造电动皮卡和 SUV 的新公司，亚马逊是它大股东兼客户。"
+    },
+    "RKLB": {
+      "name_cn": "Rocket Lab",
+      "name_en": "Rocket Lab",
+      "blurb_cn": "发小火箭送卫星上天的公司，相当于小号 SpaceX，还做卫星零件。"
+    },
+    "ROK": {
+      "name_cn": "罗克韦尔自动化",
+      "name_en": "Rockwell Automation",
+      "blurb_cn": "做工厂自动化控制系统，工厂的大脑。"
+    },
+    "ROP": {
+      "name_cn": "Roper Technologies",
+      "name_en": "Roper Technologies",
+      "blurb_cn": "一家专门收购小众行业软件的公司，旗下几十个细分领域的软件和仪器业务。"
+    },
+    "RTX": {
+      "name_cn": "RTX",
+      "name_en": "RTX",
+      "blurb_cn": "军工和航空巨头，旗下有普惠发动机、雷神导弹和柯林斯航电。"
+    },
+    "RXRX": {
+      "name_cn": "Recursion",
+      "name_en": "Recursion Pharmaceuticals",
+      "blurb_cn": "用 AI 和自动化实验研发新药。"
+    },
+    "S": {
+      "name_cn": "SentinelOne",
+      "name_en": "SentinelOne",
+      "blurb_cn": "做 AI 驱动的终端安全软件，自动抓病毒。"
+    },
+    "SBAC": {
+      "name_cn": "SBA 通信",
+      "name_en": "SBA Communications",
+      "blurb_cn": "出租手机信号塔站址的公司。"
+    },
+    "SDGR": {
+      "name_cn": "Schrödinger",
+      "name_en": "Schrodinger",
+      "blurb_cn": "做药物研发的计算模拟软件。"
+    },
+    "SHOP": {
+      "name_cn": "Shopify",
+      "name_en": "Shopify",
+      "blurb_cn": "帮小商家开网店的平台，交月租就能有自己的在线店，跟淘宝开店工具类似。"
+    },
+    "SKYD": {
+      "name_cn": "Skydance",
+      "name_en": "Skydance",
+      "blurb_cn": "派拉蒙和 Skydance 合并后的娱乐公司，旗下有派拉蒙影业和 CBS 电视台。"
+    },
+    "SMCI": {
+      "name_cn": "超微电脑",
+      "name_en": "Super Micro Computer",
+      "blurb_cn": "给 AI 数据中心造服务器整机的，英伟达的芯片装进它的机器里，卖给大科技公司。"
+    },
+    "SMR": {
+      "name_cn": "NuScale Power",
+      "name_en": "NuScale Power",
+      "blurb_cn": "做小型模块化核反应堆，像搭积木一样建核电站。"
+    },
+    "SMTC": {
+      "name_cn": "先科电子",
+      "name_en": "Semtech",
+      "blurb_cn": "做模拟混合信号芯片和光通信芯片。"
+    },
+    "SNDK": {
+      "name_cn": "闪迪",
+      "name_en": "SanDisk",
+      "blurb_cn": "做存储卡和固态硬盘的闪迪，从西部数据拆出来单独上市了。"
+    },
+    "SNOW": {
+      "name_cn": "Snowflake",
+      "name_en": "Snowflake",
+      "blurb_cn": "帮公司在云上存和分析大数据的，数据仓库搬上云的代表。"
+    },
+    "SNPS": {
+      "name_cn": "新思科技",
+      "name_en": "Synopsys",
+      "blurb_cn": "做芯片设计软件（EDA），芯片公司画设计图用的工具就是它。"
+    },
+    "SO": {
+      "name_cn": "南方电力",
+      "name_en": "Southern",
+      "blurb_cn": "美国南方大型电力公用事业公司。"
+    },
+    "SOFI": {
+      "name_cn": "SoFi",
+      "name_en": "SoFi Technologies",
+      "blurb_cn": "手机银行和借贷 App，年轻人存钱、借钱、炒股都在一个 App 里办。"
+    },
+    "SONY": {
+      "name_cn": "索尼",
+      "name_en": "Sony",
+      "blurb_cn": "日本电子娱乐巨头，做电子产品和图像传感器，还有 PlayStation 游戏、音乐和影视。"
+    },
+    "SPGI": {
+      "name_cn": "标普全球",
+      "name_en": "S&P Global",
+      "blurb_cn": "发信用评级和金融数据的，标普 500 指数就是它编的，还给债券打评级。"
+    },
+    "SPOT": {
+      "name_cn": "Spotify",
+      "name_en": "Spotify",
+      "blurb_cn": "听歌的 Spotify，全世界最大的音乐流媒体，靠会员和广告赚钱。"
+    },
+    "SRE": {
+      "name_cn": "Sempra",
+      "name_en": "Sempra",
+      "blurb_cn": "总部圣迭戈的公用事业公司，给加州和得州供电供气，还建液化天然气出口站。"
+    },
+    "STX": {
+      "name_cn": "希捷",
+      "name_en": "Seagate Technology",
+      "blurb_cn": "做机械硬盘的，电脑和数据中心存大量数据的仓库盘很多是希捷的。"
+    },
+    "SWKS": {
+      "name_cn": "思佳讯",
+      "name_en": "Skyworks Solutions",
+      "blurb_cn": "做手机里的射频芯片，负责信号收发；2026 年已把同行 Qorvo 合并进来。"
+    },
+    "SYM": {
+      "name_cn": "Symbotic",
+      "name_en": "Symbotic",
+      "blurb_cn": "做仓库自动化机器人系统，帮沃尔玛理货。"
+    },
+    "T": {
+      "name_cn": "AT&T",
+      "name_en": "AT&T",
+      "blurb_cn": "美国电话电报公司，老牌电信巨头，办手机卡、上宽带都找它。"
+    },
+    "TDY": {
+      "name_cn": "Teledyne Technologies",
+      "name_en": "Teledyne Technologies",
+      "blurb_cn": "做高端仪器和热成像相机的，旗下 FLIR 的红外相机在军工和工业检测里很有名。"
+    },
+    "TEL": {
+      "name_cn": "TE Connectivity",
+      "name_en": "TE Connectivity",
+      "blurb_cn": "做连接器和传感器的巨头，汽车、飞机、数据中心里的接插件很多是它家的。"
+    },
+    "TEM": {
+      "name_cn": "Tempus AI",
+      "name_en": "Tempus AI",
+      "blurb_cn": "用 AI 和数据帮医生做癌症等疾病的诊疗。"
+    },
+    "TER": {
+      "name_cn": "泰瑞达",
+      "name_en": "Teradyne",
+      "blurb_cn": "做芯片自动测试设备，也做协作机器人。"
+    },
+    "TKO": {
+      "name_cn": "TKO Group",
+      "name_en": "TKO Group",
+      "blurb_cn": "拥有 UFC 综合格斗和 WWE 摔角两大赛事的公司，靠转播权和门票赚钱。"
+    },
+    "TLN": {
+      "name_cn": "Talen Energy",
+      "name_en": "Talen Energy",
+      "blurb_cn": "运营核电站和燃气电站，给数据中心供电。"
+    },
+    "TMUS": {
+      "name_cn": "T-Mobile",
+      "name_en": "T-Mobile",
+      "blurb_cn": "美国三大手机运营商之一，粉红色标志那个，靠 5G 抢了很多人。"
+    },
+    "TRMB": {
+      "name_cn": "天宝公司",
+      "name_en": "Trimble",
+      "blurb_cn": "做高精度定位和工程测量设备。"
+    },
+    "TSLA": {
+      "name_cn": "特斯拉",
+      "name_en": "Tesla",
+      "blurb_cn": "马斯克的电动车公司，还做储能、机器人和自动驾驶，股价话题王。"
+    },
+    "TSM": {
+      "name_cn": "台积电",
+      "name_en": "Taiwan Semiconductor (TSMC)",
+      "blurb_cn": "全世界最大的芯片代工厂，自己不设计芯片，专帮英伟达、苹果这些公司把芯片造出来，先进制程没对手。"
+    },
+    "TT": {
+      "name_cn": "特灵科技",
+      "name_en": "Trane Technologies",
+      "blurb_cn": "做空调和冷水机组，大楼和数据中心降温用。"
+    },
+    "TTD": {
+      "name_cn": "The Trade Desk",
+      "name_en": "The Trade Desk",
+      "blurb_cn": "帮品牌在网上精准投广告的平台，广告界的技术中枢。"
+    },
+    "TTWO": {
+      "name_cn": "Take-Two",
+      "name_en": "Take-Two Interactive",
+      "blurb_cn": "做游戏的，GTA 侠盗猎车手、NBA 2K 是它家的，GTA6 万众期待。"
+    },
+    "TWLO": {
+      "name_cn": "Twilio",
+      "name_en": "Twilio",
+      "blurb_cn": "给软件提供发短信、打电话的接口服务。"
+    },
+    "TWST": {
+      "name_cn": "Twist Bioscience",
+      "name_en": "Twist Bioscience",
+      "blurb_cn": "一家生物医药公司，靠研发新药和对外授权赚钱。"
+    },
+    "TXN": {
+      "name_cn": "德州仪器",
+      "name_en": "Texas Instruments",
+      "blurb_cn": "做各种基础芯片（模拟芯片）的老厂，汽车、工厂、家电里到处是它的芯片。"
+    },
+    "TYL": {
+      "name_cn": "Tyler Technologies",
+      "name_en": "Tyler Technologies",
+      "blurb_cn": "做政府和法院行业软件，美国地方政府在用。"
+    },
+    "UBER": {
+      "name_cn": "Uber",
+      "name_en": "Uber",
+      "blurb_cn": "打车的 Uber，还送外卖 Uber Eats，全世界通用。"
+    },
+    "UEC": {
+      "name_cn": "Uranium Energy",
+      "name_en": "Uranium Energy",
+      "blurb_cn": "Uranium Energy 是铀矿公司，在美国用原地浸出法开采铀矿（不用大开挖、把溶液打进地下溶出铀），产品卖给核电站当燃料原料。"
+    },
+    "UMC": {
+      "name_cn": "联华电子",
+      "name_en": "United Microelectronics",
+      "blurb_cn": "台湾芯片代工厂，专帮人生产成熟制程芯片。"
+    },
+    "V": {
+      "name_cn": "Visa",
+      "name_en": "Visa",
+      "blurb_cn": "刷卡网络 Visa，你银行卡上的标志，负责给银行之间搭桥抽手续费，自己不发卡。"
+    },
+    "VEEV": {
+      "name_cn": "Veeva Systems",
+      "name_en": "Veeva Systems",
+      "blurb_cn": "做医药行业专用云软件，药企的业务系统。"
+    },
+    "VIAV": {
+      "name_cn": "唯亚威解决方案",
+      "name_en": "Viavi Solutions",
+      "blurb_cn": "做光通信测试仪器和光学薄膜材料。"
+    },
+    "VISN": {
+      "name_cn": "Vistance Networks",
+      "name_en": "Vistance Networks",
+      "blurb_cn": "做网络布线和宽带接入基础设施，前身是康普（CommScope）。"
+    },
+    "VRSK": {
+      "name_cn": "Verisk Analytics",
+      "name_en": "Verisk Analytics",
+      "blurb_cn": "给保险公司卖数据和分析的，帮保险公司算风险、定保费、查骗保。"
+    },
+    "VRSN": {
+      "name_cn": "VeriSign",
+      "name_en": "VeriSign",
+      "blurb_cn": "管着 .com 和 .net 域名的总注册局，全世界每开一个这类网址，背后都经过它。"
+    },
+    "VRT": {
+      "name_cn": "维谛技术",
+      "name_en": "Vertiv",
+      "blurb_cn": "给数据中心做供电和降温设备的，AI 机房太热太耗电，都得靠它家的空调和电源。"
+    },
+    "VST": {
+      "name_cn": "Vistra",
+      "name_en": "Vistra",
+      "blurb_cn": "美国大电力公司，有燃气电厂也有核电，AI 缺电让它很受追捧。"
+    },
+    "VZ": {
+      "name_cn": "Verizon",
+      "name_en": "Verizon",
+      "blurb_cn": "美国最大的手机运营商之一，红色标志，网络覆盖口碑好。"
+    },
+    "WDAY": {
+      "name_cn": "Workday",
+      "name_en": "Workday",
+      "blurb_cn": "做人力和财务云软件，大公司管员工和账目用它。"
+    },
+    "WDC": {
+      "name_cn": "西部数据",
+      "name_en": "Western Digital",
+      "blurb_cn": "做硬盘和存储的，西数硬盘大家都见过，数据中心大量用。"
+    },
+    "WEC": {
+      "name_cn": "WEC Energy Group",
+      "name_en": "WEC Energy Group",
+      "blurb_cn": "给威斯康星一带供电供气的公用事业公司。"
+    },
+    "WMT": {
+      "name_cn": "沃尔玛",
+      "name_en": "Walmart",
+      "blurb_cn": "全世界最大的超市沃尔玛，东西便宜量大，美国人日常买菜买日用品的地方。"
+    },
+    "WULF": {
+      "name_cn": "TeraWulf",
+      "name_en": "TeraWulf",
+      "blurb_cn": "用清洁能源挖矿并托管 AI 算力。"
+    },
+    "XEL": {
+      "name_cn": "Xcel Energy",
+      "name_en": "Xcel Energy",
+      "blurb_cn": "中西部电力公司，主推清洁能源转型。"
+    },
+    "XPEV": {
+      "name_cn": "小鹏汽车",
+      "name_en": "XPeng",
+      "blurb_cn": "中国造智能电动车的小鹏，在美股上市，主打智能驾驶。"
+    },
+    "XYZ": {
+      "name_cn": "Block",
+      "name_en": "Block, Inc.",
+      "blurb_cn": "做支付的，Square 收款机和 Cash App 都是它家的，创始人是推特的杰克·多西。"
+    },
+    "ZBRA": {
+      "name_cn": "斑马技术",
+      "name_en": "Zebra Technologies",
+      "blurb_cn": "做工业条码打印机和手持终端，仓库物流在用。"
+    },
+    "ZS": {
+      "name_cn": "Zscaler",
+      "name_en": "Zscaler",
+      "blurb_cn": "做云安全网关，员工上网先经过它检查。"
+    }
+  }
+}

@@ -70,7 +70,7 @@
         { "key": "fiber_comms", "name_cn": "光纤与光通信", "symbols": ["CIEN", "GLW"] },
         { "key": "cooling_ups", "name_cn": "液冷与电源热管理", "symbols": ["VRT", "MOD", "TT", "APH"] },
         { "key": "dc_reits", "name_cn": "数据中心 REIT", "symbols": ["EQIX", "DLR", "IRM", "APLD"] },
-        { "key": "storage_sys", "name_cn": "数据存储系统", "symbols": ["PSTG", "NTAP"] }
+        { "key": "storage_sys", "name_cn": "数据存储系统", "symbols": ["NTAP"] }
       ]
     },
     {
@@ -104,7 +104,7 @@
       ],
       "subsectors": [
         { "key": "foundation_models", "name_cn": "基础大模型", "symbols": ["ANT"] },
-        { "key": "ai_data_platform", "name_cn": "AI 数据与向量库", "symbols": ["SNOW", "MDB", "CFLT", "ESTC"] },
+        { "key": "ai_data_platform", "name_cn": "AI 数据与向量库", "symbols": ["SNOW", "MDB", "ESTC"] },
         { "key": "model_ops", "name_cn": "模型运维与监控", "symbols": ["DT", "GTLB"] },
         { "key": "data_vertical_ai", "name_cn": "企业模型与数据标注", "symbols": ["AI"] }
       ]

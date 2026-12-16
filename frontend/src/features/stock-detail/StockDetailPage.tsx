@@ -1,3 +1,5 @@
+import { SupplyRelationsPanel, hasAnyRelations } from "@/features/chain/SupplyRelationsPanel";
+import { useSymbolSupplyRelations } from "@/features/chain/api";
 import { useStockChips } from "@/features/chips/api";
 import { PriceChart } from "@/features/stock-detail/PriceChart";
 import { StockFinancialsTab } from "@/features/stock-detail/StockFinancialsTab";
@@ -165,6 +167,7 @@ export function StockDetailPage() {
   const { symbols, toggleSymbol, plans, setPlan } = useWatchlistStore();
 
   const { data, isLoading, isError, error } = useStockDetail(symbol);
+  const { data: supplyRelations } = useSymbolSupplyRelations(symbol);
   const upper = symbol.toUpperCase();
   const inWatchlist = symbols.includes(upper);
   const plan = plans?.[upper] ?? {};
@@ -560,6 +563,12 @@ export function StockDetailPage() {
                   </div>
                 </Card>
               </div>
+
+              {hasAnyRelations(supplyRelations) && (
+                <Card title="产业链上下游与竞品">
+                  <SupplyRelationsPanel relations={supplyRelations} compact />
+                </Card>
+              )}
             </div>
 
             {/* ── Right rail ───────────────────────────────────────── */}

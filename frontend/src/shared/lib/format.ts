@@ -36,3 +36,48 @@ export function formatTimestampInTz(
   };
   return new Intl.DateTimeFormat("zh-CN", options).format(date);
 }
+
+export type UsMarketSession = "pre" | "regular" | "post";
+
+export function getUsMarketSession(now: Date = new Date()): UsMarketSession {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Mon";
+  if (weekday === "Sat" || weekday === "Sun") {
+    return "post";
+  }
+
+  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  const mins = hour * 60 + minute;
+
+  if (mins >= 4 * 60 && mins < 9 * 60 + 30) {
+    return "pre";
+  }
+  if (mins >= 9 * 60 + 30 && mins < 16 * 60) {
+    return "regular";
+  }
+  return "post";
+}
+
+/**
+ * 仅在对应时段显示盘前/盘后报价：
+ * - 盘中 (09:30-16:00 ET)：不显示盘前/盘后
+ * - 盘前 (04:00-09:30 ET)：仅显示盘前
+ * - 盘后/休市：仅显示盘后
+ */
+export function shouldShowExtSession(
+  extSession: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!extSession) return false;
+  const current = getUsMarketSession(now);
+  if (current === "regular") return false;
+  return extSession === current;
+}

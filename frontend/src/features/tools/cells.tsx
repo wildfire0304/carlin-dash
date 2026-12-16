@@ -1,6 +1,6 @@
 import type { ScreenerItem } from "@/features/tools/api";
 import { Sparkline } from "@/shared/components/Sparkline";
-import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { formatPrice, formatSignedPct, shouldShowExtSession } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { ArrowDown, ArrowUp, ArrowUpDown, Star } from "lucide-react";
@@ -78,7 +78,10 @@ export function WatchStar({ symbol }: { symbol: string }) {
  * 现价单元格（表格用）：收盘价 → 今日涨跌 → 盘前/盘后醒目报价条。
  */
 export function PriceCell({ item }: { item: ScreenerItem }) {
-  const hasExt = item.ext_price !== null && item.ext_price !== undefined;
+  const hasExt =
+    item.ext_price !== null &&
+    item.ext_price !== undefined &&
+    shouldShowExtSession(item.ext_session);
 
   return (
     <div className="text-right font-num whitespace-nowrap">

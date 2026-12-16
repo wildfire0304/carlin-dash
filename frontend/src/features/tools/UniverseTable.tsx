@@ -16,7 +16,7 @@ import {
   volRatioTone,
 } from "@/features/tools/cells";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
-import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import { formatPrice, formatSignedPct, shouldShowExtSession } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +32,7 @@ type DdKey = "all" | "shallow" | "moderate" | "deep" | "crushed";
 type VolKey = "all" | "surge" | "mild" | "normal" | "dry";
 type RangeKey = "all" | "high" | "mid" | "low";
 type RsKey = "all" | "outperform" | "underperform";
+type ChgKey = "all" | "up_5" | "up_2" | "move_3" | "down_2" | "down_5";
 type SortKey =
   | "market_cap"
   | "change_pct"
@@ -57,6 +58,7 @@ interface FilterState {
   vol: VolKey;
   range: RangeKey;
   rs: RsKey;
+  chg: ChgKey;
 }
 
 const INITIAL_FILTERS: FilterState = {
@@ -73,6 +75,7 @@ const INITIAL_FILTERS: FilterState = {
   vol: "all",
   range: "all",
   rs: "all",
+  chg: "all",
 };
 
 const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[] = [
@@ -140,6 +143,14 @@ const RS_BUCKETS: { key: RsKey; label: string }[] = [
   { key: "all", label: "全部" },
   { key: "outperform", label: "跑赢 QQQ >+3%" },
   { key: "underperform", label: "跑输 QQQ <-3%" },
+];
+
+const CHG_BUCKETS: { key: ChgKey; label: string }[] = [
+  { key: "up_5", label: "大涨 ≥ +5%" },
+  { key: "up_2", label: "上涨 ≥ +2%" },
+  { key: "move_3", label: "异动 |≥ 3%|" },
+  { key: "down_2", label: "下跌 ≤ -2%" },
+  { key: "down_5", label: "大跌 ≤ -5%" },
 ];
 
 const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: "asc" | "desc" }[] = [
@@ -283,6 +294,16 @@ function matchesRange(item: ScreenerItem, key: RangeKey): boolean {
   return pos < 40;
 }
 
+function matchesChg(item: ScreenerItem, chg: ChgKey): boolean {
+  if (chg === "all") return true;
+  if (item.change_pct === null || item.change_pct === undefined) return false;
+  if (chg === "up_5") return item.change_pct >= 5;
+  if (chg === "up_2") return item.change_pct >= 2;
+  if (chg === "move_3") return Math.abs(item.change_pct) >= 3;
+  if (chg === "down_2") return item.change_pct <= -2;
+  return item.change_pct <= -5;
+}
+
 function matchesRs(item: ScreenerItem, key: RsKey): boolean {
   if (key === "all") return true;
   const rs = num(item.rs_vs_qqq_1m);
@@ -300,7 +321,8 @@ function matchesAll(item: ScreenerItem, f: FilterState): boolean {
     matchesDrawdown(item, f.dd) &&
     matchesVol(item, f.vol) &&
     matchesRange(item, f.range) &&
-    matchesRs(item, f.rs)
+    matchesRs(item, f.rs) &&
+    matchesChg(item, f.chg)
   );
 }
 
@@ -432,6 +454,7 @@ export function UniverseTable({
       vol: (searchParams.get("vol") as VolKey) ?? INITIAL_FILTERS.vol,
       range: (searchParams.get("range") as RangeKey) ?? INITIAL_FILTERS.range,
       rs: (searchParams.get("rs") as RsKey) ?? INITIAL_FILTERS.rs,
+      chg: (searchParams.get("chg") as ChgKey) ?? INITIAL_FILTERS.chg,
     }),
     [searchParams],
   );
@@ -530,6 +553,7 @@ export function UniverseTable({
       vol: bucket(VOL_BUCKETS, "vol"),
       range: bucket(RANGE_BUCKETS, "range"),
       rs: bucket(RS_BUCKETS, "rs"),
+      chg: bucket(CHG_BUCKETS, "chg"),
     };
   }, [items, filters]);
 
@@ -540,6 +564,7 @@ export function UniverseTable({
   const volCounts = facetCounts.vol;
   const rangeCounts = facetCounts.range;
   const rsCounts = facetCounts.rs;
+  const chgCounts = facetCounts.chg;
 
   const rows = useMemo(() => {
     const q = query.trim().toUpperCase();
@@ -599,6 +624,8 @@ export function UniverseTable({
     filters.range === "all" ? undefined : RANGE_BUCKETS.find((b) => b.key === filters.range)?.label;
   const rsActiveLabel =
     filters.rs === "all" ? undefined : RS_BUCKETS.find((b) => b.key === filters.rs)?.label;
+  const chgActiveLabel =
+    filters.chg === "all" ? undefined : CHG_BUCKETS.find((b) => b.key === filters.chg)?.label;
   const sectorActiveLabel =
     filters.sector === "all" ? undefined : sectors.find((s) => s.key === filters.sector)?.label;
 
@@ -920,6 +947,27 @@ export function UniverseTable({
                 />
               ))}
             </FilterDropdown>
+
+            <FilterDropdown
+              label="涨跌幅"
+              activeLabel={chgActiveLabel}
+              isOpen={openMenu === "chg"}
+              onToggle={() => setOpenMenu((m) => (m === "chg" ? null : "chg"))}
+              onClear={() => patch({ chg: "all" })}
+            >
+              {CHG_BUCKETS.map((b) => (
+                <DropdownOption
+                  key={b.key}
+                  label={b.label}
+                  count={chgCounts[b.key]}
+                  selected={filters.chg === b.key}
+                  onClick={() => {
+                    patch({ chg: b.key });
+                    setOpenMenu(null);
+                  }}
+                />
+              ))}
+            </FilterDropdown>
           </div>
 
           <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
@@ -1134,7 +1182,9 @@ export function UniverseTable({
                           {formatSignedPct(item.change_pct)}
                         </span>
                       </div>
-                      {item.ext_price !== null && item.ext_price !== undefined && (
+                      {item.ext_price !== null &&
+                        item.ext_price !== undefined &&
+                        shouldShowExtSession(item.ext_session) && (
                         <div className="text-[10px] leading-tight whitespace-nowrap">
                           <span className="text-amber-600 dark:text-amber-400">
                             {item.ext_session === "pre" ? "盘前" : "盘后"}

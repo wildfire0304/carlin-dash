@@ -127,8 +127,14 @@ def _download_chunk_sync(symbols: list[str], period: str) -> YahooHistoryBatch:
 
 def _fetch_single_mcap(symbol: str) -> tuple[str, float | None]:
     try:
-        mcap = yf.Ticker(symbol).fast_info.get("marketCap")
-        return symbol, float(mcap) if mcap and float(mcap) > 0 else None
+        ticker = yf.Ticker(symbol)
+        mcap = ticker.fast_info.get("marketCap")
+        if mcap and float(mcap) > 0:
+            return symbol, float(mcap)
+        # ETFs report fund AUM via info["totalAssets"] rather than fast_info["marketCap"]
+        info = ticker.info or {}
+        aum = info.get("totalAssets") or info.get("netAssets") or info.get("marketCap")
+        return symbol, float(aum) if aum and float(aum) > 0 else None
     except Exception:
         return symbol, None
 

@@ -22,7 +22,7 @@ import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "luc
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-type PresetKey = "all" | "pullback_e20" | "strong_trend" | "deep_oversold";
+type PresetKey = "all" | "pullback_e20" | "strong_trend" | "bear_trend" | "deep_oversold";
 
 type ScopeKey = "all" | "equity" | "etf";
 type LeaderKey = "all" | "only";
@@ -81,7 +81,16 @@ const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[]
     label: "回踩 E20",
     hint: "RS > 0 且 E20 偏离 0~+5% 且 ADX ≥ 20 且 RSI 45~65",
   },
-  { key: "strong_trend", label: "强趋势", hint: "RS > +5% 且站上 EMA20 与 MA50 且 ADX ≥ 25" },
+  {
+    key: "strong_trend",
+    label: "多头强趋势",
+    hint: "RS > +5% 且现价站上 EMA20 与 MA50 且 ADX ≥ 25",
+  },
+  {
+    key: "bear_trend",
+    label: "空头强趋势",
+    hint: "RS < -5% 且现价跌破 EMA20 与 MA50 且 ADX ≥ 25",
+  },
   { key: "deep_oversold", label: "深跌超卖", hint: "52W 回撤 ≤ -30% 且 RSI < 35" },
 ];
 
@@ -179,6 +188,17 @@ function matchesPreset(item: ScreenerItem, preset: PresetKey): boolean {
         item.price > ema20 &&
         ma50 !== null &&
         item.price > ma50 &&
+        adx !== null &&
+        adx >= 25
+      );
+    case "bear_trend":
+      return (
+        rs !== null &&
+        rs < -5 &&
+        ema20 !== null &&
+        item.price < ema20 &&
+        ma50 !== null &&
+        item.price < ma50 &&
         adx !== null &&
         adx >= 25
       );
@@ -393,7 +413,7 @@ export function UniverseTable({
   const [searchParams, setSearchParams] = useSearchParams();
   const filters: FilterState = useMemo(
     () => ({
-      preset: ["all", "pullback_e20", "strong_trend", "deep_oversold"].includes(
+      preset: ["all", "pullback_e20", "strong_trend", "bear_trend", "deep_oversold"].includes(
         searchParams.get("preset") ?? "",
       )
         ? (searchParams.get("preset") as PresetKey)

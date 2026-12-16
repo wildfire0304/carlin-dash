@@ -358,15 +358,17 @@ class OverviewSyncService:
         bench_meta = {b.symbol: b for b in seed.benchmarks}
         etf_meta = {e.symbol: e for e in seed.etfs}
 
-        # Reuse cached market caps from MongoDB; only fetch missing ones to keep sync fast & polite
+        cap_universe = list(dict.fromkeys([*equity_universe, *etf_syms]))
+
+        # Reuse cached market caps / ETF AUM from MongoDB; only fetch missing ones
         existing_caps_cursor = self._db["market_snapshots"].find(
-            {"symbol": {"$in": equity_universe}, "market_cap": {"$gt": 0}},
+            {"symbol": {"$in": cap_universe}, "market_cap": {"$gt": 0}},
             {"symbol": 1, "market_cap": 1},
         )
         market_caps: dict[str, float] = {
             d["symbol"]: float(d["market_cap"]) async for d in existing_caps_cursor
         }
-        missing_cap_syms = [s for s in equity_universe if s not in market_caps]
+        missing_cap_syms = [s for s in cap_universe if s not in market_caps]
 
         # 1. Fetch 1Y OHLCV + 5Y VIX + missing market caps + FRED macro + CNN
         batch_1y = await self._yahoo.fetch_daily_closes(all_syms, period="1y")

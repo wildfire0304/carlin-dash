@@ -140,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: overview } = useDashboardOverview();
   const { data: liveBenchmarks } = useLiveBenchmarks();
 
-  const headerTickers = ["^GSPC", "^IXIC", "^RUI", "^VIX"].map((sym) => {
+  const headerTickers = ["^GSPC", "^NDX", "^RUI", "^VIX"].map((sym) => {
     const found = overview?.benchmarks.find((b) => b.symbol === sym);
     const live = liveBenchmarks?.items?.[sym];
     const short = sym.replace("^", "").replace("GSPC", "SPX");

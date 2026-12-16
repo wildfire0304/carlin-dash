@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "benchmarks": [
     { "symbol": "^GSPC", "name": "S&P 500", "name_cn": "标普 500", "category": "index" },
-    { "symbol": "^IXIC", "name": "Nasdaq Composite", "name_cn": "纳斯达克综合", "category": "index" },
+    { "symbol": "^NDX", "name": "Nasdaq 100", "name_cn": "纳斯达克 100", "category": "index" },
     { "symbol": "^RUI", "name": "Russell 1000", "name_cn": "罗素 1000", "category": "index" },
     { "symbol": "^VIX", "name": "CBOE Volatility Index", "name_cn": "VIX 恐慌指数", "category": "volatility" },
     { "symbol": "^TNX", "name": "US 10Y Treasury Yield", "name_cn": "10年美债收益率", "category": "rates" },

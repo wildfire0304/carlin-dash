@@ -21,7 +21,7 @@ _live_flight = Singleflight()
 
 _BENCH_SYMBOLS = [
     "^GSPC",
-    "^IXIC",
+    "^NDX",
     "^RUI",
     "^VIX",
     "^TNX",
@@ -34,7 +34,7 @@ _BENCH_SYMBOLS = [
 ]
 _FUTURES_PROXY: dict[str, tuple[str, str]] = {
     "^GSPC": ("ES=F", "标普期货"),
-    "^IXIC": ("NQ=F", "纳指期货"),
+    "^NDX": ("NQ=F", "纳指期货"),
     "^RUI": ("RTY=F", "罗素期货"),
 }
 _LIVE_CACHE_TTL_SEC = 30.0

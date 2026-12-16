@@ -140,7 +140,7 @@ export function DashboardPage() {
   });
 
   const drawdownBenchmarks = data.benchmarks
-    .filter((b) => ["^GSPC", "^IXIC", "^RUI"].includes(b.symbol))
+    .filter((b) => ["^GSPC", "^NDX", "^RUI"].includes(b.symbol))
     .sort((a, b) => Math.abs(a.drawdown_52w_pct) - Math.abs(b.drawdown_52w_pct));
 
   const movers = moverTab === "gainers" ? data.top_gainers : data.top_losers;
@@ -237,7 +237,7 @@ export function DashboardPage() {
                       {item.name_cn}
                     </div>
                     <div className="text-[11px] font-num text-[var(--text-muted)]">
-                      {item.symbol}
+                      {item.symbol === "^GSPC" ? "SPX" : item.symbol === "^NDX" ? "NDX" : item.symbol}
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">

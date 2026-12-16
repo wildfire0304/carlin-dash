@@ -124,10 +124,10 @@ export function DashboardPage() {
     );
   }
 
+  const isIndexGroup = (cat: string) => cat === "index" || cat === "volatility";
   const visibleBenchmarks = data.benchmarks.filter((b) => {
-    if (b.symbol === "^VIX") return false; // Shown in dedicated VIX card
-    if (assetFilter === "index") return b.category === "index";
-    if (assetFilter === "macro_asset") return b.category !== "index";
+    if (assetFilter === "index") return isIndexGroup(b.category);
+    if (assetFilter === "macro_asset") return !isIndexGroup(b.category);
     return true;
   });
 

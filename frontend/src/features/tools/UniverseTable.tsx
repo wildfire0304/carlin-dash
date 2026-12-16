@@ -22,13 +22,7 @@ import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "luc
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-type PresetKey =
-  | "all"
-  | "pullback_e20"
-  | "strong_trend"
-  | "volume_surge"
-  | "below_ma50"
-  | "deep_oversold";
+type PresetKey = "all" | "pullback_e20" | "strong_trend" | "deep_oversold";
 
 type ScopeKey = "all" | "equity" | "etf";
 type LeaderKey = "all" | "only";
@@ -84,12 +78,10 @@ const INITIAL_FILTERS: FilterState = {
 const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[] = [
   {
     key: "pullback_e20",
-    label: "回踩 E20 买点",
+    label: "回踩 E20",
     hint: "RS > 0 且 E20 偏离 0~+5% 且 ADX ≥ 20 且 RSI 45~65",
   },
-  { key: "strong_trend", label: "强趋势龙头", hint: "RS > +5% 且站上 EMA20 与 MA50 且 ADX ≥ 25" },
-  { key: "volume_surge", label: "明显放量", hint: "近期量能比 ≥ 1.5x" },
-  { key: "below_ma50", label: "跌破 MA50", hint: "现价低于 MA50" },
+  { key: "strong_trend", label: "强趋势", hint: "RS > +5% 且站上 EMA20 与 MA50 且 ADX ≥ 25" },
   { key: "deep_oversold", label: "深跌超卖", hint: "52W 回撤 ≤ -30% 且 RSI < 35" },
 ];
 
@@ -162,7 +154,6 @@ function matchesPreset(item: ScreenerItem, preset: PresetKey): boolean {
   const e20 = num(item.dist_ema20_pct);
   const adx = num(item.adx14);
   const rsi = num(item.rsi14);
-  const vol = num(item.vol_ratio);
   const ma50 = num(item.ma50);
   const ema20 = num(item.ema20);
 
@@ -191,10 +182,6 @@ function matchesPreset(item: ScreenerItem, preset: PresetKey): boolean {
         adx !== null &&
         adx >= 25
       );
-    case "volume_surge":
-      return vol !== null && vol >= 1.5;
-    case "below_ma50":
-      return ma50 !== null && item.price < ma50;
     case "deep_oversold":
       return item.drawdown_52w_pct <= -30 && rsi !== null && rsi < 35;
     default:
@@ -394,7 +381,7 @@ function DropdownOption({
 
 export function UniverseTable({
   items,
-  aiStages,
+  aiStages: _aiStages,
   sectors,
   onPeek,
 }: {
@@ -406,7 +393,11 @@ export function UniverseTable({
   const [searchParams, setSearchParams] = useSearchParams();
   const filters: FilterState = useMemo(
     () => ({
-      preset: (searchParams.get("preset") as PresetKey) ?? INITIAL_FILTERS.preset,
+      preset: ["all", "pullback_e20", "strong_trend", "deep_oversold"].includes(
+        searchParams.get("preset") ?? "",
+      )
+        ? (searchParams.get("preset") as PresetKey)
+        : INITIAL_FILTERS.preset,
       scope: ["all", "equity", "etf"].includes(searchParams.get("scope") ?? "")
         ? (searchParams.get("scope") as ScopeKey)
         : INITIAL_FILTERS.scope,
@@ -588,8 +579,6 @@ export function UniverseTable({
     filters.range === "all" ? undefined : RANGE_BUCKETS.find((b) => b.key === filters.range)?.label;
   const rsActiveLabel =
     filters.rs === "all" ? undefined : RS_BUCKETS.find((b) => b.key === filters.rs)?.label;
-  const aiStageActiveLabel =
-    filters.aiStage === "all" ? undefined : aiStages.find((s) => s.key === filters.aiStage)?.label;
   const sectorActiveLabel =
     filters.sector === "all" ? undefined : sectors.find((s) => s.key === filters.sector)?.label;
 
@@ -754,44 +743,6 @@ export function UniverseTable({
                       </div>
                     )}
                   </div>
-                </FilterDropdown>
-
-                <FilterDropdown
-                  label="产业链"
-                  activeLabel={filters.aiStage === "any_ai" ? "全部 AI 产业链" : aiStageActiveLabel}
-                  isOpen={openMenu === "aiStage"}
-                  onToggle={() => setOpenMenu((m) => (m === "aiStage" ? null : "aiStage"))}
-                  onClear={() => patch({ aiStage: "all" })}
-                >
-                  <DropdownOption
-                    label="不限"
-                    selected={filters.aiStage === "all"}
-                    onClick={() => {
-                      patch({ aiStage: "all" });
-                      setOpenMenu(null);
-                    }}
-                  />
-                  <DropdownOption
-                    label="全部 AI 产业链"
-                    count={facetCounts.anyAi}
-                    selected={filters.aiStage === "any_ai"}
-                    onClick={() => {
-                      patch({ aiStage: "any_ai" });
-                      setOpenMenu(null);
-                    }}
-                  />
-                  {aiStages.map((stage) => (
-                    <DropdownOption
-                      key={stage.key}
-                      label={stage.label}
-                      count={stage.count}
-                      selected={filters.aiStage === stage.key}
-                      onClick={() => {
-                        patch({ aiStage: stage.key });
-                        setOpenMenu(null);
-                      }}
-                    />
-                  ))}
                 </FilterDropdown>
               </>
             )}

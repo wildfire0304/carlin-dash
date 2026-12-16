@@ -64,8 +64,20 @@ export function EventDetailModal({
                       : `${Math.abs(item.daysUntil)} 天前`}
                 </Badge>
               )}
-              <Badge tone={item.impact === "high" ? "danger" : "neutral"}>
-                {item.impact === "high" ? "高影响" : "中等影响"}
+              <Badge
+                tone={
+                  item.impact === "high"
+                    ? "danger"
+                    : item.impact === "medium"
+                      ? "warn"
+                      : "neutral"
+                }
+              >
+                {item.impact === "high"
+                  ? "高影响"
+                  : item.impact === "medium"
+                    ? "中等影响"
+                    : "低影响"}
               </Badge>
             </div>
 

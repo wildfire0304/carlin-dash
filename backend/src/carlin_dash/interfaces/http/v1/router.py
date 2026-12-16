@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from carlin_dash.core.security import require_authenticated_user
 from carlin_dash.interfaces.http.v1.admin import router as admin_router
 from carlin_dash.interfaces.http.v1.auth import router as auth_router
+from carlin_dash.interfaces.http.v1.calendar import public_router as calendar_public_router
 from carlin_dash.interfaces.http.v1.calendar import router as calendar_router
 from carlin_dash.interfaces.http.v1.chain import router as chain_router
 from carlin_dash.interfaces.http.v1.chips import router as chips_router
@@ -27,5 +28,6 @@ api_v1_router.include_router(screener_router, dependencies=_auth_deps)
 api_v1_router.include_router(stocks_router, dependencies=_auth_deps)
 api_v1_router.include_router(chips_router, dependencies=_auth_deps)
 api_v1_router.include_router(wire_router, dependencies=_auth_deps)
+api_v1_router.include_router(calendar_public_router)
 api_v1_router.include_router(calendar_router, dependencies=_auth_deps)
 api_v1_router.include_router(admin_router, dependencies=_auth_deps)

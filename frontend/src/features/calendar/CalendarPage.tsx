@@ -221,14 +221,15 @@ export function CalendarPage() {
     return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
   }, [onlyWatchlist, watchlistSymbols, enabledKinds]);
 
-  const handleCopyIcs = async () => {
-    try {
-      await navigator.clipboard.writeText(icsUrl);
-      setCopiedIcs(true);
-      setTimeout(() => setCopiedIcs(false), 2000);
-    } catch {
-      window.open(icsUrl, "_blank");
-    }
+  const webcalUrl = useMemo(
+    () => icsUrl.replace(/^https?:\/\//, "webcal://"),
+    [icsUrl],
+  );
+
+  const handleSubscribeIcs = () => {
+    void navigator.clipboard?.writeText(icsUrl).catch(() => undefined);
+    setCopiedIcs(true);
+    setTimeout(() => setCopiedIcs(false), 2000);
   };
 
   const toggleKind = (kind: EventKind) => {
@@ -336,14 +337,19 @@ export function CalendarPage() {
             ]}
           />
 
-          <Button size="sm" variant="secondary" onClick={handleCopyIcs} title={icsUrl}>
+          <a
+            href={webcalUrl}
+            onClick={handleSubscribeIcs}
+            title={`在系统日历中订阅 (${webcalUrl})`}
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
+          >
             {copiedIcs ? (
               <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedIcs ? "已复制 .ics" : "订阅 .ics"}
-          </Button>
+            <span>{copiedIcs ? "已打开日历" : "订阅 .ics"}</span>
+          </a>
 
           <a
             href={icsUrl}

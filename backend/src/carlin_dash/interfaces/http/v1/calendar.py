@@ -27,6 +27,7 @@ from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/calendar", tags=["calendar"])
+public_router = APIRouter(prefix="/calendar", tags=["calendar"])
 _calendar_sync_flight = Singleflight()
 _bg_tasks: set[asyncio.Task[None]] = set()
 
@@ -804,7 +805,31 @@ def _format_report_time_cn(rtime: str | None) -> str:
     return "时段待定"
 
 
-@router.get("/feed.ics", operation_id="getCalendarIcsFeed")
+def _et_dtstart_dtend(d: date, hour: int, minute: int, duration_min: int = 30) -> tuple[str, str]:
+    et_tz = ZoneInfo("America/New_York")
+    start_utc = datetime(d.year, d.month, d.day, hour, minute, tzinfo=et_tz).astimezone(UTC)
+    end_utc = start_utc + timedelta(minutes=duration_min)
+    return (
+        f"DTSTART:{start_utc.strftime('%Y%m%dT%H%M%SZ')}",
+        f"DTEND:{end_utc.strftime('%Y%m%dT%H%M%SZ')}",
+    )
+
+
+def _parse_hhmm_et(time_et: str) -> tuple[int, int] | None:
+    cleaned = time_et.replace("ET", "").strip()
+    if ":" not in cleaned:
+        return None
+    parts = cleaned.split(":", 1)
+    try:
+        h, m = int(parts[0][:2]), int(parts[1][:2])
+        if 0 <= h <= 23 and 0 <= m <= 59:
+            return h, m
+    except ValueError:
+        return None
+    return None
+
+
+@public_router.get("/feed.ics", operation_id="getCalendarIcsFeed")
 async def get_calendar_ics_feed(
     request: Request,
     symbols: str | None = Query(
@@ -825,13 +850,18 @@ async def get_calendar_ics_feed(
         if parsed:
             filter_set = parsed
 
+    base_url = str(request.base_url).rstrip("/")
     now_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Carlin Dash//Market Calendar//ZH",
         "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
         "X-WR-CALNAME:Carlin Dash 美股投研日历",
+        "X-WR-CALDESC:Carlin Dash 美股投研日历 - 财报、宏观数据与 SEC 8-K 催化",
+        "X-PUBLISHED-TTL:PT1H",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     ]
 
     if include_earnings:
@@ -904,18 +934,46 @@ async def get_calendar_ics_feed(
                 desc_parts.append(f"参考现价: ${price:.2f}")
 
             summary = f"{sym} 财报 · {rtime_cn} ({name})"
+            event_url = f"{base_url}/stock/{sym}?tab=calendar"
+            desc_parts.append(event_url)
+            if raw_rtime in ("pre", "bmo"):
+                dt_s, dt_e = _et_dtstart_dtend(d_start, 8, 0, 30)
+                timed = True
+            elif raw_rtime in ("post", "amc"):
+                dt_s, dt_e = _et_dtstart_dtend(d_start, 16, 5, 30)
+                timed = True
+            elif raw_rtime == "dmh":
+                dt_s, dt_e = _et_dtstart_dtend(d_start, 12, 0, 30)
+                timed = True
+            else:
+                dt_s = f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}"
+                dt_e = f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}"
+                timed = False
+
             lines.extend(
                 [
                     "BEGIN:VEVENT",
                     f"UID:carlin-earnings-{sym}-{raw_ed}@carlin-dash",
                     f"DTSTAMP:{now_stamp}",
-                    f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}",
-                    f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
+                    dt_s,
+                    dt_e,
                     f"SUMMARY:{_ics_escape(summary)}",
                     f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
-                    "END:VEVENT",
+                    f"URL:{event_url}",
+                    f"CATEGORIES:{sym},earnings",
                 ]
             )
+            if timed:
+                lines.extend(
+                    [
+                        "BEGIN:VALARM",
+                        "ACTION:DISPLAY",
+                        f"DESCRIPTION:{_ics_escape(summary)}",
+                        "TRIGGER:-PT15M",
+                        "END:VALARM",
+                    ]
+                )
+            lines.append("END:VEVENT")
 
     if include_macro:
         async for m in mongo.db["calendar_macro_events"].find({}).sort("report_date", 1):
@@ -945,18 +1003,41 @@ async def get_calendar_ics_feed(
 
             time_tag = f" ({time_et})" if time_et and time_et != "全天" else ""
             summary = f"[宏观·{impact_cn}] {title}{time_tag}"
+            macro_url = f"{base_url}/calendar"
+            desc_parts.append(macro_url)
+            hm = _parse_hhmm_et(time_et)
+            if hm is not None:
+                dt_s, dt_e = _et_dtstart_dtend(d_start, hm[0], hm[1], 30)
+                timed = True
+            else:
+                dt_s = f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}"
+                dt_e = f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}"
+                timed = False
+
             lines.extend(
                 [
                     "BEGIN:VEVENT",
                     f"UID:carlin-macro-{ev_id}-{raw_ed}@carlin-dash",
                     f"DTSTAMP:{now_stamp}",
-                    f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}",
-                    f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
+                    dt_s,
+                    dt_e,
                     f"SUMMARY:{_ics_escape(summary)}",
                     f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
-                    "END:VEVENT",
+                    f"URL:{macro_url}",
+                    f"CATEGORIES:MACRO,{impact}",
                 ]
             )
+            if timed:
+                lines.extend(
+                    [
+                        "BEGIN:VALARM",
+                        "ACTION:DISPLAY",
+                        f"DESCRIPTION:{_ics_escape(summary)}",
+                        "TRIGGER:-PT15M",
+                        "END:VALARM",
+                    ]
+                )
+            lines.append("END:VEVENT")
 
     if include_8k:
         et_tz = ZoneInfo("America/New_York")

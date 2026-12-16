@@ -16,7 +16,7 @@ from carlin_dash.adapters.providers.translator import translate_batch_en_to_zh
 NASDAQ_ECON_URL = "https://api.nasdaq.com/api/calendar/economicevents"
 _ET_TZ = ZoneInfo("America/New_York")
 
-MacroImpact = Literal["high", "medium"]
+MacroImpact = Literal["high", "medium", "low"]
 SessionKind = Literal["pre", "intraday", "post", "all_day"]
 
 
@@ -65,21 +65,29 @@ _HIGH_IMPACT_PATTERNS = (
     "powell",
 )
 
-_KEEP_US_PATTERNS = (
-    *_HIGH_IMPACT_PATTERNS,
+_MEDIUM_IMPACT_PATTERNS = (
     "jobless claims",
     "jolts",
     "adp",
     "durable goods",
-    "housing starts",
-    "existing home sales",
-    "new home sales",
     "consumer confidence",
     "michigan consumer sentiment",
     "industrial production",
-    "trade balance",
     "pmi",
+)
+
+_LOW_IMPACT_PATTERNS = (
+    "housing starts",
+    "existing home sales",
+    "new home sales",
+    "trade balance",
     "treasury budget",
+)
+
+_KEEP_US_PATTERNS = (
+    *_HIGH_IMPACT_PATTERNS,
+    *_MEDIUM_IMPACT_PATTERNS,
+    *_LOW_IMPACT_PATTERNS,
 )
 
 _CN_LABELS: tuple[tuple[str, str], ...] = (
@@ -120,8 +128,10 @@ def _classify_impact(raw_name: str) -> MacroImpact | None:
     lower = raw_name.lower()
     if any(p in lower for p in _HIGH_IMPACT_PATTERNS):
         return "high"
-    if any(p in lower for p in _KEEP_US_PATTERNS):
+    if any(p in lower for p in _MEDIUM_IMPACT_PATTERNS):
         return "medium"
+    if any(p in lower for p in _LOW_IMPACT_PATTERNS):
+        return "low"
     return None
 
 

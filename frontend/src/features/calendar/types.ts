@@ -16,7 +16,7 @@ export interface UnifiedCalendarItem {
   reportDate: string;
   session: SessionSlot;
   timeLabel: string;
-  impact: "high" | "medium";
+  impact: "high" | "medium" | "low";
   symbol?: string;
   title: string;
   subtitle?: string;
@@ -83,13 +83,19 @@ export function buildUnifiedItems(
             : isRevealed
               ? "已披露"
               : "待定";
+      const earnImpact: "high" | "medium" | "low" =
+        ev.is_core_leader || isWatch
+          ? "high"
+          : ev.in_universe || (ev.market_cap !== null && ev.market_cap !== undefined && ev.market_cap >= 10_000_000_000)
+            ? "medium"
+            : "low";
       out.push({
         id: `earn-${ev.symbol}-${ev.report_date}`,
         kind: "earnings",
         reportDate: ev.report_date,
         session,
         timeLabel,
-        impact: ev.is_core_leader || isWatch ? "high" : "medium",
+        impact: earnImpact,
         symbol: ev.symbol,
         title: `${ev.symbol} 财报`,
         subtitle: ev.name,
@@ -141,7 +147,7 @@ export function buildUnifiedItems(
         reportDate: c.report_date,
         session: c.session,
         timeLabel: "8-K",
-        impact: isWatch ? "high" : "medium",
+        impact: isWatch ? "high" : "low",
         symbol: c.symbol,
         title: `${c.symbol} 8-K`,
         subtitle: c.title,
@@ -156,7 +162,10 @@ export function buildUnifiedItems(
   out.sort((a, b) => {
     if (a.reportDate !== b.reportDate) return a.reportDate.localeCompare(b.reportDate);
     if (a.isWatchlist !== b.isWatchlist) return a.isWatchlist ? -1 : 1;
-    if (a.impact !== b.impact) return a.impact === "high" ? -1 : 1;
+    if (a.impact !== b.impact) {
+      const impRank = (imp: "high" | "medium" | "low") => (imp === "high" ? 0 : imp === "medium" ? 1 : 2);
+      return impRank(a.impact) - impRank(b.impact);
+    }
     const rank = (k: EventKind) => (k === "macro" ? 0 : k === "earnings" ? 1 : 2);
     return rank(a.kind) - rank(b.kind);
   });

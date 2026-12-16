@@ -4,6 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export type DashboardOverview = components["schemas"]["DashboardOverviewResponse"];
 
+export interface LiveBenchmarkQuote {
+  symbol: string;
+  price: number;
+  change_pct: number | null;
+  proxy_symbol?: string | null;
+  proxy_label?: string | null;
+  proxy_price?: number | null;
+  proxy_change_pct?: number | null;
+}
+
+export interface LiveBenchmarksResponse {
+  updated_at: string;
+  session: "pre" | "regular" | "post" | "closed";
+  items: Record<string, LiveBenchmarkQuote>;
+}
+
 export function useDashboardOverview() {
   return useQuery({
     queryKey: ["dashboard", "overview"],
@@ -16,6 +32,23 @@ export function useDashboardOverview() {
     },
     refetchInterval: 60_000,
     meta: { persist: true },
+  });
+}
+
+export function useLiveBenchmarks() {
+  return useQuery({
+    queryKey: ["dashboard", "benchmarks-live"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/dashboard/benchmarks/live", {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return (await res.json()) as LiveBenchmarksResponse;
+    },
+    refetchInterval: 30_000,
+    staleTime: 20_000,
   });
 }
 

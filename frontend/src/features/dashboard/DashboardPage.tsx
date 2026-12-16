@@ -1,15 +1,21 @@
-import { useDashboardOverview, useTriggerDashboardSync } from "@/features/dashboard/api";
+import {
+  useDashboardOverview,
+  useLiveBenchmarks,
+  useTriggerDashboardSync,
+} from "@/features/dashboard/api";
 import { formatOptionFlowOneLiner, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { MiniCandles } from "@/shared/components/MiniCandles";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
+import { useWatchlistStore } from "@/shared/stores/watchlist";
 import {
   ArrowRight,
   LayoutGrid,
   Radio,
   RefreshCw,
+  Star,
   Table2,
   TrendingDown,
   TrendingUp,
@@ -65,10 +71,12 @@ function sentimentColor(score: number): string {
 export function DashboardPage() {
   const { timezone } = usePreferencesStore();
   const { data, isLoading, isError } = useDashboardOverview();
+  const { data: liveBenchmarks } = useLiveBenchmarks();
   const syncMutation = useTriggerDashboardSync();
   const [assetFilter, setAssetFilter] = useState<AssetFilter>("all");
   const [viewMode, setViewMode] = useState<BenchmarkViewMode>("cards");
   const [moverTab, setMoverTab] = useState<"gainers" | "losers">("gainers");
+  const { symbols: watchSymbols, toggleSymbol } = useWatchlistStore();
 
   if (isLoading) {
     return (
@@ -213,7 +221,10 @@ export function DashboardPage() {
       {viewMode === "cards" ? (
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {visibleBenchmarks.map((item) => {
-            const isUp = (item.change_pct ?? 0) >= 0;
+            const live = liveBenchmarks?.items?.[item.symbol];
+            const displayPrice = live?.price ?? item.price;
+            const displayChg = live?.change_pct ?? item.change_pct;
+            const isUp = (displayChg ?? 0) >= 0;
             const posPct = item.pos_52w_pct ?? null;
             return (
               <div
@@ -229,17 +240,32 @@ export function DashboardPage() {
                       {item.symbol}
                     </div>
                   </div>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-md text-[11px] font-num font-medium shrink-0 ${pctBadgeClass(item.change_pct)}`}
-                  >
-                    {formatSignedPct(item.change_pct)}
-                  </span>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-num font-medium ${pctBadgeClass(displayChg)}`}
+                    >
+                      {formatSignedPct(displayChg)}
+                    </span>
+                    {live?.proxy_symbol && live.proxy_change_pct != null && (
+                      <span
+                        title={`${live.proxy_label}: ${live.proxy_price}`}
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] font-num leading-none"
+                      >
+                        <span className="text-[var(--accent-warn)] font-medium">
+                          {live.proxy_label}
+                        </span>
+                        <span className={`font-semibold ${pctTextStyle(live.proxy_change_pct)}`}>
+                          {formatSignedPct(live.proxy_change_pct)}
+                        </span>
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-end justify-between gap-2">
                   <div>
                     <div className="text-lg font-semibold font-num tracking-tight leading-none">
-                      {formatPrice(item.price, item.category)}
+                      {formatPrice(displayPrice, item.category)}
                     </div>
                     <div className="mt-1.5 text-[11px] font-num text-[var(--text-muted)]">
                       距52W高{" "}
@@ -679,24 +705,34 @@ export function DashboardPage() {
                     </td>
                     <td className="py-2.5 text-right font-num hidden sm:table-cell">
                       {sec.leader_symbol ? (
-                        <span>
-                          <span className="text-[var(--text-primary)]">{sec.leader_symbol}</span>{" "}
+                        <Link
+                          to={`/stock/${encodeURIComponent(sec.leader_symbol)}`}
+                          className="hover:underline"
+                        >
+                          <span className="text-[var(--text-primary)] hover:text-[var(--accent-brand)]">
+                            {sec.leader_symbol}
+                          </span>{" "}
                           <span className={pctTextStyle(sec.leader_change_pct)}>
                             {formatSignedPct(sec.leader_change_pct)}
                           </span>
-                        </span>
+                        </Link>
                       ) : (
                         "—"
                       )}
                     </td>
                     <td className="py-2.5 text-right font-num hidden md:table-cell">
                       {sec.laggard_symbol ? (
-                        <span>
-                          <span className="text-[var(--text-secondary)]">{sec.laggard_symbol}</span>{" "}
+                        <Link
+                          to={`/stock/${encodeURIComponent(sec.laggard_symbol)}`}
+                          className="hover:underline"
+                        >
+                          <span className="text-[var(--text-secondary)] hover:text-[var(--accent-brand)]">
+                            {sec.laggard_symbol}
+                          </span>{" "}
                           <span className={pctTextStyle(sec.laggard_change_pct)}>
                             {formatSignedPct(sec.laggard_change_pct)}
                           </span>
-                        </span>
+                        </Link>
                       ) : (
                         "—"
                       )}
@@ -741,39 +777,64 @@ export function DashboardPage() {
           </div>
 
           <div className="divide-y divide-[var(--border-subtle)] flex-1">
-            {movers.map((m) => (
-              <div
-                key={m.symbol}
-                className="py-3 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)] -mx-2 px-2 rounded-lg transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="font-num font-semibold text-sm text-[var(--text-primary)]">
-                    {m.symbol}
+            {movers.map((m) => {
+              const starred = watchSymbols.includes(m.symbol);
+              return (
+                <div
+                  key={m.symbol}
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)] -mx-2 px-2 rounded-lg transition-colors"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleSymbol(m.symbol)}
+                      aria-label={starred ? `移出自选 ${m.symbol}` : `加入自选 ${m.symbol}`}
+                      title={starred ? "移出自选" : "加入自选"}
+                      className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                        starred
+                          ? "text-amber-400 hover:bg-amber-500/10"
+                          : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      <Star
+                        className="w-3.5 h-3.5"
+                        fill={starred ? "currentColor" : "none"}
+                        strokeWidth={1.6}
+                      />
+                    </button>
+                    <Link
+                      to={`/stock/${encodeURIComponent(m.symbol)}`}
+                      className="min-w-0 group"
+                    >
+                      <div className="font-num font-semibold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent-brand)] transition-colors">
+                        {m.symbol}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                        {m.sector_cn} · 距高 {formatSignedPct(m.drawdown_52w_pct)}
+                      </div>
+                    </Link>
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] truncate">
-                    {m.sector_cn} · 距高 {formatSignedPct(m.drawdown_52w_pct)}
+
+                  <div className="hidden sm:block">
+                    <Sparkline
+                      data={m.sparkline_30d}
+                      positive={m.change_pct >= 0}
+                      width={64}
+                      height={22}
+                    />
+                  </div>
+
+                  <div className="text-right font-num shrink-0">
+                    <div className="text-sm font-medium">{formatPrice(m.price)}</div>
+                    <span
+                      className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(m.change_pct)}`}
+                    >
+                      {formatSignedPct(m.change_pct)}
+                    </span>
                   </div>
                 </div>
-
-                <div className="hidden sm:block">
-                  <Sparkline
-                    data={m.sparkline_30d}
-                    positive={m.change_pct >= 0}
-                    width={64}
-                    height={22}
-                  />
-                </div>
-
-                <div className="text-right font-num shrink-0">
-                  <div className="text-sm font-medium">{formatPrice(m.price)}</div>
-                  <span
-                    className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(m.change_pct)}`}
-                  >
-                    {formatSignedPct(m.change_pct)}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

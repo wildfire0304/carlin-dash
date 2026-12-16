@@ -4,14 +4,16 @@ import { Badge, SurfaceCard } from "@/shared/ui";
 import { Radio, Star, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
-function ImpactBars({ impact }: { impact: "high" | "medium" }) {
+function ImpactBars({ impact }: { impact: "high" | "medium" | "low" }) {
+  const title = impact === "high" ? "高影响" : impact === "medium" ? "中等影响" : "低影响";
   return (
-    <span
-      className="inline-flex items-end gap-[1.5px]"
-      title={impact === "high" ? "高影响" : "中等影响"}
-    >
-      <span className="h-1.5 w-[2px] rounded-full bg-current opacity-80" />
-      <span className="h-2 w-[2px] rounded-full bg-current opacity-80" />
+    <span className="inline-flex items-end gap-[1.5px]" title={title}>
+      <span className="h-1.5 w-[2px] rounded-full bg-current opacity-85" />
+      <span
+        className={`h-2 w-[2px] rounded-full bg-current ${
+          impact === "low" ? "opacity-25" : "opacity-85"
+        }`}
+      />
       <span
         className={`h-2.5 w-[2px] rounded-full bg-current ${
           impact === "high" ? "opacity-90" : "opacity-25"

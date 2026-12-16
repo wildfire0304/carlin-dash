@@ -100,6 +100,19 @@ export function SectorsPage() {
       { replace: true },
     );
   };
+  const switchPerspective = (nextView: ViewPerspective) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (nextView === "ai_chain") p.delete("view");
+        else p.set("view", nextView);
+        p.delete("stage");
+        p.delete("group");
+        return p;
+      },
+      { replace: true },
+    );
+  };
   const [horizon, setHorizon] = useUrlParam<RotationHorizon>("horizon", "1m", ["1w", "1m", "3m"]);
   const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
     "change_pct",
@@ -257,12 +270,8 @@ export function SectorsPage() {
             <button
               key={key}
               type="button"
-              onClick={() => {
-                setPerspective(key);
-                setActiveAiStageKey(null);
-                setActiveGroupKey(null);
-              }}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs transition-colors border ${
+              onClick={() => switchPerspective(key)}
+              className={`cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs transition-colors border ${
                 perspective === key
                   ? "bg-[var(--accent-brand)]/15 border-[var(--accent-brand)]/40 text-[var(--accent-brand)] font-semibold"
                   : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-HOST="${DEPLOY_HOST:-16.176.169.109}"
+HOST="${DEPLOY_HOST:-3.106.25.61}"
 USER="${DEPLOY_USER:-ubuntu}"
 KEY="${DEPLOY_KEY:-$HOME/.ssh/id_ed25519}"
 REMOTE_DIR="${DEPLOY_DIR:-~/carlin-dash}"

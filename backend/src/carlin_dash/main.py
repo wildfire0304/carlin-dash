@@ -16,6 +16,7 @@ from carlin_dash.core.config import Settings, get_settings
 from carlin_dash.core.logging import configure_logging
 from carlin_dash.core.security import hash_password
 from carlin_dash.core.time import utc_now
+from carlin_dash.interfaces.http.davi import davi_cards_router, davi_webhook_router
 from carlin_dash.interfaces.http.middleware import RequestIdMiddleware
 from carlin_dash.interfaces.http.v1.router import api_v1_router
 
@@ -109,6 +110,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(api_v1_router, prefix=cfg.api_prefix)
+    app.include_router(davi_webhook_router)
+    app.include_router(davi_cards_router)
 
     dist_dir = _resolve_dist_dir(cfg)
     index_file = dist_dir / "index.html"

@@ -147,5 +147,8 @@ class MongoManager:
         await db["calendar_macro_events"].create_index(
             [("synced_at", ASCENDING)], expireAfterSeconds=ONE_EIGHTY_DAYS_SECONDS
         )
+        await db["davi_cards"].create_index([("id", ASCENDING)], unique=True)
+        await db["davi_cards"].create_index([("id", DESCENDING)])
+        await db["davi_cards"].create_index([("tickers", ASCENDING), ("id", DESCENDING)])
 
         logger.info("mongo.indexes_ensured")

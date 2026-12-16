@@ -1,7 +1,9 @@
 import { OptionFlowCard, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import {
+  type DaviCard,
+  type DaviDirection,
   type WireItem,
-  type WireTweetItem,
+  useDaviCards,
   useSyncWireFeed,
   useTestWireAlert,
   useTriggerWireDigest,
@@ -9,7 +11,6 @@ import {
   useWireAlertConfig,
   useWireAlertLogs,
   useWireFeed,
-  useWireTweets,
 } from "@/features/wire/api";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import { formatTimestampInTz } from "@/shared/lib/format";
@@ -108,15 +109,26 @@ export function WirePage() {
     [watchlistSymbols],
   );
 
+  const [dirParam, setDirParam] = useUrlParam<"all" | DaviDirection>("dir", "all", [
+    "all",
+    "偏多",
+    "偏空",
+    "中性",
+  ]);
   const feedQuery = useWireFeed(undefined, {
     limit: 300,
     refetchIntervalMs: activeTab === "feed" && autoRefresh ? 60_000 : false,
     refresh: autoRefresh,
   });
-  const tweetsQuery = useWireTweets({
-    limit: 200,
+  const daviQuery = useDaviCards({
+    limit: 30,
+    direction: dirParam === "all" ? "" : dirParam,
     refetchIntervalMs: activeTab === "tweets" && autoRefresh ? 30_000 : false,
   });
+  const daviItems = useMemo(
+    () => daviQuery.data?.pages.flatMap((p) => p.items) ?? [],
+    [daviQuery.data],
+  );
   const syncMutation = useSyncWireFeed();
 
   useEffect(() => {
@@ -255,7 +267,7 @@ export function WirePage() {
             {
               key: "tweets",
               label: "推文速览",
-              count: tweetsQuery.data?.total_items ?? 0,
+              count: daviItems.length,
               icon: <MessageSquareText className="h-3.5 w-3.5" />,
             },
             {
@@ -535,13 +547,18 @@ export function WirePage() {
         </div>
       ) : activeTab === "tweets" ? (
         <TweetsOverviewTab
-          items={tweetsQuery.data?.items ?? []}
-          isLoading={tweetsQuery.isLoading}
+          items={daviItems}
+          isLoading={daviQuery.isLoading}
+          direction={dirParam}
+          onDirectionChange={setDirParam}
           onlyWatchlist={onlyWatchlist}
           onToggleWatchlist={() => setWlParam(onlyWatchlist ? "0" : "1")}
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}
-          onRefresh={() => tweetsQuery.refetch()}
+          onRefresh={() => daviQuery.refetch()}
+          hasNextPage={Boolean(daviQuery.hasNextPage)}
+          isFetchingNextPage={daviQuery.isFetchingNextPage}
+          onLoadMore={() => void daviQuery.fetchNextPage()}
         />
       ) : (
         <AlertsConfigTab />
@@ -550,41 +567,63 @@ export function WirePage() {
   );
 }
 
+const ASCII_TICKER_RE = /^[A-Z][A-Z0-9.-]{0,5}$/;
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&gt;/g, ">")
+    .replace(/&lt;/g, "<")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 function TweetsOverviewTab({
   items,
   isLoading,
+  direction,
+  onDirectionChange,
   onlyWatchlist,
   onToggleWatchlist,
   searchQuery,
   onSearchChange,
   onRefresh,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
 }: {
-  items: WireTweetItem[];
+  items: DaviCard[];
   isLoading: boolean;
+  direction: "all" | DaviDirection;
+  onDirectionChange: (dir: "all" | DaviDirection) => void;
   onlyWatchlist: boolean;
   onToggleWatchlist: () => void;
   searchQuery: string;
   onSearchChange: (val: string) => void;
   onRefresh: () => void;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
 }) {
-  const timezone = usePreferencesStore((s) => s.timezone);
   const watchlistSymbols = useWatchlistStore((s) => s.symbols);
   const watchlistSet = useMemo(
     () => new Set(watchlistSymbols.map((s) => s.toUpperCase())),
     [watchlistSymbols],
   );
   const [selectedAuthor, setSelectedAuthor] = useUrlParam<string>("author", "all");
+  const [expandedOriginals, setExpandedOriginals] = useState<Set<string>>(() => new Set());
   const [copiedWebhook, setCopiedWebhook] = useState(false);
 
-  const webhookUrl = `${window.location.origin}/api/v1/wire/webhook/tweets`;
+  const webhookUrl = `${window.location.origin}/api/internal/davi/webhook`;
 
   const authorCounts = useMemo(() => {
     const map = new Map<string, { handle: string; name: string; count: number }>();
     for (const it of items) {
-      const key = it.author_handle || it.author_name;
+      const key = it.handle || it.author;
+      if (!key) continue;
       const cur = map.get(key);
       if (cur) cur.count += 1;
-      else map.set(key, { handle: key, name: it.author_name, count: 1 });
+      else map.set(key, { handle: key, name: it.author || key, count: 1 });
     }
     return [...map.values()].sort((a, b) => b.count - a.count);
   }, [items]);
@@ -592,19 +631,21 @@ function TweetsOverviewTab({
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((it) => {
-      if (selectedAuthor !== "all" && (it.author_handle || it.author_name) !== selectedAuthor) {
+      if (selectedAuthor !== "all" && (it.handle || it.author) !== selectedAuthor) {
         return false;
       }
-      if (onlyWatchlist && !it.symbols.some((s) => watchlistSet.has(s))) {
+      if (onlyWatchlist && !it.tickers.some((t) => watchlistSet.has(t.toUpperCase()))) {
         return false;
       }
       if (
         q &&
-        !it.text.toLowerCase().includes(q) &&
-        !it.summary_cn.toLowerCase().includes(q) &&
-        !it.author_name.toLowerCase().includes(q) &&
-        !it.author_handle.toLowerCase().includes(q) &&
-        !it.symbols.some((s) => s.toLowerCase().includes(q))
+        !it.theme.toLowerCase().includes(q) &&
+        !it.summary.toLowerCase().includes(q) &&
+        !it.ai_comment.toLowerCase().includes(q) &&
+        !it.original_text.toLowerCase().includes(q) &&
+        !it.author.toLowerCase().includes(q) &&
+        !it.handle.toLowerCase().includes(q) &&
+        !it.tickers.some((t) => t.toLowerCase().includes(q))
       ) {
         return false;
       }
@@ -612,16 +653,14 @@ function TweetsOverviewTab({
     });
   }, [items, selectedAuthor, onlyWatchlist, searchQuery, watchlistSet]);
 
-  const grouped = useMemo(() => {
-    const groups: { label: string; items: WireTweetItem[] }[] = [];
-    for (const it of filtered) {
-      const label = getDateGroupLabel(it.published_at);
-      const last = groups[groups.length - 1];
-      if (last && last.label === label) last.items.push(it);
-      else groups.push({ label, items: [it] });
-    }
-    return groups;
-  }, [filtered]);
+  const toggleOriginal = (id: string) => {
+    setExpandedOriginals((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const handleCopyWebhook = () => {
     void navigator.clipboard?.writeText(webhookUrl).catch(() => undefined);
@@ -631,14 +670,14 @@ function TweetsOverviewTab({
 
   return (
     <div className="space-y-4">
-      {/* Compact Webhook Strip */}
+      {/* Compact Webhook Endpoint Bar */}
       <SurfaceCard
         padding="sm"
         className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
-          <Badge tone="brand">Webhook</Badge>
-          <span className="text-[var(--text-secondary)]">Muse 推文推送地址：</span>
+          <Badge tone="brand">Webhook v1</Badge>
+          <span className="text-[var(--text-secondary)]">Muse 推送地址：</span>
           <code className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-num text-[11px] text-[var(--text-primary)] select-all truncate max-w-full">
             POST {webhookUrl}
           </code>
@@ -652,211 +691,322 @@ function TweetsOverviewTab({
             )}
             <span>{copiedWebhook ? "已复制地址" : "复制地址"}</span>
           </Button>
-          <Button size="sm" variant="ghost" onClick={onRefresh} title="刷新推文">
+          <Button size="sm" variant="ghost" onClick={onRefresh} title="刷新推文卡片">
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
         </div>
       </SurfaceCard>
 
-      {/* Filter Bar */}
+      {/* Orthogonal Filter Bar */}
       <SurfaceCard
         padding="sm"
         className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between"
       >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <FilterPill
-            label="全部大V"
-            count={items.length}
-            active={selectedAuthor === "all"}
-            onClick={() => setSelectedAuthor("all")}
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedTabs
+            size="sm"
+            value={direction}
+            onChange={onDirectionChange}
+            items={[
+              { key: "all", label: "全部" },
+              { key: "偏多", label: "偏多" },
+              { key: "偏空", label: "偏空" },
+              { key: "中性", label: "中性" },
+            ]}
           />
-          {authorCounts.slice(0, 8).map((a) => (
-            <FilterPill
-              key={a.handle}
-              label={`@${a.handle}`}
-              count={a.count}
-              active={selectedAuthor === a.handle}
-              onClick={() => setSelectedAuthor(a.handle)}
-            />
-          ))}
-          <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)] mx-0.5" />
+          <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)]" />
           <FilterPill
             mode="multi"
             label="仅自选"
             active={onlyWatchlist}
             onClick={onToggleWatchlist}
           />
+          {authorCounts.length > 0 && (
+            <>
+              <span className="hidden sm:inline-block h-4 w-px bg-[var(--border-subtle)]" />
+              <div className="flex flex-wrap items-center gap-1">
+                <FilterPill
+                  label="全部大V"
+                  active={selectedAuthor === "all"}
+                  onClick={() => setSelectedAuthor("all")}
+                />
+                {authorCounts.slice(0, 6).map((a) => (
+                  <FilterPill
+                    key={a.handle}
+                    label={`@${a.handle}`}
+                    count={a.count}
+                    active={selectedAuthor === a.handle}
+                    onClick={() => setSelectedAuthor(a.handle)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
         <SearchInput
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="搜索大V / 代码 / 关键词..."
+          placeholder="搜索大V / 标的 / 主题..."
           className="w-full shrink-0 lg:w-52"
         />
       </SurfaceCard>
 
-      {/* Tweet Stream */}
+      {/* DaviCard Stream */}
       {isLoading ? (
         <SurfaceCard padding="none" className="divide-y divide-[var(--border-subtle)]">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={`tw-sk-${i.toString()}`} className="flex gap-4 px-4 py-3.5">
-              <Skeleton className="h-3.5 w-11 shrink-0" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-4 w-11/12" />
+            <div key={`dv-sk-${i.toString()}`} className="px-4 py-4 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-12" />
               </div>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-10 w-full" />
             </div>
           ))}
         </SurfaceCard>
-      ) : grouped.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <SurfaceCard className="py-10 text-center space-y-2">
           <div className="text-xs font-medium text-[var(--text-primary)]">
-            {items.length === 0 ? "尚未收到推文转发" : "当前筛选条件下暂无匹配推文"}
+            {items.length === 0 ? "尚未收到 Muse 推送的大V推文卡片" : "当前筛选条件下暂无匹配卡片"}
           </div>
           {items.length === 0 && (
             <p className="text-[11px] text-[var(--text-muted)] max-w-lg mx-auto leading-relaxed">
-              将上方 Webhook 地址配到 Muse 后，支持推送单条 JSON 或{" "}
-              <code className="font-num">{"{ items: [...] }"}</code> 批量数组（字段兼容{" "}
-              <code className="font-num">author / handle / text / summary_cn / url / symbols</code>
-              ），会自动提取 <code className="font-num">$NVDA</code> 代码并渲染在这里。
+              请在服务器环境变量配置 <code className="font-num">DAVI_WEBHOOK_SECRET</code>，并将
+              Muse 的 <code className="font-num">DAVI_WEBHOOK_URL</code> 指向{" "}
+              <code className="font-num">{webhookUrl}</code>。
             </p>
           )}
         </SurfaceCard>
       ) : (
-        <div className="space-y-4">
-          {grouped.map((group) => (
-            <SurfaceCard key={group.label} padding="none" className="overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 px-4 py-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {group.label}
-                </span>
-                <span className="font-num text-[11px] text-[var(--text-muted)]">
-                  {group.items.length} 条
-                </span>
-              </div>
-              <div className="divide-y divide-[var(--border-subtle)]">
-                {group.items.map((tw) => {
-                  const hasWatch = tw.symbols.some((s) => watchlistSet.has(s));
-                  const fullTs = formatTimestampInTz(tw.published_at, timezone);
-                  const hmOnly = fullTs.includes(" ") ? fullTs.split(" ").pop() : fullTs;
-                  const initial = (tw.author_name || tw.author_handle || "X").slice(0, 1).toUpperCase();
-                  return (
-                    <article
-                      key={tw.external_id}
-                      className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-[var(--bg-hover)] sm:flex-row sm:gap-4"
-                    >
-                      <div className="flex items-center gap-1.5 sm:w-14 sm:shrink-0 sm:pt-0.5">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                            hasWatch ? "bg-[var(--accent-warn)]" : "bg-transparent"
-                          }`}
-                        />
-                        <span
-                          className="font-num text-[11px] text-[var(--text-muted)]"
-                          title={fullTs}
-                        >
-                          {hmOnly}
+        <div className="space-y-3">
+          <SurfaceCard padding="none" className="overflow-hidden divide-y divide-[var(--border-subtle)]">
+            {filtered.map((card) => {
+              const hasWatch = card.tickers.some((t) => watchlistSet.has(t.toUpperCase()));
+              const showOrig = expandedOriginals.has(card.id);
+              const initial = (card.author || card.handle || "X").slice(0, 1).toUpperCase();
+              const dirCls =
+                card.direction === "偏多"
+                  ? "text-[var(--up)]"
+                  : card.direction === "偏空"
+                    ? "text-[var(--down)]"
+                    : "text-[var(--text-muted)]";
+
+              return (
+                <article
+                  key={card.id}
+                  className="px-4 py-4 transition-colors hover:bg-[var(--bg-hover)] space-y-2.5"
+                >
+                  {/* Top Meta Row */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold shrink-0 ${
+                          hasWatch
+                            ? "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
+                            : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {initial}
+                      </span>
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">
+                        {card.author || card.handle}
+                      </span>
+                      {card.handle && (
+                        <span className="font-num text-[11px] text-[var(--text-muted)]">
+                          @{card.handle}
                         </span>
-                      </div>
-
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                            {tw.author_avatar ? (
-                              <img
-                                src={tw.author_avatar}
-                                alt={tw.author_name}
-                                className="h-4 w-4 rounded-full object-cover shrink-0"
-                              />
-                            ) : (
-                              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[10px] font-semibold text-[var(--text-secondary)] shrink-0">
-                                {initial}
-                              </span>
-                            )}
-                            <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                              {tw.author_name}
-                            </span>
-                            {tw.author_handle && tw.author_handle !== tw.author_name && (
-                              <span className="font-num text-[11px] text-[var(--text-muted)]">
-                                @{tw.author_handle}
-                              </span>
-                            )}
-                            {tw.symbols.slice(0, 5).map((sym) => (
-                              <Link
-                                key={sym}
-                                to={`/stock/${sym}?tab=news`}
-                                className={`font-num text-[11px] font-semibold hover:underline ${
-                                  watchlistSet.has(sym)
-                                    ? "text-[var(--accent-warn)]"
-                                    : "text-[var(--accent-brand)]"
-                                }`}
-                              >
-                                ${sym}
-                              </Link>
-                            ))}
-                            {tw.sentiment === "bullish" && (
-                              <span className="text-[11px] font-medium text-[var(--up)]">偏多</span>
-                            )}
-                            {tw.sentiment === "bearish" && (
-                              <span className="text-[11px] font-medium text-[var(--down)]">偏空</span>
-                            )}
-                          </div>
-
-                          {tw.url && (
-                            <a
-                              href={tw.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
+                      )}
+                      <span className="font-num text-[11px] text-[var(--text-muted)]">
+                        · {card.time_text}
+                      </span>
+                      <span className={`text-[11px] font-semibold ${dirCls}`}>
+                        {card.direction}
+                      </span>
+                      {card.tickers.map((t) => {
+                        const upper = t.toUpperCase();
+                        const isTicker = ASCII_TICKER_RE.test(upper);
+                        const inWatch = watchlistSet.has(upper);
+                        if (isTicker) {
+                          return (
+                            <Link
+                              key={t}
+                              to={`/stock/${encodeURIComponent(upper)}?tab=news`}
+                              className={`font-num text-[11px] font-semibold hover:underline ${
+                                inWatch
+                                  ? "text-[var(--accent-warn)]"
+                                  : "text-[var(--accent-brand)]"
+                              }`}
                             >
-                              原推
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
+                              ${upper}
+                            </Link>
+                          );
+                        }
+                        return (
+                          <Badge key={t} tone="neutral">
+                            {t}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+
+                    {card.source_url && (
+                      <a
+                        href={card.source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
+                      >
+                        原推
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* Theme & Summary */}
+                  <div className="space-y-1.5">
+                    {card.theme && (
+                      <h3 className="text-[14px] font-semibold leading-snug text-[var(--text-primary)]">
+                        {card.theme}
+                      </h3>
+                    )}
+                    {card.summary && (
+                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {card.summary}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* AI Comment Callout */}
+                  {card.ai_comment && (
+                    <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)]">
+                      <span className="font-semibold text-[var(--accent-brand)] mr-1.5">
+                        AI 点评
+                      </span>
+                      {card.ai_comment}
+                    </div>
+                  )}
+
+                  {/* Risk & Target Metadata */}
+                  {(card.target || card.risk) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] leading-relaxed">
+                      {card.target && (
+                        <div className="text-[var(--text-secondary)]">
+                          <span className="font-medium text-[var(--text-muted)] mr-1">观察点：</span>
+                          {card.target}
                         </div>
+                      )}
+                      {card.risk && (
+                        <div className="text-[var(--text-secondary)]">
+                          <span className="font-medium text-[var(--accent-warn)] mr-1">风险：</span>
+                          {card.risk}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                        {tw.summary_cn && tw.summary_cn !== tw.text && (
-                          <div className="text-[13px] font-medium leading-snug text-[var(--text-primary)]">
-                            {tw.summary_cn}
-                          </div>
+                  {/* Image Thumbnail + Original Tweet Toggle */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    {card.original_text ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleOriginal(card.id)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        {showOrig ? (
+                          <>
+                            收起原文 <ChevronUp className="h-3 w-3" />
+                          </>
+                        ) : (
+                          <>
+                            {card.kind === "quote" ? "查看原文与引用" : "查看原文"}
+                            <ChevronDown className="h-3 w-3" />
+                          </>
                         )}
-                        <p
-                          className={`whitespace-pre-line leading-relaxed ${
-                            tw.summary_cn && tw.summary_cn !== tw.text
-                              ? "text-xs text-[var(--text-secondary)]"
-                              : "text-[13px] text-[var(--text-primary)]"
-                          }`}
-                        >
-                          {tw.text}
-                        </p>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
 
-                        {tw.media_urls.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            {tw.media_urls.map((img) => (
+                    {card.image_url && (
+                      <a
+                        href={card.image_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-brand)] hover:underline"
+                      >
+                        查看配图
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* Expanded Original + Quoted Tweet */}
+                  {showOrig && (
+                    <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3 text-xs">
+                      <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
+                        {decodeHtmlEntities(card.original_text)}
+                      </p>
+                      {card.kind === "quote" && card.quoted_text && (
+                        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                            <span>
+                              引用{" "}
+                              <strong className="text-[var(--text-primary)]">
+                                {card.quoted_author || card.quoted_handle}
+                              </strong>{" "}
+                              {card.quoted_handle && `@${card.quoted_handle}`}
+                            </span>
+                            {card.quoted_url && (
                               <a
-                                key={img}
-                                href={img}
+                                href={card.quoted_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)]"
+                                className="hover:text-[var(--accent-brand)] inline-flex items-center gap-0.5"
                               >
-                                <img
-                                  src={img}
-                                  alt="tweet media"
-                                  className="h-24 w-auto object-cover"
-                                  loading="lazy"
-                                />
+                                原文 <ExternalLink className="h-3 w-3" />
                               </a>
-                            ))}
+                            )}
                           </div>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </SurfaceCard>
-          ))}
+                          <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
+                            {decodeHtmlEntities(card.quoted_text)}
+                          </p>
+                        </div>
+                      )}
+                      {card.image_url && (
+                        <a
+                          href={card.image_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)]"
+                        >
+                          <img
+                            src={card.image_url}
+                            alt={card.theme || "tweet image"}
+                            className="max-h-56 w-auto object-contain"
+                            loading="lazy"
+                          />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </SurfaceCard>
+
+          {hasNextPage && (
+            <div className="flex justify-center pt-1">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={onLoadMore}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? "加载中..." : "加载更多卡片"}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

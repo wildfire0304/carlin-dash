@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None
     bootstrap_admin_username: str = ""
     bootstrap_admin_password: str = ""
+    davi_webhook_secret: str = ""
     wire_webhook_secret: str = ""
     frontend_dist_dir: str = ""
 

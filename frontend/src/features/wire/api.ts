@@ -1,6 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/schema";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export type WireItem = components["schemas"]["WireItemDTO"];
 export type WireFeedResponse = components["schemas"]["WireFeedResponse"];
@@ -139,39 +139,65 @@ export function useWireAlertLogs() {
   });
 }
 
-export interface WireTweetItem {
-  external_id: string;
-  author_name: string;
-  author_handle: string;
-  author_avatar: string;
-  text: string;
-  summary_cn: string;
-  symbols: string[];
-  sentiment: "bullish" | "bearish" | "neutral";
-  url: string;
-  media_urls: string[];
-  published_at: string;
-  received_at: string;
+export type DaviDirection = "偏多" | "偏空" | "中性";
+
+export interface DaviCard {
+  id: string;
+  author: string;
+  handle: string;
+  direction: DaviDirection;
+  tickers: string[];
+  theme: string;
+  summary: string;
+  ai_comment: string;
+  risk: string;
+  target: string;
+  kind: "original" | "quote";
+  original_text: string;
+  quoted_author: string;
+  quoted_handle: string;
+  quoted_text: string;
+  quoted_url: string;
+  image_url: string;
+  source_url: string;
+  time_text: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface WireTweetsResponse {
-  total_items: number;
-  authors: string[];
-  items: WireTweetItem[];
+export interface DaviCardsListResponse {
+  items: DaviCard[];
+  count: number;
 }
 
-export function useWireTweets(options?: { limit?: number; refetchIntervalMs?: number | false }) {
-  const limit = options?.limit ?? 200;
-  return useQuery({
-    queryKey: ["wire", "tweets", limit],
-    queryFn: async () => {
-      const res = await fetch(`/api/v1/wire/tweets?limit=${limit}`, {
+export function useDaviCards(options?: {
+  limit?: number;
+  direction?: DaviDirection | "";
+  ticker?: string;
+  refetchIntervalMs?: number | false;
+}) {
+  const limit = options?.limit ?? 30;
+  const direction = options?.direction ?? "";
+  const ticker = options?.ticker ?? "";
+  return useInfiniteQuery({
+    queryKey: ["davi", "cards", limit, direction, ticker],
+    initialPageParam: "" as string,
+    queryFn: async ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(limit) });
+      if (pageParam) params.set("before_id", pageParam);
+      if (direction) params.set("direction", direction);
+      if (ticker) params.set("ticker", ticker);
+      const res = await fetch(`/api/davi/cards?${params.toString()}`, {
         credentials: "include",
       });
       if (!res.ok) {
-        throw new Error(`Failed to load tweets (${res.status})`);
+        throw new Error(`Failed to load davi cards (${res.status})`);
       }
-      return (await res.json()) as WireTweetsResponse;
+      return (await res.json()) as DaviCardsListResponse;
+    },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.items.length < limit) return undefined;
+      return lastPage.items[lastPage.items.length - 1]?.id;
     },
     staleTime: 20_000,
     refetchInterval: options?.refetchIntervalMs ?? false,

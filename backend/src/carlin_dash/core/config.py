@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     bootstrap_admin_password: str = ""
     davi_webhook_secret: str = ""
     wire_webhook_secret: str = ""
+    public_base_url: str = ""
     frontend_dist_dir: str = ""
 
     # MongoDB

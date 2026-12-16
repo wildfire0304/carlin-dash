@@ -850,7 +850,16 @@ async def get_calendar_ics_feed(
         if parsed:
             filter_set = parsed
 
-    base_url = str(request.base_url).rstrip("/")
+    from carlin_dash.core.config import get_settings
+
+    settings = get_settings()
+    req_base = str(request.base_url).rstrip("/")
+    if settings.public_base_url:
+        base_url = settings.public_base_url.rstrip("/")
+    elif "sslip.io" in req_base or request.headers.get("x-amz-cf-id"):
+        base_url = "https://d3f65tk4pdtgo6.cloudfront.net"
+    else:
+        base_url = req_base
     now_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR",

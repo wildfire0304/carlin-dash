@@ -14,7 +14,7 @@ import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Button, SegmentedTabs } from "@/shared/ui";
 import { ChevronDown, ChevronRight, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 type ChipsTab = "insider" | "shorts" | "ownership";
 type InsiderFilter =
@@ -90,7 +90,8 @@ function formatShares(shares: number | null | undefined): string {
 export function ChipsPage() {
   const { timezone } = usePreferencesStore();
   const { symbols: watchSymbols } = useWatchlistStore();
-  const [tab, setTab] = useUrlParam<ChipsTab>("tab", "insider", ["insider", "shorts", "ownership"]);
+  const [, setSearchParams] = useSearchParams();
+  const [tab] = useUrlParam<ChipsTab>("tab", "insider", ["insider", "shorts", "ownership"]);
   const [filter, setFilter] = useUrlParam<InsiderFilter>("filter", "all", [
     "all",
     "buy",
@@ -144,8 +145,16 @@ export function ChipsPage() {
   const syncOwnership = useSyncChipsOwnership();
 
   const switchTab = (next: ChipsTab) => {
-    setTab(next);
-    setQuery("");
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (next === "insider") p.delete("tab");
+        else p.set("tab", next);
+        p.delete("q");
+        return p;
+      },
+      { replace: true },
+    );
     setVisibleCount(20);
   };
 

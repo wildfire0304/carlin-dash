@@ -660,7 +660,10 @@ export function StockDetailPage() {
                   <div className="flex items-baseline justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
                       <Target className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
-                      {analyst.recommendation_cn}
+                      {analyst.recommendation_cn === "无覆盖" &&
+                      (analyst.target_mean || targetSpan > 0)
+                        ? "目标价覆盖"
+                        : analyst.recommendation_cn}
                     </span>
                     <span className="text-[10px] font-num text-[var(--text-muted)]">
                       {analyst.num_analysts ? `${analyst.num_analysts} 位分析师` : "—"}
@@ -697,6 +700,13 @@ export function StockDetailPage() {
                         </span>
                         <span>高 ${formatPrice(analyst.target_high ?? 0)}</span>
                       </div>
+                    </div>
+                  ) : analyst.target_mean ? (
+                    <div className="flex items-baseline justify-between text-[11px]">
+                      <span className="text-[var(--text-muted)]">一致目标均价</span>
+                      <span className="font-num font-medium text-[var(--text-primary)]">
+                        ${formatPrice(analyst.target_mean)}
+                      </span>
                     </div>
                   ) : (
                     <p className="text-[11px] text-[var(--text-muted)]">暂无分析师目标价覆盖。</p>

@@ -129,6 +129,7 @@ export function WatchlistPage() {
 
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [
     "all",
     "holding",
@@ -682,27 +683,59 @@ export function WatchlistPage() {
             点击表头排序 · 点击任意行查看 RSI / 估值与交易计划
           </span>
 
-          {/* Mobile-only compact sort */}
-          <div className="lg:hidden flex items-center gap-1.5 text-xs">
-            <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <select
+          {/* Mobile-only compact custom sort dropdown */}
+          <div className="lg:hidden relative">
+            <button
+              type="button"
+              onClick={() => setSortMenuOpen((o) => !o)}
+              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
               aria-label="排序方式"
-              value={sortField}
-              onChange={(e) => {
-                const next = e.target.value as SortField;
-                setSortField(next);
-                setSortDir(
-                  next === "days_to_earnings" || next === "drawdown_52w_pct" ? "asc" : "desc",
-                );
-              }}
-              className="h-7 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] focus:outline-none"
             >
-              <option value="change_pct">按今日涨跌</option>
-              <option value="dist_ema20_pct">按距 EMA20</option>
-              <option value="rs_vs_qqq_1m">按相对强弱</option>
-              <option value="drawdown_52w_pct">按回撤幅度</option>
-              <option value="days_to_earnings">按距财报天数</option>
-            </select>
+              <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+              <span>
+                {(
+                  {
+                    change_pct: "按今日涨跌",
+                    dist_ema20_pct: "按距 EMA20",
+                    rs_vs_qqq_1m: "按相对强弱",
+                    drawdown_52w_pct: "按回撤幅度",
+                    days_to_earnings: "按距财报天数",
+                  } as Record<string, string>
+                )[sortField] ?? "排序"}
+              </span>
+            </button>
+            {sortMenuOpen && (
+              <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1 space-y-0.5">
+                {(
+                  [
+                    ["change_pct", "按今日涨跌"],
+                    ["dist_ema20_pct", "按距 EMA20"],
+                    ["rs_vs_qqq_1m", "按相对强弱"],
+                    ["drawdown_52w_pct", "按回撤幅度"],
+                    ["days_to_earnings", "按距财报天数"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setSortField(key);
+                      setSortDir(
+                        key === "days_to_earnings" || key === "drawdown_52w_pct" ? "asc" : "desc",
+                      );
+                      setSortMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                      sortField === key
+                        ? "bg-[var(--accent-brand)]/12 text-[var(--accent-brand)] font-medium"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

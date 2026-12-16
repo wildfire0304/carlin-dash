@@ -121,7 +121,7 @@ export function MonthCalendarView({
           return (
             <div
               key={cell.dateStr}
-              className={`flex min-h-[118px] flex-col justify-between rounded-lg border p-1.5 text-xs ${
+              className={`flex min-h-[118px] min-w-0 overflow-hidden flex-col justify-between rounded-lg border p-1.5 text-xs ${
                 isToday
                   ? "border-[var(--accent-brand)] bg-[var(--accent-brand-soft)]/40"
                   : isHoliday

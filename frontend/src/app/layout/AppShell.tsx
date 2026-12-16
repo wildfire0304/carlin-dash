@@ -400,9 +400,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <NavLink to="/" className="lg:hidden flex items-center gap-2 shrink-0">
               <BrandLogo size={26} />
-              <span className="font-semibold text-sm tracking-tight">Carlin-Dash</span>
+              <span className="hidden sm:inline font-semibold text-sm tracking-tight">
+                Carlin-Dash
+              </span>
             </NavLink>
-            <span className="lg:hidden text-[var(--border-strong)]">/</span>
+            <span className="hidden sm:inline lg:hidden text-[var(--border-strong)]">/</span>
             <div className="flex items-center gap-2 truncate">
               <span className="font-medium text-sm truncate">{currentNav.label}</span>
               <span className="hidden md:inline text-xs text-[var(--text-muted)] truncate">

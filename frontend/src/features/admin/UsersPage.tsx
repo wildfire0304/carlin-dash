@@ -303,46 +303,46 @@ export function UsersPage() {
                   const confirming = confirmDeleteId === u.id;
                   return (
                     <tr key={u.id} className="hover:bg-[var(--bg-hover)]/40 transition-colors">
-                      <td className="py-2.5 px-3 font-medium text-[var(--text-primary)]">
+                      <td className="py-2.5 px-3 font-medium text-[var(--text-primary)] whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <span>{u.username}</span>
                           {isSelf && (
-                            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-muted)]">
+                            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-muted)] whitespace-nowrap">
                               当前账号
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <Badge tone={isAdmin ? "brand" : "neutral"}>
                           {isAdmin ? "超级管理员" : "普通成员"}
                         </Badge>
                       </td>
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
                         <Badge tone={u.disabled ? "down" : "up"}>
                           {u.disabled ? "已停用" : "正常"}
                         </Badge>
                       </td>
-                      <td className="py-2.5 px-3 font-num text-[var(--text-secondary)]">
+                      <td className="py-2.5 px-3 font-num text-[var(--text-secondary)] whitespace-nowrap">
                         {u.invite_code ? (
-                          <code className="px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[11px]">
+                          <code className="px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[11px] whitespace-nowrap">
                             {u.invite_code}
                           </code>
                         ) : (
                           <span className="text-[var(--text-muted)]">首号初始化</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-num text-[var(--text-secondary)]">
+                      <td className="py-2.5 px-3 text-right font-num text-[var(--text-secondary)] whitespace-nowrap">
                         {u.watchlist_count}
                       </td>
-                      <td className="py-2.5 px-3 font-num text-[11px] text-[var(--text-muted)]">
+                      <td className="py-2.5 px-3 font-num text-[11px] text-[var(--text-muted)] whitespace-nowrap">
                         {formatTimestampInTz(u.created_at, timezone)}
                       </td>
-                      <td className="py-2.5 px-3 text-right">
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         {isSelf ? (
                           <span className="text-[11px] text-[var(--text-muted)]">—</span>
                         ) : (
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                             <button
                               type="button"
                               disabled={updateRole.isPending}
@@ -352,7 +352,7 @@ export function UsersPage() {
                                   role: isAdmin ? "member" : "admin",
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                               title={isAdmin ? "降为普通成员" : "设为超级管理员"}
                             >
                               <Shield className="w-3 h-3" />
@@ -362,7 +362,7 @@ export function UsersPage() {
                               type="button"
                               disabled={toggleUser.isPending}
                               onClick={() => toggleUser.mutate(u.id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                             >
                               {u.disabled ? (
                                 <>

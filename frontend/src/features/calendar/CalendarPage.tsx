@@ -20,7 +20,7 @@ import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Badge, Button, FilterPill, SegmentedTabs, Skeleton, SurfaceCard } from "@/shared/ui";
 import { Check, ChevronLeft, ChevronRight, Copy, Download, RefreshCw, Star } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 type ScopeMode = "all" | "universe" | "watchlist";
@@ -98,6 +98,18 @@ export function CalendarPage() {
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<UnifiedCalendarItem | null>(null);
+
+  useEffect(() => {
+    if (!selectedDay && !selectedEvent) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedDay(null);
+        setSelectedEvent(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedDay, selectedEvent]);
   const [archiveFilter, setArchiveFilter] = useUrlParam<
     "all" | "watchlist" | "beat_drop" | "miss_rally"
   >("arch", "all", ["all", "watchlist", "beat_drop", "miss_rally"]);

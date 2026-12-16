@@ -23,7 +23,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, Download, RefreshCw, Star } fro
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-type ArchiveFilter = "all" | "watchlist" | "beat_drop" | "miss_rally";
+type ScopeMode = "all" | "universe" | "watchlist";
 
 function getCurrentMonth(): string {
   const now = new Date();
@@ -83,10 +83,13 @@ export function CalendarPage() {
     "agenda",
     "archive",
   ]);
-  const [wlParam, setWlParam] = useUrlParam<"0" | "1">("wl", "0", ["0", "1"]);
-  const onlyWatchlist = wlParam === "1";
-  const setOnlyWatchlist = (next: boolean) => setWlParam(next ? "1" : "0");
-  const [onlyUniverse, setOnlyUniverse] = useState(false);
+  const [scope, setScope] = useUrlParam<ScopeMode>("scope", "all", [
+    "all",
+    "universe",
+    "watchlist",
+  ]);
+  const onlyWatchlist = scope === "watchlist";
+  const onlyUniverse = scope === "universe";
   const [showSignals, setShowSignals] = useState(true);
   const [enabledKinds, setEnabledKinds] = useState<Record<EventKind, boolean>>({
     earnings: true,
@@ -95,12 +98,9 @@ export function CalendarPage() {
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<UnifiedCalendarItem | null>(null);
-  const [archiveFilter, setArchiveFilter] = useUrlParam<ArchiveFilter>("arch", "all", [
-    "all",
-    "watchlist",
-    "beat_drop",
-    "miss_rally",
-  ]);
+  const [archiveFilter, setArchiveFilter] = useUrlParam<
+    "all" | "watchlist" | "beat_drop" | "miss_rally"
+  >("arch", "all", ["all", "watchlist", "beat_drop", "miss_rally"]);
   const [visibleArchive, setVisibleArchive] = useState(20);
   const [copiedIcs, setCopiedIcs] = useState(false);
 
@@ -357,10 +357,11 @@ export function CalendarPage() {
           <div className="flex flex-wrap items-center gap-1.5">
             <SegmentedTabs
               size="sm"
-              value={onlyWatchlist ? "watchlist" : "all"}
-              onChange={(v) => setOnlyWatchlist(v === "watchlist")}
+              value={scope}
+              onChange={setScope}
               items={[
                 { key: "all", label: "全部标的" },
+                { key: "universe", label: "追踪池" },
                 { key: "watchlist", label: "仅自选", count: watchlistSymbols.length },
               ]}
             />
@@ -386,13 +387,8 @@ export function CalendarPage() {
           <div className="flex items-center gap-1.5">
             <FilterPill
               mode="multi"
-              label={onlyUniverse ? "仅追踪池" : "含全市场大盘 ≥$1B"}
-              active={onlyUniverse}
-              onClick={() => setOnlyUniverse((v) => !v)}
-            />
-            <FilterPill
-              mode="multi"
               label="内部人信号"
+              count={counts.signals}
               active={showSignals}
               onClick={() => setShowSignals((v) => !v)}
             />

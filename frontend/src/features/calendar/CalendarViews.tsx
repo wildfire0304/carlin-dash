@@ -2,6 +2,7 @@ import { type DaySummary, SESSION_META, type UnifiedCalendarItem } from "@/featu
 import { formatSignedPct } from "@/shared/lib/format";
 import { Badge, SurfaceCard } from "@/shared/ui";
 import { Radio, Star, X } from "lucide-react";
+import { Link } from "react-router-dom";
 
 function ImpactBars({ impact }: { impact: "high" | "medium" }) {
   return (
@@ -33,7 +34,7 @@ export function EventCardCompact({
         ? "bg-[var(--accent-warn-soft)] border border-[var(--accent-warn-border)] text-[var(--accent-warn)]"
         : "bg-[var(--accent-brand-soft)] border border-[var(--accent-brand-border)] text-[var(--accent-brand)]"
       : item.kind === "macro"
-        ? "border border-dashed border-[var(--accent-secondary-border)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]"
+        ? "border border-dashed border-purple-500/35 bg-purple-500/[0.08] text-purple-700 dark:text-purple-300"
         : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]";
 
   return (
@@ -475,11 +476,47 @@ export function DayDetailModal({
           </button>
         </div>
 
-        {items.length === 0 ? (
+        {signals && signals.count > 0 && (
+          <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                <Radio className="h-3.5 w-3.5" />
+                <span>当日内部人 / 政客信号（{signals.count} 笔）</span>
+              </div>
+              <Link
+                to="/chips"
+                onClick={onClose}
+                className="text-[11px] font-medium text-[var(--accent-brand)] hover:underline"
+              >
+                前往筹码与内部人 →
+              </Link>
+            </div>
+            {signals.highlights.length > 0 && (
+              <div className="text-[11px] text-[var(--text-muted)]">
+                {signals.highlights.join(" · ")}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {signals.top_symbols.map((sym) => (
+                <Link
+                  key={sym}
+                  to={`/stock/${encodeURIComponent(sym)}?tab=chips`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-num text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)]"
+                >
+                  <span>${sym}</span>
+                  <span className="text-[10px] font-normal text-[var(--text-muted)]">筹码 →</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {items.length === 0 && (!signals || signals.count === 0) ? (
           <div className="py-8 text-center text-xs text-[var(--text-muted)]">
             当日暂无筛选范围内的事件。
           </div>
-        ) : (
+        ) : items.length === 0 ? null : (
           <div className="space-y-4">
             {SESSION_META.map((sess) => {
               const group = items.filter((i) => i.session === sess.key);

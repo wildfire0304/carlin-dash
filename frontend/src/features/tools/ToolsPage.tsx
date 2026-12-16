@@ -37,7 +37,7 @@ export function ToolsPage() {
             onClick={() => refetch()}
             disabled={isFetching}
             title="重新读取预计算快照"
-            className="h-8 w-8 shrink-0 p-0 sm:w-auto sm:px-3"
+            className="h-8 w-8 shrink-0 p-0 sm:h-7 sm:w-auto sm:px-2.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">刷新</span>

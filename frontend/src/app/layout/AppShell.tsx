@@ -512,7 +512,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMobileDrawerOpen(false)}
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
           />
-          <aside className="relative z-10 w-[80vw] max-w-[300px] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl">
+          <aside className="relative z-10 w-[80vw] max-w-[300px] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl pt-[env(safe-area-inset-top)]">
             <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
               <NavLink
                 to="/"
@@ -540,7 +540,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Unified Top Header Bar */}
-        <header className="glass-bar relative h-12 lg:h-14 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b border-[var(--border-subtle)] sticky top-0 z-20">
+        <header className="glass-bar relative h-[calc(3rem_+_env(safe-area-inset-top))] lg:h-14 pt-[env(safe-area-inset-top)] lg:pt-0 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b border-[var(--border-subtle)] sticky top-0 z-20">
           <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-0">
             <button
               type="button"
@@ -711,7 +711,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <MarketSessionRail />
         </header>
 
-        <main className="flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-6 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:p-6 lg:pb-6 max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div>

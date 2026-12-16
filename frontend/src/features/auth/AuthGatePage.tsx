@@ -259,7 +259,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
       </div>
 
       {/* Top bar */}
-      <header className="relative z-10 flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-6 lg:px-10">
+      <header className="relative z-10 flex h-[calc(4rem_+_env(safe-area-inset-top))] shrink-0 items-center justify-between border-b border-white/[0.06] px-6 pt-[env(safe-area-inset-top)] lg:px-10">
         <div className="flex items-center gap-2.5">
           <BrandLogo size={26} />
           <span className="text-sm font-semibold tracking-tight text-white">Carlin Dash</span>
@@ -500,7 +500,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
       </main>
 
       {/* Bottom feature tape */}
-      <footer className="relative z-10 h-9 shrink-0 overflow-hidden border-t border-white/[0.06] bg-black/30 backdrop-blur">
+      <footer className="relative z-10 h-[calc(2.25rem_+_env(safe-area-inset-bottom))] shrink-0 overflow-hidden border-t border-white/[0.06] bg-black/30 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="login-tape-track flex h-full w-max items-center gap-8 pl-6 font-num text-[10px] tracking-[0.18em] text-slate-600">
           {[...TAPE_ITEMS, ...TAPE_ITEMS].map((item, i) => (
             <span

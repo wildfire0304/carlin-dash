@@ -1,4 +1,5 @@
 import { App } from "@/app/App";
+import { registerPwa } from "@/shared/lib/pwa";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/styles/index.css";
@@ -13,3 +14,5 @@ createRoot(rootEl).render(
     <App />
   </StrictMode>,
 );
+
+registerPwa();

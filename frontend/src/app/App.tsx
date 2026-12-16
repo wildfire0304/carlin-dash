@@ -12,6 +12,7 @@ import { StockDetailPage } from "@/features/stock-detail/StockDetailPage";
 import { ToolsPage } from "@/features/tools/ToolsPage";
 import { WatchlistPage } from "@/features/watchlist/WatchlistPage";
 import { WirePage } from "@/features/wire/WirePage";
+import { PwaUpdateToast } from "@/shared/components/PwaUpdateToast";
 import { hydrateQueryCache, persistQueryCache } from "@/shared/lib/queryPersist";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -79,6 +80,7 @@ export function App() {
       <BrowserRouter>
         <AuthenticatedApp />
       </BrowserRouter>
+      <PwaUpdateToast />
     </QueryClientProvider>
   );
 }

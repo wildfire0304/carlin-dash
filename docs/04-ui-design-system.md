@@ -173,6 +173,17 @@
 - **保守 Service Worker 策略**：仅缓存 Vite 构建出的哈希静态资源与图标；**严格放行所有 `/api/*` 请求不缓存**，杜绝手机端看到过期假行情。
 - 好友通过 Safari / Chrome「添加到主屏幕」后，无浏览器地址栏干扰，打开即近似原生 App。
 
+**已落地实现（`frontend/public/sw.js` + `frontend/src/shared/lib/pwa.ts` + `PwaUpdateToast`）**：
+- **图标**：`public/icons/` 下 `icon-192.png`、`icon-512.png`（`purpose: any`，圆角透明底）、`icon-maskable-512.png`（满版品牌蓝 + 0.86 缩放安全区图形）、`apple-touch-icon.png`（180，无透明通道）；`index.html` 补齐 `apple-touch-icon`、`apple-mobile-web-app-title`、`mobile-web-app-capable`，`theme-color` 与启动屏背景统一为 `#090b10`。
+- **Manifest**：`id / scope / start_url` 均为 `/`，`display: standalone`，4 个快捷方式（市场总览 `/`、点位与选股 `/tools`、实时快讯 `/wire`、日历与归档 `/calendar`）。
+- **Service Worker（仅生产构建注册，Vite dev 不注册）**：
+  - `install` 预缓存应用外壳（`/`、`/index.html`、manifest、图标）与构建期注入的哈希 JS/CSS —— `vite.config.ts` 的 `pwaPrecacheAssets` 插件把 `__PRECACHE_ASSETS__` 替换为 `/assets/*` 列表，首次访问即可离线启动。
+  - 导航请求 network-first，失败回退缓存的 `/index.html`；同源静态资源与 Google Fonts 走 stale-while-revalidate（先查运行时缓存，再查外壳缓存）。
+  - `/api/*`、`/davi/*`、`/sw.js` 以及非 GET / Range 请求完全放行，不缓存。
+  - 新版本安装后不自动抢权：`pwa.ts` 监听 `updatefound → installed`，由 `PwaUpdateToast`（底部居中胶囊「新版本已就绪 · 立即刷新」）提示，点击后 `SKIP_WAITING` → `controllerchange` 再整页刷新；App 回到前台且距上次检查超过 30 分钟时自动 `registration.update()`。
+- **安全区**：`index.html` 保留 `viewport-fit=cover` + `black-translucent`；`AppShell` 顶栏 / 抽屉与 `AuthGatePage` 顶栏 / 底部 tape 均按 `env(safe-area-inset-top/bottom)` 扩展，独立窗口下内容不被状态栏与 Home 指示条遮挡（`lg:` 断点下桌面端不受影响）。
+- **前提**：Service Worker 与主屏安装要求 HTTPS（或 localhost）。生产环境需通过 Caddy 自动签发证书（`docker compose --profile prod up -d` + 指向服务器的域名或 sslip.io 主机名）后才会激活。
+
 ---
 
 ## 5. 全站统一 UI 原语与强制收口规范（已落地）

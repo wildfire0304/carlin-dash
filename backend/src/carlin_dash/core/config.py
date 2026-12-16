@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me-in-production"
     session_cookie_name: str = "carlin_session"
     session_ttl_days: int = 30
+    cookie_secure: bool | None = None
+    bootstrap_admin_username: str = ""
+    bootstrap_admin_password: str = ""
+    frontend_dist_dir: str = ""
 
     # MongoDB
     mongo_uri: str = "mongodb://localhost:27017"

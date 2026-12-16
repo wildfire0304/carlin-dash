@@ -56,6 +56,13 @@ class UserWatchlistResponse(BaseModel):
     symbols: list[str]
 
 
+def _is_cookie_secure() -> bool:
+    cfg = get_settings()
+    if cfg.cookie_secure is not None:
+        return cfg.cookie_secure
+    return cfg.app_env == "production"
+
+
 def _set_session_cookie(response: Response, user_id: str, username: str, role: str) -> None:
     cfg = get_settings()
     token = create_session_token(user_id=user_id, username=username, role=role, settings=cfg)
@@ -64,7 +71,7 @@ def _set_session_cookie(response: Response, user_id: str, username: str, role: s
         value=token,
         httponly=True,
         samesite="lax",
-        secure=(cfg.app_env == "production"),
+        secure=_is_cookie_secure(),
         max_age=cfg.session_ttl_days * 86400,
         path="/",
     )

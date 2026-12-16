@@ -1,19 +1,59 @@
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from carlin_dash import __version__
 from carlin_dash.adapters.mongo.client import MongoManager
 from carlin_dash.application.scheduler import SchedulerManager
 from carlin_dash.core.config import Settings, get_settings
 from carlin_dash.core.logging import configure_logging
+from carlin_dash.core.security import hash_password
+from carlin_dash.core.time import utc_now
 from carlin_dash.interfaces.http.middleware import RequestIdMiddleware
 from carlin_dash.interfaces.http.v1.router import api_v1_router
 
 logger = structlog.get_logger(__name__)
+
+
+async def _ensure_bootstrap_admin(mongo: MongoManager, cfg: Settings) -> None:
+    username = cfg.bootstrap_admin_username.strip()
+    password = cfg.bootstrap_admin_password
+    if not username or len(password) < 6:
+        return
+    username_lower = username.lower()
+    existing = await mongo.db["users"].find_one({"username_lower": username_lower})
+    if existing is not None:
+        return
+    now = utc_now()
+    user_id = f"usr_{uuid.uuid4().hex[:16]}"
+    await mongo.db["users"].insert_one(
+        {
+            "_id": user_id,
+            "username": username,
+            "username_lower": username_lower,
+            "email": f"{username_lower}@users.carlin.local",
+            "has_email": False,
+            "password_hash": hash_password(password),
+            "role": "admin",
+            "invite_code": None,
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
+    logger.info("auth.bootstrap_admin_created", username=username)
+
+
+def _resolve_dist_dir(cfg: Settings) -> Path:
+    if cfg.frontend_dist_dir.strip():
+        return Path(cfg.frontend_dist_dir.strip()).resolve()
+    return (Path(__file__).resolve().parents[3] / "frontend" / "dist").resolve()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -22,6 +62,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log_level=cfg.log_level,
         json_logs=(cfg.app_env == "production"),
     )
+
+    if cfg.app_env == "production" and (
+        cfg.jwt_secret == "change-me-in-production" or len(cfg.jwt_secret) < 32
+    ):
+        logger.warning(
+            "security.weak_jwt_secret",
+            hint="Set a 32+ char JWT_SECRET in .env before exposing to the public internet",
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -34,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             try:
                 await mongo.connect()
                 await mongo.ensure_indexes()
+                await _ensure_bootstrap_admin(mongo, cfg)
             except Exception as exc:
                 logger.warning("mongo.startup_unavailable", error=str(exc))
             scheduler.bind_mongo(mongo)
@@ -60,6 +109,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(api_v1_router, prefix=cfg.api_prefix)
+
+    dist_dir = _resolve_dist_dir(cfg)
+    index_file = dist_dir / "index.html"
+    if index_file.is_file():
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="spa-assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def serve_spa(full_path: str) -> FileResponse:
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Not Found")
+            if full_path:
+                candidate = (dist_dir / full_path).resolve()
+                if candidate.is_file() and candidate.is_relative_to(dist_dir):
+                    return FileResponse(candidate)
+            return FileResponse(index_file)
+
     return app
 
 

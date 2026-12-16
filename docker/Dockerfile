@@ -1,9 +1,9 @@
 # Stage 1: Build Frontend SPA
 FROM node:22-alpine AS frontend-builder
 WORKDIR /app/frontend
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 COPY frontend/package.json frontend/pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
+RUN pnpm install --no-frozen-lockfile
 COPY frontend/ ./
 RUN pnpm build
 

@@ -6,9 +6,10 @@
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: "Inter", "Geist", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.005em;
   }
 
   button:not(:disabled),
@@ -26,8 +27,20 @@
 }
 
 .font-num {
-  font-family: "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.terminal-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.terminal-control {
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
 }
 
 .safe-bottom {

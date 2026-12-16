@@ -14,9 +14,7 @@ export function SurfaceCard({
 }) {
   const padCls = padding === "none" ? "" : padding === "sm" ? "p-3.5" : "p-4";
   return (
-    <section
-      className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${padCls} ${className}`}
-    >
+    <section className={`terminal-card ${padCls} ${className}`}>
       {children}
     </section>
   );
@@ -47,7 +45,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-lg font-medium transition-colors disabled:opacity-50 cursor-pointer ${sizeCls} ${varCls} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[var(--radius-control)] font-medium transition-colors disabled:opacity-50 cursor-pointer ${sizeCls} ${varCls} ${className}`}
       {...props}
     />
   );
@@ -79,7 +77,7 @@ export function SegmentedTabs<T extends string>({
   const btnSize = size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-xs";
   return (
     <div
-      className={`inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-0.5 ${className}`}
+      className={`inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 p-0.5 ${className}`}
     >
       {items.map((item) => {
         const active = item.key === value;
@@ -89,9 +87,9 @@ export function SegmentedTabs<T extends string>({
             type="button"
             disabled={item.disabled}
             onClick={() => onChange(item.key)}
-            className={`inline-flex items-center gap-1.5 rounded-md font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
+            className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
               active
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-[var(--shadow-control)]"
                 : "border border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -179,7 +177,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium leading-none ${BADGE_TONE_CLASS[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-1.5 py-0.5 text-[11px] font-medium leading-none ${BADGE_TONE_CLASS[tone]} ${className}`}
     >
       {children}
     </span>

@@ -86,14 +86,12 @@ export function PriceCell({ item }: { item: ScreenerItem }) {
         ${formatPrice(item.price)}
       </div>
       <div className="mt-0.5">
-        <span
-          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(item.change_pct)}`}
-        >
+        <span className={`text-[11px] font-semibold tabular-nums ${pctTextClass(item.change_pct)}`}>
           {formatSignedPct(item.change_pct)}
         </span>
       </div>
       {hasExt && (
-        <div className="mt-1 inline-flex flex-wrap items-center justify-end gap-1 rounded px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
+        <div className="mt-0.5 inline-flex flex-wrap items-center justify-end gap-1 rounded-[var(--radius-pill)] px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
           <span className="font-medium text-[var(--accent-warn)]">
             {item.ext_session === "pre" ? "盘前" : "盘后"}
           </span>

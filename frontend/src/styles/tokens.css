@@ -1,83 +1,129 @@
+/* ============================================================================
+ * Carlin-Dash Design System Tokens (Single Source of Truth)
+ * ----------------------------------------------------------------------------
+ * Edit values in this file to restyle the entire application theme,
+ * typography, geometry, elevation, and color palette in one place.
+ * ============================================================================ */
+
+:root {
+  /* Typography */
+  --font-sans: "Inter", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
+
+  /* Geometry (Swiss Precision) */
+  --radius-card: 10px;
+  --radius-control: 7px;
+  --radius-pill: 5px;
+}
+
 :root[data-theme="dark"] {
-  --bg-canvas: #0b0e14;
-  --bg-surface: #111620;
-  --bg-elevated: #171d2b;
-  --bg-hover: rgba(255, 255, 255, 0.04);
+  /* Surfaces */
+  --bg-canvas: #090b10;
+  --bg-sidebar: #0c0f16;
+  --bg-surface: #10141d;
+  --bg-elevated: #161b26;
+  --bg-hover: rgba(255, 255, 255, 0.035);
 
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  /* Hairline Borders & Elevation */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --shadow-card: none;
+  --shadow-control: none;
 
+  /* Ink / Typography */
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
-  /* Primary Brand Accent (single source of truth across all pages) */
+  /* Primary Brand Accent */
   --accent-brand: #3b82f6;
   --accent-brand-soft: rgba(59, 130, 246, 0.14);
-  --accent-brand-border: rgba(59, 130, 246, 0.36);
+  --accent-brand-border: rgba(59, 130, 246, 0.34);
 
   /* Secondary Accent (macro / auxiliary events) */
   --accent-secondary: #818cf8;
   --accent-secondary-soft: rgba(129, 140, 248, 0.12);
-  --accent-secondary-border: rgba(129, 140, 248, 0.34);
+  --accent-secondary-border: rgba(129, 140, 248, 0.32);
 
-  /* Watchlist / Warning Accent */
+  /* Watchlist / Warning / Pre-market Accent */
   --accent-warn: #f59e0b;
-  --accent-warn-soft: rgba(245, 158, 11, 0.14);
-  --accent-warn-border: rgba(245, 158, 11, 0.36);
+  --accent-warn-soft: rgba(245, 158, 11, 0.12);
+  --accent-warn-border: rgba(245, 158, 11, 0.32);
 
-  /* System Status (independent of market up/down color scheme) */
+  /* System Status (strictly independent of market up/down color scheme) */
   --status-ok: #10b981;
-  --status-ok-bg: rgba(16, 185, 129, 0.14);
+  --status-ok-bg: rgba(16, 185, 129, 0.13);
   --status-danger: #f43f5e;
-  --status-danger-bg: rgba(244, 63, 94, 0.14);
+  --status-danger-bg: rgba(244, 63, 94, 0.13);
 }
 
 :root[data-theme="light"] {
-  --bg-canvas: #f8fafc;
+  /* Surfaces (Swiss Precision Off-White Canvas + Pure White Hairline Cards) */
+  --bg-canvas: #f7f8fa;
+  --bg-sidebar: #fafafb;
   --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-hover: rgba(15, 23, 42, 0.035);
+  --bg-elevated: #f1f3f6;
+  --bg-hover: rgba(15, 23, 42, 0.03);
 
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
+  /* Hairline Borders & Subtle Elevation */
+  --border-subtle: #e6e8ec;
+  --border-strong: #d0d5dd;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.025);
+  --shadow-control: 0 1px 1px rgba(15, 23, 42, 0.03);
 
+  /* Ink / Typography */
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #8a94a6;
 
   /* Primary Brand Accent */
   --accent-brand: #2563eb;
-  --accent-brand-soft: rgba(37, 99, 235, 0.1);
-  --accent-brand-border: rgba(37, 99, 235, 0.3);
+  --accent-brand-soft: rgba(37, 99, 235, 0.08);
+  --accent-brand-border: rgba(37, 99, 235, 0.26);
 
-  /* Secondary Accent (macro / auxiliary events) */
+  /* Secondary Accent */
   --accent-secondary: #6366f1;
   --accent-secondary-soft: rgba(99, 102, 241, 0.08);
-  --accent-secondary-border: rgba(99, 102, 241, 0.3);
+  --accent-secondary-border: rgba(99, 102, 241, 0.26);
 
-  /* Watchlist / Warning Accent */
+  /* Watchlist / Warning / Pre-market Accent */
   --accent-warn: #d97706;
-  --accent-warn-soft: rgba(217, 119, 6, 0.12);
-  --accent-warn-border: rgba(217, 119, 6, 0.32);
+  --accent-warn-soft: rgba(217, 119, 6, 0.1);
+  --accent-warn-border: rgba(217, 119, 6, 0.28);
 
-  /* System Status */
+  /* System Status (strictly independent of market up/down color scheme) */
   --status-ok: #059669;
-  --status-ok-bg: rgba(5, 150, 105, 0.12);
+  --status-ok-bg: rgba(5, 150, 105, 0.1);
   --status-danger: #e11d48;
-  --status-danger-bg: rgba(225, 29, 72, 0.12);
+  --status-danger-bg: rgba(225, 29, 72, 0.1);
 }
 
+/* Market Direction Scheme: CN (Red Up / Green Down) */
 :root[data-color-scheme="cn"] {
-  --up: #f43f5e;
-  --up-bg: rgba(244, 63, 94, 0.12);
-  --down: #10b981;
-  --down-bg: rgba(16, 185, 129, 0.12);
+  --up: #e11d48;
+  --up-bg: rgba(225, 29, 72, 0.09);
+  --down: #059669;
+  --down-bg: rgba(5, 150, 105, 0.09);
 }
 
+:root[data-theme="dark"][data-color-scheme="cn"] {
+  --up: #f43f5e;
+  --up-bg: rgba(244, 63, 94, 0.13);
+  --down: #10b981;
+  --down-bg: rgba(16, 185, 129, 0.13);
+}
+
+/* Market Direction Scheme: US (Green Up / Red Down) */
 :root[data-color-scheme="us"] {
+  --up: #059669;
+  --up-bg: rgba(5, 150, 105, 0.09);
+  --down: #e11d48;
+  --down-bg: rgba(225, 29, 72, 0.09);
+}
+
+:root[data-theme="dark"][data-color-scheme="us"] {
   --up: #10b981;
-  --up-bg: rgba(16, 185, 129, 0.12);
+  --up-bg: rgba(16, 185, 129, 0.13);
   --down: #f43f5e;
-  --down-bg: rgba(244, 63, 94, 0.12);
+  --down-bg: rgba(244, 63, 94, 0.13);
 }

@@ -26,13 +26,6 @@ import { Link } from "react-router-dom";
 type AssetFilter = "all" | "index" | "macro_asset";
 type BenchmarkViewMode = "cards" | "levels";
 
-function pctBadgeClass(val: number | null | undefined): string {
-  if (val === null || val === undefined || val === 0) {
-    return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
-  }
-  return val > 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
-}
-
 function pctTextStyle(val: number | null | undefined): string {
   if (val === null || val === undefined || val === 0) return "text-[var(--text-muted)]";
   return val > 0 ? "text-[var(--up)]" : "text-[var(--down)]";
@@ -226,92 +219,81 @@ export function DashboardPage() {
             const displayChg = live?.change_pct ?? item.change_pct;
             const isUp = (displayChg ?? 0) >= 0;
             const posPct = item.pos_52w_pct ?? null;
+            const shortCode =
+              item.symbol === "^GSPC" ? "SPX" : item.symbol === "^NDX" ? "NDX" : item.symbol;
             return (
               <div
                 key={item.symbol}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-2.5"
+                className="terminal-card p-3.5 hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                      {item.name_cn}
+                    <div className="flex items-baseline gap-1.5 min-w-0">
+                      <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                        {item.name_cn}
+                      </span>
+                      <span className="text-[10px] font-num text-[var(--text-muted)] shrink-0">
+                        {shortCode}
+                      </span>
                     </div>
-                    <div className="text-[11px] font-num text-[var(--text-muted)]">
-                      {item.symbol === "^GSPC" ? "SPX" : item.symbol === "^NDX" ? "NDX" : item.symbol}
+                    <div className="mt-1 text-[19px] font-semibold font-num tracking-tight leading-none text-[var(--text-primary)]">
+                      {formatPrice(displayPrice, item.category)}
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-num font-medium ${pctBadgeClass(displayChg)}`}
-                    >
+                  <div className="flex flex-col items-end gap-0.5 shrink-0 font-num">
+                    <span className={`text-xs font-semibold leading-tight ${pctTextStyle(displayChg)}`}>
                       {formatSignedPct(displayChg)}
                     </span>
-                    {live?.proxy_symbol && live.proxy_change_pct != null && (
+                    {live?.proxy_symbol && live.proxy_change_pct != null ? (
                       <span
                         title={`${live.proxy_label}: ${live.proxy_price}`}
-                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] font-num leading-none"
+                        className="text-[10px] leading-tight text-[var(--accent-warn)] font-medium whitespace-nowrap"
                       >
-                        <span className="text-[var(--accent-warn)] font-medium">
-                          {live.proxy_label}
-                        </span>
-                        <span className={`font-semibold ${pctTextStyle(live.proxy_change_pct)}`}>
-                          {formatSignedPct(live.proxy_change_pct)}
-                        </span>
+                        {live.proxy_label} {formatSignedPct(live.proxy_change_pct)}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] leading-tight text-[var(--text-muted)] whitespace-nowrap">
+                        距高 {formatSignedPct(item.drawdown_52w_pct)}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between gap-2">
-                  <div>
-                    <div className="text-lg font-semibold font-num tracking-tight leading-none">
-                      {formatPrice(displayPrice, item.category)}
-                    </div>
-                    <div className="mt-1.5 text-[11px] font-num text-[var(--text-muted)]">
-                      距52W高{" "}
-                      <span className={pctTextStyle(item.drawdown_52w_pct)}>
-                        {formatSignedPct(item.drawdown_52w_pct)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-0.5 shrink-0">
-                    {item.candles_30d && item.candles_30d.length >= 2 ? (
-                      <MiniCandles
-                        data={item.candles_30d}
-                        width={112}
-                        height={34}
-                        className="w-[112px] h-[34px]"
-                      />
-                    ) : (
-                      <Sparkline
-                        data={item.sparkline_30d}
-                        positive={isUp}
-                        width={96}
-                        height={28}
-                        className="w-[96px] h-7"
-                      />
-                    )}
-                    <span className="text-[9px] font-num leading-none text-[var(--text-muted)]">
-                      近30日K
-                    </span>
-                  </div>
+                {/* Full-width 30d Candlesticks */}
+                <div className="w-full pt-0.5">
+                  {item.candles_30d && item.candles_30d.length >= 2 ? (
+                    <MiniCandles
+                      data={item.candles_30d}
+                      width={240}
+                      height={44}
+                      className="w-full h-[44px]"
+                    />
+                  ) : (
+                    <Sparkline
+                      data={item.sparkline_30d}
+                      positive={isUp}
+                      width={240}
+                      height={40}
+                      className="w-full h-[40px]"
+                    />
+                  )}
                 </div>
 
                 {/* 52W Range Bar */}
                 {posPct !== null && item.low_52w !== null && item.low_52w !== undefined && (
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[10px] font-num text-[var(--text-muted)]">
-                      <span>低 {formatPrice(item.low_52w, item.category)}</span>
-                      <span>52W 区间 {Math.round(posPct)}%</span>
-                      <span>高 {formatPrice(item.high_52w, item.category)}</span>
+                    <div className="flex items-center justify-between gap-1.5 text-[10px] font-num text-[var(--text-muted)]">
+                      <span className="truncate">低 {formatPrice(item.low_52w, item.category)}</span>
+                      <span className="shrink-0">52W {Math.round(posPct)}%</span>
+                      <span className="truncate">高 {formatPrice(item.high_52w, item.category)}</span>
                     </div>
-                    <div className="relative h-1.5 rounded-full bg-[var(--bg-elevated)]">
+                    <div className="relative h-1 rounded-full bg-[var(--bg-elevated)]">
                       <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent-brand)]/40"
+                        className="absolute inset-y-0 left-0 rounded-full bg-[var(--text-muted)]/35"
                         style={{ width: `${posPct}%` }}
                       />
                       <div
-                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[var(--text-primary)] ring-2 ring-[var(--bg-surface)]"
                         style={{ left: `${posPct}%` }}
                       />
                     </div>
@@ -652,7 +634,7 @@ export function DashboardPage() {
       {/* Row 3: 11 Core Sectors Overview (Left 7) + Top Movers Gainers/Losers (Right 5) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Sectors */}
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="lg:col-span-7 terminal-card p-5">
           <div className="flex items-center justify-between mb-3.5">
             <div>
               <h2 className="text-sm font-semibold">
@@ -692,11 +674,26 @@ export function DashboardPage() {
                       </span>
                     </td>
                     <td className="py-2.5 text-right font-num">
-                      <span
-                        className={`px-1.5 py-0.5 rounded font-medium ${pctBadgeClass(sec.avg_change_pct)}`}
-                      >
-                        {formatSignedPct(sec.avg_change_pct)}
-                      </span>
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <div className="hidden sm:flex items-center w-14 h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden relative">
+                          <span className="absolute left-1/2 top-0 bottom-0 w-px bg-[var(--border-strong)]" />
+                          {sec.avg_change_pct !== null && sec.avg_change_pct !== undefined && (
+                            <span
+                              className={`h-full rounded-full ${sec.avg_change_pct >= 0 ? "bg-[var(--up)]" : "bg-[var(--down)]"}`}
+                              style={{
+                                width: `${Math.min(50, Math.abs(sec.avg_change_pct) * 10)}%`,
+                                marginLeft:
+                                  sec.avg_change_pct >= 0
+                                    ? "50%"
+                                    : `${50 - Math.min(50, Math.abs(sec.avg_change_pct) * 10)}%`,
+                              }}
+                            />
+                          )}
+                        </div>
+                        <span className={`font-semibold w-[52px] text-right ${pctTextStyle(sec.avg_change_pct)}`}>
+                          {formatSignedPct(sec.avg_change_pct)}
+                        </span>
+                      </div>
                     </td>
                     <td
                       className={`py-2.5 text-right font-num ${pctTextStyle(sec.avg_drawdown_52w_pct)}`}
@@ -745,7 +742,7 @@ export function DashboardPage() {
         </div>
 
         {/* Right: Top Movers */}
-        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col">
+        <div className="lg:col-span-5 terminal-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3.5">
             <h2 className="text-sm font-semibold">核心池今日异动</h2>
             <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
@@ -825,12 +822,12 @@ export function DashboardPage() {
                   </div>
 
                   <div className="text-right font-num shrink-0">
-                    <div className="text-sm font-medium">{formatPrice(m.price)}</div>
-                    <span
-                      className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(m.change_pct)}`}
-                    >
+                    <div className="text-sm font-medium text-[var(--text-primary)]">
+                      {formatPrice(m.price)}
+                    </div>
+                    <div className={`mt-0.5 text-[11px] font-semibold ${pctTextStyle(m.change_pct)}`}>
                       {formatSignedPct(m.change_pct)}
-                    </span>
+                    </div>
                   </div>
                 </div>
               );

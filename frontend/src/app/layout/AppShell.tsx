@@ -298,8 +298,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Desktop PC-First Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 ${
-          sidebarCollapsed ? "w-16" : "w-60"
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ${
+          sidebarCollapsed ? "w-16" : "w-56"
         }`}
       >
         {/* Brand Header */}
@@ -421,14 +421,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Right Controls: Ticker Strip + Custom Timezone Dropdown + Theme Toggle */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden xl:flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[11px] font-num">
+            <div className="hidden xl:flex items-center gap-3.5 pr-2 text-[11px] font-num">
               {headerTickers.map((t) => (
                 <span
                   key={t.short}
-                  className={`${t.short === "RUI" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-1 whitespace-nowrap`}
+                  className={`${t.short === "RUI" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap`}
                 >
-                  <span className="text-[var(--text-muted)]">{t.short}</span>
-                  <span className="text-[var(--text-primary)] font-medium">{t.price}</span>
+                  <span className="text-[var(--text-muted)] font-medium">{t.short}</span>
+                  <span className="text-[var(--text-primary)] font-semibold">{t.price}</span>
                   {t.changePct !== null && (
                     <span className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}>
                       {formatSignedPct(t.changePct)}
@@ -437,7 +437,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {t.proxyChg !== null && (
                     <span
                       title={`${t.proxyLabel ?? "盘前期货"} ${formatSignedPct(t.proxyChg)}`}
-                      className="inline-flex items-center rounded px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-none text-[var(--accent-warn)] font-medium"
+                      className="text-[10px] text-[var(--accent-warn)] font-medium"
                     >
                       期{formatSignedPct(t.proxyChg)}
                     </span>

@@ -978,27 +978,24 @@ export function UniverseTable({
                       className="w-[132px]"
                       {...sortProps}
                     />
-                    <SortTh
-                      field="dist_ma50_pct"
-                      label="MA50"
-                      title="按偏离 50 日均线排序"
-                      className="w-[82px]"
-                      {...sortProps}
-                    />
-                    <SortTh
-                      field="dist_ma200_pct"
-                      label="MA200"
-                      title="按偏离 200 日均线排序"
-                      className="w-[84px]"
-                      {...sortProps}
-                    />
-                    <SortTh
-                      field="rs_vs_qqq_1m"
-                      label="RS → E20 → ADX → RSI"
-                      title="按相对强弱 RS 排序"
-                      className="w-[152px]"
-                      {...sortProps}
-                    />
+                    <th
+                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[82px]"
+                      title="50 日均线与偏离度"
+                    >
+                      MA50
+                    </th>
+                    <th
+                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[84px]"
+                      title="200 日均线与偏离度"
+                    >
+                      MA200
+                    </th>
+                    <th
+                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[152px]"
+                      title="相对强弱 RS · EMA20 偏离 · ADX · RSI"
+                    >
+                      RS → E20 → ADX → RSI
+                    </th>
                     <SortTh
                       field="vol_ratio"
                       label="量能比"

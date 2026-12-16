@@ -3,17 +3,22 @@ from datetime import datetime
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from carlin_dash import __version__
 from carlin_dash.application.scheduler import JOB_MAP, JOB_SPECS, SchedulerManager
-from carlin_dash.core.security import get_current_user_claims
+from carlin_dash.core.security import (
+    get_active_user_id,
+    get_current_user_claims,
+    require_admin_user,
+)
 from carlin_dash.core.time import ensure_utc, utc_now
 
 logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+_admin_only = [Depends(require_admin_user)]
 
 COLLECTION_META: tuple[tuple[str, str, str], ...] = (
     ("market_snapshots", "全市场快照", "原地覆盖（永久）"),
@@ -150,8 +155,9 @@ async def get_admin_overview(request: Request) -> AdminOverviewResponse:
             )
         )
 
+    uid = get_active_user_id(request)
     watchlist_count = (
-        int(await mongo.db["user_watchlists"].count_documents({"user_id": "default"}))
+        int(await mongo.db["user_watchlists"].count_documents({"user_id": uid}))
         if mongo_ok
         else 0
     )
@@ -224,6 +230,7 @@ async def get_admin_overview(request: Request) -> AdminOverviewResponse:
     "/jobs/{job_id}/run",
     response_model=TriggerJobResponse,
     operation_id="triggerAdminJob",
+    dependencies=_admin_only,
 )
 async def trigger_admin_job(job_id: str, request: Request) -> TriggerJobResponse:
     scheduler = _get_scheduler(request)
@@ -247,6 +254,7 @@ async def trigger_admin_job(job_id: str, request: Request) -> TriggerJobResponse
     "/jobs/{job_id}/toggle",
     response_model=ToggleJobResponse,
     operation_id="toggleAdminJob",
+    dependencies=_admin_only,
 )
 async def toggle_admin_job(
     job_id: str,
@@ -301,6 +309,7 @@ def _doc_to_invite_dto(doc: dict[str, Any]) -> InviteCodeDTO:
     "/invites",
     response_model=list[InviteCodeDTO],
     operation_id="listAdminInvites",
+    dependencies=_admin_only,
 )
 async def list_admin_invites(request: Request) -> list[InviteCodeDTO]:
     mongo = getattr(request.app.state, "mongo", None)
@@ -314,6 +323,7 @@ async def list_admin_invites(request: Request) -> list[InviteCodeDTO]:
     "/invites",
     response_model=InviteCodeDTO,
     operation_id="createAdminInvite",
+    dependencies=_admin_only,
 )
 async def create_admin_invite(
     body: CreateInviteRequest,
@@ -346,6 +356,7 @@ async def create_admin_invite(
     "/invites/{code}/toggle",
     response_model=InviteCodeDTO,
     operation_id="toggleAdminInvite",
+    dependencies=_admin_only,
 )
 async def toggle_admin_invite(code: str, request: Request) -> InviteCodeDTO:
     mongo = getattr(request.app.state, "mongo", None)
@@ -370,6 +381,7 @@ async def toggle_admin_invite(code: str, request: Request) -> InviteCodeDTO:
     "/invites/{code}",
     response_model=DeleteInviteResponse,
     operation_id="deleteAdminInvite",
+    dependencies=_admin_only,
 )
 async def delete_admin_invite(code: str, request: Request) -> DeleteInviteResponse:
     mongo = getattr(request.app.state, "mongo", None)
@@ -409,6 +421,7 @@ def _doc_to_admin_user_dto(doc: dict[str, Any], watchlist_count: int = 0) -> Adm
     "/users",
     response_model=list[AdminUserDTO],
     operation_id="listAdminUsers",
+    dependencies=_admin_only,
 )
 async def list_admin_users(request: Request) -> list[AdminUserDTO]:
     mongo = getattr(request.app.state, "mongo", None)
@@ -432,6 +445,7 @@ async def list_admin_users(request: Request) -> list[AdminUserDTO]:
     "/users/{user_id}/role",
     response_model=AdminUserDTO,
     operation_id="updateAdminUserRole",
+    dependencies=_admin_only,
 )
 async def update_admin_user_role(
     user_id: str,
@@ -463,6 +477,7 @@ async def update_admin_user_role(
     "/users/{user_id}/toggle",
     response_model=AdminUserDTO,
     operation_id="toggleAdminUser",
+    dependencies=_admin_only,
 )
 async def toggle_admin_user(user_id: str, request: Request) -> AdminUserDTO:
     mongo = getattr(request.app.state, "mongo", None)
@@ -491,6 +506,7 @@ async def toggle_admin_user(user_id: str, request: Request) -> AdminUserDTO:
     "/users/{user_id}",
     response_model=DeleteInviteResponse,
     operation_id="deleteAdminUser",
+    dependencies=_admin_only,
 )
 async def delete_admin_user(user_id: str, request: Request) -> DeleteInviteResponse:
     mongo = getattr(request.app.state, "mongo", None)

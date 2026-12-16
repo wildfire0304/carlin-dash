@@ -60,7 +60,7 @@ function AuthenticatedApp() {
         <Route path="/tools" element={<ToolsPage />} />
         <Route path="/stock/:symbol" element={<StockDetailPage />} />
         <Route path="/wire" element={<WirePage />} />
-        <Route path="/admin" element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route
           path="/admin/users"
           element={isAdmin ? <UsersPage /> : <Navigate to="/" replace />}

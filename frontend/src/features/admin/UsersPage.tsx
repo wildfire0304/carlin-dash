@@ -1,6 +1,10 @@
 import {
+  useAdminInvites,
   useAdminUsers,
+  useCreateAdminInvite,
+  useDeleteAdminInvite,
   useDeleteAdminUser,
+  useToggleAdminInvite,
   useToggleAdminUser,
   useUpdateAdminUserRole,
 } from "@/features/admin/api";
@@ -8,7 +12,18 @@ import { useAuthMe } from "@/features/auth/api";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { Badge, Button, SearchInput, Skeleton, SurfaceCard } from "@/shared/ui";
-import { RefreshCw, Shield, Trash2, UserCheck, UserX, Users } from "lucide-react";
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  Shield,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 export function UsersPage() {
@@ -18,9 +33,16 @@ export function UsersPage() {
   const updateRole = useUpdateAdminUserRole();
   const toggleUser = useToggleAdminUser();
   const deleteUser = useDeleteAdminUser();
+  const { data: invites } = useAdminInvites();
+  const createInvite = useCreateAdminInvite();
+  const toggleInvite = useToggleAdminInvite();
+  const deleteInvite = useDeleteAdminInvite();
 
   const [query, setQuery] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [inviteNote, setInviteNote] = useState("");
+  const [inviteMaxUses, setInviteMaxUses] = useState(1);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const filteredUsers = useMemo(() => {
     const list = users ?? [];
@@ -75,13 +97,142 @@ export function UsersPage() {
     <div className="space-y-4">
       <section className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--text-muted)]">
-          仅超级管理员可见 · 管理已注册成员、角色权限、账号启停与来源邀请码
+          仅超级管理员可见 · 邀请码发放与治理 · 成员权限、启停与自选统计
         </p>
         <Button size="sm" variant="secondary" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
           <span>刷新列表</span>
         </Button>
       </section>
+
+      <SurfaceCard className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
+            <div>
+              <h2 className="text-sm font-semibold">邀请码发放与管理</h2>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                新用户注册必须输入有效邀请码；可按使用次数生成并随时停用
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={inviteNote}
+              onChange={(e) => setInviteNote(e.target.value)}
+              placeholder="备注（如：给某位好友）"
+              className="h-8 w-44 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
+            />
+            <div className="inline-flex h-8 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+              {[1, 3, 5, 10].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setInviteMaxUses(n)}
+                  className={`h-full px-2 rounded-md text-xs font-num transition-colors cursor-pointer ${
+                    inviteMaxUses === n
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
+                  }`}
+                >
+                  {n}次
+                </button>
+              ))}
+            </div>
+            <Button
+              size="sm"
+              disabled={createInvite.isPending}
+              onClick={() => {
+                createInvite.mutate(
+                  { note: inviteNote.trim(), max_uses: inviteMaxUses },
+                  { onSuccess: () => setInviteNote("") },
+                );
+              }}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>生成邀请码</span>
+            </Button>
+          </div>
+        </div>
+
+        <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] overflow-hidden">
+          {!invites || invites.length === 0 ? (
+            <div className="px-3 py-4 text-xs text-[var(--text-muted)] text-center">
+              暂无邀请码，点击右上角「生成邀请码」即可发放给其他人注册。
+            </div>
+          ) : (
+            invites.map((inv) => {
+              const exhausted = inv.used_count >= inv.max_uses;
+              const isValid = inv.active && !exhausted;
+              return (
+                <div
+                  key={inv.code}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[var(--bg-canvas)]/40 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <code className="font-num font-semibold tracking-wide text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">
+                      {inv.code}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(inv.code);
+                        setCopiedCode(inv.code);
+                        window.setTimeout(() => setCopiedCode(null), 1500);
+                      }}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      title="复制邀请码"
+                    >
+                      {copiedCode === inv.code ? (
+                        <>
+                          <Check className="w-3 h-3 text-[var(--up)]" />
+                          <span className="text-[var(--up)]">已复制</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>复制</span>
+                        </>
+                      )}
+                    </button>
+                    {inv.note && (
+                      <span className="text-[var(--text-muted)] truncate max-w-[180px]">
+                        {inv.note}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-num text-[11px] text-[var(--text-secondary)]">
+                      {inv.used_count} / {inv.max_uses} 次
+                    </span>
+                    <Badge tone={isValid ? "up" : "neutral"}>
+                      {!inv.active ? "已停用" : exhausted ? "已用完" : "有效"}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => toggleInvite.mutate(inv.code)}
+                      className="px-2 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      {inv.active ? "停用" : "启用"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteInvite.mutate(inv.code)}
+                      className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--down)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      title="删除"
+                      aria-label={`删除邀请码 ${inv.code}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </SurfaceCard>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <SurfaceCard padding="sm" className="space-y-1">

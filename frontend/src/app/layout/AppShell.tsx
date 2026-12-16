@@ -83,21 +83,21 @@ export const NAV_GROUPS: NavGroup[] = [
         shortDesc: "个人盯盘 · 财报静默期 · 均线位置",
         icon: Star,
       },
+      {
+        to: "/admin",
+        label: "数据管理",
+        shortDesc: "数据状态 · 保留策略 · 配置备份",
+        icon: ShieldCheck,
+      },
     ],
   },
   {
     title: "系统管理",
     items: [
       {
-        to: "/admin",
-        label: "系统与邀请码",
-        shortDesc: "任务健康 · 邀请码治理",
-        icon: ShieldCheck,
-      },
-      {
         to: "/admin/users",
-        label: "用户管理",
-        shortDesc: "成员清单 · 权限 · 启停",
+        label: "用户与邀请",
+        shortDesc: "邀请码发放 · 成员权限 · 启停",
         icon: Users,
       },
     ],

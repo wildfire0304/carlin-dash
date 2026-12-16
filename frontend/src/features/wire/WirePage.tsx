@@ -747,7 +747,7 @@ function TweetsOverviewTab({
             </button>
 
             {authorMenuOpen && (
-              <div className="absolute left-0 top-full z-30 mt-1.5 w-64 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
+              <div className="animate-panel-enter absolute left-0 top-full z-30 mt-1.5 w-64 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
                 <div className="flex items-center justify-between px-2 py-1 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
                   <span>选择大V ({authorCounts.length})</span>
                   {selectedAuthors.length > 0 && (
@@ -1098,7 +1098,7 @@ function TweetsOverviewTab({
           aria-label="图片预览"
         >
           <div
-            className="relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-2xl"
+            className="animate-panel-enter relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-3.5 py-2.5">

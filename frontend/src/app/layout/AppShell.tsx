@@ -148,12 +148,34 @@ export function AppShell({ children }: { children: ReactNode }) {
     const chgVal = live?.change_pct ?? found?.change_pct ?? null;
     return {
       short,
+      rawPrice: priceVal,
       price: priceVal !== undefined ? formatPrice(priceVal) : "—",
       changePct: chgVal,
       proxyChg: live?.proxy_change_pct ?? null,
       proxyLabel: live?.proxy_label ?? null,
     };
   });
+
+  const headerKey = headerTickers.map((t) => `${t.short}:${t.rawPrice ?? ""}`).join("|");
+  const prevPricesRef = useRef<Record<string, number>>({});
+  const [priceFlashes, setPriceFlashes] = useState<Record<string, "up" | "down">>({});
+
+  useEffect(() => {
+    const nextFlashes: Record<string, "up" | "down"> = {};
+    for (const t of headerTickers) {
+      if (t.rawPrice === undefined) continue;
+      const prev = prevPricesRef.current[t.short];
+      if (prev !== undefined && prev !== t.rawPrice) {
+        nextFlashes[t.short] = t.rawPrice > prev ? "up" : "down";
+      }
+      prevPricesRef.current[t.short] = t.rawPrice;
+    }
+    if (Object.keys(nextFlashes).length === 0) return;
+    setPriceFlashes(nextFlashes);
+    const timer = window.setTimeout(() => setPriceFlashes({}), 700);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headerKey]);
 
   // /stock/:symbol is a second-level page reached from 点位与选股, so it must
   // inherit that nav context instead of falling back to 市场总览.
@@ -470,28 +492,37 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Right Controls: Ticker Strip + Custom Timezone Dropdown + Theme Toggle */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden xl:flex items-center gap-3.5 pr-2 text-[11px] font-num">
-              {headerTickers.map((t) => (
-                <span
-                  key={t.short}
-                  className={`${t.short === "RUI" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap`}
-                >
-                  <span className="text-[var(--text-muted)] font-medium">{t.short}</span>
-                  <span className="text-[var(--text-primary)] font-semibold">{t.price}</span>
-                  {t.changePct !== null && (
-                    <span className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}>
-                      {formatSignedPct(t.changePct)}
-                    </span>
-                  )}
-                  {t.proxyChg !== null && (
-                    <span
-                      title={`${t.proxyLabel ?? "盘前期货"} ${formatSignedPct(t.proxyChg)}`}
-                      className="text-[10px] text-[var(--accent-warn)] font-medium"
-                    >
-                      期{formatSignedPct(t.proxyChg)}
-                    </span>
-                  )}
-                </span>
-              ))}
+              {headerTickers.map((t) => {
+                const flash = priceFlashes[t.short];
+                const flashCls =
+                  flash === "up"
+                    ? "animate-price-up"
+                    : flash === "down"
+                      ? "animate-price-down"
+                      : "";
+                return (
+                  <span
+                    key={t.short}
+                    className={`${t.short === "RUI" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap rounded px-1 py-0.5 transition-colors ${flashCls}`}
+                  >
+                    <span className="text-[var(--text-muted)] font-medium">{t.short}</span>
+                    <span className="text-[var(--text-primary)] font-semibold">{t.price}</span>
+                    {t.changePct !== null && (
+                      <span className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}>
+                        {formatSignedPct(t.changePct)}
+                      </span>
+                    )}
+                    {t.proxyChg !== null && (
+                      <span
+                        title={`${t.proxyLabel ?? "盘前期货"} ${formatSignedPct(t.proxyChg)}`}
+                        className="text-[10px] text-[var(--accent-warn)] font-medium"
+                      >
+                        期{formatSignedPct(t.proxyChg)}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
             </div>
 
             {/* Custom Styled Timezone Dropdown (No ugly native <select>) */}
@@ -519,7 +550,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {tzMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-1.5 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1.5 z-40"
+                  className="animate-panel-enter absolute right-0 mt-1.5 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1.5 z-40"
                 >
                   {TIMEZONE_OPTIONS.map((opt) => {
                     const active = opt.value === timezone;
@@ -615,7 +646,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setCmdOpen(false)}
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-lg rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden">
+          <div className="animate-panel-enter relative z-10 w-full max-w-lg rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden">
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border-subtle)]">
               <Search className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
               <input

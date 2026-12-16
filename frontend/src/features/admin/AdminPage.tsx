@@ -179,17 +179,22 @@ export function AdminPage() {
               placeholder="备注（如：给某位好友）"
               className="h-8 w-44 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
             />
-            <select
-              value={inviteMaxUses}
-              onChange={(e) => setInviteMaxUses(Number(e.target.value))}
-              aria-label="可用次数"
-              className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs font-num text-[var(--text-primary)] outline-none focus:border-[var(--accent-brand)]"
-            >
-              <option value={1}>1 次</option>
-              <option value={3}>3 次</option>
-              <option value={5}>5 次</option>
-              <option value={10}>10 次</option>
-            </select>
+            <div className="inline-flex h-8 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+              {[1, 3, 5, 10].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setInviteMaxUses(n)}
+                  className={`h-full px-2 rounded-md text-xs font-num transition-colors cursor-pointer ${
+                    inviteMaxUses === n
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
+                  }`}
+                >
+                  {n}次
+                </button>
+              ))}
+            </div>
             <Button
               size="sm"
               disabled={createInvite.isPending}

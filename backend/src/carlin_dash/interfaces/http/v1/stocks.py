@@ -497,7 +497,7 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
             mongo.db,
             sym,
             min_as_of_date=doc.get("as_of_date"),
-            allow_live=False,
+            allow_live=True,
         ),
         mongo.db["market_snapshots"].find_one({"symbol": "QQQ"}, {"returns": 1}),
         _load_profile(mongo.db, sym, doc, allow_live=False),
@@ -511,11 +511,25 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     ext = doc.get("ext_quote") or {}
     snapshot_val = doc.get("valuation") or {}
 
-    # --- Price & levels: bars win when available (keeps chart and numbers aligned)
+    # --- Price & levels: prefer fresher quote from market_snapshots (e.g. intraday full_sync),
+    #     while using daily bars for technical levels when available.
+    doc_as_of = str(doc.get("as_of_date") or "")[:10]
+    bars_as_of = bars[-1]["ts"].strftime("%Y-%m-%d") if bars else ""
+    quote_price = _num(quote.get("price"))
+
     if lvl is not None:
-        price = lvl.latest_close
-        prev_close = lvl.prev_close
-        change_pct = lvl.change_pct
+        if quote_price is not None and doc_as_of >= bars_as_of:
+            price = quote_price
+            prev_close = _num(quote.get("prev_close")) or lvl.prev_close
+            change_pct = _num(quote.get("change_pct"))
+            if change_pct is None:
+                change_pct = lvl.change_pct
+            as_of_date = doc.get("as_of_date") or bars_as_of
+        else:
+            price = lvl.latest_close
+            prev_close = lvl.prev_close
+            change_pct = lvl.change_pct
+            as_of_date = bars_as_of
         high_52w, low_52w = lvl.high_52w, lvl.low_52w
         drawdown_52w = lvl.drawdown_52w_pct
         ema20, ma50, ma200 = lvl.ema20, lvl.ma50, lvl.ma200
@@ -524,7 +538,6 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
         dist_ma200 = lvl.dist_ma200_pct
         vol_ratio = lvl.vol_ratio_5_20
         ret_1w, ret_1m, ret_3m = lvl.ret_1w_pct, lvl.ret_1m_pct, lvl.ret_3m_pct
-        as_of_date = bars[-1]["ts"].strftime("%Y-%m-%d") if bars else ""
     else:
         price = float(quote.get("price") or 0.0)
         prev_close = _num(quote.get("prev_close"))

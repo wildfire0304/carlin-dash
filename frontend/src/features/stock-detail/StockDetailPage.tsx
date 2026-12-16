@@ -7,7 +7,13 @@ import { useStockDetail } from "@/features/stock-detail/api";
 import { formatCap, pctBadgeClass, pctTextClass, signalBadgeClass } from "@/features/tools/cells";
 import { OptionFlowCard, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
-import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import {
+  formatPrice,
+  formatSignedPct,
+  formatTimestampInTz,
+  getUsMarketSession,
+  shouldShowExtSession,
+} from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
@@ -349,25 +355,46 @@ export function StockDetailPage() {
 
           <div className="flex items-end gap-6">
             <div className="text-right">
-              <div className="font-num text-[26px] leading-none font-bold">
-                ${formatPrice(data.price)}
-              </div>
-              <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-num font-medium ${pctBadgeClass(data.change_pct)}`}
-                >
-                  {formatSignedPct(data.change_pct)}
-                </span>
-                <span className="text-[10px] text-[var(--text-muted)]">今日</span>
-              </div>
-              {data.ext_price !== null && data.ext_price !== undefined && (
-                <div className="mt-1 text-[10px] font-num text-[var(--text-muted)]">
-                  {data.ext_session === "pre" ? "盘前" : "盘后"} ${formatPrice(data.ext_price)}{" "}
-                  <span className={pctTextClass(data.ext_change_pct)}>
-                    {formatSignedPct(data.ext_change_pct)}
-                  </span>
-                </div>
-              )}
+              {(() => {
+                const hasExt =
+                  data.ext_price !== null &&
+                  data.ext_price !== undefined &&
+                  shouldShowExtSession(data.ext_session);
+                const showCloseFallback = getUsMarketSession() !== "regular" && !hasExt;
+                return (
+                  <>
+                    {showCloseFallback ? (
+                      <span
+                        title="盘前/盘后暂无成交，显示最近收盘价"
+                        className="inline-block rounded-[var(--radius-pill)] px-2 py-0.5 bg-[var(--accent-warn-soft)] font-num text-[22px] leading-none font-bold text-[var(--accent-warn)]"
+                      >
+                        C{formatPrice(data.price)}
+                      </span>
+                    ) : (
+                      <div className="font-num text-[26px] leading-none font-bold">
+                        ${formatPrice(data.price)}
+                      </div>
+                    )}
+                    <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-num font-medium ${pctBadgeClass(data.change_pct)}`}
+                      >
+                        {formatSignedPct(data.change_pct)}
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)]">今日</span>
+                    </div>
+                    {hasExt && (
+                      <div className="mt-1 text-[10px] font-num text-[var(--text-muted)]">
+                        {data.ext_session === "pre" ? "盘前" : "盘后"} $
+                        {formatPrice(data.ext_price as number)}{" "}
+                        <span className={pctTextClass(data.ext_change_pct)}>
+                          {formatSignedPct(data.ext_change_pct)}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
             <div className="w-[150px] space-y-1.5">
               <div className="flex items-baseline justify-between text-[10px] font-num text-[var(--text-muted)]">

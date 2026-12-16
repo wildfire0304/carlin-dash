@@ -90,10 +90,10 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
       <div className="w-full max-w-sm rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 font-num text-[10px] tracking-wider text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
-            CARLIN DASH // TERMINAL v1
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            INVITE-ONLY · US EQUITIES
           </span>
-          <span>US EQUITIES</span>
+          <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-medium">REAL-TIME</span>
         </div>
 
         <div className="p-6">
@@ -104,7 +104,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                 Carlin Dash
               </h1>
               <p className="font-num text-[10px] tracking-wider text-[var(--text-muted)] mt-0.5">
-                EQUITY TERMINAL · INVITE-ONLY
+                EQUITY TERMINAL
               </p>
             </div>
           </div>
@@ -257,7 +257,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full h-9 rounded-lg bg-[#0F172A] text-white dark:bg-[#F8FAFC] dark:text-[#0F172A] text-xs font-medium hover:opacity-90 disabled:opacity-60 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full h-9 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-medium disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{mode === "login" ? "进入终端" : "注册并进入"}</span>

@@ -1,19 +1,25 @@
 import { useTriggerDashboardSync } from "@/features/dashboard/api";
+import { AiChainFlowStrip } from "@/features/sectors/AiChainInsights";
 import {
   type HeatmapMetric,
   SectorTreemap,
   type WeightMode,
 } from "@/features/sectors/SectorTreemap";
-import { type SectorDetail, useSectorsWorkspace } from "@/features/sectors/api";
+import {
+  type SectorConstituent,
+  type SectorDetail,
+  useSectorsWorkspace,
+} from "@/features/sectors/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { ArrowRight, ArrowUpDown, ChevronLeft, Layers, RefreshCw, Star } from "lucide-react";
+import { ArrowRight, ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
 type SortField =
   | "change_pct"
@@ -50,11 +56,16 @@ function regimePillClass(tag: string): string {
 
 export function SectorsPage() {
   const navigate = useNavigate();
+  const [, setSearchParams] = useSearchParams();
   const { colorScheme } = usePreferencesStore();
   const { symbols: watchlist, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useSectorsWorkspace();
   const syncMutation = useTriggerDashboardSync();
 
+  const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [
+    "ai_chain",
+    "themes",
+  ]);
   const [metric, setMetric] = useUrlParam<HeatmapMetric>("metric", "change_pct", [
     "change_pct",
     "ret_1w_pct",
@@ -66,9 +77,37 @@ export function SectorsPage() {
     "mcap",
     "equal",
   ]);
+  const [stageParam, setStageParam] = useUrlParam<string>("stage", "");
+  const activeAiStageKey = stageParam || null;
+  const setActiveAiStageKey = (next: string | null) => setStageParam(next ?? "");
   const [groupParam, setGroupParam] = useUrlParam<string>("group", "");
   const activeGroupKey = groupParam || null;
   const setActiveGroupKey = (next: string | null) => setGroupParam(next ?? "");
+  const selectAiStage = (nextStage: string | null) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (nextStage) p.set("stage", nextStage);
+        else p.delete("stage");
+        p.delete("group");
+        return p;
+      },
+      { replace: true },
+    );
+  };
+  const switchPerspective = (nextView: ViewPerspective) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (nextView === "ai_chain") p.delete("view");
+        else p.set("view", nextView);
+        p.delete("stage");
+        p.delete("group");
+        return p;
+      },
+      { replace: true },
+    );
+  };
   const [horizon, setHorizon] = useUrlParam<RotationHorizon>("horizon", "1m", ["1w", "1m", "3m"]);
   const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
     "change_pct",
@@ -78,9 +117,66 @@ export function SectorsPage() {
     "gross_margin_pct",
   ]);
 
+  const activeAiStage = useMemo(() => {
+    if (!data?.ai_chain?.length || !activeAiStageKey) return null;
+    return data.ai_chain.find((s) => s.key === activeAiStageKey) ?? null;
+  }, [data?.ai_chain, activeAiStageKey]);
+
+  // Build normalized SectorDetail[] fed into SectorTreemap based on current perspective
   const treemapGroups: SectorDetail[] = useMemo(() => {
-    return data?.sectors ?? [];
-  }, [data]);
+    if (!data) return [];
+    if (perspective === "themes") {
+      return data.sectors ?? [];
+    }
+    // AI Industry Chain: if a primary stage is selected, show its secondary subsectors;
+    // otherwise show all 8 primary stages (deduped constituents per stage).
+    const stages = data.ai_chain ?? [];
+    if (activeAiStage) {
+      return activeAiStage.subsectors.map((sub) => ({
+        key: sub.key,
+        name_cn: sub.name_cn,
+        name_en: sub.key,
+        stock_count: sub.stock_count,
+        avg_change_pct: sub.avg_change_pct,
+        avg_ret_1w_pct: sub.avg_ret_1w_pct,
+        avg_ret_1m_pct: sub.avg_ret_1m_pct,
+        avg_drawdown_52w_pct: sub.avg_drawdown_52w_pct,
+        constituents: sub.constituents,
+      }));
+    }
+    return stages.map((st) => {
+      const seen = new Map<string, SectorConstituent>();
+      for (const sub of st.subsectors) {
+        for (const c of sub.constituents) {
+          if (!seen.has(c.symbol)) seen.set(c.symbol, c);
+        }
+      }
+      const stageDenom =
+        st.total_market_cap > 0
+          ? st.total_market_cap
+          : Array.from(seen.values()).reduce((acc, c) => acc + (c.market_cap ?? 0), 0);
+      const deduped = Array.from(seen.values())
+        .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
+        .map((c) => ({
+          ...c,
+          cap_share_pct:
+            stageDenom > 0 && c.market_cap
+              ? Number(((c.market_cap / stageDenom) * 100).toFixed(1))
+              : c.cap_share_pct,
+        }));
+      return {
+        key: st.key,
+        name_cn: st.name_cn,
+        name_en: st.name_en,
+        stock_count: deduped.length,
+        avg_change_pct: st.avg_change_pct,
+        avg_ret_1w_pct: st.avg_ret_1w_pct,
+        avg_ret_1m_pct: st.avg_ret_1m_pct,
+        avg_drawdown_52w_pct: st.avg_drawdown_52w_pct,
+        constituents: deduped,
+      };
+    });
+  }, [data, perspective, activeAiStage]);
 
   const selectedDetailGroup = useMemo(() => {
     if (!treemapGroups.length) return null;
@@ -107,6 +203,11 @@ export function SectorsPage() {
   }, [data, horizon]);
 
   const handleTreemapSelect = (key: string | null) => {
+    if (perspective === "ai_chain" && !activeAiStage) {
+      // Drill down from 8 primary stages -> secondary subsectors of that stage
+      selectAiStage(key);
+      return;
+    }
     setActiveGroupKey(key);
   };
 
@@ -143,41 +244,89 @@ export function SectorsPage() {
       ? ["#1b7a52", "#2d936c", "#52b788", "#86efac", "#fca5a5", "#f07178", "#e53935", "#c62828"]
       : ["#c62828", "#e53935", "#f07178", "#fca5a5", "#86efac", "#52b788", "#2d936c", "#1b7a52"];
 
+  const totalSubsectors = (data.ai_chain ?? []).reduce((acc, s) => acc + s.subsector_count, 0);
+
   return (
     <div className="space-y-5">
-      {/* Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-[var(--accent-brand)]" strokeWidth={1.75} />
-          <span className="text-sm font-semibold text-[var(--text-primary)]">
-            12 核心主题赛道 · 热力图与轮动
-          </span>
-          <span className="text-[11px] font-num text-[var(--text-muted)]">
-            已覆盖 {data.total_universe_count} 只美股
-          </span>
+      {/* Sticky Perspective Switcher Bar (pins cleanly below h-14 top header on scroll) */}
+      <div className="sticky top-14 z-10 -mx-4 px-4 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ["ai_chain", `AI 产业链全景 (8×${totalSubsectors})`, Cpu],
+              ["themes", "12 核心主题赛道", Layers],
+            ] as const
+          ).map(([key, label, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => switchPerspective(key)}
+              className={`cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs transition-colors border ${
+                perspective === key
+                  ? "bg-[var(--accent-brand)]/15 border-[var(--accent-brand)]/40 text-[var(--accent-brand)] font-semibold"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
-        <Link
-          to="/chain"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-brand)] hover:border-[var(--border-strong)] transition-colors"
-        >
-          <span>前往产业链全景</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] font-num text-[var(--text-muted)]">
+            已覆盖 {data.total_universe_count} 只美股 · 点击任意板块展开全部细分标的
+          </span>
+          <Link
+            to="/chain"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-brand)] hover:border-[var(--border-strong)] transition-colors"
+          >
+            <span>产业链全景</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
+        </div>
       </div>
+
+      {/* AI Industry Chain 8-Stage Value Flow Strip (only in AI Chain view) */}
+      {perspective === "ai_chain" && (data.ai_chain?.length ?? 0) > 0 && (
+        <AiChainFlowStrip
+          stages={data.ai_chain ?? []}
+          activeStageKey={activeAiStageKey}
+          onSelectStage={selectAiStage}
+        />
+      )}
 
       {/* Heatmap Card */}
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {activeGroupKey && (
+            {(activeAiStageKey || activeGroupKey) && (
               <button
                 type="button"
-                onClick={() => setActiveGroupKey(null)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:brightness-110 cursor-pointer"
+                onClick={() => {
+                  if (activeGroupKey) {
+                    setActiveGroupKey(null);
+                  } else {
+                    setActiveAiStageKey(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:brightness-110"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>返回全景</span>
+                <span>
+                  {activeGroupKey && activeAiStage ? `返回 ${activeAiStage.name_cn}` : "返回全景"}
+                </span>
               </button>
+            )}
+
+            {activeAiStage && (
+              <span className="text-xs text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">{activeAiStage.name_cn}</strong>
+                <span className="hidden md:inline text-[var(--text-muted)]">
+                  {" "}
+                  · {activeAiStage.desc_cn}
+                </span>
+              </span>
             )}
 
             <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
@@ -252,7 +401,7 @@ export function SectorsPage() {
           activeSectorKey={activeGroupKey}
           onSelectSector={handleTreemapSelect}
           maxTilesPerGroup={8}
-          sectorTilesOnlyWhenPanoramic={true}
+          sectorTilesOnlyWhenPanoramic={perspective === "themes"}
         />
       </section>
 
@@ -296,7 +445,11 @@ export function SectorsPage() {
               <button
                 key={r.sector_key}
                 type="button"
-                onClick={() => setActiveGroupKey(r.sector_key)}
+                onClick={() => {
+                  setPerspective("themes");
+                  setActiveAiStageKey(null);
+                  setActiveGroupKey(r.sector_key);
+                }}
                 className="w-full text-left p-2 rounded-lg border border-transparent hover:bg-[var(--bg-hover)] transition-colors space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">

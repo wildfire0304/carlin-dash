@@ -1,4 +1,6 @@
 import { SupplyRelationsPanel } from "@/features/chain/SupplyRelationsPanel";
+import { TrackWheelChart } from "@/features/chain/TrackWheelChart";
+import { type FlowColumnItem, ValueChainFlow } from "@/features/chain/ValueChainFlow";
 import {
   type BenchmarkMetric,
   type ChainMember,
@@ -42,25 +44,30 @@ function formatCap(cap: number | null | undefined): string {
   return `$${cap.toFixed(0)}`;
 }
 
-function MetricPill({
+function MetricCard({
   title,
   metric,
 }: { title: string; metric: BenchmarkMetric | null | undefined }) {
   return (
-    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3 py-2 space-y-0.5">
-      <div className="text-[10px] text-[var(--text-muted)]">{title}</div>
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5 space-y-1">
+      <div className="text-[11px] font-medium text-[var(--text-muted)]">{title}</div>
       {metric ? (
         <>
-          <div className="text-sm font-semibold font-num text-[var(--text-primary)]">
+          <div className="text-lg font-bold font-num tracking-tight text-[var(--text-primary)]">
             {metric.value}
           </div>
-          <div className="text-[10px] text-[var(--text-muted)] truncate" title={metric.label_cn}>
-            {metric.source}
-            {metric.source_date ? ` · ${metric.source_date}` : ""}
+          {metric.label_cn && (
+            <div className="text-[11px] text-[var(--text-secondary)] leading-snug">
+              {metric.label_cn}
+            </div>
+          )}
+          <div className="text-[10px] text-[var(--text-muted)]">
+            来源：{metric.source}
+            {metric.source_date ? `（${metric.source_date}）` : ""}
           </div>
         </>
       ) : (
-        <div className="text-xs text-[var(--text-muted)]">暂无公开机构口径</div>
+        <div className="text-xs text-[var(--text-muted)] pt-1">暂无公开机构口径（留空不估算）</div>
       )}
     </div>
   );
@@ -91,7 +98,7 @@ function MembersTable({
               <th className="py-2 px-3 font-medium">标的</th>
               <th className="py-2 px-3 font-medium text-right">现价</th>
               <th className="py-2 px-3 font-medium text-right">日涨跌</th>
-              <th className="py-2 px-3 font-medium text-right">市值 / 占比</th>
+              <th className="py-2 px-3 font-medium w-44">市值 / 段内占比</th>
               <th className="py-2 px-3 font-medium text-right">毛利率</th>
               <th className="py-2 px-3 font-medium text-center">近30日</th>
               <th className="py-2 px-3 font-medium text-right">近1月</th>
@@ -109,6 +116,7 @@ function MembersTable({
               members.map((m) => {
                 const isWatched = watchlist.includes(m.symbol);
                 const isRelOpen = selectedRelSymbol === m.symbol;
+                const share = m.cap_share_pct ?? 0;
                 return (
                   <tr key={m.symbol} className="hover:bg-[var(--bg-hover)]/40 transition-colors">
                     <td className="py-2 px-3">
@@ -141,13 +149,23 @@ function MembersTable({
                         {formatSignedPct(m.change_pct)}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-right font-num">
-                      <div className="text-[var(--text-primary)]">{formatCap(m.market_cap)}</div>
-                      {m.cap_share_pct !== null && m.cap_share_pct !== undefined && (
-                        <div className="text-[10px] text-[var(--text-muted)]">
-                          {m.cap_share_pct.toFixed(1)}%
-                        </div>
-                      )}
+                    <td className="py-2 px-3 font-num">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-[var(--text-primary)]">
+                          {formatCap(m.market_cap)}
+                        </span>
+                        <span className="text-[var(--text-muted)]">
+                          {m.cap_share_pct !== null && m.cap_share_pct !== undefined
+                            ? `${m.cap_share_pct.toFixed(1)}%`
+                            : "—"}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent-brand)]/70"
+                          style={{ width: `${Math.min(100, Math.max(share > 0 ? 2 : 0, share))}%` }}
+                        />
+                      </div>
                     </td>
                     <td className="py-2 px-3 text-right font-num text-[var(--text-secondary)]">
                       {m.gross_margin_pct !== null && m.gross_margin_pct !== undefined
@@ -253,13 +271,48 @@ export function ChainPage() {
       ? (activeStage.subsectors.find((s) => s.key === subParam) ?? null)
       : null;
 
-  const activeTrack = tracks.find((t) => t.key === trackParam) ?? tracks[0] ?? null;
+  const activeTrack = trackParam ? (tracks.find((t) => t.key === trackParam) ?? null) : null;
   const activeSubtrack =
     subtrackParam && activeTrack
       ? (activeTrack.subtracks.find((s) => s.key === subtrackParam) ?? null)
       : null;
 
   const activePhotonicsSeg = photonics.find((s) => s.key === segParam) ?? photonics[0] ?? null;
+
+  const aiFlowItems: FlowColumnItem[] = useMemo(
+    () =>
+      stages.map((st, idx) => {
+        const firstTamSub = st.subsectors.find((s) => s.tam);
+        return {
+          key: st.key,
+          stepLabel: `L${idx + 1} · ${st.subsectors.length} 细分`,
+          title: st.name_cn,
+          heroValue: formatCap(st.total_market_cap),
+          heroCaption: firstTamSub?.tam
+            ? `${firstTamSub.name_cn} TAM ${firstTamSub.tam.value}`
+            : `覆盖 ${st.stock_count} 只核心美股`,
+          growthText: `日均 ${formatSignedPct(st.avg_change_pct)}`,
+          growthPositive: (st.avg_change_pct ?? 0) >= 0,
+          metaText: st.leader_symbol ? `龙头 ${st.leader_symbol}` : `${st.stock_count} 只标的`,
+        };
+      }),
+    [stages],
+  );
+
+  const photonicsFlowItems: FlowColumnItem[] = useMemo(
+    () =>
+      photonics.map((seg, idx) => ({
+        key: seg.key,
+        stepLabel: `0${idx + 1}`,
+        title: seg.name_cn,
+        heroValue: seg.tam ? seg.tam.value : "暂无口径",
+        heroCaption: seg.tam ? seg.tam.label_cn : "尚无公开机构统计",
+        growthText: seg.growth ? `${seg.growth.value} · ${seg.growth.label_cn}` : null,
+        growthPositive: true,
+        metaText: `${seg.stock_count} 家 · 日均 ${formatSignedPct(seg.avg_change_pct)}`,
+      })),
+    [photonics],
+  );
 
   const aiDisplayMembers = useMemo(() => {
     if (!activeStage) return [];
@@ -274,7 +327,15 @@ export function ChainPage() {
         }
       }
     }
-    return all.sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0));
+    const sorted = all.sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0));
+    const total = sorted.reduce((acc, m) => acc + (m.market_cap ?? 0), 0);
+    return sorted.map((m) => ({
+      ...m,
+      cap_share_pct:
+        total > 0 && m.market_cap
+          ? Number(((m.market_cap / total) * 100).toFixed(1))
+          : m.cap_share_pct,
+    }));
   }, [activeStage, activeSub]);
 
   const trackDisplayMembers = useMemo(() => {
@@ -290,18 +351,22 @@ export function ChainPage() {
         }
       }
     }
-    return all.sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0));
+    const sorted = all.sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0));
+    const total = sorted.reduce((acc, m) => acc + (m.market_cap ?? 0), 0);
+    return sorted.map((m) => ({
+      ...m,
+      cap_share_pct:
+        total > 0 && m.market_cap
+          ? Number(((m.market_cap / total) * 100).toFixed(1))
+          : m.cap_share_pct,
+    }));
   }, [activeTrack, activeSubtrack]);
 
   if (isLoading) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-80 rounded-lg" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={`chain-sk-${i.toString()}`} className="h-24 rounded-xl" />
-          ))}
-        </div>
+        <Skeleton className="h-56 w-full rounded-xl" />
         <Skeleton className="h-80 w-full rounded-xl" />
       </div>
     );
@@ -330,11 +395,11 @@ export function ChainPage() {
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>返回{view === "tracks" ? "14 核心赛道总图" : "AI 产业链全景"}</span>
+              <span>返回{view === "tracks" ? "14 赛道圆盘总图" : "AI 产业链全景"}</span>
             </button>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
               <Microscope className="w-4 h-4 text-[var(--accent-brand)]" />
-              <span>专题拆解 · 光子学与光互连 8 段价值链</span>
+              <span>专题拆解 · 光子学价值链（光互连放大 · 8 段）</span>
             </div>
           </div>
           <span className="text-[11px] text-[var(--text-muted)]">
@@ -366,74 +431,57 @@ export function ChainPage() {
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>14 核心赛道总图</span>
+              <span>14 赛道圆盘总图</span>
             </button>
           </div>
           <p className="text-[11px] text-[var(--text-muted)]">
             {view === "ai"
-              ? "上游供给（左）→ 算力基础设施 → 模型与软件应用（右）· 结合机构 TAM 与 84 家产业关联图谱"
-              : "剔除杂项池，按本站实时市值动态计算各赛道 Top 1 / Top 2 龙头"}
+              ? "货物流向（左 → 右）· 订单资金流向（右 → 左）· 结合机构 TAM 与 84 家双向关联图谱"
+              : "点击圆盘扇区展开子赛道分布与成分股，点击圆心返回 14 赛道龙头总览"}
           </p>
         </section>
       )}
 
-      {/* VIEW A: Photonics 8-Segment Deep Dive */}
+      {/* VIEW A: Photonics 8-Segment Horizontal Arrow Value Chain */}
       {isPhotonicsZoom && activePhotonicsSeg && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-            {photonics.map((seg, idx) => {
-              const active = seg.key === activePhotonicsSeg.key;
-              return (
-                <button
-                  key={seg.key}
-                  type="button"
-                  onClick={() => updateParams({ seg: seg.key })}
-                  className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
-                    active
-                      ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/6"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-num text-[var(--text-muted)]">
-                      0{idx + 1}
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-num font-medium ${pctBadgeClass(seg.avg_change_pct)}`}
-                    >
-                      {formatSignedPct(seg.avg_change_pct)}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-xs font-semibold text-[var(--text-primary)] truncate">
-                    {seg.name_cn}
-                  </div>
-                  <div className="mt-1 flex items-center justify-between text-[10px] font-num text-[var(--text-muted)]">
-                    <span>{seg.stock_count} 家</span>
-                    <span>{seg.tam ? `TAM ${seg.tam.value}` : "—"}</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <ValueChainFlow
+            items={photonicsFlowItems}
+            activeKey={activePhotonicsSeg.key}
+            onSelect={(key) => updateParams({ seg: key })}
+          />
 
           <SurfaceCard className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1 max-w-3xl">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                    {activePhotonicsSeg.name_cn}
-                  </h2>
-                  <span className="text-xs text-[var(--text-muted)]">
-                    {activePhotonicsSeg.name_en}
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  {activePhotonicsSeg.name_cn}
+                </h2>
+                <span className="text-xs text-[var(--text-muted)]">
+                  {activePhotonicsSeg.name_en}
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                {activePhotonicsSeg.summary_cn}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <MetricCard title="市场规模 (TAM)" metric={activePhotonicsSeg.tam} />
+              <MetricCard title="机构增速预期" metric={activePhotonicsSeg.growth} />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5 space-y-1">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                  段内覆盖与总市值
+                </div>
+                <div className="text-lg font-bold font-num tracking-tight text-[var(--text-primary)]">
+                  {formatCap(activePhotonicsSeg.total_market_cap)}
+                </div>
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  {activePhotonicsSeg.stock_count} 家标的 · 日均{" "}
+                  <span className={pctTextClass(activePhotonicsSeg.avg_change_pct)}>
+                    {formatSignedPct(activePhotonicsSeg.avg_change_pct)}
                   </span>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  {activePhotonicsSeg.summary_cn}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 shrink-0 min-w-[260px]">
-                <MetricPill title="市场规模 (TAM)" metric={activePhotonicsSeg.tam} />
-                <MetricPill title="机构增速预期" metric={activePhotonicsSeg.growth} />
               </div>
             </div>
 
@@ -447,46 +495,14 @@ export function ChainPage() {
         </div>
       )}
 
-      {/* VIEW 1: AI 8-Layer Value Chain */}
+      {/* VIEW 1: AI 8-Layer Horizontal Arrow Value Chain */}
       {!isPhotonicsZoom && view === "ai" && activeStage && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-            {stages.map((st, idx) => {
-              const active = st.key === activeStage.key;
-              return (
-                <button
-                  key={st.key}
-                  type="button"
-                  onClick={() => updateParams({ stage: st.key, sub: null })}
-                  className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
-                    active
-                      ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/6"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-num text-[var(--text-muted)]">
-                      L{idx + 1} · {st.subsectors.length} 环节
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-num font-medium ${pctBadgeClass(st.avg_change_pct)}`}
-                    >
-                      {formatSignedPct(st.avg_change_pct)}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-xs font-semibold text-[var(--text-primary)] truncate">
-                    {st.name_cn}
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[10px] font-num text-[var(--text-muted)]">
-                    <span>{st.stock_count} 只标的</span>
-                    {st.leader_symbol && (
-                      <span className="truncate max-w-[120px]">龙头 {st.leader_symbol}</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <ValueChainFlow
+            items={aiFlowItems}
+            activeKey={activeStage.key}
+            onSelect={(key) => updateParams({ stage: key, sub: null })}
+          />
 
           <SurfaceCard className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -497,7 +513,7 @@ export function ChainPage() {
                   </h2>
                   <Badge tone="neutral">{activeStage.stock_count} 只标的</Badge>
                   <span className="text-xs font-num text-[var(--text-muted)]">
-                    总市值 {formatCap(activeStage.total_market_cap)}
+                    合计市值 {formatCap(activeStage.total_market_cap)}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -551,12 +567,12 @@ export function ChainPage() {
               })}
             </div>
 
-            {/* Subsector Institutional TAM / Growth Strip */}
+            {/* 3-Column Institutional TAM / Growth / Margin Cards */}
             {activeSub && (activeSub.tam || activeSub.growth || activeSub.margin) && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <MetricPill title="细分市场规模 (TAM)" metric={activeSub.tam} />
-                <MetricPill title="行业增速口径" metric={activeSub.growth} />
-                <MetricPill title="龙头毛利率参考" metric={activeSub.margin} />
+                <MetricCard title="细分市场规模 (TAM)" metric={activeSub.tam} />
+                <MetricCard title="行业增速口径" metric={activeSub.growth} />
+                <MetricCard title="龙头毛利率参考" metric={activeSub.margin} />
               </div>
             )}
 
@@ -570,126 +586,185 @@ export function ChainPage() {
         </div>
       )}
 
-      {/* VIEW 2: 14 Core Tracks Directory */}
-      {!isPhotonicsZoom && view === "tracks" && activeTrack && (
+      {/* VIEW 2: 14 Core Tracks Donut Wheel + Subtrack Distribution */}
+      {!isPhotonicsZoom && view === "tracks" && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
-            {tracks.map((tr) => {
-              const active = tr.key === activeTrack.key;
-              return (
-                <button
-                  key={tr.key}
-                  type="button"
-                  onClick={() => updateParams({ track: tr.key, subtrack: null })}
-                  className={`text-left rounded-xl border p-3 transition-colors cursor-pointer flex flex-col justify-between gap-1.5 ${
-                    active
-                      ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/6"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-1.5">
-                    <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                      {tr.name_cn}
-                    </div>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-num font-medium shrink-0 ${pctBadgeClass(tr.avg_change_pct)}`}
-                    >
-                      {formatSignedPct(tr.avg_change_pct)}
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-num text-[var(--text-secondary)] truncate">
-                    {tr.leader_symbol
-                      ? `龙头 ${tr.leader_symbol} ${formatCap(tr.leader_market_cap)}`
-                      : "—"}
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-num text-[var(--text-muted)]">
-                    <span>
-                      {tr.stock_count} 家 · {tr.subtracks.length} 子赛道
-                    </span>
-                    {tr.has_photonics_zoom && (
-                      <span className="text-[var(--accent-brand)]">含光链</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <SurfaceCard className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1 max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                    {activeTrack.name_cn}
-                  </h2>
-                  <Badge tone="neutral">{activeTrack.stock_count} 家覆盖</Badge>
-                  {activeTrack.leader_symbol && (
-                    <span className="text-xs font-num text-[var(--text-muted)]">
-                      Top 1: {activeTrack.leader_symbol} ({formatCap(activeTrack.leader_market_cap)}
-                      )
-                      {activeTrack.runner_up_symbol
-                        ? ` · Top 2: ${activeTrack.runner_up_symbol} (${formatCap(activeTrack.runner_up_market_cap)})`
-                        : ""}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  {activeTrack.summary_cn}
-                </p>
-              </div>
-
-              {activeTrack.has_photonics_zoom && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => updateParams({ zoom: "photonics", seg: "laser-chips" })}
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
-                  <span>深入拆解：光子学 8 段价值链</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => updateParams({ subtrack: null })}
-                className={`px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${
-                  !activeSubtrack
-                    ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
-                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                }`}
-              >
-                全部子赛道（{activeTrack.stock_count}）
-              </button>
-              {activeTrack.subtracks.map((sub) => {
-                const isSelected = activeSubtrack?.key === sub.key;
-                return (
-                  <button
-                    key={sub.key}
-                    type="button"
-                    onClick={() => updateParams({ subtrack: sub.key })}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${
-                      isSelected
-                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
-                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                    }`}
-                  >
-                    <span>{sub.name_cn}</span>
-                    <span className="font-num text-[10px] opacity-75">{sub.stock_count}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <MembersTable
-              members={trackDisplayMembers}
-              relationsMap={relationsMap}
-              selectedRelSymbol={selectedRelSymbol}
-              onSelectRelSymbol={setSelectedRelSymbol}
+          <SurfaceCard className="space-y-2">
+            <TrackWheelChart
+              tracks={tracks}
+              activeTrackKey={activeTrack?.key ?? null}
+              onSelectTrack={(key) => updateParams({ track: key, subtrack: null })}
             />
           </SurfaceCard>
+
+          {activeTrack ? (
+            <SurfaceCard className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1 max-w-3xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                      {activeTrack.name_cn}
+                    </h2>
+                    <Badge tone="neutral">{activeTrack.stock_count} 家覆盖</Badge>
+                    {activeTrack.leader_symbol && (
+                      <span className="text-xs font-num text-[var(--text-muted)]">
+                        龙头 Top 1: {activeTrack.leader_symbol} (
+                        {formatCap(activeTrack.leader_market_cap)})
+                        {activeTrack.runner_up_symbol
+                          ? ` · Top 2: ${activeTrack.runner_up_symbol} (${formatCap(activeTrack.runner_up_market_cap)})`
+                          : ""}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                    {activeTrack.summary_cn}
+                  </p>
+                </div>
+
+                {activeTrack.has_photonics_zoom && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => updateParams({ zoom: "photonics", seg: "laser-chips" })}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
+                    <span>深入拆解：光子学 8 段价值链</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                )}
+              </div>
+
+              {/* Subtrack Visual Distribution Bars */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {activeTrack.subtracks.map((sub) => {
+                  const isSelected = activeSubtrack?.key === sub.key;
+                  const pct =
+                    activeTrack.stock_count > 0
+                      ? Math.round((sub.stock_count / activeTrack.stock_count) * 100)
+                      : 0;
+                  return (
+                    <button
+                      key={sub.key}
+                      type="button"
+                      onClick={() => updateParams({ subtrack: isSelected ? null : sub.key })}
+                      className={`text-left rounded-lg border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
+                        isSelected
+                          ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/8"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 hover:border-[var(--border-strong)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[var(--text-primary)] truncate">
+                          {sub.name_cn}
+                        </span>
+                        <span
+                          className={`font-num text-[11px] font-medium shrink-0 ${pctTextClass(sub.avg_change_pct)}`}
+                        >
+                          {formatSignedPct(sub.avg_change_pct)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[var(--accent-brand)]"
+                            style={{ width: `${Math.max(4, pct)}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-num text-[var(--text-muted)] shrink-0">
+                          {sub.stock_count} 家 ({pct}%)
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <MembersTable
+                members={trackDisplayMembers}
+                relationsMap={relationsMap}
+                selectedRelSymbol={selectedRelSymbol}
+                onSelectRelSymbol={setSelectedRelSymbol}
+              />
+            </SurfaceCard>
+          ) : (
+            /* Overview Leaders Table when no single track is selected */
+            <SurfaceCard className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  14 核心赛道动态龙头榜
+                </h2>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  按本站实时市值排序 · 点击任意赛道下钻
+                </span>
+              </div>
+              <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[var(--bg-canvas)]/70 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                    <tr>
+                      <th className="py-2 px-3 font-medium">赛道</th>
+                      <th className="py-2 px-3 font-medium">龙头 (Top 1)</th>
+                      <th className="py-2 px-3 font-medium">第二名 (Top 2)</th>
+                      <th className="py-2 px-3 font-medium text-right">覆盖家数</th>
+                      <th className="py-2 px-3 font-medium text-right">赛道均涨跌</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {tracks.map((tr) => (
+                      <tr
+                        key={tr.key}
+                        onClick={() => updateParams({ track: tr.key, subtrack: null })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            updateParams({ track: tr.key, subtrack: null });
+                          }
+                        }}
+                        className="hover:bg-[var(--bg-hover)]/50 transition-colors cursor-pointer"
+                      >
+                        <td className="py-2 px-3 font-medium text-[var(--text-primary)]">
+                          <div className="flex items-center gap-1.5">
+                            <span>{tr.name_cn}</span>
+                            {tr.has_photonics_zoom && <Badge tone="brand">含光链</Badge>}
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 font-num">
+                          {tr.leader_symbol ? (
+                            <span>
+                              <strong className="text-[var(--text-primary)]">
+                                {tr.leader_symbol}
+                              </strong>{" "}
+                              <span className="text-[var(--text-secondary)]">
+                                {tr.leader_name_cn}
+                              </span>{" "}
+                              <span className="text-[var(--text-muted)]">
+                                {formatCap(tr.leader_market_cap)}
+                              </span>
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="py-2 px-3 font-num text-[var(--text-secondary)]">
+                          {tr.runner_up_symbol
+                            ? `${tr.runner_up_symbol} ${tr.runner_up_name_cn} (${formatCap(tr.runner_up_market_cap)})`
+                            : "—"}
+                        </td>
+                        <td className="py-2 px-3 text-right font-num text-[var(--text-secondary)]">
+                          {tr.stock_count}
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          <span
+                            className={`inline-block px-1.5 py-0.5 rounded text-[11px] font-num font-medium ${pctBadgeClass(tr.avg_change_pct)}`}
+                          >
+                            {formatSignedPct(tr.avg_change_pct)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </SurfaceCard>
+          )}
         </div>
       )}
     </div>

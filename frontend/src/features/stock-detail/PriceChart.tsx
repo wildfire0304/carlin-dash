@@ -148,7 +148,6 @@ export function PriceChart({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const clipId = useId();
   const arrowMarkerId = useId();
-  const arrowSelMarkerId = useId();
 
   const symbolKey = symbol.trim().toUpperCase();
   const scope = isIntraday ? "intraday" : "daily";
@@ -437,7 +436,7 @@ export function PriceChart({
 
     if (tool === "hline") {
       addDrawing(symbolKey, { id, kind: "hline", price });
-      setSelectedId(id);
+      setSelectedId(null);
       setTool("pointer");
       return;
     }
@@ -453,7 +452,7 @@ export function PriceChart({
         price: dir === "up" ? bar.l : bar.h,
         dir,
       });
-      setSelectedId(id);
+      setSelectedId(null);
       setTool("pointer");
       return;
     }
@@ -471,7 +470,7 @@ export function PriceChart({
       p2: anchor,
     });
     setDraftP1(null);
-    setSelectedId(id);
+    setSelectedId(null);
     setTool("pointer");
   };
 
@@ -653,17 +652,6 @@ export function PriceChart({
               >
                 <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={INK_STROKE} fillOpacity={0.78} />
               </marker>
-              <marker
-                id={arrowSelMarkerId}
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-warn)" />
-              </marker>
             </defs>
             {/* Horizontal grid + right-hand price axis */}
             {geo.ticks.map((t) => (
@@ -781,8 +769,8 @@ export function PriceChart({
             <g clipPath={`url(#${clipId})`}>
               {visibleDrawings.map((d: ChartDrawing) => {
                 const isSel = d.id === selectedId;
-                const stroke = isSel ? "var(--accent-warn)" : INK_STROKE;
-                const strokeOpacity = isSel ? 0.95 : 0.72;
+                const stroke = INK_STROKE;
+                const strokeOpacity = isSel ? 0.92 : 0.72;
                 if (d.kind === "hline") {
                   const y = geo.yOf(d.price);
                   return (
@@ -821,8 +809,8 @@ export function PriceChart({
                   const ax = xForAnchor(d.t);
                   if (ax === null) return null;
                   const anchorY = geo.yOf(d.price);
-                  const tipY = d.dir === "up" ? anchorY + 4 : anchorY - 4;
-                  const tailY = d.dir === "up" ? tipY + 18 : tipY - 18;
+                  const tipY = d.dir === "up" ? anchorY + 10 : anchorY - 10;
+                  const tailY = d.dir === "up" ? tipY + 16 : tipY - 16;
                   return (
                     <g
                       key={d.id}
@@ -848,7 +836,7 @@ export function PriceChart({
                         stroke={stroke}
                         strokeOpacity={strokeOpacity}
                         strokeWidth={isSel ? 2.2 : 1.6}
-                        markerEnd={`url(#${isSel ? arrowSelMarkerId : arrowMarkerId})`}
+                        markerEnd={`url(#${arrowMarkerId})`}
                       />
                     </g>
                   );
@@ -878,10 +866,8 @@ export function PriceChart({
                         y2={y2}
                         stroke={stroke}
                         strokeOpacity={strokeOpacity}
-                        strokeWidth={isSel ? 2 : 1.5}
+                        strokeWidth={isSel ? 2.2 : 1.5}
                       />
-                      <circle cx={x1} cy={y1} r={2.5} fill={stroke} fillOpacity={strokeOpacity} />
-                      <circle cx={x2} cy={y2} r={2.5} fill={stroke} fillOpacity={strokeOpacity} />
                     </g>
                   );
                 }
@@ -954,8 +940,8 @@ export function PriceChart({
                   const ax = geo.xOf(hover.i);
                   const midY = (geo.yOf(b.h) + geo.yOf(b.l)) / 2;
                   const dir = hover.y >= midY ? "up" : "down";
-                  const tipY = dir === "up" ? geo.yOf(b.l) + 4 : geo.yOf(b.h) - 4;
-                  const tailY = dir === "up" ? tipY + 18 : tipY - 18;
+                  const tipY = dir === "up" ? geo.yOf(b.l) + 10 : geo.yOf(b.h) - 10;
+                  const tailY = dir === "up" ? tipY + 16 : tipY - 16;
                   return (
                     <line
                       x1={ax}
@@ -1035,8 +1021,8 @@ export function PriceChart({
                   y={y + 3}
                   fontSize={9}
                   fontWeight={600}
-                  fill={isSel ? "var(--accent-warn)" : INK_STROKE}
-                  fillOpacity={isSel ? 0.95 : 0.72}
+                  fill={INK_STROKE}
+                  fillOpacity={isSel ? 0.92 : 0.72}
                 >
                   {fmtPrice(d.price)}
                 </text>

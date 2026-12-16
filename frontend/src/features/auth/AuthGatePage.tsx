@@ -71,12 +71,12 @@ function HeroCandles() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] overflow-hidden"
       style={{
         maskImage:
-          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 40%, rgba(0,0,0,0.9) 100%)",
+          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 42%, rgba(0,0,0,0.9) 100%)",
         WebkitMaskImage:
-          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 40%, rgba(0,0,0,0.9) 100%)",
+          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 42%, rgba(0,0,0,0.9) 100%)",
       }}
     >
       <div className="login-candle-track flex h-full w-[200%]">
@@ -91,23 +91,23 @@ const inputCls =
   "h-9 w-full rounded-md border border-white/10 bg-black/35 pl-8 pr-3 text-[13px] text-slate-100 placeholder:text-slate-600 outline-none transition-all duration-200 focus:border-sky-400/60 focus:bg-black/45 focus:ring-2 focus:ring-sky-400/10";
 
 const labelCls =
-  "mb-1.5 block font-num text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500";
+  "mb-1.5 block font-num text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500";
 
 const FEATURES: Array<{ index: string; title: string; desc: string }> = [
   {
     index: "01",
-    title: "盘面与情绪",
-    desc: "SPX / NDX / VIX、四因子情绪、赛道回撤与轮动一屏收口。",
+    title: "MARKET PULSE",
+    desc: "Indices, VIX term structure, four-factor sentiment and sector rotation in one glance.",
   },
   {
     index: "02",
-    title: "产业链与标的",
-    desc: "15 条主题赛道、AI 产业链映射、全池点位与多因子筛选。",
+    title: "SUPPLY CHAIN",
+    desc: "15 thematic tracks, AI value-chain mapping and a 570-stock screening universe.",
   },
   {
     index: "03",
-    title: "去噪快讯",
-    desc: "实时快讯、SEC 8-K、期权异动与大V推文按多空语义聚合。",
+    title: "SIGNAL FEED",
+    desc: "Real-time wire, SEC 8-K filings, options flow and de-noised social signals.",
   },
 ];
 
@@ -121,12 +121,11 @@ const TAPE_ITEMS = [
   "WTI",
   "GOLD",
   "BTC",
-  "主题赛道 15",
-  "AI 产业链 144",
+  "AI SUPPLY CHAIN",
   "SEC 8-K",
-  "期权异动",
-  "四因子情绪",
-  "财报日历",
+  "OPTIONS FLOW",
+  "EARNINGS CALENDAR",
+  "SECTOR ROTATION",
 ];
 
 export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
@@ -160,7 +159,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
 
     if (mode === "login") {
       if (!account.trim() || !password) {
-        setLocalError("请输入账号和密码");
+        setLocalError("Enter your username and password");
         return;
       }
       try {
@@ -173,19 +172,19 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
 
     const cleanUser = username.trim();
     if (cleanUser.length < 2) {
-      setLocalError("用户名至少需要 2 个字符");
+      setLocalError("Username needs at least 2 characters");
       return;
     }
     if (password.length < 6) {
-      setLocalError("密码长度至少为 6 位");
+      setLocalError("Password needs at least 6 characters");
       return;
     }
     if (password !== confirmPassword) {
-      setLocalError("两次输入的密码不一致");
+      setLocalError("Passwords do not match");
       return;
     }
     if (!needsBootstrap && !inviteCode.trim()) {
-      setLocalError("本站为邀请制，请输入邀请码");
+      setLocalError("An invite code is required");
       return;
     }
 
@@ -212,12 +211,17 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
     "--spotlight": "rgba(125,211,252,0.6)",
   } as CSSProperties;
 
+  const outlineStyle = {
+    WebkitTextStroke: "1.5px rgba(148,163,184,0.5)",
+    color: "transparent",
+  } as CSSProperties;
+
   return (
     <div
       className="relative flex min-h-dvh flex-col overflow-hidden bg-[#05070c] text-slate-100"
       style={{
         backgroundImage:
-          "radial-gradient(52% 46% at 12% 0%, rgba(37,99,235,0.20), transparent 72%), radial-gradient(42% 40% at 92% 88%, rgba(16,185,129,0.11), transparent 72%)",
+          "radial-gradient(56% 52% at 8% 0%, rgba(37,99,235,0.24), transparent 72%), radial-gradient(42% 40% at 94% 88%, rgba(16,185,129,0.10), transparent 72%)",
       }}
     >
       {/* Coordinate grid */}
@@ -228,13 +232,31 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
           backgroundImage:
             "linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)",
           backgroundSize: "48px 48px",
-          maskImage: "radial-gradient(90% 80% at 40% 40%, #000 30%, transparent 100%)",
-          WebkitMaskImage: "radial-gradient(90% 80% at 40% 40%, #000 30%, transparent 100%)",
+          maskImage: "radial-gradient(92% 82% at 36% 38%, #000 28%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(92% 82% at 36% 38%, #000 28%, transparent 100%)",
         }}
       />
 
       {/* Drifting K-line backdrop */}
       <HeroCandles />
+
+      {/* Left scrim keeps the brand copy crisp over the candle band */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] hidden lg:block"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(5,7,12,0.94) 0%, rgba(5,7,12,0.86) 36%, rgba(5,7,12,0.4) 54%, rgba(5,7,12,0) 70%)",
+        }}
+      />
+
+      {/* Oversized ghost monogram behind the brand stage */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-24 z-[2] hidden opacity-[0.05] lg:block"
+      >
+        <BrandLogo size={560} />
+      </div>
 
       {/* Top bar */}
       <header className="relative z-10 flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-6 lg:px-10">
@@ -258,29 +280,48 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
       </header>
 
       {/* Main */}
-      <main className="relative z-10 mx-auto grid w-full max-w-[1240px] flex-1 items-center gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:px-10 lg:py-14">
-        {/* Left editorial column */}
+      <main className="relative z-10 mx-auto grid w-full max-w-[1280px] flex-1 items-center gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16 lg:px-10 lg:py-12">
+        {/* Left: oversized brand stage */}
         <section className="hidden flex-col lg:flex">
-          <div className="font-num text-[11px] tracking-[0.28em] text-sky-400/80">
+          <div className="font-num text-[11px] tracking-[0.3em] text-sky-400/80">
             US EQUITIES · INTRADAY INTELLIGENCE
           </div>
-          <h1 className="mt-5 text-[46px] font-semibold leading-[1.06] tracking-[-0.035em] text-white xl:text-[58px]">
-            把盘前决策
-            <br />
-            <span className="text-slate-400">压缩到一屏。</span>
-          </h1>
-          <p className="mt-6 max-w-[460px] text-[14px] leading-relaxed text-slate-400">
-            行情、产业链、情绪因子与去噪快讯，收进同一块屏幕。为认真看盘的人准备的美股研究终端。
+
+          <div className="mt-6 flex items-center gap-5">
+            <div
+              className="rounded-[18px] shadow-[0_24px_60px_-20px_rgba(29,78,216,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]"
+              style={{ lineHeight: 0 }}
+            >
+              <BrandLogo size={84} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] text-white xl:text-[92px]">
+                Carlin
+              </div>
+              <div
+                className="text-[76px] font-semibold leading-[0.88] tracking-[-0.055em] xl:text-[92px]"
+                style={outlineStyle}
+              >
+                Dash
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-7 max-w-[480px] text-[14px] leading-relaxed text-slate-400">
+            A single-screen research terminal for US equities — price action, supply chain,
+            sentiment and signal, built for people who actually watch the tape.
           </p>
 
-          <div className="mt-10 max-w-[520px] border-t border-white/[0.07]">
+          <div className="mt-9 max-w-[560px] border-t border-white/[0.07]">
             {FEATURES.map((f) => (
               <div
                 key={f.index}
-                className="grid grid-cols-[44px_112px_minmax(0,1fr)] items-baseline gap-4 border-b border-white/[0.07] py-4"
+                className="grid grid-cols-[44px_140px_minmax(0,1fr)] items-baseline gap-4 border-b border-white/[0.07] py-4"
               >
                 <span className="font-num text-[11px] text-sky-400/70">{f.index}</span>
-                <span className="text-[13px] font-medium text-slate-100">{f.title}</span>
+                <span className="font-num text-[11px] tracking-[0.14em] text-slate-100">
+                  {f.title}
+                </span>
                 <span className="text-xs leading-relaxed text-slate-500">{f.desc}</span>
               </div>
             ))}
@@ -288,14 +329,14 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
         </section>
 
         {/* Right: login card */}
-        <section className="mx-auto w-full max-w-[400px] lg:mx-0">
-          <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <BrandLogo size={30} />
+        <section className="mx-auto w-full max-w-[380px] lg:mx-0">
+          <div className="mb-6 flex items-center gap-3 lg:hidden">
+            <BrandLogo size={40} />
             <div>
-              <div className="text-[15px] font-semibold leading-tight tracking-tight text-white">
+              <div className="text-[20px] font-semibold leading-none tracking-tight text-white">
                 Carlin Dash
               </div>
-              <div className="font-num text-[10px] tracking-[0.2em] text-slate-500">
+              <div className="mt-1 font-num text-[10px] tracking-[0.2em] text-slate-500">
                 EQUITY TERMINAL
               </div>
             </div>
@@ -311,9 +352,9 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
             />
 
-            <div className="mb-5 flex items-center justify-between font-num text-[10px] tracking-[0.16em] text-slate-500">
+            <div className="mb-5 flex items-center justify-between font-num text-[10px] tracking-[0.18em] text-slate-500">
               <span>MEMBER ACCESS</span>
-              <span className="text-sky-400/80">邀请制</span>
+              <span className="text-sky-400/80">INVITE ONLY</span>
             </div>
 
             <div className="relative mb-5 grid grid-cols-2 rounded-md border border-white/10 bg-black/35 p-0.5">
@@ -326,20 +367,20 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               <button
                 type="button"
                 onClick={() => switchMode("login")}
-                className={`relative z-10 h-8 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                className={`relative z-10 h-8 rounded-[4px] font-num text-[11px] font-medium tracking-[0.12em] transition-colors cursor-pointer ${
                   mode === "login" ? "text-white" : "text-slate-500 hover:text-slate-300"
                 }`}
               >
-                登录
+                SIGN IN
               </button>
               <button
                 type="button"
                 onClick={() => switchMode("register")}
-                className={`relative z-10 h-8 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                className={`relative z-10 h-8 rounded-[4px] font-num text-[11px] font-medium tracking-[0.12em] transition-colors cursor-pointer ${
                   mode === "register" ? "text-white" : "text-slate-500 hover:text-slate-300"
                 }`}
               >
-                邀请码注册
+                INVITE CODE
               </button>
             </div>
 
@@ -347,7 +388,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               {mode === "login" ? (
                 <div>
                   <label htmlFor={`${uid}-account`} className={labelCls}>
-                    用户名或邮箱
+                    Username or Email
                   </label>
                   <div className="relative">
                     <User className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -357,7 +398,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                       autoComplete="username"
                       value={account}
                       onChange={(e) => setAccount(e.target.value)}
-                      placeholder="输入用户名..."
+                      placeholder="Enter username"
                       className={inputCls}
                     />
                   </div>
@@ -365,7 +406,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               ) : (
                 <div>
                   <label htmlFor={`${uid}-username`} className={labelCls}>
-                    用户名
+                    Username
                   </label>
                   <div className="relative">
                     <User className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -375,7 +416,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                       autoComplete="username"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="2-32 位字母/数字/中文"
+                      placeholder="2–32 characters"
                       className={inputCls}
                     />
                   </div>
@@ -384,7 +425,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
 
               <div>
                 <label htmlFor={`${uid}-password`} className={labelCls}>
-                  密码
+                  Password
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -394,7 +435,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === "login" ? "输入密码..." : "至少 6 位密码"}
+                    placeholder={mode === "login" ? "Enter password" : "At least 6 characters"}
                     className={inputCls}
                   />
                 </div>
@@ -404,7 +445,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                 <>
                   <div>
                     <label htmlFor={`${uid}-confirm`} className={labelCls}>
-                      确认密码
+                      Confirm Password
                     </label>
                     <div className="relative">
                       <Lock className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -414,7 +455,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                         autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="再次输入密码"
+                        placeholder="Repeat password"
                         className={inputCls}
                       />
                     </div>
@@ -422,9 +463,9 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
 
                   <div>
                     <label htmlFor={`${uid}-invite`} className={labelCls}>
-                      邀请码{" "}
+                      Invite Code{" "}
                       <span className="normal-case tracking-normal text-slate-600">
-                        {needsBootstrap ? "（首个管理员免填）" : "（必填）"}
+                        {needsBootstrap ? "(optional for first admin)" : "(required)"}
                       </span>
                     </label>
                     <div className="relative">
@@ -434,7 +475,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                         type="text"
                         value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)}
-                        placeholder={needsBootstrap ? "可留空" : "输入管理员发放的邀请码"}
+                        placeholder={needsBootstrap ? "Optional" : "Enter invite code"}
                         className={`${inputCls} font-num uppercase placeholder:normal-case`}
                       />
                     </div>
@@ -451,15 +492,15 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#2563eb] text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_28px_-12px_rgba(37,99,235,0.85)] transition-colors duration-200 hover:bg-[#1d4ed8] disabled:opacity-60"
+                className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#2563eb] font-num text-[11px] font-semibold tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_28px_-12px_rgba(37,99,235,0.85)] transition-colors duration-200 hover:bg-[#1d4ed8] disabled:opacity-60"
               >
                 {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>{mode === "login" ? "进入终端" : "注册并进入"}</span>
+                <span>{mode === "login" ? "ENTER TERMINAL" : "CREATE ACCOUNT"}</span>
               </button>
             </form>
 
-            <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3.5 font-num text-[10px] text-slate-600">
-              <span>公开市场数据 · 仅供研究</span>
+            <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3.5 font-num text-[9px] tracking-[0.12em] text-slate-600">
+              <span>RESEARCH USE ONLY</span>
               <span>NOT INVESTMENT ADVICE</span>
             </div>
           </div>

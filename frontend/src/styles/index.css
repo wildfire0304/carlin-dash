@@ -311,3 +311,23 @@
     transform: none;
   }
 }
+
+@keyframes tape-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.login-tape-track {
+  animation: tape-scroll 46s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-tape-track {
+    animation: none;
+  }
+}

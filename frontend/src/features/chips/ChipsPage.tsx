@@ -89,7 +89,29 @@ function formatShares(shares: number | null | undefined): string {
 
 export function ChipsPage() {
   const { timezone } = usePreferencesStore();
-  const { symbols: watchSymbols } = useWatchlistStore();
+  const { symbols: watchSymbols, toggleSymbol } = useWatchlistStore();
+
+  const renderWatchButton = (symbol: string) => {
+    const active = watchSymbols.includes(symbol);
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleSymbol(symbol);
+        }}
+        aria-label={active ? `移出自选 ${symbol}` : `加入自选 ${symbol}`}
+        title={active ? "移出自选" : "加入自选"}
+        className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+          active
+            ? "text-amber-400 hover:bg-amber-500/10"
+            : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
+        }`}
+      >
+        <Star className="w-3.5 h-3.5" fill={active ? "currentColor" : "none"} strokeWidth={1.6} />
+      </button>
+    );
+  };
   const [, setSearchParams] = useSearchParams();
   const [tab] = useUrlParam<ChipsTab>("tab", "insider", ["insider", "shorts", "ownership"]);
   const [filter, setFilter] = useUrlParam<InsiderFilter>("filter", "all", [
@@ -445,7 +467,6 @@ export function ChipsPage() {
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
                       {filteredInsider.slice(0, visibleCount).map((it) => {
-                        const inWatch = watchSymbols.includes(it.symbol);
                         return (
                           <tr
                             key={it.external_id}
@@ -455,23 +476,22 @@ export function ChipsPage() {
                               {it.transaction_date}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
-                              <Link
-                                to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
-                                className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-                              >
-                                {inWatch && (
-                                  <Star
-                                    className="w-3 h-3 text-amber-400 shrink-0"
-                                    fill="currentColor"
-                                  />
-                                )}
-                                <span>{it.symbol}</span>
-                              </Link>
-                              {it.sector_cn && (
-                                <div className="text-[10px] text-[var(--text-muted)]">
-                                  {it.sector_cn}
+                              <div className="flex items-center gap-1">
+                                {renderWatchButton(it.symbol)}
+                                <div>
+                                  <Link
+                                    to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
+                                    className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
+                                  >
+                                    <span>{it.symbol}</span>
+                                  </Link>
+                                  {it.sector_cn && (
+                                    <div className="text-[10px] text-[var(--text-muted)]">
+                                      {it.sector_cn}
+                                    </div>
+                                  )}
                                 </div>
-                              )}
+                              </div>
                             </td>
                             <td className="py-2.5 px-3 max-w-[220px]">
                               <div className="font-medium text-[var(--text-primary)] truncate">
@@ -561,7 +581,8 @@ export function ChipsPage() {
                   {filteredInsider.slice(0, visibleCount).map((it) => (
                     <div key={it.external_id} className="py-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {renderWatchButton(it.symbol)}
                           <Link
                             to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
                             className="font-num font-semibold text-sm text-[var(--text-primary)]"
@@ -790,17 +811,19 @@ export function ChipsPage() {
                           className="hover:bg-[var(--bg-hover)] transition-colors"
                         >
                           <td className="py-2.5 pl-1 pr-3 whitespace-nowrap sticky left-0 bg-[var(--bg-surface)]">
-                            <Link
-                              to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
-                              className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-                            >
-                              {watchSymbols.includes(it.symbol) && (
-                                <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
-                              )}
-                              <span>{it.symbol}</span>
-                            </Link>
-                            <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[160px]">
-                              {it.name}
+                            <div className="flex items-center gap-1">
+                              {renderWatchButton(it.symbol)}
+                              <div className="min-w-0">
+                                <Link
+                                  to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
+                                  className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
+                                >
+                                  <span>{it.symbol}</span>
+                                </Link>
+                                <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[150px]">
+                                  {it.name}
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td className="py-2.5 px-3 text-right font-num font-semibold whitespace-nowrap">
@@ -986,18 +1009,20 @@ export function ChipsPage() {
                             className="hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
                           >
                             <td className="py-2.5 pl-1 pr-3 whitespace-nowrap sticky left-0 bg-[var(--bg-surface)]">
-                              <Link
-                                to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
-                              >
-                                {watchSymbols.includes(it.symbol) && (
-                                  <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
-                                )}
-                                <span>{it.symbol}</span>
-                              </Link>
-                              <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[160px]">
-                                {it.name}
+                              <div className="flex items-center gap-1">
+                                {renderWatchButton(it.symbol)}
+                                <div className="min-w-0">
+                                  <Link
+                                    to={`/stock/${encodeURIComponent(it.symbol)}?tab=chips`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1.5 font-num font-semibold text-[var(--text-primary)] hover:text-[var(--accent-brand)]"
+                                  >
+                                    <span>{it.symbol}</span>
+                                  </Link>
+                                  <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[150px]">
+                                    {it.name}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                             <td className="py-2.5 px-3 text-right font-num font-semibold whitespace-nowrap">

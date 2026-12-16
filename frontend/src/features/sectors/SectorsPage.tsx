@@ -554,7 +554,6 @@ export function SectorsPage() {
                   <th className="pb-2 font-medium text-center">30日走势</th>
                   <th className="pb-2 font-medium text-right">52W回撤</th>
                   <th className="pb-2 font-medium text-right">距MA50</th>
-                  <th className="pb-2 font-medium text-right pr-1">自选</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -574,14 +573,38 @@ export function SectorsPage() {
                       className="cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <td className="py-2.5 pr-2">
-                        <div className="font-num font-semibold text-[var(--text-primary)]">
-                          {c.symbol}
-                        </div>
-                        {c.name && c.name !== c.symbol && (
-                          <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[110px]">
-                            {c.name}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSymbol(c.symbol);
+                            }}
+                            aria-label={starred ? `移出自选 ${c.symbol}` : `加入自选 ${c.symbol}`}
+                            title={starred ? "移出自选" : "加入自选"}
+                            className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                              starred
+                                ? "text-amber-400 hover:bg-amber-500/10"
+                                : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
+                            }`}
+                          >
+                            <Star
+                              className="w-3.5 h-3.5"
+                              fill={starred ? "currentColor" : "none"}
+                              strokeWidth={1.6}
+                            />
+                          </button>
+                          <div className="min-w-0">
+                            <div className="font-num font-semibold text-[var(--text-primary)]">
+                              {c.symbol}
+                            </div>
+                            {c.name && c.name !== c.symbol && (
+                              <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[110px]">
+                                {c.name}
+                              </div>
+                            )}
                           </div>
-                        )}
+                        </div>
                       </td>
                       <td className="py-2.5 text-right font-num">
                         <div>${formatPrice(c.price)}</div>
@@ -629,23 +652,6 @@ export function SectorsPage() {
                       </td>
                       <td className={`py-2.5 text-right font-num ${pctTextClass(c.dist_ma50_pct)}`}>
                         {formatSignedPct(c.dist_ma50_pct)}
-                      </td>
-                      <td className="py-2.5 text-right pr-1">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSymbol(c.symbol);
-                          }}
-                          aria-label={`切换自选 ${c.symbol}`}
-                          className="cursor-pointer p-1 rounded hover:bg-[var(--bg-elevated)]"
-                        >
-                          <Star
-                            className={`w-3.5 h-3.5 ${
-                              starred ? "fill-amber-400 text-amber-400" : "text-[var(--text-muted)]"
-                            }`}
-                          />
-                        </button>
                       </td>
                     </tr>
                   );

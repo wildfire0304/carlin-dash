@@ -148,7 +148,7 @@ export function AdminPage() {
           <div className="text-[11px] text-[var(--text-muted)]">后端与调度器</div>
           <div className="flex items-center gap-2">
             <span className="font-num text-base font-semibold">v{data.version}</span>
-            <Badge tone={data.mongo_connected ? "up" : "down"}>
+            <Badge tone={data.mongo_connected ? "ok" : "danger"}>
               {data.mongo_connected ? "MongoDB 正常" : "MongoDB 离线"}
             </Badge>
           </div>
@@ -212,11 +212,11 @@ export function AdminPage() {
                   {job.is_running ? (
                     <Badge tone="brand">执行中…</Badge>
                   ) : job.enabled ? (
-                    <Badge tone="up">已启用</Badge>
+                    <Badge tone="ok">已启用</Badge>
                   ) : (
                     <Badge tone="neutral">已暂停</Badge>
                   )}
-                  {job.last_status === "failed" && <Badge tone="down">上次失败</Badge>}
+                  {job.last_status === "failed" && <Badge tone="danger">上次失败</Badge>}
                 </div>
 
                 <div className="text-xs text-[var(--text-secondary)]">{job.schedule_desc}</div>

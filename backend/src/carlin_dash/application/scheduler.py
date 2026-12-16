@@ -62,20 +62,24 @@ JOB_SPECS: tuple[JobSpec, ...] = (
     JobSpec(
         job_id="full_sync",
         name_cn="全市场 645 股 + 板块轮动",
-        schedule_desc="交易日盘中每 30 分钟 · 盘前盘后每 1 小时 (ET)",
+        schedule_desc="交易日盘中每 10 分钟 · 盘前盘后每 30 分钟 (ET)",
         category="行情",
         triggers=(
             (
                 "full_sync_intraday_9",
-                {"day_of_week": "mon-fri", "hour": "9", "minute": "30"},
+                {"day_of_week": "mon-fri", "hour": "9", "minute": "30,40,50"},
             ),
             (
                 "full_sync_intraday_main",
-                {"day_of_week": "mon-fri", "hour": "10-15", "minute": "0,30"},
+                {"day_of_week": "mon-fri", "hour": "10-15", "minute": "0,10,20,30,40,50"},
             ),
             (
-                "full_sync_ext_hourly",
-                {"day_of_week": "mon-fri", "hour": "4,5,6,7,8,9,16,17,18,19", "minute": "20"},
+                "full_sync_ext_30m",
+                {"day_of_week": "mon-fri", "hour": "4,5,6,7,8,16,17,18,19", "minute": "0,30"},
+            ),
+            (
+                "full_sync_ext_9",
+                {"day_of_week": "mon-fri", "hour": "9", "minute": "0"},
             ),
         ),
     ),

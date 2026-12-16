@@ -120,24 +120,43 @@ function MembersTable({
                 return (
                   <tr key={m.symbol} className="hover:bg-[var(--bg-hover)]/40 transition-colors">
                     <td className="py-2 px-3">
-                      <Link
-                        to={`/stock/${encodeURIComponent(m.symbol)}`}
-                        className="group block min-w-0"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-num font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-brand)] transition-colors">
-                            {m.symbol}
-                          </span>
-                          <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-[140px]">
-                            {m.name_cn}
-                          </span>
-                        </div>
-                        {m.blurb_cn && (
-                          <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[260px]">
-                            {m.blurb_cn}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleSymbol(m.symbol)}
+                          aria-label={isWatched ? `移出自选 ${m.symbol}` : `加入自选 ${m.symbol}`}
+                          title={isWatched ? "移出自选" : "加入自选"}
+                          className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                            isWatched
+                              ? "text-amber-400 hover:bg-amber-500/10"
+                              : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
+                          }`}
+                        >
+                          <Star
+                            className="w-3.5 h-3.5"
+                            fill={isWatched ? "currentColor" : "none"}
+                            strokeWidth={1.6}
+                          />
+                        </button>
+                        <Link
+                          to={`/stock/${encodeURIComponent(m.symbol)}`}
+                          className="group block min-w-0"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-num font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-brand)] transition-colors">
+                              {m.symbol}
+                            </span>
+                            <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-[140px]">
+                              {m.name_cn}
+                            </span>
                           </div>
-                        )}
-                      </Link>
+                          {m.blurb_cn && (
+                            <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[260px]">
+                              {m.blurb_cn}
+                            </div>
+                          )}
+                        </Link>
+                      </div>
                     </td>
                     <td className="py-2 px-3 text-right font-num font-medium text-[var(--text-primary)]">
                       {m.price !== null && m.price !== undefined ? `$${formatPrice(m.price)}` : "—"}
@@ -187,38 +206,23 @@ function MembersTable({
                       {formatSignedPct(m.ret_1m_pct)}
                     </td>
                     <td className="py-2 px-3 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        {m.has_relations && (
-                          <button
-                            type="button"
-                            onClick={() => onSelectRelSymbol(isRelOpen ? null : m.symbol)}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] transition-colors cursor-pointer ${
-                              isRelOpen
-                                ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)]"
-                                : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                            }`}
-                            title="查看上下游、合作与竞品关联"
-                          >
-                            <GitBranch className="w-3 h-3" />
-                            <span>关联</span>
-                          </button>
-                        )}
+                      {m.has_relations ? (
                         <button
                           type="button"
-                          onClick={() => toggleSymbol(m.symbol)}
-                          aria-label={isWatched ? `取消自选 ${m.symbol}` : `加入自选 ${m.symbol}`}
-                          className={`p-1 rounded transition-colors cursor-pointer ${
-                            isWatched
-                              ? "text-amber-500 hover:bg-[var(--bg-hover)]"
-                              : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                          onClick={() => onSelectRelSymbol(isRelOpen ? null : m.symbol)}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] transition-colors cursor-pointer ${
+                            isRelOpen
+                              ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)]"
+                              : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                           }`}
+                          title="查看上下游、合作与竞品关联"
                         >
-                          <Star
-                            className="w-3.5 h-3.5"
-                            fill={isWatched ? "currentColor" : "none"}
-                          />
+                          <GitBranch className="w-3 h-3" />
+                          <span>关联</span>
                         </button>
-                      </div>
+                      ) : (
+                        <span className="text-[var(--text-muted)]">—</span>
+                      )}
                     </td>
                   </tr>
                 );

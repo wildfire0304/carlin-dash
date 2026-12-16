@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     jwt_secret: str = "change-me-in-production"
     session_cookie_name: str = "carlin_session"
-    session_ttl_days: int = 30
+    session_ttl_days: int = 7
     cookie_secure: bool | None = None
     bootstrap_admin_username: str = ""
     bootstrap_admin_password: str = ""

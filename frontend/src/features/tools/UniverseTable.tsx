@@ -961,21 +961,21 @@ export function UniverseTable({
                       field="change_pct"
                       label="现价"
                       title="按今日涨跌排序"
-                      className="w-[90px]"
+                      className="w-[128px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="ret_1m_pct"
                       label="30 日走势"
                       align="center"
-                      className="w-[120px]"
+                      className="w-[108px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="drawdown_52w_pct"
                       label="52W 区间 / 回撤"
                       align="center"
-                      className="w-[144px]"
+                      className="w-[132px]"
                       {...sortProps}
                     />
                     <SortTh
@@ -1089,15 +1089,23 @@ export function UniverseTable({
             {/* Mobile */}
             <div className="lg:hidden divide-y divide-[var(--border-subtle)]">
               {visibleRows.map((item) => (
-                <button
+                <div
                   key={item.symbol}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onPeek(item.symbol)}
-                  className="w-full text-left py-3 px-1 space-y-2 hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onPeek(item.symbol);
+                    }
+                  }}
+                  className="w-full text-left py-3 px-1 space-y-2 hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        <WatchStar symbol={item.symbol} />
                         <span className="font-num font-semibold text-sm">{item.symbol}</span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
@@ -1155,7 +1163,7 @@ export function UniverseTable({
                   <MaStrip item={item} />
 
                   <SignalQuad item={item} align="start" cols={4} />
-                </button>
+                </div>
               ))}
             </div>
 

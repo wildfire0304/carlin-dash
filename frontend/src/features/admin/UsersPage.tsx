@@ -186,8 +186,8 @@ export function UsersPage() {
                     >
                       {copiedCode === inv.code ? (
                         <>
-                          <Check className="w-3 h-3 text-[var(--up)]" />
-                          <span className="text-[var(--up)]">已复制</span>
+                          <Check className="w-3 h-3 text-[var(--status-ok)]" />
+                          <span className="text-[var(--status-ok)]">已复制</span>
                         </>
                       ) : (
                         <>
@@ -207,7 +207,7 @@ export function UsersPage() {
                     <span className="font-num text-[11px] text-[var(--text-secondary)]">
                       {inv.used_count} / {inv.max_uses} 次
                     </span>
-                    <Badge tone={isValid ? "up" : "neutral"}>
+                    <Badge tone={isValid ? "ok" : "neutral"}>
                       {!inv.active ? "已停用" : exhausted ? "已用完" : "有效"}
                     </Badge>
                     <button
@@ -220,7 +220,7 @@ export function UsersPage() {
                     <button
                       type="button"
                       onClick={() => deleteInvite.mutate(inv.code)}
-                      className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--down)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--bg-hover)] cursor-pointer"
                       title="删除"
                       aria-label={`删除邀请码 ${inv.code}`}
                     >
@@ -319,7 +319,7 @@ export function UsersPage() {
                         </Badge>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
-                        <Badge tone={u.disabled ? "down" : "up"}>
+                        <Badge tone={u.disabled ? "danger" : "ok"}>
                           {u.disabled ? "已停用" : "正常"}
                         </Badge>
                       </td>
@@ -366,7 +366,7 @@ export function UsersPage() {
                             >
                               {u.disabled ? (
                                 <>
-                                  <UserCheck className="w-3 h-3 text-[var(--up)]" />
+                                  <UserCheck className="w-3 h-3 text-[var(--status-ok)]" />
                                   <span>启用</span>
                                 </>
                               ) : (
@@ -385,7 +385,7 @@ export function UsersPage() {
                                     onSuccess: () => setConfirmDeleteId(null),
                                   });
                                 }}
-                                className="px-2 py-1 rounded bg-[var(--down)] text-white text-[11px] font-medium hover:opacity-90 cursor-pointer"
+                                className="px-2 py-1 rounded bg-[var(--status-danger)] text-white text-[11px] font-medium hover:opacity-90 cursor-pointer"
                               >
                                 确认删除
                               </button>
@@ -393,7 +393,7 @@ export function UsersPage() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(u.id)}
-                                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--down)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--bg-hover)] cursor-pointer"
                                 title="删除账号"
                                 aria-label={`删除用户 ${u.username}`}
                               >

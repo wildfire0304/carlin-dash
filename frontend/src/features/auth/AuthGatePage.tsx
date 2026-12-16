@@ -229,7 +229,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
           )}
 
           {errorMessage && (
-            <div className="rounded-lg border border-[var(--down)]/30 bg-[var(--down-bg)] px-3 py-2 text-xs text-[var(--down)]">
+            <div className="rounded-lg border border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger)]">
               {errorMessage}
             </div>
           )}

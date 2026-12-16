@@ -75,25 +75,15 @@ export function WatchStar({ symbol }: { symbol: string }) {
 }
 
 /**
- * 现价单元格（表格用）：收盘价 → 今日涨跌。
- * 一格只表达一件事：第二行永远是「今日涨跌」，不会某行突然变成盘后报价。
- * 有盘前/盘后数据时，价格右上角点一颗琥珀小点，hover 可看具体报价。
+ * 现价单元格（表格用）：收盘价 → 今日涨跌 → 盘前/盘后醒目报价条。
  */
 export function PriceCell({ item }: { item: ScreenerItem }) {
   const hasExt = item.ext_price !== null && item.ext_price !== undefined;
-  const extTip = hasExt
-    ? `${item.ext_session === "pre" ? "盘前" : "盘后"} ${formatPrice(item.ext_price as number)} ${formatSignedPct(item.ext_change_pct)}`
-    : undefined;
 
   return (
-    <div className="text-right font-num whitespace-nowrap" title={extTip}>
-      <div className="flex items-center justify-end gap-1 leading-tight">
-        {hasExt && (
-          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-amber-500/80 shrink-0" />
-        )}
-        <span className="text-[13px] font-medium text-[var(--text-primary)]">
-          ${formatPrice(item.price)}
-        </span>
+    <div className="text-right font-num whitespace-nowrap">
+      <div className="text-[13px] font-medium text-[var(--text-primary)] leading-tight">
+        ${formatPrice(item.price)}
       </div>
       <div className="mt-0.5">
         <span
@@ -102,6 +92,19 @@ export function PriceCell({ item }: { item: ScreenerItem }) {
           {formatSignedPct(item.change_pct)}
         </span>
       </div>
+      {hasExt && (
+        <div className="mt-1 inline-flex flex-wrap items-center justify-end gap-1 rounded px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
+          <span className="font-medium text-[var(--accent-warn)]">
+            {item.ext_session === "pre" ? "盘前" : "盘后"}
+          </span>
+          <span className="text-[var(--text-primary)] font-medium">
+            ${formatPrice(item.ext_price as number)}
+          </span>
+          <span className={`font-semibold ${pctTextClass(item.ext_change_pct)}`}>
+            {formatSignedPct(item.ext_change_pct)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -211,12 +211,15 @@ export function CalendarPage() {
   );
 
   const icsUrl = useMemo(() => {
-    const base = `${window.location.origin}/api/v1/calendar/feed.ics`;
-    if (watchlistSymbols.length > 0) {
-      return `${base}?symbols=${encodeURIComponent(watchlistSymbols.join(","))}`;
+    const params = new URLSearchParams();
+    if (onlyWatchlist && watchlistSymbols.length > 0) {
+      params.set("symbols", watchlistSymbols.join(","));
     }
-    return base;
-  }, [watchlistSymbols]);
+    params.set("include_earnings", String(enabledKinds.earnings));
+    params.set("include_macro", String(enabledKinds.macro));
+    params.set("include_8k", String(enabledKinds.sec_8k));
+    return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
+  }, [onlyWatchlist, watchlistSymbols, enabledKinds]);
 
   const handleCopyIcs = async () => {
     try {
@@ -343,10 +346,10 @@ export function CalendarPage() {
           </Button>
 
           <a
-            href="/api/v1/calendar/feed.ics"
-            download="carlin-earnings.ics"
+            href={icsUrl}
+            download="carlin-calendar.ics"
             className="inline-flex h-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
-            title="导出全池 .ics"
+            title="按当前筛选条件导出 .ics"
           >
             <Download className="h-3.5 w-3.5" />
           </a>

@@ -784,6 +784,26 @@ async def sync_calendar_earnings(request: Request) -> CalendarSyncResponse:
     return await run_full_calendar_sync(mongo)
 
 
+def _ics_escape(text: str) -> str:
+    return (
+        text.replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
+def _format_report_time_cn(rtime: str | None) -> str:
+    if rtime in ("pre", "bmo"):
+        return "盘前 BMO"
+    if rtime in ("post", "amc"):
+        return "盘后 AMC"
+    if rtime == "dmh":
+        return "盘中"
+    return "时段待定"
+
+
 @router.get("/feed.ics", operation_id="getCalendarIcsFeed")
 async def get_calendar_ics_feed(
     request: Request,
@@ -791,6 +811,9 @@ async def get_calendar_ics_feed(
         default=None,
         description="Optional comma-separated ticker filter, e.g. NVDA,AAPL",
     ),
+    include_earnings: bool = Query(default=True, description="Include earnings events"),
+    include_macro: bool = Query(default=False, description="Include macro economic events"),
+    include_8k: bool = Query(default=False, description="Include SEC 8-K filings"),
 ) -> Response:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
@@ -802,48 +825,169 @@ async def get_calendar_ics_feed(
         if parsed:
             filter_set = parsed
 
-    query: dict[str, Any] = {"next_earnings_date": {"$ne": None}}
-    if filter_set is not None:
-        query["symbol"] = {"$in": sorted(filter_set)}
-
-    cursor = mongo.db["market_snapshots"].find(
-        query,
-        {"symbol": 1, "name": 1, "sector_cn": 1, "next_earnings_date": 1},
-    )
-
     now_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Carlin Dash//Earnings Calendar//ZH",
+        "PRODID:-//Carlin Dash//Market Calendar//ZH",
         "CALSCALE:GREGORIAN",
-        "X-WR-CALNAME:Carlin Dash 美股财报日历",
+        "X-WR-CALNAME:Carlin Dash 美股投研日历",
     ]
 
-    async for doc in cursor:
-        sym = str(doc.get("symbol") or "").upper()
-        raw_ed = str(doc.get("next_earnings_date") or "")[:10]
-        if not sym or len(raw_ed) != 10:
-            continue
-        try:
-            d_start = date.fromisoformat(raw_ed)
-        except ValueError:
-            continue
-        d_end = d_start + timedelta(days=1)
-        name = str(doc.get("name") or sym)
-        sector = str(doc.get("sector_cn") or "")
-        lines.extend(
-            [
-                "BEGIN:VEVENT",
-                f"UID:carlin-earnings-{sym}-{raw_ed}@carlin-dash",
-                f"DTSTAMP:{now_stamp}",
-                f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}",
-                f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
-                f"SUMMARY:{sym} 财报发布日 ({name})",
-                f"DESCRIPTION:板块: {sector}",
-                "END:VEVENT",
-            ]
-        )
+    if include_earnings:
+        snap_query: dict[str, Any] = {}
+        if filter_set is not None:
+            snap_query["symbol"] = {"$in": sorted(filter_set)}
+        snap_map: dict[str, dict[str, Any]] = {}
+        async for doc in mongo.db["market_snapshots"].find(
+            snap_query,
+            {
+                "symbol": 1,
+                "name": 1,
+                "sector_cn": 1,
+                "next_earnings_date": 1,
+                "price": 1,
+                "market_cap": 1,
+            },
+        ):
+            sym = str(doc.get("symbol") or "").upper()
+            if sym:
+                snap_map[sym] = doc
+
+        merged_earnings: dict[tuple[str, str], dict[str, Any]] = {}
+        ev_query: dict[str, Any] = {}
+        if filter_set is not None:
+            ev_query["symbol"] = {"$in": sorted(filter_set)}
+        async for doc in mongo.db["calendar_events"].find(ev_query):
+            sym = str(doc.get("symbol") or "").upper()
+            ed = str(doc.get("report_date") or "")[:10]
+            if sym and len(ed) == 10:
+                merged_earnings[(sym, ed)] = doc
+
+        for sym, snap in snap_map.items():
+            ed = str(snap.get("next_earnings_date") or "")[:10]
+            if len(ed) == 10 and (sym, ed) not in merged_earnings:
+                merged_earnings[(sym, ed)] = {
+                    "symbol": sym,
+                    "name": snap.get("name") or sym,
+                    "sector_cn": snap.get("sector_cn") or "",
+                    "report_date": ed,
+                    "report_time": "unknown",
+                }
+
+        for (sym, raw_ed), doc in sorted(merged_earnings.items(), key=lambda kv: kv[0][1]):
+            try:
+                d_start = date.fromisoformat(raw_ed)
+            except ValueError:
+                continue
+            d_end = d_start + timedelta(days=1)
+            snap = snap_map.get(sym, {})
+            name = str(doc.get("name") or snap.get("name") or sym)
+            sector = str(doc.get("sector_cn") or snap.get("sector_cn") or "")
+            raw_rtime = str(doc.get("report_time") or "unknown").lower()
+            rtime_cn = _format_report_time_cn(raw_rtime)
+
+            desc_parts = [f"公司: {name}"]
+            if sector:
+                desc_parts.append(f"板块: {sector}")
+            desc_parts.append(f"发布时段: {rtime_cn}")
+            eps_fc = doc.get("eps_forecast")
+            if eps_fc is not None and str(eps_fc).strip():
+                desc_parts.append(f"EPS 预期: {eps_fc}")
+            eps_act = _clean_float(doc.get("eps_actual"))
+            surp = _clean_float(doc.get("surprise_pct"))
+            if eps_act is not None:
+                surp_txt = f" ({surp:+.1f}%)" if surp is not None else ""
+                desc_parts.append(f"EPS 实际: {eps_act:.2f}{surp_txt}")
+            price = _clean_float(snap.get("price"))
+            if price is not None:
+                desc_parts.append(f"参考现价: ${price:.2f}")
+
+            summary = f"{sym} 财报 · {rtime_cn} ({name})"
+            lines.extend(
+                [
+                    "BEGIN:VEVENT",
+                    f"UID:carlin-earnings-{sym}-{raw_ed}@carlin-dash",
+                    f"DTSTAMP:{now_stamp}",
+                    f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}",
+                    f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
+                    f"SUMMARY:{_ics_escape(summary)}",
+                    f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
+                    "END:VEVENT",
+                ]
+            )
+
+    if include_macro:
+        async for m in mongo.db["calendar_macro_events"].find({}).sort("report_date", 1):
+            raw_ed = str(m.get("report_date") or "")[:10]
+            if len(raw_ed) != 10:
+                continue
+            try:
+                d_start = date.fromisoformat(raw_ed)
+            except ValueError:
+                continue
+            d_end = d_start + timedelta(days=1)
+            ev_id = str(m.get("event_id") or raw_ed)
+            title = str(m.get("title") or "宏观事件")
+            time_et = str(m.get("time_et") or "全天")
+            impact = str(m.get("impact") or "medium")
+            impact_cn = {"high": "高影响", "medium": "中影响", "low": "低影响"}.get(impact, impact)
+
+            desc_parts = [f"重要度: {impact_cn}", f"美东时间: {time_et}"]
+            if m.get("consensus"):
+                desc_parts.append(f"市场预期: {m['consensus']}")
+            if m.get("previous"):
+                desc_parts.append(f"前值: {m['previous']}")
+            if m.get("actual"):
+                desc_parts.append(f"实际公布: {m['actual']}")
+            if m.get("description"):
+                desc_parts.append(str(m["description"]))
+
+            time_tag = f" ({time_et})" if time_et and time_et != "全天" else ""
+            summary = f"[宏观·{impact_cn}] {title}{time_tag}"
+            lines.extend(
+                [
+                    "BEGIN:VEVENT",
+                    f"UID:carlin-macro-{ev_id}-{raw_ed}@carlin-dash",
+                    f"DTSTAMP:{now_stamp}",
+                    f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}",
+                    f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
+                    f"SUMMARY:{_ics_escape(summary)}",
+                    f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
+                    "END:VEVENT",
+                ]
+            )
+
+    if include_8k:
+        et_tz = ZoneInfo("America/New_York")
+        sec_query: dict[str, Any] = {"source": "sec_8k"}
+        if filter_set is not None:
+            sec_query["symbols"] = {"$in": sorted(filter_set)}
+        async for w in mongo.db["wire_items"].find(sec_query).sort("published_at", -1).limit(120):
+            pub = w.get("published_at")
+            if not isinstance(pub, datetime):
+                continue
+            d_start = ensure_utc(pub).astimezone(et_tz).date()
+            d_end = d_start + timedelta(days=1)
+            syms = [str(s).upper() for s in (w.get("symbols") or []) if s]
+            sym_label = "/".join(syms[:2]) if syms else "SEC"
+            title = str(w.get("title") or "SEC 8-K 重大公告")
+            item_id = str(w.get("external_id") or w.get("_id"))
+            desc_parts = [title]
+            if w.get("url"):
+                desc_parts.append(f"原文: {w['url']}")
+            lines.extend(
+                [
+                    "BEGIN:VEVENT",
+                    f"UID:carlin-8k-{item_id}@carlin-dash",
+                    f"DTSTAMP:{now_stamp}",
+                    f"DTSTART;VALUE=DATE:{d_start.strftime('%Y%m%d')}",
+                    f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
+                    f"SUMMARY:{_ics_escape(f'[{sym_label}] SEC 8-K: {title[:60]}')}",
+                    f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
+                    "END:VEVENT",
+                ]
+            )
 
     lines.append("END:VCALENDAR")
     ics_body = "\r\n".join(lines) + "\r\n"

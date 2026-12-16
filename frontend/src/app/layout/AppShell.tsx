@@ -126,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { data: overview } = useDashboardOverview();
 
-  const headerTickers = ["^GSPC", "^NDX", "^SOX", "^VIX"].map((sym) => {
+  const headerTickers = ["^GSPC", "^IXIC", "^RUI", "^VIX"].map((sym) => {
     const found = overview?.benchmarks.find((b) => b.symbol === sym);
     const short = sym.replace("^", "").replace("GSPC", "SPX");
     return {

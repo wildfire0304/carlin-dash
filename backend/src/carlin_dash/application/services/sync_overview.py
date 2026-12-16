@@ -24,6 +24,13 @@ from carlin_dash.domain.taxonomy import gics_sector_key
 logger = structlog.get_logger(__name__)
 
 
+class MiniCandleDTO(BaseModel):
+    o: float
+    h: float
+    l: float  # noqa: E741
+    c: float
+
+
 class AssetCardDTO(BaseModel):
     symbol: str
     name: str
@@ -42,6 +49,7 @@ class AssetCardDTO(BaseModel):
     dist_ma50_pct: float | None
     dist_ma200_pct: float | None = None
     sparkline_30d: list[float]
+    candles_30d: list[MiniCandleDTO] = []
     as_of_date: str
 
 
@@ -451,6 +459,7 @@ class OverviewSyncService:
                     "above_ma50_prev_3m": lvl.above_ma50_prev_3m,
                 },
                 "sparkline_30d": lvl.sparkline_30d,
+                "candles_30d": batch_1y.candles_30d_by_symbol.get(sym, []),
                 "updated_at": now,
             }
             levels_by_symbol[sym] = doc
@@ -771,6 +780,7 @@ class OverviewSyncService:
                     "above_ma50_prev_3m": lvl.above_ma50_prev_3m,
                 },
                 "sparkline_30d": lvl.sparkline_30d,
+                "candles_30d": batch_1y.candles_30d_by_symbol.get(sym, []),
                 "updated_at": now,
             }
             enr = enrichments.get(sym)
@@ -866,6 +876,11 @@ class OverviewSyncService:
                     dist_ma50_pct=levels["dist_ma50_pct"],
                     dist_ma200_pct=dist_ma200_pct,
                     sparkline_30d=d.get("sparkline_30d", []),
+                    candles_30d=[
+                        MiniCandleDTO(**c)
+                        for c in (d.get("candles_30d") or [])
+                        if isinstance(c, dict)
+                    ],
                     as_of_date=d["as_of_date"],
                 )
             )

@@ -1,6 +1,6 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 import structlog
@@ -15,11 +15,24 @@ class YahooHistoryBatch:
     volumes_by_symbol: dict[str, list[float]]
     latest_date_by_symbol: dict[str, str]
     failed_symbols: list[str]
+    candles_30d_by_symbol: dict[str, list[dict[str, float]]] = field(default_factory=dict)
+
+
+def _extract_series(
+    sub: pd.DataFrame, col: str, index: pd.Index, fallback: pd.Series
+) -> list[float]:
+    if col not in sub:
+        return [float(v) for v in fallback.tolist()]
+    s = sub[col]
+    if isinstance(s, pd.DataFrame):
+        s = s.iloc[:, 0]
+    aligned = s.reindex(index).fillna(fallback)
+    return [float(v) for v in aligned.tolist()]
 
 
 def _extract_ohlcv(
     df: pd.DataFrame, symbol: str, multi: bool
-) -> tuple[list[float], list[float], str | None]:
+) -> tuple[list[float], list[float], str | None, list[dict[str, float]]]:
     try:
         sub = df[symbol] if multi else df
         close_s = sub["Close"]
@@ -27,7 +40,7 @@ def _extract_ohlcv(
             close_s = close_s.iloc[:, 0]
         clean_close = close_s.dropna()
         if clean_close.empty:
-            return [], [], None
+            return [], [], None, []
 
         values = [float(v) for v in clean_close.tolist()]
         last_idx = clean_close.index[-1]
@@ -41,19 +54,42 @@ def _extract_ohlcv(
             aligned_vol = vol_s.reindex(clean_close.index).fillna(0.0)
             vol_vals = [float(v) for v in aligned_vol.tolist()]
 
-        return values, vol_vals, date_str
+        tail_close = clean_close.iloc[-30:]
+        tail_idx = tail_close.index
+        opens = _extract_series(sub, "Open", tail_idx, tail_close)
+        highs = _extract_series(sub, "High", tail_idx, tail_close)
+        lows = _extract_series(sub, "Low", tail_idx, tail_close)
+        closes_30 = [float(v) for v in tail_close.tolist()]
+        candles_30d = [
+            {
+                "o": round(o, 4),
+                "h": round(max(o, h, c), 4),
+                "l": round(min(o, l_val, c), 4),
+                "c": round(c, 4),
+            }
+            for o, h, l_val, c in zip(opens, highs, lows, closes_30, strict=True)
+        ]
+
+        return values, vol_vals, date_str, candles_30d
     except Exception:
-        return [], [], None
+        return [], [], None, []
 
 
 def _download_chunk_sync(symbols: list[str], period: str) -> YahooHistoryBatch:
     closes_by_symbol: dict[str, list[float]] = {}
     volumes_by_symbol: dict[str, list[float]] = {}
     latest_date_by_symbol: dict[str, str] = {}
+    candles_30d_by_symbol: dict[str, list[dict[str, float]]] = {}
     failed: list[str] = []
 
     if not symbols:
-        return YahooHistoryBatch(closes_by_symbol, volumes_by_symbol, latest_date_by_symbol, failed)
+        return YahooHistoryBatch(
+            closes_by_symbol,
+            volumes_by_symbol,
+            latest_date_by_symbol,
+            failed,
+            candles_30d_by_symbol,
+        )
 
     multi = len(symbols) > 1
     df = yf.download(
@@ -70,15 +106,23 @@ def _download_chunk_sync(symbols: list[str], period: str) -> YahooHistoryBatch:
         return YahooHistoryBatch({}, {}, {}, list(symbols))
 
     for sym in symbols:
-        vals, vols, dt = _extract_ohlcv(df, sym, multi)
+        vals, vols, dt, candles_30d = _extract_ohlcv(df, sym, multi)
         if vals and dt:
             closes_by_symbol[sym] = vals
             volumes_by_symbol[sym] = vols
             latest_date_by_symbol[sym] = dt
+            if candles_30d:
+                candles_30d_by_symbol[sym] = candles_30d
         else:
             failed.append(sym)
 
-    return YahooHistoryBatch(closes_by_symbol, volumes_by_symbol, latest_date_by_symbol, failed)
+    return YahooHistoryBatch(
+        closes_by_symbol,
+        volumes_by_symbol,
+        latest_date_by_symbol,
+        failed,
+        candles_30d_by_symbol,
+    )
 
 
 def _fetch_single_mcap(symbol: str) -> tuple[str, float | None]:
@@ -110,6 +154,7 @@ class YahooMarketProvider:
         all_closes: dict[str, list[float]] = {}
         all_volumes: dict[str, list[float]] = {}
         all_dates: dict[str, str] = {}
+        all_candles: dict[str, list[dict[str, float]]] = {}
         all_failed: list[str] = []
 
         for idx in range(0, len(unique_syms), self._chunk_size):
@@ -118,6 +163,7 @@ class YahooMarketProvider:
             all_closes.update(batch.closes_by_symbol)
             all_volumes.update(batch.volumes_by_symbol)
             all_dates.update(batch.latest_date_by_symbol)
+            all_candles.update(batch.candles_30d_by_symbol)
             all_failed.extend(batch.failed_symbols)
             if idx + self._chunk_size < len(unique_syms):
                 await asyncio.sleep(self._chunk_delay_sec)
@@ -129,7 +175,7 @@ class YahooMarketProvider:
             succeeded=len(all_closes),
             failed=len(all_failed),
         )
-        return YahooHistoryBatch(all_closes, all_volumes, all_dates, all_failed)
+        return YahooHistoryBatch(all_closes, all_volumes, all_dates, all_failed, all_candles)
 
     async def fetch_market_caps(self, symbols: list[str]) -> dict[str, float]:
         unique_syms = list(dict.fromkeys(symbols))

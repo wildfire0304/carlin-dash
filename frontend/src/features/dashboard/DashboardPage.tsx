@@ -1,6 +1,7 @@
 import { useDashboardOverview, useTriggerDashboardSync } from "@/features/dashboard/api";
 import { formatOptionFlowOneLiner, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
+import { MiniCandles } from "@/shared/components/MiniCandles";
 import { Sparkline } from "@/shared/components/Sparkline";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
@@ -131,7 +132,7 @@ export function DashboardPage() {
   });
 
   const drawdownBenchmarks = data.benchmarks
-    .filter((b) => ["^SOX", "^IXIC", "^NDX", "^GSPC"].includes(b.symbol))
+    .filter((b) => ["^GSPC", "^IXIC", "^RUI"].includes(b.symbol))
     .sort((a, b) => Math.abs(a.drawdown_52w_pct) - Math.abs(b.drawdown_52w_pct));
 
   const movers = moverTab === "gainers" ? data.top_gainers : data.top_losers;
@@ -210,7 +211,7 @@ export function DashboardPage() {
 
       {/* Row 1: Cross-Asset Core Cards OR Full Key-Levels Table */}
       {viewMode === "cards" ? (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {visibleBenchmarks.map((item) => {
             const isUp = (item.change_pct ?? 0) >= 0;
             const posPct = item.pos_52w_pct ?? null;
@@ -247,13 +248,27 @@ export function DashboardPage() {
                       </span>
                     </div>
                   </div>
-                  <Sparkline
-                    data={item.sparkline_30d}
-                    positive={isUp}
-                    width={96}
-                    height={28}
-                    className="w-[96px] h-7 shrink-0"
-                  />
+                  <div className="flex flex-col items-end gap-0.5 shrink-0">
+                    {item.candles_30d && item.candles_30d.length >= 2 ? (
+                      <MiniCandles
+                        data={item.candles_30d}
+                        width={112}
+                        height={34}
+                        className="w-[112px] h-[34px]"
+                      />
+                    ) : (
+                      <Sparkline
+                        data={item.sparkline_30d}
+                        positive={isUp}
+                        width={96}
+                        height={28}
+                        className="w-[96px] h-7"
+                      />
+                    )}
+                    <span className="text-[9px] font-num leading-none text-[var(--text-muted)]">
+                      近30日K
+                    </span>
+                  </div>
                 </div>
 
                 {/* 52W Range Bar */}

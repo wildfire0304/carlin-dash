@@ -695,6 +695,11 @@ export interface components {
       dist_ma200_pct?: number | null;
       /** Sparkline 30D */
       sparkline_30d: number[];
+      /**
+       * Candles 30D
+       * @default []
+       */
+      candles_30d: components["schemas"]["MiniCandleDTO"][];
       /** As Of Date */
       as_of_date: string;
     };
@@ -1206,6 +1211,17 @@ export interface components {
      * @enum {string}
      */
     MarketRegime: "extreme_fear" | "fear" | "neutral" | "greed" | "extreme_greed";
+    /** MiniCandleDTO */
+    MiniCandleDTO: {
+      /** O */
+      o: number;
+      /** H */
+      h: number;
+      /** L */
+      l: number;
+      /** C */
+      c: number;
+    };
     /** MoverDTO */
     MoverDTO: {
       /** Symbol */

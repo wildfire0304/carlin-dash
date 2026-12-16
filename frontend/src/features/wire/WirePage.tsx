@@ -13,6 +13,7 @@ import {
   useWireFeed,
 } from "@/features/wire/api";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
+import { SpotlightCard } from "@/shared/components/SpotlightCard";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
@@ -367,9 +368,13 @@ export function WirePage() {
 
           {/* Swiss Precision Feed List */}
           {feedQuery.isLoading ? (
-            <SurfaceCard padding="none" className="divide-y divide-[var(--border-subtle)]" >
+            <SurfaceCard padding="none" className="divide-y divide-[var(--border-subtle)]">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={`wire-sk-${i.toString()}`} className="flex gap-4 px-4 py-3.5" aria-busy="true">
+                <div
+                  key={`wire-sk-${i.toString()}`}
+                  className="flex gap-4 px-4 py-3.5"
+                  aria-busy="true"
+                >
                   <Skeleton className="h-3.5 w-11 shrink-0" />
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-2">
@@ -413,7 +418,7 @@ export function WirePage() {
                         ? "期权异动"
                         : isSec
                           ? "SEC 8-K"
-                          : CATEGORY_LABEL[item.category] ?? "快讯";
+                          : (CATEGORY_LABEL[item.category] ?? "快讯");
                       const tagTone = isSec
                         ? "brand"
                         : item.category === "macro"
@@ -446,7 +451,9 @@ export function WirePage() {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <Badge tone={tagTone}>{tagLabel}</Badge>
-                                {optionFlow?.side && <Badge tone="neutral">{optionFlow.side}</Badge>}
+                                {optionFlow?.side && (
+                                  <Badge tone="neutral">{optionFlow.side}</Badge>
+                                )}
                                 {!optionFlow &&
                                   item.symbols.slice(0, 5).map((sym) => {
                                     const inWatchlist = watchlistSet.has(sym);
@@ -739,9 +746,7 @@ function TweetsOverviewTab({
             >
               <Users className="h-3.5 w-3.5" />
               <span>
-                {selectedAuthors.length === 0
-                  ? "全部大V"
-                  : `已选 ${selectedAuthors.length} 位大V`}
+                {selectedAuthors.length === 0 ? "全部大V" : `已选 ${selectedAuthors.length} 位大V`}
               </span>
               <ChevronDown className="h-3 w-3 opacity-70" />
             </button>
@@ -833,7 +838,10 @@ function TweetsOverviewTab({
       {isLoading ? (
         <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3.5">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={`dv-sk-${i.toString()}`} className="terminal-card break-inside-avoid mb-3.5 p-3.5 space-y-2.5">
+            <div
+              key={`dv-sk-${i.toString()}`}
+              className="terminal-card break-inside-avoid mb-3.5 p-3.5 space-y-2.5"
+            >
               <div className="flex items-center gap-2">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-4 w-12" />
@@ -864,10 +872,24 @@ function TweetsOverviewTab({
                     : "text-[var(--text-muted)]";
 
               return (
-                <article
+                <SpotlightCard
                   key={card.id}
-                  className="terminal-card break-inside-avoid mb-3.5 p-3.5 space-y-2.5 transition-colors hover:border-[var(--border-default)]"
+                  className="terminal-card relative overflow-hidden break-inside-avoid mb-3.5 p-3.5 space-y-2.5 hover:border-[var(--border-default)]"
                 >
+                  {/* Sentiment edge light: 偏多 / 偏空 / 中性 */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                    style={{
+                      background:
+                        card.direction === "偏多"
+                          ? "linear-gradient(90deg, transparent, var(--up) 18%, var(--up) 82%, transparent)"
+                          : card.direction === "偏空"
+                            ? "linear-gradient(90deg, transparent, var(--down) 18%, var(--down) 82%, transparent)"
+                            : "linear-gradient(90deg, transparent, var(--border-strong) 25%, var(--border-strong) 75%, transparent)",
+                      opacity: card.direction === "中性" ? 0.8 : 0.85,
+                    }}
+                  />
                   {/* Top Meta Row */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -909,9 +931,7 @@ function TweetsOverviewTab({
                               key={t}
                               to={`/stock/${encodeURIComponent(upper)}?tab=news`}
                               className={`font-num text-[11px] font-semibold hover:underline ${
-                                inWatch
-                                  ? "text-[var(--accent-warn)]"
-                                  : "text-[var(--accent-brand)]"
+                                inWatch ? "text-[var(--accent-warn)]" : "text-[var(--accent-brand)]"
                               }`}
                             >
                               ${upper}
@@ -944,9 +964,7 @@ function TweetsOverviewTab({
                   {/* AI Comment Callout */}
                   {card.ai_comment && (
                     <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-primary)]">
-                      <span className="font-semibold text-[var(--accent-brand)] mr-1">
-                        AI 点评
-                      </span>
+                      <span className="font-semibold text-[var(--accent-brand)] mr-1">AI 点评</span>
                       {card.ai_comment}
                     </div>
                   )}
@@ -956,7 +974,9 @@ function TweetsOverviewTab({
                     <div className="space-y-1 text-[11px] leading-relaxed">
                       {card.target && (
                         <div className="text-[var(--text-secondary)]">
-                          <span className="font-medium text-[var(--text-muted)] mr-1">观察点：</span>
+                          <span className="font-medium text-[var(--text-muted)] mr-1">
+                            观察点：
+                          </span>
                           {card.target}
                         </div>
                       )}
@@ -1068,7 +1088,7 @@ function TweetsOverviewTab({
                       )}
                     </div>
                   )}
-                </article>
+                </SpotlightCard>
               );
             })}
           </div>

@@ -199,3 +199,17 @@
 ### 5.3 页面顶栏与数字规范
 - **高屏效无重复 `h1`**：一级页面名称由顶栏 `AppShell` 统一呈现，主内容区首行直接进入紧凑工具条（Tab / 周期导航 / 刷新同步），不再重复堆砌大号 `<h1>`；二级页 `/stock/:symbol` 顶栏直接显示 `个股详情 · {SYMBOL}`。
 - **等宽对齐数字**：所有价格、涨跌幅、计数、日期优先使用 `.font-num`（`tabular-nums`）。
+
+---
+
+## 9. Ambient Glass Terminal（视觉增强层，纯 UI）
+
+在不改动任何既有 token / 组件 API 的前提下叠加的一层「氛围玻璃」视觉语言：
+
+- **氛围极光（Ambient Mesh Glow）**：`AmbientBackground` 根据缓存的总览 + 实时基准（SPX/NDX 涨跌、VIX 变动、四因子情绪）推导 `bullish / bearish / neutral`，只改写 `--ambient-1/2/3` 与 `--ambient-opacity`，颜色全部来自 `tokens.css`，亮/暗主题各自读取。
+- **光标微光卡片**：`SpotlightCard`（`shared/components`）通过 `--mx/--my` 驱动 `::before` 径向渐变描边，`spotlight-card` 负责 1px 微浮起与 `--shadow-float`；只做视觉包裹，布局类仍由调用方传入。
+- **机械滚动数字**：`RollingNumber` 把字符串中的数字拆成 0-9 纵向列，用 `translateY` 过渡实现里程表滚动；非数字字符（¥ $ , . % + -）静态渲染。已用于顶栏指数、总览指标卡、情绪分数、VIX。
+- **美股时段轨**：`MarketSessionRail`（顶栏底部 2px 进度轨 + 呼吸光点）与 `MarketSessionPill`（页面头部胶囊），按美东时间计算盘前 / 盘中 / 盘后 / 休市及距开收盘时间。
+- **滑动胶囊 Tab**：`SegmentedTabs` 保持原有 props 不变，内部用 `ResizeObserver + translate3d` 让高亮块在选项间滑动。
+- **沉浸式登录门户**：`AuthGatePage` 使用独立暗色舞台（坐标网格 + 漂移 K 线 + 极光球 + 毛玻璃卡片 + 光标微光），登录/注册逻辑与字段完全不变。
+- 所有动效均在 `@media (prefers-reduced-motion: reduce)` 下关闭；新增样式只追加在 `tokens.css` / `index.css` 末尾。

@@ -1,7 +1,10 @@
 import { useAuthMe, useLogoutMutation } from "@/features/auth/api";
 import { useDashboardOverview, useLiveBenchmarks } from "@/features/dashboard/api";
 import { useSymbolSearch } from "@/features/watchlist/api";
+import { AmbientBackground } from "@/shared/components/AmbientBackground";
 import { BrandLogo } from "@/shared/components/BrandLogo";
+import { MarketSessionRail } from "@/shared/components/MarketSessionBar";
+import { RollingNumber } from "@/shared/components/RollingNumber";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import {
@@ -346,12 +349,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={isCn ? "红涨绿跌（点击切换）" : "绿涨红跌（点击切换）"}
               className="w-9 h-8 rounded-lg flex items-center justify-center gap-1 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
-              <span
-                className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`}
-              />
-              <span
-                className={`h-2 w-2 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`}
-              />
+              <span className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`} />
+              <span className={`h-2 w-2 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`} />
             </button>
             <button
               type="button"
@@ -369,10 +368,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="relative min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <AmbientBackground />
       {/* Desktop PC-First Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ${
+        className={`relative z-10 hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)]/88 backdrop-blur-xl transition-[width] duration-200 ${
           sidebarCollapsed ? "w-16" : "w-56"
         }`}
       >
@@ -462,9 +462,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Unified Top Header Bar */}
-        <header className="h-14 px-4 lg:px-6 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-20">
+        <header className="glass-bar relative h-14 px-4 lg:px-6 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] sticky top-0 z-20">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -506,11 +506,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                     className={`${t.short === "RUI" ? "hidden 2xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap rounded px-1 py-0.5 transition-colors ${flashCls}`}
                   >
                     <span className="text-[var(--text-muted)] font-medium">{t.short}</span>
-                    <span className="text-[var(--text-primary)] font-semibold">{t.price}</span>
+                    <RollingNumber
+                      value={t.price}
+                      className="text-[var(--text-primary)] font-semibold"
+                    />
                     {t.changePct !== null && (
-                      <span className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}>
-                        {formatSignedPct(t.changePct)}
-                      </span>
+                      <RollingNumber
+                        value={formatSignedPct(t.changePct)}
+                        className={t.changePct >= 0 ? "text-[var(--up)]" : "text-[var(--down)]"}
+                      />
                     )}
                     {t.proxyChg !== null && (
                       <span
@@ -632,6 +636,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
+          <MarketSessionRail />
         </header>
 
         <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">{children}</main>

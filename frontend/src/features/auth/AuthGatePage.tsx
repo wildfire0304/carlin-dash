@@ -1,11 +1,88 @@
 import { useLoginMutation, useRegisterMutation } from "@/features/auth/api";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { KeyRound, Loader2, Lock, User } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type CSSProperties, type FormEvent, type MouseEvent, useId, useState } from "react";
 
 interface AuthGatePageProps {
   needsBootstrap?: boolean;
 }
+
+/** Deterministic pseudo-random OHLC series for the hero K-line backdrop. */
+const HERO_CANDLES = (() => {
+  let price = 100;
+  let seed = 20260417;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  return Array.from({ length: 72 }, (_, i) => {
+    const open = price;
+    const close = Math.max(52, open + (rand() - 0.465) * 6.5);
+    const high = Math.max(open, close) + rand() * 3.2;
+    const low = Math.min(open, close) - rand() * 3.2;
+    price = close;
+    return { i, open, close, high, low };
+  });
+})();
+
+const HERO_Y = (p: number) => 320 - (p - 60) * 4.6;
+
+function HeroCandles() {
+  const chart = (
+    <svg
+      viewBox="0 0 1440 360"
+      preserveAspectRatio="none"
+      className="h-full w-1/2 shrink-0"
+      role="presentation"
+    >
+      <defs>
+        <linearGradient id="hero-candle-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0.25" />
+        </linearGradient>
+      </defs>
+      {HERO_CANDLES.map((c) => {
+        const up = c.close >= c.open;
+        const color = up ? "#34d399" : "#fb7185";
+        const bodyTop = HERO_Y(Math.max(c.open, c.close));
+        const bodyH = Math.max(2, Math.abs(HERO_Y(c.open) - HERO_Y(c.close)));
+        return (
+          <g key={c.i} opacity={0.62}>
+            <line
+              x1={c.i * 20 + 10}
+              x2={c.i * 20 + 10}
+              y1={HERO_Y(c.high)}
+              y2={HERO_Y(c.low)}
+              stroke={color}
+              strokeWidth="1.2"
+            />
+            <rect x={c.i * 20 + 5} y={bodyTop} width="10" height={bodyH} rx="1.5" fill={color} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] overflow-hidden"
+      style={{
+        maskImage: "linear-gradient(to bottom, transparent, rgba(0,0,0,0.9) 55%, #000)",
+        WebkitMaskImage: "linear-gradient(to bottom, transparent, rgba(0,0,0,0.9) 55%, #000)",
+      }}
+    >
+      <div className="login-candle-track flex h-full w-[200%]">
+        {chart}
+        {chart}
+      </div>
+    </div>
+  );
+}
+
+const inputCls =
+  "h-10 w-full rounded-xl border border-white/10 bg-white/[0.045] pl-9 pr-3 text-[13px] text-slate-100 placeholder:text-slate-500 outline-none transition-all duration-200 focus:border-sky-400/60 focus:bg-white/[0.07] focus:ring-2 focus:ring-sky-400/15";
+
+const labelCls = "mb-1.5 block text-[11px] font-medium tracking-wide text-slate-300";
 
 export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
   const uid = useId();
@@ -78,191 +155,242 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
     }
   };
 
+  const handleCardMove = (e: MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
+
+  const orbVars = {
+    "--ambient-1": "56 132 255",
+    "--ambient-2": "16 185 129",
+    "--ambient-3": "129 140 248",
+    "--ambient-opacity": "0.55",
+  } as CSSProperties;
+
   return (
     <div
-      className="min-h-dvh flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4"
+      className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#05070f] p-4 text-slate-100"
       style={{
         backgroundImage:
-          "linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)",
-        backgroundSize: "32px 32px",
+          "radial-gradient(60% 50% at 16% 10%, rgba(59,130,246,0.20), transparent 70%), radial-gradient(48% 42% at 86% 14%, rgba(16,185,129,0.13), transparent 70%), radial-gradient(60% 50% at 50% 104%, rgba(129,140,248,0.16), transparent 70%)",
       }}
     >
-      <div className="w-full max-w-sm rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 font-num text-[10px] tracking-wider text-[var(--text-muted)]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            INVITE-ONLY · US EQUITIES
-          </span>
-          <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-medium">REAL-TIME</span>
-        </div>
+      {/* Coordinate grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(148,163,184,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.07) 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+          maskImage: "radial-gradient(75% 65% at 50% 40%, #000 20%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(75% 65% at 50% 40%, #000 20%, transparent 100%)",
+        }}
+      />
 
-        <div className="p-6">
-          <div className="flex items-center gap-3 pb-4 border-b border-[var(--border-subtle)]">
-            <BrandLogo size={34} />
-            <div>
-              <h1 className="text-[15px] font-semibold tracking-tight leading-tight">
+      {/* Ambient glow orbs */}
+      <div aria-hidden="true" className="ambient-mesh" style={orbVars}>
+        <div className="ambient-blob ambient-blob-a login-orb" />
+        <div className="ambient-blob ambient-blob-b login-orb" />
+        <div className="ambient-blob ambient-blob-c" />
+      </div>
+
+      {/* Drifting K-line backdrop */}
+      <HeroCandles />
+
+      {/* Foreground */}
+      <div className="relative z-10 w-full max-w-[400px]">
+        <div className="mb-5 flex flex-col items-center gap-2 text-center">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={36} />
+            <div className="text-left">
+              <div className="text-[17px] font-semibold leading-tight tracking-tight text-white">
                 Carlin Dash
-              </h1>
-              <p className="font-num text-[10px] tracking-wider text-[var(--text-muted)] mt-0.5">
+              </div>
+              <div className="font-num text-[10px] tracking-[0.18em] text-slate-400">
                 EQUITY TERMINAL
-              </p>
+              </div>
             </div>
           </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-canvas)] p-1 border border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={() => switchMode("login")}
-            className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              mode === "login"
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            onClick={() => switchMode("register")}
-            className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              mode === "register"
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            邀请码注册
-          </button>
+          <p className="max-w-[300px] text-xs leading-relaxed text-slate-400">
+            美股行情 · 产业链 · 情绪与快讯，一屏完成盘前决策
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          {mode === "login" ? (
-            <div>
-              <label
-                htmlFor={`${uid}-account`}
-                className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-              >
-                用户名或邮箱
-              </label>
-              <div className="relative">
-                <User className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id={`${uid}-account`}
-                  type="text"
-                  autoComplete="username"
-                  value={account}
-                  onChange={(e) => setAccount(e.target.value)}
-                  placeholder="输入用户名..."
-                  className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
-                />
-              </div>
-            </div>
-          ) : (
-            <div>
-              <label
-                htmlFor={`${uid}-username`}
-                className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-              >
-                用户名
-              </label>
-              <div className="relative">
-                <User className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id={`${uid}-username`}
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="2-32 位字母/数字/中文"
-                  className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
-                />
-              </div>
-            </div>
-          )}
+        <div
+          onMouseMove={handleCardMove}
+          className="spotlight-card relative overflow-hidden rounded-2xl border border-white/12 bg-white/[0.055] p-6 backdrop-blur-2xl"
+          style={
+            {
+              boxShadow: "0 32px 80px -28px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.16)",
+              "--spotlight": "rgba(125,211,252,0.75)",
+            } as CSSProperties
+          }
+        >
+          {/* Top glass highlight */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
+          />
 
-          <div>
-            <label
-              htmlFor={`${uid}-password`}
-              className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-            >
-              密码
-            </label>
-            <div className="relative">
-              <Lock className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                id={`${uid}-password`}
-                type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === "login" ? "输入密码..." : "至少 6 位密码"}
-                className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
-              />
-            </div>
+          <div className="mb-5 flex items-center justify-between font-num text-[10px] tracking-wider text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="session-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 text-emerald-400" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              </span>
+              INVITE-ONLY · US EQUITIES
+            </span>
+            <span className="font-medium text-sky-300">REAL-TIME</span>
           </div>
 
-          {mode === "register" && (
-            <>
-              <div>
-                <label
-                  htmlFor={`${uid}-confirm`}
-                  className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-                >
-                  确认密码
-                </label>
-                <div className="relative">
-                  <Lock className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    id={`${uid}-confirm`}
-                    type="password"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="再次输入密码"
-                    className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
-                  />
-                </div>
-              </div>
+          <div className="relative mb-5 grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.045] p-1">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg border border-white/15 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                mode === "register" ? "translate-x-full" : "translate-x-0"
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              className={`relative z-10 rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                mode === "login" ? "text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              登录
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("register")}
+              className={`relative z-10 rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                mode === "register" ? "text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              邀请码注册
+            </button>
+          </div>
 
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {mode === "login" ? (
               <div>
-                <label
-                  htmlFor={`${uid}-invite`}
-                  className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1"
-                >
-                  邀请码{" "}
-                  <span className="text-[var(--text-muted)] font-normal">
-                    {needsBootstrap ? "（首个管理员免填）" : "（必填）"}
-                  </span>
+                <label htmlFor={`${uid}-account`} className={labelCls}>
+                  用户名或邮箱
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <User className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
-                    id={`${uid}-invite`}
+                    id={`${uid}-account`}
                     type="text"
-                    value={inviteCode}
-                    onChange={(e) => setInviteCode(e.target.value)}
-                    placeholder={needsBootstrap ? "可留空" : "输入管理员发放的邀请码"}
-                    className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs font-num uppercase text-[var(--text-primary)] placeholder:normal-case placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
+                    autoComplete="username"
+                    value={account}
+                    onChange={(e) => setAccount(e.target.value)}
+                    placeholder="输入用户名..."
+                    className={inputCls}
                   />
                 </div>
               </div>
-            </>
-          )}
+            ) : (
+              <div>
+                <label htmlFor={`${uid}-username`} className={labelCls}>
+                  用户名
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id={`${uid}-username`}
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="2-32 位字母/数字/中文"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            )}
 
-          {errorMessage && (
-            <div className="rounded-lg border border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger)]">
-              {errorMessage}
+            <div>
+              <label htmlFor={`${uid}-password`} className={labelCls}>
+                密码
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  id={`${uid}-password`}
+                  type="password"
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === "login" ? "输入密码..." : "至少 6 位密码"}
+                  className={inputCls}
+                />
+              </div>
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full h-9 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-medium disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>{mode === "login" ? "进入终端" : "注册并进入"}</span>
-          </button>
-        </form>
+            {mode === "register" && (
+              <>
+                <div>
+                  <label htmlFor={`${uid}-confirm`} className={labelCls}>
+                    确认密码
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id={`${uid}-confirm`}
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="再次输入密码"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor={`${uid}-invite`} className={labelCls}>
+                    邀请码{" "}
+                    <span className="font-normal text-slate-400">
+                      {needsBootstrap ? "（首个管理员免填）" : "（必填）"}
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id={`${uid}-invite`}
+                      type="text"
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      placeholder={needsBootstrap ? "可留空" : "输入管理员发放的邀请码"}
+                      className={`${inputCls} font-num uppercase placeholder:normal-case`}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {errorMessage && (
+              <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                {errorMessage}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isPending}
+              className="mt-1 flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-[13px] font-medium text-white shadow-[0_12px_32px_-12px_rgba(56,189,248,0.7)] transition-all duration-200 hover:from-sky-400 hover:to-indigo-400 disabled:opacity-60"
+            >
+              {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>{mode === "login" ? "进入终端" : "注册并进入"}</span>
+            </button>
+          </form>
+
+          <div className="mt-5 flex items-center justify-between border-t border-white/8 pt-3 font-num text-[10px] text-slate-500">
+            <span>公开市场数据 · 仅供研究</span>
+            <span>NOT INVESTMENT ADVICE</span>
+          </div>
         </div>
       </div>
     </div>

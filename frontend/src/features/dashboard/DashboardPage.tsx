@@ -5,8 +5,11 @@ import {
 } from "@/features/dashboard/api";
 import { formatOptionFlowOneLiner, parseOptionFlowText } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
+import { MarketSessionPill } from "@/shared/components/MarketSessionBar";
 import { MiniCandles } from "@/shared/components/MiniCandles";
+import { RollingNumber } from "@/shared/components/RollingNumber";
 import { Sparkline } from "@/shared/components/Sparkline";
+import { SpotlightCard } from "@/shared/components/SpotlightCard";
 import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
@@ -142,7 +145,8 @@ export function DashboardPage() {
     <div className="space-y-5">
       {/* Top Status & Controls Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <MarketSessionPill />
           {(
             [
               ["all", "全部资产"],
@@ -222,9 +226,9 @@ export function DashboardPage() {
             const shortCode =
               item.symbol === "^GSPC" ? "SPX" : item.symbol === "^NDX" ? "NDX" : item.symbol;
             return (
-              <div
+              <SpotlightCard
                 key={item.symbol}
-                className="terminal-card p-3.5 hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between gap-2.5"
+                className="terminal-card p-3.5 hover:border-[var(--border-strong)] flex flex-col justify-between gap-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -237,13 +241,14 @@ export function DashboardPage() {
                       </span>
                     </div>
                     <div className="mt-1 text-[19px] font-semibold font-num tracking-tight leading-none text-[var(--text-primary)]">
-                      {formatPrice(displayPrice, item.category)}
+                      <RollingNumber value={formatPrice(displayPrice, item.category)} />
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-0.5 shrink-0 font-num">
-                    <span className={`text-xs font-semibold leading-tight ${pctTextStyle(displayChg)}`}>
-                      {formatSignedPct(displayChg)}
-                    </span>
+                    <RollingNumber
+                      value={formatSignedPct(displayChg)}
+                      className={`text-xs font-semibold leading-tight ${pctTextStyle(displayChg)}`}
+                    />
                     {live?.proxy_symbol && live.proxy_change_pct != null ? (
                       <span
                         title={`${live.proxy_label}: ${live.proxy_price}`}
@@ -283,9 +288,13 @@ export function DashboardPage() {
                 {posPct !== null && item.low_52w !== null && item.low_52w !== undefined && (
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-1.5 text-[10px] font-num text-[var(--text-muted)]">
-                      <span className="truncate">低 {formatPrice(item.low_52w, item.category)}</span>
+                      <span className="truncate">
+                        低 {formatPrice(item.low_52w, item.category)}
+                      </span>
                       <span className="shrink-0">52W {Math.round(posPct)}%</span>
-                      <span className="truncate">高 {formatPrice(item.high_52w, item.category)}</span>
+                      <span className="truncate">
+                        高 {formatPrice(item.high_52w, item.category)}
+                      </span>
                     </div>
                     <div className="relative h-1 rounded-full bg-[var(--bg-elevated)]">
                       <div
@@ -329,7 +338,7 @@ export function DashboardPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </SpotlightCard>
             );
           })}
         </section>
@@ -438,7 +447,7 @@ export function DashboardPage() {
       {/* Row 2: 4-Factor Sentiment (Left) + VIX Thermometer & Index Drawdowns (Right) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Self-Calculated 4-Factor Market Sentiment */}
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-4">
+        <SpotlightCard className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="text-xs text-[var(--text-muted)]">自算四因子市场情绪指数</div>
@@ -449,7 +458,11 @@ export function DashboardPage() {
                     color: sentimentColor(data.sentiment?.composite_score ?? 50),
                   }}
                 >
-                  {data.sentiment ? Math.round(data.sentiment.composite_score) : "—"}
+                  {data.sentiment ? (
+                    <RollingNumber value={String(Math.round(data.sentiment.composite_score))} />
+                  ) : (
+                    "—"
+                  )}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                   {data.sentiment?.regime_cn ?? "—"}
@@ -528,10 +541,10 @@ export function DashboardPage() {
               </div>
             ))}
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Right: VIX 5Y Thermometer + Major Index Drawdowns + Breadth */}
-        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-5">
+        <SpotlightCard className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between gap-5">
           {/* VIX 5Y Block */}
           {data.vix && (
             <div className="space-y-3">
@@ -540,7 +553,7 @@ export function DashboardPage() {
                   <div className="text-xs text-[var(--text-muted)]">VIX 恐慌温度计（5年分位）</div>
                   <div className="mt-1 flex items-baseline gap-2.5">
                     <span className="text-3xl font-bold font-num">
-                      {data.vix.latest.toFixed(2)}
+                      <RollingNumber value={data.vix.latest.toFixed(2)} />
                     </span>
                     <span className="text-xs text-[var(--text-secondary)] font-num">
                       高于近 5 年 {data.vix.percentile_5y.toFixed(0)}% 交易日
@@ -628,13 +641,13 @@ export function DashboardPage() {
               </div>
             </div>
           )}
-        </div>
+        </SpotlightCard>
       </section>
 
       {/* Row 3: 11 Core Sectors Overview (Left 7) + Top Movers Gainers/Losers (Right 5) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Sectors */}
-        <div className="lg:col-span-7 terminal-card p-5">
+        <SpotlightCard className="lg:col-span-7 terminal-card p-5">
           <div className="flex items-center justify-between mb-3.5">
             <div>
               <h2 className="text-sm font-semibold">
@@ -690,7 +703,9 @@ export function DashboardPage() {
                             />
                           )}
                         </div>
-                        <span className={`font-semibold w-[52px] text-right ${pctTextStyle(sec.avg_change_pct)}`}>
+                        <span
+                          className={`font-semibold w-[52px] text-right ${pctTextStyle(sec.avg_change_pct)}`}
+                        >
                           {formatSignedPct(sec.avg_change_pct)}
                         </span>
                       </div>
@@ -739,10 +754,10 @@ export function DashboardPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Right: Top Movers */}
-        <div className="lg:col-span-5 terminal-card p-5 flex flex-col">
+        <SpotlightCard className="lg:col-span-5 terminal-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3.5">
             <h2 className="text-sm font-semibold">核心池今日异动</h2>
             <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
@@ -799,10 +814,7 @@ export function DashboardPage() {
                         strokeWidth={1.6}
                       />
                     </button>
-                    <Link
-                      to={`/stock/${encodeURIComponent(m.symbol)}`}
-                      className="min-w-0 group"
-                    >
+                    <Link to={`/stock/${encodeURIComponent(m.symbol)}`} className="min-w-0 group">
                       <div className="font-num font-semibold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent-brand)] transition-colors">
                         {m.symbol}
                       </div>
@@ -825,7 +837,9 @@ export function DashboardPage() {
                     <div className="text-sm font-medium text-[var(--text-primary)]">
                       {formatPrice(m.price)}
                     </div>
-                    <div className={`mt-0.5 text-[11px] font-semibold ${pctTextStyle(m.change_pct)}`}>
+                    <div
+                      className={`mt-0.5 text-[11px] font-semibold ${pctTextStyle(m.change_pct)}`}
+                    >
                       {formatSignedPct(m.change_pct)}
                     </div>
                   </div>
@@ -833,7 +847,7 @@ export function DashboardPage() {
               );
             })}
           </div>
-        </div>
+        </SpotlightCard>
       </section>
 
       {/* Row 4: FRED Core Macro Indicators */}

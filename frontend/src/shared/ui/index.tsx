@@ -1,5 +1,13 @@
 import { Search, X } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import {
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 /* ── 1. Flat Terminal Surface Card ─────────────────────────────────────── */
 
@@ -13,11 +21,7 @@ export function SurfaceCard({
   padding?: "none" | "sm" | "md";
 }) {
   const padCls = padding === "none" ? "" : padding === "sm" ? "p-3.5" : "p-4";
-  return (
-    <section className={`terminal-card ${padCls} ${className}`}>
-      {children}
-    </section>
-  );
+  return <section className={`terminal-card ${padCls} ${className}`}>{children}</section>;
 }
 
 /* ── 2. Button (primary / secondary / ghost × sm / md) ─────────────────── */
@@ -75,22 +79,80 @@ export function SegmentedTabs<T extends string>({
   className?: string;
 }) {
   const btnSize = size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-xs";
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+
+  const measure = useCallback(() => {
+    const wrap = wrapRef.current;
+    const el = btnRefs.current[value];
+    if (!wrap || !el) return;
+    const wr = wrap.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const next = {
+      x: er.left - wr.left - wrap.clientLeft,
+      y: er.top - wr.top - wrap.clientTop,
+      w: er.width,
+      h: er.height,
+    };
+    setPill((prev) =>
+      prev &&
+      Math.abs(prev.x - next.x) < 0.5 &&
+      Math.abs(prev.y - next.y) < 0.5 &&
+      Math.abs(prev.w - next.w) < 0.5 &&
+      Math.abs(prev.h - next.h) < 0.5
+        ? prev
+        : next,
+    );
+  }, [value]);
+
+  // Re-measure on every commit (cheap) so label/count/width changes keep the pill glued.
+  useLayoutEffect(() => {
+    measure();
+  });
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [measure]);
+
   return (
     <div
-      className={`inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 p-0.5 ${className}`}
+      ref={wrapRef}
+      className={`relative inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 p-0.5 ${className}`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-control)] transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={
+          pill
+            ? {
+                width: pill.w,
+                height: pill.h,
+                transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
+                opacity: 1,
+              }
+            : { opacity: 0 }
+        }
+      />
       {items.map((item) => {
         const active = item.key === value;
         return (
           <button
             key={item.key}
+            ref={(node) => {
+              btnRefs.current[item.key] = node;
+            }}
             type="button"
             disabled={item.disabled}
             onClick={() => onChange(item.key)}
-            className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
+            className={`relative z-10 inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-transparent font-medium transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
               active
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-[var(--shadow-control)]"
-                : "border border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                ? "text-[var(--text-primary)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
             {item.icon}

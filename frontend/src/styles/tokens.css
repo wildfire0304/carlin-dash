@@ -127,3 +127,35 @@
   --down: #f43f5e;
   --down-bg: rgba(244, 63, 94, 0.13);
 }
+
+/* ============================================================================
+ * Ambient Glass Terminal (visual layer, additive — never overrides core tokens)
+ * ============================================================================ */
+:root {
+  --glass-blur: 20px;
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --spotlight: rgba(37, 99, 235, 0.5);
+  --shadow-float: 0 14px 34px -16px rgba(15, 23, 42, 0.22), 0 2px 6px -2px rgba(15, 23, 42, 0.08);
+  --ambient-1: 59 130 246;
+  --ambient-2: 16 185 129;
+  --ambient-3: 129 140 248;
+  --ambient-opacity: 0.42;
+  --session-pre: #6366f1;
+  --session-regular: #10b981;
+  --session-post: #f59e0b;
+}
+
+:root[data-theme="dark"] {
+  --glass-blur: 22px;
+  --glass-bg: rgba(13, 17, 25, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.16);
+  --spotlight: rgba(125, 211, 252, 0.55);
+  --shadow-float: 0 18px 40px -18px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --ambient-opacity: 0.5;
+  --session-pre: #818cf8;
+  --session-regular: #34d399;
+  --session-post: #fbbf24;
+}

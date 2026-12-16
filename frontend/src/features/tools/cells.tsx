@@ -75,7 +75,7 @@ export function WatchStar({ symbol }: { symbol: string }) {
 }
 
 /**
- * 现价单元格（表格用）：收盘价 → 今日涨跌 → 盘前/盘后醒目报价条。
+ * 现价单元格（表格用）：现价 →（仅盘前/盘后时段显示）盘前/盘后报价条。
  */
 export function PriceCell({ item }: { item: ScreenerItem }) {
   const hasExt =
@@ -88,13 +88,8 @@ export function PriceCell({ item }: { item: ScreenerItem }) {
       <div className="text-[13px] font-medium text-[var(--text-primary)] leading-tight">
         ${formatPrice(item.price)}
       </div>
-      <div className="mt-0.5">
-        <span className={`text-[11px] font-semibold tabular-nums ${pctTextClass(item.change_pct)}`}>
-          {formatSignedPct(item.change_pct)}
-        </span>
-      </div>
       {hasExt && (
-        <div className="mt-0.5 inline-flex flex-wrap items-center justify-end gap-1 rounded-[var(--radius-pill)] px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
+        <div className="mt-1 inline-flex flex-wrap items-center justify-end gap-1 rounded-[var(--radius-pill)] px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
           <span className="font-medium text-[var(--accent-warn)]">
             {item.ext_session === "pre" ? "盘前" : "盘后"}
           </span>
@@ -106,6 +101,19 @@ export function PriceCell({ item }: { item: ScreenerItem }) {
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 今日涨跌单元格（表格用） */
+export function ChangePctCell({ item }: { item: ScreenerItem }) {
+  return (
+    <div className="text-right font-num whitespace-nowrap">
+      <span
+        className={`inline-block px-1.5 py-0.5 rounded font-medium text-[11px] tabular-nums ${pctBadgeClass(item.change_pct)}`}
+      >
+        {formatSignedPct(item.change_pct)}
+      </span>
     </div>
   );
 }

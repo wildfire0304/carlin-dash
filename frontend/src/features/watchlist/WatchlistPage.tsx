@@ -11,7 +11,12 @@ import {
 } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
-import { formatPrice, formatSignedPct, formatTimestampInTz } from "@/shared/lib/format";
+import {
+  formatPrice,
+  formatSignedPct,
+  formatTimestampInTz,
+  shouldShowExtSession,
+} from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
@@ -39,6 +44,7 @@ import { useNavigate } from "react-router-dom";
 type FilterMode = "all" | "strong_trend" | "oversold" | "events";
 type GroupTab = "all" | WatchlistGroup;
 type SortField =
+  | "price"
   | "change_pct"
   | "drawdown_52w_pct"
   | "dist_ema20_pct"
@@ -143,6 +149,7 @@ export function WatchlistPage() {
     "events",
   ]);
   const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
+    "price",
     "change_pct",
     "drawdown_52w_pct",
     "dist_ema20_pct",
@@ -695,6 +702,7 @@ export function WatchlistPage() {
               <span>
                 {(
                   {
+                    price: "按现价",
                     change_pct: "按今日涨跌",
                     dist_ema20_pct: "按距 EMA20",
                     rs_vs_qqq_1m: "按相对强弱",
@@ -708,6 +716,7 @@ export function WatchlistPage() {
               <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1 space-y-0.5">
                 {(
                   [
+                    ["price", "按现价"],
                     ["change_pct", "按今日涨跌"],
                     ["dist_ema20_pct", "按距 EMA20"],
                     ["rs_vs_qqq_1m", "按相对强弱"],
@@ -761,7 +770,16 @@ export function WatchlistPage() {
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                     <th className="pb-2.5 font-medium">标的 / 趋势结构</th>
-                    <th className="pb-2.5 font-medium text-right">现价 / 盘后</th>
+                    <th className="pb-2.5 font-medium text-right">
+                      <button
+                        type="button"
+                        onClick={() => toggleSort("price", "desc")}
+                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>现价</span>
+                        {renderSortIcon("price")}
+                      </button>
+                    </th>
                     <th className="pb-2.5 font-medium text-right">
                       <button
                         type="button"
@@ -874,7 +892,9 @@ export function WatchlistPage() {
                         {/* Price + Extended Hours Pill */}
                         <td className="py-3 text-right font-num">
                           <div className="font-medium text-sm">${formatPrice(item.price)}</div>
-                          {item.ext_price !== null && item.ext_price !== undefined && (
+                          {item.ext_price !== null &&
+                            item.ext_price !== undefined &&
+                            shouldShowExtSession(item.ext_session) && (
                             <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-[10px] font-medium">
                               <span>{item.ext_session === "pre" ? "盘前" : "盘后"}</span>
                               <span>${formatPrice(item.ext_price)}</span>
@@ -1111,7 +1131,9 @@ export function WatchlistPage() {
                         >
                           {formatSignedPct(item.change_pct)}
                         </span>
-                        {item.ext_price !== null && item.ext_price !== undefined && (
+                        {item.ext_price !== null &&
+                          item.ext_price !== undefined &&
+                          shouldShowExtSession(item.ext_session) && (
                           <div className="mt-1 text-[10px] text-amber-600 dark:text-amber-300 whitespace-nowrap">
                             {item.ext_session === "pre" ? "盘前" : "盘后"} $
                             {formatPrice(item.ext_price)} {formatSignedPct(item.ext_change_pct)}

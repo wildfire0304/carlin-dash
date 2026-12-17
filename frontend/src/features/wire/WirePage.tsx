@@ -589,6 +589,29 @@ function decodeHtmlEntities(text: string): string {
     .replace(/&#39;/g, "'");
 }
 
+/** Responsive column count matching Tailwind sm/lg/xl breakpoints (2/3/4 columns). */
+function useMasonryColumnCount(): number {
+  const read = () => {
+    if (typeof window === "undefined") return 1;
+    if (window.matchMedia("(min-width: 1280px)").matches) return 4;
+    if (window.matchMedia("(min-width: 1024px)").matches) return 3;
+    if (window.matchMedia("(min-width: 640px)").matches) return 2;
+    return 1;
+  };
+  const [count, setCount] = useState(read);
+  useEffect(() => {
+    const mqls = ["(min-width: 640px)", "(min-width: 1024px)", "(min-width: 1280px)"].map((q) =>
+      window.matchMedia(q),
+    );
+    const onChange = () => setCount(read());
+    for (const m of mqls) m.addEventListener("change", onChange);
+    return () => {
+      for (const m of mqls) m.removeEventListener("change", onChange);
+    };
+  }, []);
+  return count;
+}
+
 function TweetsOverviewTab({
   items,
   isLoading,
@@ -703,6 +726,19 @@ function TweetsOverviewTab({
       return true;
     });
   }, [items, selectedAuthorSet, onlyWatchlist, searchQuery, watchlistSet]);
+
+  // CSS multi-column fills one column top-to-bottom before moving to the next, which
+  // scrambles chronological reading order (newest card's row neighbours are much older).
+  // Distribute cards round-robin instead: the top row holds the newest N cards
+  // left-to-right and each column still descends in time.
+  const columnCount = useMasonryColumnCount();
+  const cardColumns = useMemo(() => {
+    const cols: DaviCard[][] = Array.from({ length: columnCount }, () => []);
+    filtered.forEach((card, idx) => {
+      cols[idx % columnCount]?.push(card);
+    });
+    return cols;
+  }, [filtered, columnCount]);
 
   const toggleOriginal = (id: string) => {
     setExpandedOriginals((prev) => {
@@ -838,12 +874,9 @@ function TweetsOverviewTab({
 
       {/* DaviCard 4-Column Masonry */}
       {isLoading ? (
-        <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 items-start">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={`dv-sk-${i.toString()}`}
-              className="terminal-card break-inside-avoid mb-3.5 p-3.5 space-y-2.5"
-            >
+            <div key={`dv-sk-${i.toString()}`} className="terminal-card p-3.5 space-y-2.5">
               <div className="flex items-center gap-2">
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-4 w-12" />
@@ -861,238 +894,252 @@ function TweetsOverviewTab({
         </SurfaceCard>
       ) : (
         <div className="space-y-4">
-          <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3.5">
-            {filtered.map((card) => {
-              const hasWatch = card.tickers.some((t) => watchlistSet.has(t.toUpperCase()));
-              const showOrig = expandedOriginals.has(card.id);
-              const initial = (card.author || card.handle || "X").slice(0, 1).toUpperCase();
-              const dirCls =
-                card.direction === "偏多"
-                  ? "text-[var(--up)]"
-                  : card.direction === "偏空"
-                    ? "text-[var(--down)]"
-                    : "text-[var(--text-muted)]";
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 items-start">
+            {cardColumns.map((column, colIdx) => (
+              <div
+                key={`davi-col-${colIdx.toString()}`}
+                data-masonry-col={colIdx}
+                className="flex min-w-0 flex-col gap-3.5"
+              >
+                {column.map((card) => {
+                  const hasWatch = card.tickers.some((t) => watchlistSet.has(t.toUpperCase()));
+                  const showOrig = expandedOriginals.has(card.id);
+                  const initial = (card.author || card.handle || "X").slice(0, 1).toUpperCase();
+                  const dirCls =
+                    card.direction === "偏多"
+                      ? "text-[var(--up)]"
+                      : card.direction === "偏空"
+                        ? "text-[var(--down)]"
+                        : "text-[var(--text-muted)]";
 
-              return (
-                <SpotlightCard
-                  key={card.id}
-                  className="terminal-card relative overflow-hidden break-inside-avoid mb-3.5 p-3.5 space-y-2.5 hover:border-[var(--border-default)]"
-                >
-                  {/* Sentiment edge light: 偏多 / 偏空 / 中性 */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                    style={{
-                      background:
-                        card.direction === "偏多"
-                          ? "linear-gradient(90deg, transparent, var(--up) 18%, var(--up) 82%, transparent)"
-                          : card.direction === "偏空"
-                            ? "linear-gradient(90deg, transparent, var(--down) 18%, var(--down) 82%, transparent)"
-                            : "linear-gradient(90deg, transparent, var(--border-strong) 25%, var(--border-strong) 75%, transparent)",
-                      opacity: card.direction === "中性" ? 0.8 : 0.85,
-                    }}
-                  />
-                  {/* Top Meta Row */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold shrink-0 ${
-                          hasWatch
-                            ? "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
-                            : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-                        }`}
-                      >
-                        {initial}
-                      </span>
-                      <div className="min-w-0 leading-tight">
-                        <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                          {card.author || card.handle}
-                        </div>
-                        <div className="truncate font-num text-[10px] text-[var(--text-muted)]">
-                          {card.handle ? `@${card.handle} · ` : ""}
-                          {card.time_text}
-                        </div>
-                      </div>
-                    </div>
-
-                    <span className={`text-[11px] font-semibold shrink-0 ${dirCls}`}>
-                      {card.direction}
-                    </span>
-                  </div>
-
-                  {/* Tickers & Topics */}
-                  {card.tickers.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {card.tickers.map((t) => {
-                        const upper = t.toUpperCase();
-                        const isTicker = ASCII_TICKER_RE.test(upper);
-                        const inWatch = watchlistSet.has(upper);
-                        if (isTicker) {
-                          return (
-                            <Link
-                              key={t}
-                              to={`/stock/${encodeURIComponent(upper)}?tab=news`}
-                              className={`font-num text-[11px] font-semibold hover:underline ${
-                                inWatch ? "text-[var(--accent-warn)]" : "text-[var(--accent-brand)]"
-                              }`}
-                            >
-                              ${upper}
-                            </Link>
-                          );
-                        }
-                        return (
-                          <Badge key={t} tone="neutral">
-                            {t}
-                          </Badge>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Theme & Summary */}
-                  <div className="space-y-1.5">
-                    {card.theme && (
-                      <h3 className="text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
-                        {card.theme}
-                      </h3>
-                    )}
-                    {card.summary && (
-                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {card.summary}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* AI Comment Callout */}
-                  {card.ai_comment && (
-                    <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-primary)]">
-                      <span className="font-semibold text-[var(--accent-brand)] mr-1">AI 点评</span>
-                      {card.ai_comment}
-                    </div>
-                  )}
-
-                  {/* Risk & Target Metadata */}
-                  {(card.target || card.risk) && (
-                    <div className="space-y-1 text-[11px] leading-relaxed">
-                      {card.target && (
-                        <div className="text-[var(--text-secondary)]">
-                          <span className="font-medium text-[var(--text-muted)] mr-1">
-                            观察点：
-                          </span>
-                          {card.target}
-                        </div>
-                      )}
-                      {card.risk && (
-                        <div className="text-[var(--text-secondary)]">
-                          <span className="font-medium text-[var(--accent-warn)] mr-1">风险：</span>
-                          {card.risk}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Fixed-Height Image Thumbnail (prevents masonry layout shift) + Lightbox trigger */}
-                  {card.image_url && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPreviewImage({
-                          url: card.image_url as string,
-                          title: card.theme || card.author || "推文配图",
-                          sourceUrl: card.source_url,
-                        })
-                      }
-                      className="group relative block h-40 w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] cursor-zoom-in text-left"
+                  return (
+                    <SpotlightCard
+                      key={card.id}
+                      className="terminal-card relative overflow-hidden p-3.5 space-y-2.5 hover:border-[var(--border-default)]"
                     >
-                      <img
-                        src={card.image_url}
-                        alt={card.theme || "tweet image"}
-                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
+                      {/* Sentiment edge light: 偏多 / 偏空 / 中性 */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                        style={{
+                          background:
+                            card.direction === "偏多"
+                              ? "linear-gradient(90deg, transparent, var(--up) 18%, var(--up) 82%, transparent)"
+                              : card.direction === "偏空"
+                                ? "linear-gradient(90deg, transparent, var(--down) 18%, var(--down) 82%, transparent)"
+                                : "linear-gradient(90deg, transparent, var(--border-strong) 25%, var(--border-strong) 75%, transparent)",
+                          opacity: card.direction === "中性" ? 0.8 : 0.85,
                         }}
                       />
-                      <span className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
-                        <ZoomIn className="h-3 w-3" />
-                        预览
-                      </span>
-                    </button>
-                  )}
-
-                  {/* Footer: Expand Original + Source Link */}
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
-                    {card.original_text ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleOriginal(card.id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                      >
-                        {showOrig ? (
-                          <>
-                            收起原文 <ChevronUp className="h-3 w-3" />
-                          </>
-                        ) : (
-                          <>
-                            {card.kind === "quote" ? "原文与引用" : "查看原文"}
-                            <ChevronDown className="h-3 w-3" />
-                          </>
-                        )}
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-
-                    {card.source_url && (
-                      <a
-                        href={card.source_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
-                      >
-                        原推
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
-
-                  {/* Expanded Original + Quoted Tweet */}
-                  {showOrig && (
-                    <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5 text-[11px]">
-                      <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
-                        {decodeHtmlEntities(card.original_text)}
-                      </p>
-                      {card.kind === "quote" && card.quoted_text && (
-                        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
-                            <span className="truncate">
-                              引用{" "}
-                              <strong className="text-[var(--text-primary)]">
-                                {card.quoted_author || card.quoted_handle}
-                              </strong>{" "}
-                              {card.quoted_handle && `@${card.quoted_handle}`}
-                            </span>
-                            {card.quoted_url && (
-                              <a
-                                href={card.quoted_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="hover:text-[var(--accent-brand)] inline-flex items-center gap-0.5 shrink-0"
-                              >
-                                原文 <ExternalLink className="h-2.5 w-2.5" />
-                              </a>
-                            )}
+                      {/* Top Meta Row */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold shrink-0 ${
+                              hasWatch
+                                ? "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]"
+                                : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {initial}
+                          </span>
+                          <div className="min-w-0 leading-tight">
+                            <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                              {card.author || card.handle}
+                            </div>
+                            <div className="truncate font-num text-[10px] text-[var(--text-muted)]">
+                              {card.handle ? `@${card.handle} · ` : ""}
+                              {card.time_text}
+                            </div>
                           </div>
-                          <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
-                            {decodeHtmlEntities(card.quoted_text)}
-                          </p>
+                        </div>
+
+                        <span className={`text-[11px] font-semibold shrink-0 ${dirCls}`}>
+                          {card.direction}
+                        </span>
+                      </div>
+
+                      {/* Tickers & Topics */}
+                      {card.tickers.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {card.tickers.map((t) => {
+                            const upper = t.toUpperCase();
+                            const isTicker = ASCII_TICKER_RE.test(upper);
+                            const inWatch = watchlistSet.has(upper);
+                            if (isTicker) {
+                              return (
+                                <Link
+                                  key={t}
+                                  to={`/stock/${encodeURIComponent(upper)}?tab=news`}
+                                  className={`font-num text-[11px] font-semibold hover:underline ${
+                                    inWatch
+                                      ? "text-[var(--accent-warn)]"
+                                      : "text-[var(--accent-brand)]"
+                                  }`}
+                                >
+                                  ${upper}
+                                </Link>
+                              );
+                            }
+                            return (
+                              <Badge key={t} tone="neutral">
+                                {t}
+                              </Badge>
+                            );
+                          })}
                         </div>
                       )}
-                    </div>
-                  )}
-                </SpotlightCard>
-              );
-            })}
+
+                      {/* Theme & Summary */}
+                      <div className="space-y-1.5">
+                        {card.theme && (
+                          <h3 className="text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+                            {card.theme}
+                          </h3>
+                        )}
+                        {card.summary && (
+                          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {card.summary}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* AI Comment Callout */}
+                      {card.ai_comment && (
+                        <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-primary)]">
+                          <span className="font-semibold text-[var(--accent-brand)] mr-1">
+                            AI 点评
+                          </span>
+                          {card.ai_comment}
+                        </div>
+                      )}
+
+                      {/* Risk & Target Metadata */}
+                      {(card.target || card.risk) && (
+                        <div className="space-y-1 text-[11px] leading-relaxed">
+                          {card.target && (
+                            <div className="text-[var(--text-secondary)]">
+                              <span className="font-medium text-[var(--text-muted)] mr-1">
+                                观察点：
+                              </span>
+                              {card.target}
+                            </div>
+                          )}
+                          {card.risk && (
+                            <div className="text-[var(--text-secondary)]">
+                              <span className="font-medium text-[var(--accent-warn)] mr-1">
+                                风险：
+                              </span>
+                              {card.risk}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Fixed-Height Image Thumbnail (prevents masonry layout shift) + Lightbox trigger */}
+                      {card.image_url && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewImage({
+                              url: card.image_url as string,
+                              title: card.theme || card.author || "推文配图",
+                              sourceUrl: card.source_url,
+                            })
+                          }
+                          className="group relative block h-40 w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] cursor-zoom-in text-left"
+                        >
+                          <img
+                            src={card.image_url}
+                            alt={card.theme || "tweet image"}
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                          <span className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                            <ZoomIn className="h-3 w-3" />
+                            预览
+                          </span>
+                        </button>
+                      )}
+
+                      {/* Footer: Expand Original + Source Link */}
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
+                        {card.original_text ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleOriginal(card.id)}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                          >
+                            {showOrig ? (
+                              <>
+                                收起原文 <ChevronUp className="h-3 w-3" />
+                              </>
+                            ) : (
+                              <>
+                                {card.kind === "quote" ? "原文与引用" : "查看原文"}
+                                <ChevronDown className="h-3 w-3" />
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+
+                        {card.source_url && (
+                          <a
+                            href={card.source_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-brand)] shrink-0"
+                          >
+                            原推
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Expanded Original + Quoted Tweet */}
+                      {showOrig && (
+                        <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5 text-[11px]">
+                          <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
+                            {decodeHtmlEntities(card.original_text)}
+                          </p>
+                          {card.kind === "quote" && card.quoted_text && (
+                            <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+                                <span className="truncate">
+                                  引用{" "}
+                                  <strong className="text-[var(--text-primary)]">
+                                    {card.quoted_author || card.quoted_handle}
+                                  </strong>{" "}
+                                  {card.quoted_handle && `@${card.quoted_handle}`}
+                                </span>
+                                {card.quoted_url && (
+                                  <a
+                                    href={card.quoted_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="hover:text-[var(--accent-brand)] inline-flex items-center gap-0.5 shrink-0"
+                                  >
+                                    原文 <ExternalLink className="h-2.5 w-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                              <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
+                                {decodeHtmlEntities(card.quoted_text)}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </SpotlightCard>
+                  );
+                })}
+              </div>
+            ))}
           </div>
 
           {hasNextPage && (

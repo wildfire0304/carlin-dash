@@ -10,14 +10,23 @@ import {
   type SectorDetail,
   useSectorsWorkspace,
 } from "@/features/sectors/api";
+import {
+  ClosePriceFallback,
+  ExtSessionTag,
+  PrevCloseCell,
+  PriceCell,
+  SessionChangeCell,
+} from "@/features/tools/cells";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
+  compareNullableNumbers,
   formatPrice,
   formatSignedPct,
-  getUsMarketSession,
-  shouldShowExtSession,
+  resolveQuoteSession,
+  sessionChangeSortValue,
 } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { ArrowUpDown, ChevronLeft, Cpu, Layers, RefreshCw, Star } from "lucide-react";
@@ -28,6 +37,7 @@ type ViewPerspective = "ai_chain" | "themes";
 type RotationHorizon = "1w" | "1m" | "3m";
 type SortField =
   | "change_pct"
+  | "ext_change_pct"
   | "drawdown_52w_pct"
   | "dist_ma50_pct"
   | "market_cap"
@@ -66,6 +76,9 @@ export function SectorsPage() {
   const { symbols: watchlist, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useSectorsWorkspace();
   const syncMutation = useTriggerDashboardSync();
+  const session = useUsMarketSession();
+  const isExt = session !== "regular";
+  const extLabel = session === "pre" ? "盘前" : "盘后";
 
   const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [
     "ai_chain",
@@ -73,10 +86,15 @@ export function SectorsPage() {
   ]);
   const [metric, setMetric] = useUrlParam<HeatmapMetric>("metric", "change_pct", [
     "change_pct",
+    "ext_change_pct",
     "ret_1w_pct",
     "ret_1m_pct",
     "drawdown_52w_pct",
   ]);
+  // Outside regular hours the default stays on the previous regular close (昨收涨跌);
+  // the ext-hours metric only exists while pre/post session is active.
+  const effectiveMetric: HeatmapMetric =
+    metric === "ext_change_pct" && !isExt ? "change_pct" : metric;
   const [weightMode, setWeightMode] = useUrlParam<WeightMode>("weight", "balanced", [
     "balanced",
     "mcap",
@@ -114,8 +132,10 @@ export function SectorsPage() {
     );
   };
   const [horizon, setHorizon] = useUrlParam<RotationHorizon>("horizon", "1m", ["1w", "1m", "3m"]);
-  const [sortField, setSortField] = useUrlParam<SortField>("sort", "change_pct", [
+  const defaultSortField: SortField = isExt ? "ext_change_pct" : "change_pct";
+  const [sortField, setSortField] = useUrlParam<SortField>("sort", defaultSortField, [
     "change_pct",
+    "ext_change_pct",
     "drawdown_52w_pct",
     "dist_ma50_pct",
     "market_cap",
@@ -194,11 +214,19 @@ export function SectorsPage() {
   const sortedConstituents = useMemo(() => {
     if (!selectedDetailGroup) return [];
     return [...selectedDetailGroup.constituents].sort((a, b) => {
-      const av = a[sortField] ?? -999999;
-      const bv = b[sortField] ?? -999999;
-      return sortField === "drawdown_52w_pct" ? av - bv : bv - av;
+      let av: number | null;
+      let bv: number | null;
+      if (sortField === "ext_change_pct") {
+        av = sessionChangeSortValue(a, session);
+        bv = sessionChangeSortValue(b, session);
+      } else {
+        av = a[sortField] ?? null;
+        bv = b[sortField] ?? null;
+      }
+      const dir = sortField === "drawdown_52w_pct" ? "asc" : "desc";
+      return compareNullableNumbers(av, bv, dir, () => a.symbol.localeCompare(b.symbol));
     });
-  }, [selectedDetailGroup, sortField]);
+  }, [selectedDetailGroup, sortField, session]);
 
   const rotationList = useMemo(() => {
     if (!data) return [];
@@ -328,7 +356,8 @@ export function SectorsPage() {
             <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
               {(
                 [
-                  ["change_pct", "今日涨跌"],
+                  ["change_pct", isExt ? "昨收涨跌" : "今日涨跌"],
+                  ...(isExt ? ([["ext_change_pct", `${extLabel}涨跌`]] as const) : []),
                   ["ret_1w_pct", "近 1 周"],
                   ["ret_1m_pct", "近 1 月"],
                   ["drawdown_52w_pct", "52W 回撤"],
@@ -339,7 +368,7 @@ export function SectorsPage() {
                   type="button"
                   onClick={() => setMetric(key)}
                   className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
-                    metric === key
+                    effectiveMetric === key
                       ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
@@ -375,7 +404,7 @@ export function SectorsPage() {
             </div>
 
             <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-num text-[var(--text-muted)]">
-              <span>{metric === "drawdown_52w_pct" ? "-40%" : "-8%"}</span>
+              <span>{effectiveMetric === "drawdown_52w_pct" ? "-40%" : "-8%"}</span>
               <div className="flex items-center gap-0.5">
                 {legendStops.map((c) => (
                   <span
@@ -385,14 +414,14 @@ export function SectorsPage() {
                   />
                 ))}
               </div>
-              <span>{metric === "drawdown_52w_pct" ? "0%" : "+8%"}</span>
+              <span>{effectiveMetric === "drawdown_52w_pct" ? "0%" : "+8%"}</span>
             </div>
           </div>
         </div>
 
         <SectorTreemap
           sectors={treemapGroups}
-          metric={metric}
+          metric={effectiveMetric}
           weightMode={weightMode}
           activeSectorKey={activeGroupKey}
           onSelectSector={handleTreemapSelect}
@@ -501,13 +530,22 @@ export function SectorsPage() {
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
               {(
-                [
-                  ["change_pct", "涨跌"],
-                  ["market_cap", "市值"],
-                  ["gross_margin_pct", "毛利率"],
-                  ["drawdown_52w_pct", "深回撤"],
-                  ["dist_ma50_pct", "距MA50"],
-                ] as const
+                (isExt
+                  ? [
+                      ["ext_change_pct", `${extLabel}涨跌`],
+                      ["change_pct", "昨日收盘"],
+                      ["market_cap", "市值"],
+                      ["gross_margin_pct", "毛利率"],
+                      ["drawdown_52w_pct", "深回撤"],
+                      ["dist_ma50_pct", "距MA50"],
+                    ]
+                  : [
+                      ["change_pct", "涨跌"],
+                      ["market_cap", "市值"],
+                      ["gross_margin_pct", "毛利率"],
+                      ["drawdown_52w_pct", "深回撤"],
+                      ["dist_ma50_pct", "距MA50"],
+                    ]) as readonly (readonly [SortField, string])[]
               ).map(([field, label]) => (
                 <button
                   key={field}
@@ -553,7 +591,10 @@ export function SectorsPage() {
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                   <th className="pb-2 font-medium">代码</th>
                   <th className="pb-2 font-medium text-right">现价</th>
-                  <th className="pb-2 font-medium text-right">今日涨跌</th>
+                  <th className="pb-2 font-medium text-right">
+                    {isExt ? `${extLabel}涨跌` : "今日涨跌"}
+                  </th>
+                  {isExt && <th className="pb-2 font-medium text-right">昨日收盘</th>}
                   <th className="pb-2 font-medium text-right">市值 / 占比</th>
                   <th className="pb-2 font-medium text-right">毛利率 GM</th>
                   <th className="pb-2 font-medium text-center">30日走势</th>
@@ -612,39 +653,16 @@ export function SectorsPage() {
                         </div>
                       </td>
                       <td className="py-2.5 text-right font-num">
-                        {(() => {
-                          const hasExt =
-                            shouldShowExtSession(c.ext_session) && c.ext_change_pct != null;
-                          const showCloseFallback = getUsMarketSession() !== "regular" && !hasExt;
-                          return (
-                            <>
-                              {showCloseFallback ? (
-                                <span
-                                  title="盘前/盘后暂无成交，显示最近收盘价"
-                                  className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)]"
-                                >
-                                  C{formatPrice(c.price)}
-                                </span>
-                              ) : (
-                                <div>${formatPrice(c.price)}</div>
-                              )}
-                              {hasExt && (
-                                <div className={`text-[10px] ${pctTextClass(c.ext_change_pct)}`}>
-                                  {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
-                                  {formatSignedPct(c.ext_change_pct)}
-                                </div>
-                              )}
-                            </>
-                          );
-                        })()}
+                        <PriceCell item={c} session={session} />
                       </td>
                       <td className="py-2.5 text-right font-num">
-                        <span
-                          className={`px-1.5 py-0.5 rounded font-medium ${pctBadgeClass(c.change_pct)}`}
-                        >
-                          {formatSignedPct(c.change_pct)}
-                        </span>
+                        <SessionChangeCell item={c} session={session} />
                       </td>
+                      {isExt && (
+                        <td className="py-2.5 text-right font-num">
+                          <PrevCloseCell item={c} session={session} />
+                        </td>
+                      )}
                       <td className="py-2.5 text-right font-num">
                         <div className="text-[var(--text-primary)]">
                           {formatMarketCapCompact(c.market_cap)}
@@ -731,29 +749,30 @@ export function SectorsPage() {
                     className="cursor-pointer text-right font-num shrink-0"
                   >
                     {(() => {
-                      const hasExt =
-                        shouldShowExtSession(c.ext_session) && c.ext_change_pct != null;
-                      const showCloseFallback = getUsMarketSession() !== "regular" && !hasExt;
+                      const v = resolveQuoteSession(c, session);
                       return (
                         <>
-                          {showCloseFallback ? (
-                            <span className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)]">
-                              C{formatPrice(c.price)}
-                            </span>
+                          {v.isCloseFallback ? (
+                            <ClosePriceFallback price={v.prevClosePrice} className="text-[12px]" />
                           ) : (
-                            <div className="text-sm font-medium">${formatPrice(c.price)}</div>
+                            <div className="text-sm font-medium">
+                              ${formatPrice(v.displayPrice)}
+                              {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
+                            </div>
                           )}
                           <div>
                             <span
-                              className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(c.change_pct)}`}
+                              className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(v.displayChangePct)}`}
                             >
-                              {formatSignedPct(c.change_pct)}
+                              {formatSignedPct(v.displayChangePct)}
                             </span>
                           </div>
-                          {hasExt && (
-                            <div className={`text-[10px] mt-0.5 ${pctTextClass(c.ext_change_pct)}`}>
-                              {c.ext_session === "pre" ? "盘前" : "盘后"}{" "}
-                              {formatSignedPct(c.ext_change_pct)}
+                          {isExt && (
+                            <div className="mt-0.5 text-[10px] text-[var(--text-muted)] whitespace-nowrap">
+                              昨收 ${formatPrice(v.prevClosePrice)}{" "}
+                              <span className={pctTextClass(v.prevCloseChangePct)}>
+                                ({formatSignedPct(v.prevCloseChangePct)})
+                              </span>
                             </div>
                           )}
                         </>

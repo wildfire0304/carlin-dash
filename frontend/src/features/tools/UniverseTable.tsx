@@ -1,10 +1,13 @@
 import type { ScreenerFilterOption, ScreenerItem } from "@/features/tools/api";
 import {
-  ChangePctCell,
+  ClosePriceFallback,
+  ExtSessionTag,
   MaPointCell,
   MaStrip,
+  PrevCloseCell,
   PriceCell,
   Range52Cell,
+  SessionChangeCell,
   SignalQuad,
   SortTh,
   SparkCell,
@@ -18,12 +21,15 @@ import {
 } from "@/features/tools/cells";
 import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentinel";
 import {
+  type UsMarketSession,
+  compareNullableNumbers,
   formatPrice,
   formatSignedPct,
-  getUsMarketSession,
-  shouldShowExtSession,
+  resolveQuoteSession,
+  sessionChangeSortValue,
 } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -42,6 +48,7 @@ type ChgKey = "all" | "up_5" | "up_2" | "move_3" | "down_2" | "down_5";
 type SortKey =
   | "market_cap"
   | "change_pct"
+  | "ext_change_pct"
   | "ret_1m_pct"
   | "rs_vs_qqq_1m"
   | "drawdown_52w_pct"
@@ -162,6 +169,7 @@ const CHG_BUCKETS: { key: ChgKey; label: string }[] = [
 const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: "asc" | "desc" }[] = [
   { key: "market_cap", label: "总市值", defaultDir: "desc" },
   { key: "change_pct", label: "今日涨跌", defaultDir: "desc" },
+  { key: "ext_change_pct", label: "盘前/盘后涨跌", defaultDir: "desc" },
   { key: "ret_1m_pct", label: "近 1 月收益", defaultDir: "desc" },
   { key: "rs_vs_qqq_1m", label: "相对强弱 RS", defaultDir: "desc" },
   { key: "drawdown_52w_pct", label: "52W 回撤", defaultDir: "asc" },
@@ -332,11 +340,11 @@ function matchesAll(item: ScreenerItem, f: FilterState): boolean {
   );
 }
 
-function sortValue(item: ScreenerItem, key: SortKey): number {
-  if (key === "market_cap") return num(item.market_cap) ?? Number.NaN;
-  if (key === "vol_ratio") return num(item.vol_ratio) ?? Number.NaN;
-  const raw = num(item[key] as number | null | undefined);
-  return raw ?? Number.NaN;
+function sortValue(item: ScreenerItem, key: SortKey, session: UsMarketSession): number | null {
+  if (key === "ext_change_pct") return sessionChangeSortValue(item, session);
+  if (key === "market_cap") return num(item.market_cap);
+  if (key === "vol_ratio") return num(item.vol_ratio);
+  return num(item[key as Exclude<SortKey, "ext_change_pct">] as number | null | undefined);
 }
 
 function FilterDropdown({
@@ -485,6 +493,9 @@ export function UniverseTable({
     [filters, setSearchParams],
   );
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const session = useUsMarketSession();
+  const isExt = session !== "regular";
+  const extLabel = session === "pre" ? "盘前" : "盘后";
   const [query, setQuery] = useUrlParam<string>("q", "");
   const [sort, setSort] = useUrlParam<SortKey>("sort", "market_cap");
   const [sortDir, setSortDir] = useUrlParam<"asc" | "desc">("dir", "desc", ["asc", "desc"]);
@@ -586,17 +597,12 @@ export function UniverseTable({
       );
     });
 
-    const mult = sortDir === "desc" ? -1 : 1;
     return [...list].sort((a, b) => {
-      const av = sortValue(a, sort);
-      const bv = sortValue(b, sort);
-      if (Number.isNaN(av) && Number.isNaN(bv)) return a.symbol.localeCompare(b.symbol);
-      if (Number.isNaN(av)) return 1;
-      if (Number.isNaN(bv)) return -1;
-      if (av === bv) return a.symbol.localeCompare(b.symbol);
-      return (av - bv) * mult;
+      const av = sortValue(a, sort, session);
+      const bv = sortValue(b, sort, session);
+      return compareNullableNumbers(av, bv, sortDir, () => a.symbol.localeCompare(b.symbol));
     });
-  }, [items, filters, query, sort, sortDir]);
+  }, [items, filters, query, sort, sortDir, session]);
 
   const visibleRows = rows.slice(0, visibleCount);
 
@@ -1017,45 +1023,64 @@ export function UniverseTable({
               <table className="w-full text-xs table-fixed">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[152px]">标的</th>
-                    <th className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[100px]">
+                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[148px]">标的</th>
+                    <th className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[96px]">
                       现价
                     </th>
-                    <SortTh
-                      field="change_pct"
-                      label="今日涨跌"
-                      title="按今日涨跌排序"
-                      className="w-[88px]"
-                      {...sortProps}
-                    />
+                    {isExt ? (
+                      <>
+                        <SortTh
+                          field="ext_change_pct"
+                          label={`${extLabel}涨跌`}
+                          title={`按${extLabel}涨跌排序（暂无成交沉底）`}
+                          className="w-[88px]"
+                          {...sortProps}
+                        />
+                        <SortTh
+                          field="change_pct"
+                          label="昨日收盘"
+                          title="按上一正规盘收盘涨跌幅排序"
+                          className="w-[90px]"
+                          {...sortProps}
+                        />
+                      </>
+                    ) : (
+                      <SortTh
+                        field="change_pct"
+                        label="今日涨跌"
+                        title="按今日涨跌排序"
+                        className="w-[88px]"
+                        {...sortProps}
+                      />
+                    )}
                     <SortTh
                       field="ret_1m_pct"
                       label="30 日走势"
                       align="center"
-                      className="w-[108px]"
+                      className="w-[100px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="drawdown_52w_pct"
                       label="52W 区间 / 回撤"
                       align="center"
-                      className="w-[132px]"
+                      className="w-[124px]"
                       {...sortProps}
                     />
                     <th
-                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[82px]"
+                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[78px]"
                       title="50 日均线与偏离度"
                     >
                       MA50
                     </th>
                     <th
-                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[84px]"
+                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[78px]"
                       title="200 日均线与偏离度"
                     >
                       MA200
                     </th>
                     <th
-                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[152px]"
+                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[144px]"
                       title="相对强弱 RS · EMA20 偏离 · ADX · RSI"
                     >
                       RS → E20 → ADX → RSI
@@ -1064,13 +1089,13 @@ export function UniverseTable({
                       field="vol_ratio"
                       label="量能比"
                       align="center"
-                      className="w-[78px]"
+                      className="w-[74px]"
                       {...sortProps}
                     />
                     <SortTh
                       field="market_cap"
                       label="市值"
-                      className="w-[82px] pl-1 pr-1"
+                      className="w-[78px] pl-1 pr-1"
                       {...sortProps}
                     />
                   </tr>
@@ -1109,12 +1134,18 @@ export function UniverseTable({
                       </td>
 
                       <td className="py-2.5 px-2">
-                        <PriceCell item={item} />
+                        <PriceCell item={item} session={session} />
                       </td>
 
                       <td className="py-2.5 px-2">
-                        <ChangePctCell item={item} />
+                        <SessionChangeCell item={item} session={session} />
                       </td>
+
+                      {isExt && (
+                        <td className="py-2.5 px-2">
+                          <PrevCloseCell item={item} session={session} />
+                        </td>
+                      )}
 
                       <td className="py-2.5 px-2">
                         <SparkCell item={item} stretch />
@@ -1192,42 +1223,44 @@ export function UniverseTable({
                       </div>
                     </div>
                     <div className="text-right font-num shrink-0 space-y-1">
-                      {getUsMarketSession() !== "regular" &&
-                      !(
-                        item.ext_price !== null &&
-                        item.ext_price !== undefined &&
-                        shouldShowExtSession(item.ext_session)
-                      ) ? (
-                        <span className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[14px] font-semibold text-[var(--accent-warn)] leading-none">
-                          C{formatPrice(item.price)}
-                        </span>
-                      ) : (
-                        <div className="text-[17px] font-semibold tracking-tight leading-none">
-                          ${formatPrice(item.price)}
-                        </div>
-                      )}
-                      <div>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(item.change_pct)}`}
-                        >
-                          {formatSignedPct(item.change_pct)}
-                        </span>
-                      </div>
-                      {item.ext_price !== null &&
-                        item.ext_price !== undefined &&
-                        shouldShowExtSession(item.ext_session) && (
-                          <div className="text-[10px] leading-tight whitespace-nowrap">
-                            <span className="text-amber-600 dark:text-amber-400">
-                              {item.ext_session === "pre" ? "盘前" : "盘后"}
-                            </span>{" "}
-                            <span className="text-[var(--text-secondary)]">
-                              {formatPrice(item.ext_price)}
-                            </span>{" "}
-                            <span className={pctTextClass(item.ext_change_pct)}>
-                              {formatSignedPct(item.ext_change_pct)}
-                            </span>
-                          </div>
-                        )}
+                      {(() => {
+                        const v = resolveQuoteSession(item, session);
+                        return (
+                          <>
+                            {v.isCloseFallback ? (
+                              <ClosePriceFallback
+                                price={v.prevClosePrice}
+                                className="text-[14px] leading-none"
+                              />
+                            ) : (
+                              <div className="text-[17px] font-semibold tracking-tight leading-none">
+                                ${formatPrice(v.displayPrice)}
+                                {v.hasExt && v.extSession && (
+                                  <ExtSessionTag session={v.extSession} />
+                                )}
+                              </div>
+                            )}
+                            <div>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(v.displayChangePct)}`}
+                              >
+                                {formatSignedPct(v.displayChangePct)}
+                              </span>
+                            </div>
+                            {isExt && (
+                              <div className="text-[10px] leading-tight whitespace-nowrap text-[var(--text-muted)]">
+                                昨收{" "}
+                                <span className="text-[var(--text-secondary)]">
+                                  ${formatPrice(v.prevClosePrice)}
+                                </span>{" "}
+                                <span className={pctTextClass(v.prevCloseChangePct)}>
+                                  ({formatSignedPct(v.prevCloseChangePct)})
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 

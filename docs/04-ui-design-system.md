@@ -150,7 +150,7 @@
   1. **「AI 产业链全景 (8×43)」**：顶部 8 个一级板块卡片**按总市值从大到小排序**（展示板块总市值与细分赛道数）；热力图直接展示各环节 **Top 8 龙头个股块 + `+N 展开`**，点击环节下钻展开其下属二级细分赛道，再点细分赛道聚焦全部个股。
   2. **「12 核心主题赛道 (533 股)」**：采用 **2 级大块下钻**——第一层直接将 12 个主题渲染为 12 个宽敞大热力块（展示赛道名 + 均涨跌 + 股数 + 前 3 大龙头），彻底避免 500+ 股挤成窄条；点击任意主题大块，立刻下钻展开该主题全部成分股的个股级热力图。
 - **4 维度着色 × 3 权重模式**：
-  - 着色维度：`今日涨跌` ｜ `近 1 周` ｜ `近 1 月` ｜ `52W 回撤`
+  - 着色维度：`今日涨跌` ｜ `近 1 周` ｜ `近 1 月` ｜ `52W 回撤`；**非常规时段**额外提供 `盘前涨跌` / `盘后涨跌`（按成分股 `ext_change_pct` 等权均值着色，无延伸时段成交的个股块置灰显示 `—`），且非常规时段默认仍展示上一常规时段收盘涨跌，仅动态将标签改为 `昨收涨跌`（见 4.7）
   - 面积权重：`视觉平衡（√市值，默认）` ｜ `真实市值` ｜ `等权`
 - **标准券商 4+4 实色色板（富途 / Finviz 风格）**：
   - **去掉发黑两端与灰色中块**，任何微涨/微跌都能立刻辨别方向，且幅度越大颜色越深浓：
@@ -183,6 +183,20 @@
   - 新版本安装后不自动抢权：`pwa.ts` 监听 `updatefound → installed`，由 `PwaUpdateToast`（底部居中胶囊「新版本已就绪 · 立即刷新」）提示，点击后 `SKIP_WAITING` → `controllerchange` 再整页刷新；App 回到前台且距上次检查超过 30 分钟时自动 `registration.update()`。
 - **安全区**：`index.html` 保留 `viewport-fit=cover` + `black-translucent`；`AppShell` 顶栏 / 抽屉与 `AuthGatePage` 顶栏 / 底部 tape 均按 `env(safe-area-inset-top/bottom)` 扩展，独立窗口下内容不被状态栏与 Home 指示条遮挡（`lg:` 断点下桌面端不受影响）。
 - **HTTPS 与缓存策略（已上线）**：生产入口为 `https://d3f65tk4pdtgo6.cloudfront.net`（CloudFront → Lightsail 源站），Service Worker 与主屏安装已具备 HTTPS 前提。后端 `main.py` 的 `add_static_cache_headers` 中间件统一输出静态缓存策略：`/assets/*` → `public, max-age=31536000, immutable`；`/sw.js`、`/manifest.webmanifest` 与所有 HTML（含 SPA 回退路由）→ `no-cache`；`/brand/*`、`/icons/*`、`/og-image.png` → `public, max-age=86400`；`/api/*`、`/davi/*` 不改写。即使日后在 CloudFront 打开缓存，也不会钉住旧外壳或旧 Worker。
+
+### 4.7 美股分时段行情展示与排序规范（已落地）
+
+> 唯一解析入口：`frontend/src/shared/lib/format.ts` 的 `resolveQuoteSession(quote, session)`、`sessionChangeSortValue(quote, session)`、`compareNullableNumbers(...)`；实时时段由 `useUsMarketSession()`（每 30s + `visibilitychange` 刷新）驱动，跨过时段边界时表格列自动切换。共享单元格 `PriceCell` / `SessionChangeCell` / `PrevCloseCell` / `ClosePriceFallback` / `ExtSessionTag` 位于 `frontend/src/features/tools/cells.tsx`。
+
+- **时段基准（美东时间 ET）**：盘前 `04:00–09:30`、盘中 `09:30–16:00`、盘后 `16:00–次日 04:00`（含周末与节假日回退到盘后）。
+- **延伸报价有效条件**：仅当 `ext_session === 当前 ET 时段` 且 `ext_price != null` 时视为有效延伸成交；跨时段旧缓存（如盘前缓存的 `pre` 报价在盘后展示）一律忽略。
+- **核心三表（点位与选股 / 自选监控 / 赛道成分股明细）**：
+  - 常规时段：`现价` + `今日涨跌`，不展示 `昨日收盘`。
+  - 延伸时段：`现价`（延伸价 + 小号 `盘前/盘后` 标签；无有效延伸成交时显示黄底 `C{昨收}`，统一走 `--accent-warn` / `--accent-warn-soft`）+ `盘前涨跌` / `盘后涨跌`（无成交显示 `—`，可排序）+ `昨日收盘`（双行紧凑展示：昨收价 + 其常规涨跌幅，可按该涨跌幅排序）。
+  - 排序：默认按当前时段涨跌（或页面默认维度）；支持一键在 `当前时段涨跌` 与 `昨日收盘` 间切换；延伸涨跌排序时 `null` / `—` 行无论升序降序恒沉底（`compareNullableNumbers`）。
+- **个股详情页头部（`/stock/:symbol`）**：常规时段大号现价 + `±x.xx% 今日`；延伸时段有成交 → 大号延伸价 + `±x.xx% 盘前/盘后` + 副行 `昨收 $xx (±x.xx%)`；无成交 → 黄底 `C{昨收}` + `— 盘前/盘后暂无成交` + 副行 `昨收 …`。
+- **热力图（`SectorTreemap`）**：延伸时段不强制切换维度，默认仍按上一常规收盘涨跌着色但标签动态变为 `昨收涨跌`；仅延伸时段追加 `盘前涨跌` / `盘后涨跌` 选项；无延伸成交的个股块置灰显示 `—`。
+- **边界与一致性**：涨跌色一律走 `--up/--down`（随 `colorScheme` 红涨绿跌 / 绿涨红跌切换），黄底 `Cxx.xx` 一律走 `--accent-warn`；移动端卡片视图同规则（主价展示当前时段或黄底 `Cxx.xx`，副行保留 `昨收 $xx (±x.xx%)`）；顶栏指数（SPX/NDX/RUI/VIX）保持期货代理不变，总览小卡不变。
 
 ---
 

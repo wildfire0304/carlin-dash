@@ -1,4 +1,15 @@
 import {
+  ClosePriceFallback,
+  ExtSessionTag,
+  MaPointCell,
+  PrevCloseCell,
+  PriceCell,
+  SessionChangeCell,
+  formatCap,
+  volRatioLabel,
+  volRatioTone,
+} from "@/features/tools/cells";
+import {
   useRefreshWatchlistEvents,
   useSymbolSearch,
   useWatchlistQuotes,
@@ -10,22 +21,18 @@ import {
   parseOptionFlowText,
 } from "@/features/wire/OptionFlowCard";
 import { useWireFeed } from "@/features/wire/api";
-import {
-  MaPointCell,
-  formatCap,
-  volRatioLabel,
-  volRatioTone,
-} from "@/features/tools/cells";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
+  compareNullableNumbers,
   formatPrice,
   formatSignedPct,
   formatTimestampInTz,
-  getUsMarketSession,
-  shouldShowExtSession,
+  resolveQuoteSession,
+  sessionChangeSortValue,
 } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useUrlParam } from "@/shared/lib/urlState";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import {
   WATCHLIST_GROUPS,
@@ -54,6 +61,7 @@ type FilterMode = "all" | "strong_trend" | "oversold" | "events";
 type GroupTab = "all" | WatchlistGroup;
 type SortField =
   | "change_pct"
+  | "ext_change_pct"
   | "ret_1m_pct"
   | "drawdown_52w_pct"
   | "vol_ratio"
@@ -136,8 +144,7 @@ export function WatchlistPage() {
   const openStock = (sym: string, tab?: string) =>
     navigate(`/stock/${encodeURIComponent(sym)}${tab ? `?tab=${tab}` : ""}`);
   const timezone = usePreferencesStore((s) => s.timezone);
-  const { symbols, plans, toggleSymbol, syncStatus, lastSyncedAt, retrySync } =
-    useWatchlistStore();
+  const { symbols, plans, toggleSymbol, syncStatus, lastSyncedAt, retrySync } = useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
   const refreshEvents = useRefreshWatchlistEvents(symbols);
   const wireFeed = useWireFeed(undefined, { limit: 150 });
@@ -145,6 +152,10 @@ export function WatchlistPage() {
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const session = useUsMarketSession();
+  const isExt = session !== "regular";
+  const extLabel = session === "pre" ? "盘前" : "盘后";
+  const defaultSort: SortField = isExt ? "ext_change_pct" : "change_pct";
   const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [
     "all",
     "holding",
@@ -158,8 +169,9 @@ export function WatchlistPage() {
     "events",
   ]);
   const [, setSearchParams] = useSearchParams();
-  const [sortField] = useUrlParam<SortField>("sort", "change_pct", [
+  const [sortField] = useUrlParam<SortField>("sort", defaultSort, [
     "change_pct",
+    "ext_change_pct",
     "ret_1m_pct",
     "drawdown_52w_pct",
     "vol_ratio",
@@ -172,7 +184,7 @@ export function WatchlistPage() {
     setSearchParams(
       (prev) => {
         const p = new URLSearchParams(prev);
-        if (field === "change_pct") p.delete("sort");
+        if (field === defaultSort) p.delete("sort");
         else p.set("sort", field);
         if (nextDir === "desc") p.delete("dir");
         else p.set("dir", nextDir);
@@ -228,7 +240,7 @@ export function WatchlistPage() {
     const out: AlertSignal[] = [];
     for (const item of items) {
       const p = plans?.[item.symbol];
-      const effPrice = item.ext_price ?? item.price;
+      const effPrice = resolveQuoteSession(item, session).displayPrice;
 
       if (p?.stopLoss !== undefined && effPrice <= p.stopLoss) {
         out.push({
@@ -306,7 +318,7 @@ export function WatchlistPage() {
     }
 
     return out;
-  }, [items, plans, symbols, wireFeed.data?.items, timezone]);
+  }, [items, plans, symbols, wireFeed.data?.items, timezone, session]);
 
   const summary = useMemo(() => {
     if (!groupItems.length) {
@@ -364,13 +376,19 @@ export function WatchlistPage() {
       return true;
     });
 
-    const mult = sortDir === "desc" ? -1 : 1;
     return [...list].sort((a, b) => {
-      const av = a[sortField] ?? (sortDir === "desc" ? -999999 : 999999);
-      const bv = b[sortField] ?? (sortDir === "desc" ? -999999 : 999999);
-      return (av - bv) * mult;
+      let av: number | null;
+      let bv: number | null;
+      if (sortField === "ext_change_pct") {
+        av = sessionChangeSortValue(a, session);
+        bv = sessionChangeSortValue(b, session);
+      } else {
+        av = a[sortField] ?? null;
+        bv = b[sortField] ?? null;
+      }
+      return compareNullableNumbers(av, bv, sortDir, () => a.symbol.localeCompare(b.symbol));
     });
-  }, [groupItems, filter, sortField, sortDir]);
+  }, [groupItems, filter, sortField, sortDir, session]);
 
   const handleAddSymbol = (sym: string) => {
     const clean = sym.trim().toUpperCase();
@@ -755,7 +773,8 @@ export function WatchlistPage() {
               <span>
                 {(
                   {
-                    change_pct: "按今日涨跌",
+                    ext_change_pct: `按${extLabel}涨跌`,
+                    change_pct: isExt ? "按昨日收盘" : "按今日涨跌",
                     ret_1m_pct: "按 30 日走势",
                     drawdown_52w_pct: "按回撤幅度",
                     vol_ratio: "按量能比",
@@ -768,7 +787,12 @@ export function WatchlistPage() {
               <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1 space-y-0.5">
                 {(
                   [
-                    ["change_pct", "按今日涨跌"],
+                    ...(isExt
+                      ? ([
+                          ["ext_change_pct", `按${extLabel}涨跌`],
+                          ["change_pct", "按昨日收盘"],
+                        ] as const)
+                      : ([["change_pct", "按今日涨跌"]] as const)),
                     ["ret_1m_pct", "按 30 日走势"],
                     ["drawdown_52w_pct", "按回撤幅度"],
                     ["vol_ratio", "按量能比"],
@@ -819,16 +843,41 @@ export function WatchlistPage() {
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                     <th className="pb-2.5 font-medium">标的 / 趋势结构</th>
                     <th className="pb-2.5 font-medium text-right">现价</th>
-                    <th className="pb-2.5 font-medium text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("change_pct", "desc")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
-                      >
-                        <span>今日涨跌</span>
-                        {renderSortIcon("change_pct")}
-                      </button>
-                    </th>
+                    {isExt ? (
+                      <>
+                        <th className="pb-2.5 font-medium text-right">
+                          <button
+                            type="button"
+                            onClick={() => toggleSort("ext_change_pct", "desc")}
+                            className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
+                          >
+                            <span>{extLabel}涨跌</span>
+                            {renderSortIcon("ext_change_pct")}
+                          </button>
+                        </th>
+                        <th className="pb-2.5 font-medium text-right">
+                          <button
+                            type="button"
+                            onClick={() => toggleSort("change_pct", "desc")}
+                            className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
+                          >
+                            <span>昨日收盘</span>
+                            {renderSortIcon("change_pct")}
+                          </button>
+                        </th>
+                      </>
+                    ) : (
+                      <th className="pb-2.5 font-medium text-right">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort("change_pct", "desc")}
+                          className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
+                        >
+                          <span>今日涨跌</span>
+                          {renderSortIcon("change_pct")}
+                        </button>
+                      </th>
+                    )}
                     <th className="pb-2.5 font-medium text-center">
                       <button
                         type="button"
@@ -868,7 +917,7 @@ export function WatchlistPage() {
                       <button
                         type="button"
                         onClick={() => toggleSort("market_cap", "desc")}
-                        className="group inline-flex items-center justify-end gap-1 hover:text-[var(--text-primary)] transition-colors"
+                        className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
                       >
                         <span>市值</span>
                         {renderSortIcon("market_cap")}
@@ -884,7 +933,7 @@ export function WatchlistPage() {
                   {filteredItems.map((item) => {
                     const p = plans?.[item.symbol];
                     const grp = getGroup(item.symbol);
-                    const effPrice = item.ext_price ?? item.price;
+                    const effPrice = resolveQuoteSession(item, session).displayPrice;
                     const hitStop = p?.stopLoss !== undefined && effPrice <= p.stopLoss;
                     const hitBuy = p?.targetBuy !== undefined && effPrice <= p.targetBuy;
 
@@ -906,7 +955,7 @@ export function WatchlistPage() {
                             </span>
                             {grp !== "watch" && (
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                                className={`shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-medium ${
                                   grp === "holding"
                                     ? "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]"
                                     : "bg-emerald-500/15 text-emerald-500"
@@ -916,7 +965,7 @@ export function WatchlistPage() {
                               </span>
                             )}
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
+                              className={`shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
                             >
                               {item.signal_label}
                             </span>
@@ -945,42 +994,20 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
-                        {/* Price + Extended Hours Pill */}
+                        {/* Price (current session) + Session Change + Prev Close */}
                         <td className="py-3 text-right font-num">
-                          {getUsMarketSession() !== "regular" &&
-                          !(
-                            item.ext_price !== null &&
-                            item.ext_price !== undefined &&
-                            shouldShowExtSession(item.ext_session)
-                          ) ? (
-                            <span
-                              title="盘前/盘后暂无成交，显示最近收盘价"
-                              className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)]"
-                            >
-                              C{formatPrice(item.price)}
-                            </span>
-                          ) : (
-                            <div className="font-medium text-sm">${formatPrice(item.price)}</div>
-                          )}
-                          {item.ext_price !== null &&
-                            item.ext_price !== undefined &&
-                            shouldShowExtSession(item.ext_session) && (
-                            <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-[10px] font-medium">
-                              <span>{item.ext_session === "pre" ? "盘前" : "盘后"}</span>
-                              <span>${formatPrice(item.ext_price)}</span>
-                              <span>{formatSignedPct(item.ext_change_pct)}</span>
-                            </div>
-                          )}
+                          <PriceCell item={item} session={session} />
                         </td>
 
-                        {/* Regular Change */}
                         <td className="py-3 text-right font-num">
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-medium ${pctBadgeClass(item.change_pct)}`}
-                          >
-                            {formatSignedPct(item.change_pct)}
-                          </span>
+                          <SessionChangeCell item={item} session={session} />
                         </td>
+
+                        {isExt && (
+                          <td className="py-3 text-right font-num">
+                            <PrevCloseCell item={item} session={session} />
+                          </td>
+                        )}
 
                         {/* 30D Sparkline + 1M Return */}
                         <td className="py-3">
@@ -1130,6 +1157,7 @@ export function WatchlistPage() {
             <div className="lg:hidden divide-y divide-[var(--border-subtle)]">
               {filteredItems.map((item) => {
                 const grp = getGroup(item.symbol);
+                const v = resolveQuoteSession(item, session);
                 return (
                   <button
                     key={item.symbol}
@@ -1137,9 +1165,9 @@ export function WatchlistPage() {
                     onClick={() => openStock(item.symbol)}
                     className="w-full text-left py-3.5 cursor-pointer hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg px-1"
                   >
-                    <div className="flex items-center justify-between gap-3 sm:gap-5">
+                    <div className="flex items-center justify-between gap-2 sm:gap-5">
                       {/* Left: Symbol + Badges + 2x2 Metrics */}
-                      <div className="min-w-0 shrink-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-num font-semibold text-sm">{item.symbol}</span>
                           {grp !== "watch" && (
@@ -1160,7 +1188,7 @@ export function WatchlistPage() {
                         </div>
                         {/* 2-Row Metrics Grid: Row 1 RS/E20, Row 2 ADX/RSI */}
                         <div className="mt-1.5 space-y-1 font-num text-[10px]">
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 flex-wrap">
                             <span
                               className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsTone(item.rs_vs_qqq_1m))}`}
                             >
@@ -1199,7 +1227,7 @@ export function WatchlistPage() {
                       </div>
 
                       {/* Middle: Stretched 30D Sparkline + 1M Return */}
-                      <div className="flex-1 min-w-[84px] max-w-[320px] flex flex-col items-center px-1 sm:px-3">
+                      <div className="flex-1 min-w-[64px] max-w-[320px] flex flex-col items-center px-1 sm:px-3">
                         <Sparkline
                           data={item.sparkline_30d}
                           positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
@@ -1214,24 +1242,31 @@ export function WatchlistPage() {
                         </span>
                       </div>
 
-                      {/* Right: Price + Today Change + Ext Quote */}
-                      <div className="text-right font-num shrink-0 min-w-[88px]">
-                        <div className="text-sm font-medium">${formatPrice(item.price)}</div>
-                        <span
-                          className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(item.change_pct)}`}
-                        >
-                          {formatSignedPct(item.change_pct)}
-                        </span>
-                        {item.ext_price !== null &&
-                          item.ext_price !== undefined &&
-                          shouldShowExtSession(item.ext_session) && (
-                          <div className="mt-1 text-[10px] text-amber-600 dark:text-amber-300 whitespace-nowrap">
-                            {item.ext_session === "pre" ? "盘前" : "盘后"} $
-                            {formatPrice(item.ext_price)} {formatSignedPct(item.ext_change_pct)}
+                      {/* Right: Price + Session Change */}
+                      <div className="text-right font-num shrink-0 min-w-[76px]">
+                        {v.isCloseFallback ? (
+                          <ClosePriceFallback price={v.prevClosePrice} className="text-sm" />
+                        ) : (
+                          <div className="text-sm font-medium whitespace-nowrap">
+                            ${formatPrice(v.displayPrice)}
+                            {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
                           </div>
                         )}
+                        <span
+                          className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(v.displayChangePct)}`}
+                        >
+                          {formatSignedPct(v.displayChangePct)}
+                        </span>
                       </div>
                     </div>
+                    {isExt && (
+                      <div className="mt-1.5 text-right text-[10px] font-num text-[var(--text-muted)] whitespace-nowrap">
+                        昨收 ${formatPrice(v.prevClosePrice)}{" "}
+                        <span className={pctTextClass(v.prevCloseChangePct)}>
+                          ({formatSignedPct(v.prevCloseChangePct)})
+                        </span>
+                      </div>
+                    )}
                   </button>
                 );
               })}

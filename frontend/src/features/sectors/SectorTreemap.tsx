@@ -1,10 +1,21 @@
 import type { SectorConstituent, SectorDetail } from "@/features/sectors/api";
-import { formatPrice, formatSignedPct } from "@/shared/lib/format";
+import {
+  type UsMarketSession,
+  formatPrice,
+  formatSignedPct,
+  resolveQuoteSession,
+} from "@/shared/lib/format";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { type ColorScheme, type ThemeMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-export type HeatmapMetric = "change_pct" | "ret_1w_pct" | "ret_1m_pct" | "drawdown_52w_pct";
+export type HeatmapMetric =
+  | "change_pct"
+  | "ext_change_pct"
+  | "ret_1w_pct"
+  | "ret_1m_pct"
+  | "drawdown_52w_pct";
 export type WeightMode = "balanced" | "mcap" | "equal";
 
 interface TreeNodeData {
@@ -18,7 +29,21 @@ interface TreeNodeData {
   children?: TreeNodeData[];
 }
 
-function getSectorMetricValue(s: SectorDetail, metric: HeatmapMetric): number {
+function getSectorMetricValue(
+  s: SectorDetail,
+  metric: HeatmapMetric,
+  session: UsMarketSession,
+): number | null {
+  if (metric === "ext_change_pct") {
+    // Equal-weighted mean of constituents with a valid current-session ext trade;
+    // null means no constituent traded in the extended session -> gray tile.
+    const vals: number[] = [];
+    for (const c of s.constituents) {
+      const v = resolveQuoteSession(c, session);
+      if (v.hasExt && v.extChangePct !== null) vals.push(v.extChangePct);
+    }
+    return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  }
   if (metric === "change_pct") return s.avg_change_pct;
   if (metric === "ret_1w_pct") return s.avg_ret_1w_pct ?? 0;
   if (metric === "ret_1m_pct") return s.avg_ret_1m_pct ?? 0;
@@ -35,9 +60,17 @@ function getSectorWeightValue(s: SectorDetail, mode: WeightMode): number {
   return Math.sqrt(Math.max(totalCap, 1));
 }
 
-function getMetricValue(c: SectorConstituent, metric: HeatmapMetric): number {
+function getMetricValue(
+  c: SectorConstituent,
+  metric: HeatmapMetric,
+  session: UsMarketSession,
+): number | null {
+  if (metric === "ext_change_pct") {
+    const v = resolveQuoteSession(c, session);
+    return v.hasExt ? v.extChangePct : null;
+  }
   const raw = c[metric];
-  return raw === null || raw === undefined ? 0 : raw;
+  return raw === null || raw === undefined ? null : raw;
 }
 
 function getWeightValue(c: SectorConstituent, mode: WeightMode): number {
@@ -60,11 +93,15 @@ function formatMarketCap(cap: number | null | undefined): string {
  * - Soft pastel tint for mild moves (<=0.8%) -> rich broker red/green for strong moves (>4%).
  */
 function getTileColors(
-  val: number,
+  val: number | null,
   metric: HeatmapMetric,
   scheme: ColorScheme,
   _theme: ThemeMode,
 ): { bg: string; text: string } {
+  if (val === null) {
+    // No extended-hours trade in the current session -> gray tile with "—".
+    return { bg: "var(--bg-elevated)", text: "var(--text-muted)" };
+  }
   const scale = metric === "drawdown_52w_pct" ? 5 : metric === "ret_1m_pct" ? 2.5 : 1;
   const abs = Math.abs(val) / scale;
 
@@ -106,6 +143,7 @@ export function SectorTreemap({
   sectorTilesOnlyWhenPanoramic = false,
 }: SectorTreemapProps) {
   const { colorScheme, theme } = usePreferencesStore();
+  const session = useUsMarketSession();
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 960, height: 460 });
   const [hovered, setHovered] = useState<{
@@ -208,7 +246,7 @@ export function SectorTreemap({
               const sw = node.x1 - node.x0;
               const sh = node.y1 - node.y0;
               if (sw < 10 || sh < 10) return null;
-              const val = getSectorMetricValue(sec, metric);
+              const val = getSectorMetricValue(sec, metric, session);
               const { bg, text } = getTileColors(val, metric, colorScheme, theme);
               const isLarge = sw >= 170 && sh >= 110;
               const topSymbols = sec.constituents
@@ -305,7 +343,7 @@ export function SectorTreemap({
                     const lh = leaf.y1 - leaf.y0;
                     if (lw < 4 || lh < 4) return null;
 
-                    const val = getMetricValue(c, metric);
+                    const val = getMetricValue(c, metric, session);
                     const { bg, text } = getTileColors(val, metric, colorScheme, theme);
                     const showSymbol = lw >= 36 && lh >= 22;
                     const showPct = lw >= 52 && lh >= 38;
@@ -373,44 +411,61 @@ export function SectorTreemap({
       </div>
 
       {/* Rich Floating Hover Tooltip */}
-      {hovered && (
-        <div
-          className="pointer-events-none absolute z-30 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl p-3 text-xs space-y-1.5"
-          style={{
-            left: Math.min(hovered.x + 14, Math.max(8, size.width - 220)),
-            top: Math.max(8, hovered.y - 120),
-          }}
-        >
-          <div className="flex items-baseline justify-between">
-            <span className="font-num font-bold text-sm text-[var(--text-primary)]">
-              {hovered.item.symbol}
-            </span>
-            <span className="text-[11px] text-[var(--text-muted)] truncate ml-2">
-              {hovered.item.sector_cn}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between font-num">
-            <span className="text-[var(--text-secondary)]">现价</span>
-            <span className="font-semibold text-[var(--text-primary)]">
-              ${formatPrice(hovered.item.price)}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 border-t border-[var(--border-subtle)] text-[11px] font-num">
-            <span className="text-[var(--text-muted)]">今日</span>
-            <span className="text-right">{formatSignedPct(hovered.item.change_pct)}</span>
-            <span className="text-[var(--text-muted)]">近 1 周</span>
-            <span className="text-right">{formatSignedPct(hovered.item.ret_1w_pct)}</span>
-            <span className="text-[var(--text-muted)]">近 1 月</span>
-            <span className="text-right">{formatSignedPct(hovered.item.ret_1m_pct)}</span>
-            <span className="text-[var(--text-muted)]">52W回撤</span>
-            <span className="text-right">{formatSignedPct(hovered.item.drawdown_52w_pct)}</span>
-            <span className="text-[var(--text-muted)]">市值</span>
-            <span className="text-right text-[var(--text-secondary)]">
-              {formatMarketCap(hovered.item.market_cap)}
-            </span>
-          </div>
-        </div>
-      )}
+      {hovered &&
+        (() => {
+          const hv = resolveQuoteSession(hovered.item, session);
+          return (
+            <div
+              className="pointer-events-none absolute z-30 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl p-3 text-xs space-y-1.5"
+              style={{
+                left: Math.min(hovered.x + 14, Math.max(8, size.width - 220)),
+                top: Math.max(8, hovered.y - 120),
+              }}
+            >
+              <div className="flex items-baseline justify-between">
+                <span className="font-num font-bold text-sm text-[var(--text-primary)]">
+                  {hovered.item.symbol}
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)] truncate ml-2">
+                  {hovered.item.sector_cn}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between font-num">
+                <span className="text-[var(--text-secondary)]">现价</span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {hv.isCloseFallback
+                    ? `C${formatPrice(hv.prevClosePrice)}`
+                    : `$${formatPrice(hv.displayPrice)}`}
+                  {hv.hasExt && hv.extSession && (
+                    <span className="ml-1 text-[10px] font-normal text-[var(--text-muted)]">
+                      {hv.extSession === "pre" ? "盘前" : "盘后"}
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 border-t border-[var(--border-subtle)] text-[11px] font-num">
+                <span className="text-[var(--text-muted)]">{hv.isRegular ? "今日" : "昨收"}</span>
+                <span className="text-right">{formatSignedPct(hovered.item.change_pct)}</span>
+                {!hv.isRegular && (
+                  <>
+                    <span className="text-[var(--text-muted)]">{hv.extLabel ?? "盘后"}涨跌</span>
+                    <span className="text-right">{formatSignedPct(hv.extChangePct)}</span>
+                  </>
+                )}
+                <span className="text-[var(--text-muted)]">近 1 周</span>
+                <span className="text-right">{formatSignedPct(hovered.item.ret_1w_pct)}</span>
+                <span className="text-[var(--text-muted)]">近 1 月</span>
+                <span className="text-right">{formatSignedPct(hovered.item.ret_1m_pct)}</span>
+                <span className="text-[var(--text-muted)]">52W回撤</span>
+                <span className="text-right">{formatSignedPct(hovered.item.drawdown_52w_pct)}</span>
+                <span className="text-[var(--text-muted)]">市值</span>
+                <span className="text-right text-[var(--text-secondary)]">
+                  {formatMarketCap(hovered.item.market_cap)}
+                </span>
+              </div>
+            </div>
+          );
+        })()}
     </div>
   );
 }

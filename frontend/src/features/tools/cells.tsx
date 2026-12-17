@@ -1,10 +1,12 @@
 import type { ScreenerItem } from "@/features/tools/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
+  type ExtQuoteLike,
+  type UsMarketSession,
   formatPrice,
   formatSignedPct,
   getUsMarketSession,
-  shouldShowExtSession,
+  resolveQuoteSession,
 } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
@@ -79,60 +81,108 @@ export function WatchStar({ symbol }: { symbol: string }) {
   );
 }
 
+/** 暂无扩展时段成交时的黄底 C{昨收} 标记（固定用品牌警告色，不随红绿配色切换） */
+export function ClosePriceFallback({
+  price,
+  className = "text-[12px]",
+}: {
+  price: number;
+  className?: string;
+}) {
+  return (
+    <span
+      title="盘前/盘后暂无成交，显示最近收盘价"
+      className={`inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] font-semibold text-[var(--accent-warn)] leading-tight ${className}`}
+    >
+      C{formatPrice(price)}
+    </span>
+  );
+}
+
+/** 极小的盘前/盘后淡色微标，跟在扩展时段现价后面 */
+export function ExtSessionTag({ session }: { session: "pre" | "post" }) {
+  return (
+    <span className="ml-1 align-middle text-[9px] font-normal leading-none text-[var(--text-muted)]">
+      {session === "pre" ? "盘前" : "盘后"}
+    </span>
+  );
+}
+
 /**
  * 现价单元格（表格用）：
- * - 盘中：显示现价 $xx
- * - 盘前/盘后有成交：显示现价 + 盘前/盘后报价条
- * - 盘前/盘后无成交：按 IBKR 风格显示黄底 Cxx（最近收盘价）
+ * - 盘中：正规盘现价 $xx
+ * - 盘前/盘后有成交：扩展时段成交价 $xx + 极小盘前/盘后微标
+ * - 盘前/盘后无成交：IBKR 风格黄底 Cxx（最近收盘价）
  */
-export function PriceCell({ item }: { item: ScreenerItem }) {
-  const isRegular = getUsMarketSession() === "regular";
-  const hasExt =
-    item.ext_price !== null &&
-    item.ext_price !== undefined &&
-    shouldShowExtSession(item.ext_session);
-  const showCloseFallback = !isRegular && !hasExt;
+export function PriceCell({
+  item,
+  session,
+}: {
+  item: ExtQuoteLike;
+  session?: UsMarketSession;
+}) {
+  const v = resolveQuoteSession(item, session ?? getUsMarketSession());
 
   return (
     <div className="text-right font-num whitespace-nowrap">
-      {showCloseFallback ? (
-        <span
-          title="盘前/盘后暂无成交，显示最近收盘价"
-          className="inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] text-[12px] font-semibold text-[var(--accent-warn)] leading-tight"
-        >
-          C{formatPrice(item.price)}
-        </span>
+      {v.isCloseFallback ? (
+        <ClosePriceFallback price={v.prevClosePrice} />
       ) : (
         <div className="text-[13px] font-medium text-[var(--text-primary)] leading-tight">
-          ${formatPrice(item.price)}
-        </div>
-      )}
-      {hasExt && (
-        <div className="mt-1 inline-flex flex-wrap items-center justify-end gap-1 rounded-[var(--radius-pill)] px-1 py-0.5 bg-[var(--accent-warn-soft)] text-[10px] leading-tight max-w-full">
-          <span className="font-medium text-[var(--accent-warn)]">
-            {item.ext_session === "pre" ? "盘前" : "盘后"}
-          </span>
-          <span className="text-[var(--text-primary)] font-medium">
-            ${formatPrice(item.ext_price as number)}
-          </span>
-          <span className={`font-semibold ${pctTextClass(item.ext_change_pct)}`}>
-            {formatSignedPct(item.ext_change_pct)}
-          </span>
+          ${formatPrice(v.displayPrice)}
+          {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
         </div>
       )}
     </div>
   );
 }
 
-/** 今日涨跌单元格（表格用） */
-export function ChangePctCell({ item }: { item: ScreenerItem }) {
+/**
+ * 当前时段涨跌单元格（表格用）：
+ * - 盘中：今日涨跌胶囊
+ * - 盘前/盘后：当前时段（盘前/盘后）涨跌胶囊；暂无成交显示 —
+ */
+export function SessionChangeCell({
+  item,
+  session,
+}: {
+  item: ExtQuoteLike;
+  session?: UsMarketSession;
+}) {
+  const v = resolveQuoteSession(item, session ?? getUsMarketSession());
   return (
     <div className="text-right font-num whitespace-nowrap">
-      <span
-        className={`inline-block px-1.5 py-0.5 rounded font-medium text-[11px] tabular-nums ${pctBadgeClass(item.change_pct)}`}
-      >
-        {formatSignedPct(item.change_pct)}
-      </span>
+      {v.displayChangePct === null ? (
+        <span className="text-[11px] text-[var(--text-muted)]">—</span>
+      ) : (
+        <span
+          className={`inline-block px-1.5 py-0.5 rounded font-medium text-[11px] tabular-nums ${pctBadgeClass(v.displayChangePct)}`}
+        >
+          {formatSignedPct(v.displayChangePct)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 昨日收盘单元格（仅非常规时段出现的第 3 列）：
+ * 两行紧凑展示上一正规盘的收盘价与收盘涨跌幅。
+ */
+export function PrevCloseCell({
+  item,
+  session,
+}: {
+  item: ExtQuoteLike;
+  session?: UsMarketSession;
+}) {
+  const v = resolveQuoteSession(item, session ?? getUsMarketSession());
+  return (
+    <div className="text-right font-num whitespace-nowrap leading-tight">
+      <div className="text-[12px] text-[var(--text-primary)]">${formatPrice(v.prevClosePrice)}</div>
+      <div className={`text-[10px] ${pctTextClass(v.prevCloseChangePct)}`}>
+        {formatSignedPct(v.prevCloseChangePct)}
+      </div>
     </div>
   );
 }

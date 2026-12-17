@@ -313,6 +313,14 @@ def test_watchlist_is_isolated_per_user() -> None:
         assert body["symbols"] == []
         assert body["plans"] == {}
 
+        # Logged-out requests must not read any watchlist bucket (incl. legacy "default" rows)
+        client.post("/api/v1/auth/logout")
+        assert client.get("/api/v1/auth/watchlist").status_code == 401
+        r_login = client.post(
+            "/api/v1/auth/login", json={"account": "bob", "password": "password123"}
+        )
+        assert r_login.status_code == 200
+
         client.put(
             "/api/v1/watchlist/symbols",
             json={"symbols": ["AMD"], "plans": {"AMD": {"note": "bob only"}}},

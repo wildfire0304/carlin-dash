@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
 
@@ -14,6 +14,7 @@ from carlin_dash.core.security import (
     get_active_user_id,
     get_current_user_claims,
     hash_password,
+    require_authenticated_user,
     verify_password,
 )
 from carlin_dash.core.time import ensure_utc, utc_now
@@ -286,6 +287,7 @@ async def logout_user(response: Response) -> LogoutResponse:
     "/watchlist",
     response_model=UserWatchlistResponse,
     operation_id="getAuthWatchlist",
+    dependencies=[Depends(require_authenticated_user)],
 )
 async def get_auth_watchlist(request: Request) -> UserWatchlistResponse:
     mongo = getattr(request.app.state, "mongo", None)

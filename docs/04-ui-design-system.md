@@ -176,14 +176,14 @@
 - **保守 Service Worker 策略**：仅缓存 Vite 构建出的哈希静态资源与图标；**严格放行所有 `/api/*` 请求不缓存**，杜绝手机端看到过期假行情。
 - 好友通过 Safari / Chrome「添加到主屏幕」后，无浏览器地址栏干扰，打开即近似原生 App。
 
-**已落地实现（`frontend/public/sw.js` + `frontend/src/shared/lib/pwa.ts` + `PwaUpdateToast`）**：
+**已落地实现（`frontend/public/sw.js` + `frontend/src/shared/lib/pwa.ts`）**：
 - **图标**：`public/icons/` 下 `icon-192.png`、`icon-512.png`（`purpose: any`，圆角透明底）、`icon-maskable-512.png`（满版品牌蓝 + 0.86 缩放安全区图形）、`apple-touch-icon.png`（180，无透明通道）；`index.html` 补齐 `apple-touch-icon`、`apple-mobile-web-app-title`、`mobile-web-app-capable`，`theme-color` 与启动屏背景统一为 `#090b10`。
 - **Manifest**：`id / scope / start_url` 均为 `/`，`display: standalone`，4 个快捷方式（市场总览 `/`、点位与选股 `/tools`、实时快讯 `/wire`、日历与归档 `/calendar`）。
 - **Service Worker（仅生产构建注册，Vite dev 不注册）**：
   - `install` 预缓存应用外壳（`/`、`/index.html`、manifest、图标）与构建期注入的哈希 JS/CSS —— `vite.config.ts` 的 `pwaPrecacheAssets` 插件把 `__PRECACHE_ASSETS__` 替换为 `/assets/*` 列表，首次访问即可离线启动。
   - 导航请求 network-first，失败回退缓存的 `/index.html`；同源静态资源与 Google Fonts 走 stale-while-revalidate（先查运行时缓存，再查外壳缓存）。
   - `/api/*`、`/davi/*`、`/sw.js` 以及非 GET / Range 请求完全放行，不缓存。
-  - 新版本安装后不自动抢权：`pwa.ts` 监听 `updatefound → installed`，由 `PwaUpdateToast`（底部居中胶囊「新版本已就绪 · 立即刷新」）提示，点击后 `SKIP_WAITING` → `controllerchange` 再整页刷新；App 回到前台且距上次检查超过 30 分钟时自动 `registration.update()`。
+  - **静默更新（无任何 UI 提示）**：`pwa.ts` 监听 `updatefound → installed`，发现等待中的新 worker 后直接 `SKIP_WAITING` 让其接管（不弹提示、不中途整页刷新；当前标签页继续运行旧包，下次启动/导航即命中新壳）；App 回到前台且距上次检查超过 30 分钟时自动 `registration.update()`。
 - **安全区**：`index.html` 保留 `viewport-fit=cover` + `black-translucent`；`AppShell` 顶栏 / 抽屉与 `AuthGatePage` 顶栏 / 底部 tape 均按 `env(safe-area-inset-top/bottom)` 扩展，独立窗口下内容不被状态栏与 Home 指示条遮挡（`lg:` 断点下桌面端不受影响）。
 - **HTTPS 与缓存策略（已上线）**：生产入口为 `https://d3f65tk4pdtgo6.cloudfront.net`（CloudFront → Lightsail 源站），Service Worker 与主屏安装已具备 HTTPS 前提。后端 `main.py` 的 `add_static_cache_headers` 中间件统一输出静态缓存策略：`/assets/*` → `public, max-age=31536000, immutable`；`/sw.js`、`/manifest.webmanifest` 与所有 HTML（含 SPA 回退路由）→ `no-cache`；`/brand/*`、`/icons/*`、`/og-image.png` → `public, max-age=86400`；`/api/*`、`/davi/*` 不改写。即使日后在 CloudFront 打开缓存，也不会钉住旧外壳或旧 Worker。
 

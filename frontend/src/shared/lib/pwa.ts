@@ -3,41 +3,13 @@
  *
  * Registration only happens in production builds — Vite's dev server must
  * never be shadowed by a cached shell. The worker itself is intentionally
- * dumb (app-shell cache only); update prompts live here so the UI can show a
- * non-intrusive "new version ready" toast instead of reloading mid-session.
+ * dumb (app-shell cache only). Updates are applied silently: a newly installed
+ * worker is told to take over immediately (no UI prompt, no mid-session reload),
+ * and the fresh shell is picked up on the next launch / navigation.
  */
-type UpdateListener = (ready: boolean) => void;
-
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
-let waitingWorker: ServiceWorker | null = null;
-let reloading = false;
 let started = false;
-const listeners = new Set<UpdateListener>();
-
-function emit(): void {
-  for (const listener of listeners) {
-    listener(waitingWorker !== null);
-  }
-}
-
-/** Subscribe to "a new service worker is waiting" state. Returns an unsubscribe fn. */
-export function subscribePwaUpdate(listener: UpdateListener): () => void {
-  listeners.add(listener);
-  listener(waitingWorker !== null);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** Tell the waiting worker to take over; the page reloads once it is in control. */
-export function applyPwaUpdate(): void {
-  if (!waitingWorker) {
-    return;
-  }
-  reloading = true;
-  waitingWorker.postMessage({ type: "SKIP_WAITING" });
-}
 
 /** Register the service worker once, after the first paint has settled. */
 export function registerPwa(): void {
@@ -49,25 +21,18 @@ export function registerPwa(): void {
   }
   started = true;
 
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!reloading) {
-      return;
-    }
-    reloading = false;
-    window.location.reload();
-  });
-
   const trackUpdates = (registration: ServiceWorkerRegistration) => {
-    const flagWaiting = () => {
+    const activateWaiting = () => {
       // Without an existing controller this is the very first install, not an update.
       if (!registration.waiting || !navigator.serviceWorker.controller) {
         return;
       }
-      waitingWorker = registration.waiting;
-      emit();
+      // Silently let the new worker take over; the current tab keeps running
+      // the old bundle and the next launch/navigation serves the new shell.
+      registration.waiting.postMessage({ type: "SKIP_WAITING" });
     };
 
-    flagWaiting();
+    activateWaiting();
 
     registration.addEventListener("updatefound", () => {
       const installing = registration.installing;
@@ -76,7 +41,7 @@ export function registerPwa(): void {
       }
       installing.addEventListener("statechange", () => {
         if (installing.state === "installed") {
-          flagWaiting();
+          activateWaiting();
         }
       });
     });

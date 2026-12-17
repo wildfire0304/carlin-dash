@@ -32,6 +32,7 @@ from carlin_dash.application.services.ext_quotes import (
     is_ext_stale,
     refresh_ext_quotes,
 )
+from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
@@ -528,6 +529,9 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
                 doc["ext_checked_at"] = now_ext
     ext = current_ext_quote(doc)
     snapshot_val = doc.get("valuation") or {}
+    # Regular session: overlay live CNBC quote so the detail header is never the prior
+    # close / prior day's change while cron snapshots catch up after the open.
+    await apply_live_quotes([doc], utc_now())
 
     # --- Price & levels: prefer fresher quote from market_snapshots (e.g. intraday full_sync),
     #     while using daily bars for technical levels when available.

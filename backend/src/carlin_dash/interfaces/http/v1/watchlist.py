@@ -17,6 +17,7 @@ from carlin_dash.application.services.ext_quotes import (
     is_ext_stale,
     refresh_ext_quotes,
 )
+from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.core.security import get_active_user_id
 from carlin_dash.core.time import ensure_utc, utc_now
@@ -413,6 +414,16 @@ async def get_watchlist_quotes(
             qqq_ret_1m = float(raw_m1)
 
     today = now.date()
+    # Regular session: overlay live quotes so watchlist rows track the open in real time
+    # instead of waiting for the next 5-10 min cron snapshot.
+    overlay_docs = [found[s] for s in unique_syms if s in found]
+    if qqq_doc is not None and qqq_doc is not found.get("QQQ"):
+        overlay_docs.append(qqq_doc)
+    await apply_live_quotes(overlay_docs, now)
+    if qqq_doc is not None and isinstance(qqq_doc.get("returns"), dict):
+        raw_m1_live = qqq_doc["returns"].get("m1")
+        if raw_m1_live is not None:
+            qqq_ret_1m = float(raw_m1_live)
     items = [_doc_to_item(found[s], today, qqq_ret_1m) for s in unique_syms if s in found]
     return WatchlistQuotesResponse(items=items, missing_symbols=missing)
 

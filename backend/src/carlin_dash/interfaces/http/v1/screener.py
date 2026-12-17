@@ -13,6 +13,7 @@ from carlin_dash.application.services.ext_quotes import (
     is_ext_stale,
     refresh_ext_quotes,
 )
+from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import (
@@ -360,6 +361,10 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
         with contextlib.suppress(Exception):
             await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
 
+    # Regular session: overlay live CNBC quotes so the table never shows the prior
+    # close / prior day's change while the 5-10 min cron snapshot catches up.
+    await apply_live_quotes(docs_list, now)
+
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}
     stage_counts: dict[str, int] = {}
@@ -378,7 +383,11 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
                 )
         if item.as_of_date and (latest_date is None or item.as_of_date > latest_date):
             latest_date = item.as_of_date
-        for ts in (doc.get("updated_at"), (doc.get("ext_quote") or {}).get("fetched_at")):
+        for ts in (
+            doc.get("updated_at"),
+            (doc.get("quote") or {}).get("fetched_at"),
+            (doc.get("ext_quote") or {}).get("fetched_at"),
+        ):
             if isinstance(ts, datetime):
                 ts_utc = ensure_utc(ts)
                 if latest_updated_at is None or ts_utc > latest_updated_at:

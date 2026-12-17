@@ -6,6 +6,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from carlin_dash.application.services.live_quotes import apply_live_quotes
+
 router = APIRouter(prefix="/chain", tags=["chain"])
 
 _DATA_FILE = Path(__file__).resolve().parents[6] / "data" / "chain_clean.json"
@@ -315,6 +317,7 @@ async def get_chain_overview(request: Request) -> ChainOverviewResponse:
     snaps: dict[str, dict[str, Any]] = {
         str(d["symbol"]): d async for d in snap_cursor if d.get("symbol")
     }
+    await apply_live_quotes(list(snaps.values()))
     margins = await _load_margins(mongo.db, all_syms)
 
     # 1. AI 8-stage value chain
@@ -465,6 +468,7 @@ async def get_symbol_supply_relations(symbol: str, request: Request) -> SupplyRe
             {"symbol": 1, "quote": 1},
         )
         snaps = {str(d["symbol"]): d async for d in cursor if d.get("symbol")}
+        await apply_live_quotes(list(snaps.values()))
 
     enriched = _enrich_relations({sym: raw_rels}, snaps)
     return enriched.get(sym, SupplyRelationsDTO(symbol=sym))

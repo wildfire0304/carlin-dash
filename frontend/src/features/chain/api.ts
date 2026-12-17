@@ -1,5 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/schema";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { useQuery } from "@tanstack/react-query";
 
 export type ChainOverview = components["schemas"]["ChainOverviewResponse"];
@@ -13,6 +14,8 @@ export type SupplyRelations = components["schemas"]["SupplyRelationsDTO"];
 export type SupplyRelationItem = components["schemas"]["SupplyRelationItemDTO"];
 
 export function useChainOverview() {
+  const session = useUsMarketSession();
+  const isRegular = session === "regular";
   return useQuery({
     queryKey: ["chain", "overview"],
     queryFn: async () => {
@@ -22,7 +25,8 @@ export function useChainOverview() {
       }
       return data;
     },
-    staleTime: 60_000,
+    staleTime: isRegular ? 30_000 : 60_000,
+    refetchInterval: isRegular ? 60_000 : false,
     meta: { persist: true },
   });
 }

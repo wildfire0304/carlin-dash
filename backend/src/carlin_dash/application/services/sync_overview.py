@@ -15,6 +15,7 @@ from carlin_dash.adapters.providers.fred import FredMacroProvider
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, load_seed_config
 from carlin_dash.adapters.providers.sp500_loader import Sp500Constituent, load_sp500_constituents
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
+from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.core.time import utc_now
 from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import compute_ema, compute_ticker_levels, compute_vix_stats
@@ -749,7 +750,6 @@ class OverviewSyncService:
         all_hot = list(dict.fromkeys([*bench_syms, *hot_equities]))
 
         batch_1y = await self._yahoo.fetch_daily_closes(all_hot, period="1y")
-        enrichments = await asyncio.to_thread(_fetch_enrichments_sync, hot_equities)
 
         now = utc_now()
         ops: list[UpdateOne] = []
@@ -789,29 +789,38 @@ class OverviewSyncService:
                 "candles_30d": batch_1y.candles_30d_by_symbol.get(sym, []),
                 "updated_at": now,
             }
-            enr = enrichments.get(sym)
-            if enr:
-                update_fields["enriched_at"] = now
             ops.append(UpdateOne({"symbol": sym}, {"$set": update_fields}, upsert=False))
 
+        # Persist quotes before the slow fundamentals enrichment so a 9:30 ET run never
+        # holds the price snapshot hostage to dozens of yfinance info calls.
         if ops:
             await self._db["market_snapshots"].bulk_write(ops, ordered=False)
+
+        enrichments = await asyncio.to_thread(_fetch_enrichments_sync, hot_equities)
+        enrich_ops = [
+            UpdateOne({"symbol": sym}, {"$set": {"enriched_at": now}}, upsert=False)
+            for sym in enrichments
+        ]
+        if enrich_ops:
+            await self._db["market_snapshots"].bulk_write(enrich_ops, ordered=False)
 
         # Refresh extended-hours quotes for the full equity/ETF universe via the batch
         # quote endpoint (a handful of HTTP calls) so every ticker — not just core
         # leaders — carries a current-session, date-validated ext_quote.
         from carlin_dash.application.services.ext_quotes import refresh_ext_quotes
+        from carlin_dash.domain.market_session import current_us_session
 
-        all_ext_syms = [
-            str(d["symbol"])
-            async for d in self._db["market_snapshots"].find(
-                {"category": {"$in": ["equity", "etf"]}}, {"symbol": 1}
-            )
-        ]
-        try:
-            await refresh_ext_quotes(self._db, all_ext_syms, now)
-        except Exception as exc:
-            logger.debug("sync_hot.ext_refresh_failed", error=str(exc))
+        if current_us_session(now)[0] in ("pre", "post", "overnight"):
+            all_ext_syms = [
+                str(d["symbol"])
+                async for d in self._db["market_snapshots"].find(
+                    {"category": {"$in": ["equity", "etf"]}}, {"symbol": 1}
+                )
+            ]
+            try:
+                await refresh_ext_quotes(self._db, all_ext_syms, now)
+            except Exception as exc:
+                logger.debug("sync_hot.ext_refresh_failed", error=str(exc))
 
         return {
             "processed": len(batch_1y.closes_by_symbol),
@@ -844,6 +853,7 @@ class OverviewSyncService:
 
         bench_cursor = self._db["market_snapshots"].find({"symbol": {"$in": bench_order}})
         bench_docs = {d["symbol"]: d async for d in bench_cursor}
+        await apply_live_quotes(list(bench_docs.values()), utc_now())
         benchmarks: list[AssetCardDTO] = []
         for sym in bench_order:
             d = bench_docs.get(sym)
@@ -932,6 +942,7 @@ class OverviewSyncService:
             {"symbol": {"$in": valid_equity_syms}, "quote.change_pct": {"$ne": None}}
         )
         equities = [d async for d in eq_cursor]
+        await apply_live_quotes(equities, utc_now())
         equities_sorted = sorted(
             equities, key=lambda d: float(d["quote"]["change_pct"]), reverse=True
         )
@@ -1024,6 +1035,9 @@ class OverviewSyncService:
         from carlin_dash.application.services.ext_quotes import is_ext_stale, refresh_ext_quotes
 
         ws_now = utc_now()
+        # Regular session: overlay live quotes so constituents, sector averages and the
+        # treemap reflect the current tape instead of the last cron snapshot.
+        await apply_live_quotes(list(snaps.values()), ws_now)
         stale_ext_syms = [sym for sym, d in snaps.items() if is_ext_stale(d, ws_now)]
         if stale_ext_syms:
 

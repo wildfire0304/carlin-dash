@@ -1,5 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/schema";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { useQuery } from "@tanstack/react-query";
 
 export type StockDetail = components["schemas"]["StockDetailResponse"];
@@ -87,6 +88,8 @@ export function useStockFinancials(symbol: string, enabled = true) {
  */
 export function useStockDetail(symbol: string) {
   const upper = symbol.trim().toUpperCase();
+  const session = useUsMarketSession();
+  const isRegular = session === "regular";
   return useQuery({
     queryKey: ["stock-detail", upper],
     queryFn: async () => {
@@ -99,7 +102,8 @@ export function useStockDetail(symbol: string) {
       return data;
     },
     enabled: upper.length > 0,
-    staleTime: 60_000,
+    staleTime: isRegular ? 30_000 : 60_000,
+    refetchInterval: isRegular && upper.length > 0 ? 60_000 : false,
     refetchOnWindowFocus: false,
     retry: 0,
     meta: { persist: true },

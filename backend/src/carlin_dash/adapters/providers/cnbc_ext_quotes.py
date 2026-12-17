@@ -218,6 +218,110 @@ def _fetch_chunk(
     return quotes, missing
 
 
+def _parse_cnbc_regular_quote(
+    q: dict[str, Any], now: datetime
+) -> dict[str, Any] | None:
+    """Extract a live regular-session quote from one CNBC quote payload.
+
+    Only accepts prints whose ``last_time`` falls inside the current ET regular session
+    and is recent relative to ``now`` — pre-market / previous-day prints are rejected so
+    callers can safely overlay the result on snapshot quotes.
+    """
+    status = str(q.get("curmktstatus") or "").strip().upper()
+    if status and status != "REG_MKT":
+        return None
+    price = _parse_price(q.get("last"))
+    if price is None:
+        return None
+    quote_dt, _ = _parse_last_time(q.get("last_time"))
+    if quote_dt is None:
+        return None
+    session_now, trade_date = current_us_session(now)
+    if session_now != "regular":
+        return None
+    session_quote, quote_date = current_us_session(quote_dt)
+    if session_quote != "regular" or quote_date != trade_date:
+        return None
+    if abs(((now if now.tzinfo else now.replace(tzinfo=UTC)) - quote_dt).total_seconds()) > 30 * 60:
+        return None
+
+    change_pct = _parse_pct(q.get("change_pct"))
+    change = _parse_signed(q.get("change"))
+    prev_close: float | None = None
+    if change is not None and price - change > 0:
+        prev_close = round(price - change, 2)
+        if change_pct is None:
+            change_pct = round(change / prev_close * 100.0, 2)
+
+    return {
+        "price": round(price, 2),
+        "change_pct": change_pct,
+        "prev_close": prev_close,
+    }
+
+
+def _fetch_regular_chunk(
+    pairs: list[tuple[str, str]], now: datetime
+) -> dict[str, dict[str, Any]]:
+    quotes: dict[str, dict[str, Any]] = {}
+    try:
+        params = {"symbols": "|".join(c for _, c in pairs), **_COMMON_PARAMS}
+        resp = httpx.get(
+            _QUOTE_URL,
+            params=params,
+            headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        payload = resp.json() or {}
+        results = (payload.get("FormattedQuoteResult") or {}).get("FormattedQuote") or []
+    except Exception as exc:
+        logger.debug("cnbc_regular_quotes.batch_failed: %s", exc)
+        return quotes
+
+    if isinstance(results, dict):
+        results = [results]
+    by_cnbc: dict[str, list[str]] = {}
+    for orig, cnbc in pairs:
+        by_cnbc.setdefault(cnbc, []).append(orig)
+
+    for q in results:
+        if not isinstance(q, dict) or q.get("code") not in (0, "0"):
+            continue
+        originals = by_cnbc.get(str(q.get("symbol") or "").upper())
+        if not originals:
+            continue
+        parsed = _parse_cnbc_regular_quote(q, now)
+        if parsed:
+            for orig in originals:
+                quotes[orig] = parsed
+    return quotes
+
+
+def fetch_cnbc_regular_quotes(
+    symbols: list[str], now: datetime | None = None
+) -> dict[str, dict[str, Any]]:
+    """Fetch live regular-session quotes for many tickers from CNBC.
+
+    Returns ``{symbol: {price, change_pct, prev_close}}`` for tickers CNBC quotes
+    inside the current regular session; missing symbols are simply omitted.
+    """
+    now = now or datetime.now(UTC)
+    uniq = list(dict.fromkeys(s.strip().upper() for s in symbols if s and s.strip()))
+    if not uniq:
+        return {}
+
+    pairs = [(s, _to_cnbc_symbol(s)) for s in uniq]
+    chunks = [pairs[i : i + _BATCH_SIZE] for i in range(0, len(pairs), _BATCH_SIZE)]
+    quotes: dict[str, dict[str, Any]] = {}
+    if len(chunks) == 1:
+        return _fetch_regular_chunk(chunks[0], now)
+    with ThreadPoolExecutor(max_workers=min(_MAX_WORKERS, len(chunks))) as pool:
+        for part in pool.map(lambda c: _fetch_regular_chunk(c, now), chunks):
+            quotes.update(part)
+    return quotes
+
+
 def fetch_cnbc_ext_quotes(
     symbols: list[str], now: datetime | None = None
 ) -> tuple[dict[str, dict[str, Any]], set[str]]:

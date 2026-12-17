@@ -9,6 +9,7 @@ from carlin_dash.interfaces.http.v1.chain import router as chain_router
 from carlin_dash.interfaces.http.v1.chips import router as chips_router
 from carlin_dash.interfaces.http.v1.dashboard import router as dashboard_router
 from carlin_dash.interfaces.http.v1.health import router as health_router
+from carlin_dash.interfaces.http.v1.public_tweets import router as public_tweets_router
 from carlin_dash.interfaces.http.v1.screener import router as screener_router
 from carlin_dash.interfaces.http.v1.sectors import router as sectors_router
 from carlin_dash.interfaces.http.v1.stocks import router as stocks_router
@@ -31,5 +32,6 @@ api_v1_router.include_router(chips_router, dependencies=_auth_deps)
 api_v1_router.include_router(wire_public_router)
 api_v1_router.include_router(wire_router, dependencies=_auth_deps)
 api_v1_router.include_router(calendar_public_router)
+api_v1_router.include_router(public_tweets_router)
 api_v1_router.include_router(calendar_router, dependencies=_auth_deps)
 api_v1_router.include_router(admin_router, dependencies=_auth_deps)

@@ -6,7 +6,7 @@ from pathlib import Path
 import structlog
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from carlin_dash import __version__
@@ -60,6 +60,20 @@ def _resolve_dist_dir(cfg: Settings) -> Path:
 _IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 _DAILY_CACHE = "public, max-age=86400"
 _REVALIDATE_CACHE = "no-cache"
+
+_PUBLIC_TWEETS_TITLE = "推特观点 · 精选摘要"
+_PUBLIC_TWEETS_DESC = "汇总美股大V最新推文与 AI 要点摘要，实时更新，免登录查看。"
+
+
+def _render_public_tweets_html(html: str) -> str:
+    """Swap the SPA shell's title / OG tags for the public ``/tweets`` page."""
+    replacements = (
+        ("Carlin Dash · 美股行情与投研终端", _PUBLIC_TWEETS_TITLE),
+        ("高密度美股行情、技术点位筛选、产业链映射与大V快讯终端", _PUBLIC_TWEETS_DESC),
+    )
+    for old, new in replacements:
+        html = html.replace(old, new)
+    return html
 
 
 def _static_cache_control(path: str, content_type: str) -> str | None:
@@ -166,13 +180,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="spa-assets")
 
         @app.get("/{full_path:path}", include_in_schema=False)
-        async def serve_spa(full_path: str) -> FileResponse:
+        async def serve_spa(full_path: str) -> Response:
             if full_path.startswith("api/"):
                 raise HTTPException(status_code=404, detail="Not Found")
             if full_path:
                 candidate = (dist_dir / full_path).resolve()
                 if candidate.is_file() and candidate.is_relative_to(dist_dir):
                     return FileResponse(candidate)
+            if full_path.rstrip("/") == "tweets":
+                # Shareable public list page: same bundle, own social-share metadata.
+                html = index_file.read_text(encoding="utf-8")
+                return HTMLResponse(
+                    _render_public_tweets_html(html),
+                    headers={"Cache-Control": _REVALIDATE_CACHE},
+                )
             return FileResponse(index_file)
 
     return app

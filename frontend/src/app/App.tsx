@@ -7,6 +7,7 @@ import { CalendarPage } from "@/features/calendar/CalendarPage";
 import { ChainPage } from "@/features/chain/ChainPage";
 import { ChipsPage } from "@/features/chips/ChipsPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { PublicTweetsPage } from "@/features/public-tweets/PublicTweetsPage";
 import { SectorsPage } from "@/features/sectors/SectorsPage";
 import { StockDetailPage } from "@/features/stock-detail/StockDetailPage";
 import { ToolsPage } from "@/features/tools/ToolsPage";
@@ -81,7 +82,11 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthenticatedApp />
+        <Routes>
+          {/* Public shareable feed: no auth gate, no app shell, no private stores */}
+          <Route path="/tweets" element={<PublicTweetsPage />} />
+          <Route path="*" element={<AuthenticatedApp />} />
+        </Routes>
       </BrowserRouter>
     </QueryClientProvider>
   );

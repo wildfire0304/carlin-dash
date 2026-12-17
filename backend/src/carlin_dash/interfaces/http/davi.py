@@ -87,7 +87,7 @@ def _verify_davi_signature(request: Request, raw_body: bytes) -> None:
     if abs(int(time.time()) - ts_int) > _MAX_TIMESTAMP_SKEW_SEC:
         raise HTTPException(status_code=401, detail="bad signature")
 
-    msg = f"{ts_header}.".encode("utf-8") + raw_body
+    msg = f"{ts_header}.".encode() + raw_body
     expected_sig = "sha256=" + hmac.new(
         secret.encode("utf-8"), msg, hashlib.sha256
     ).hexdigest()
@@ -174,6 +174,34 @@ async def ingest_davi_webhook(request: Request) -> DaviWebhookResponse:
     )
 
 
+def _to_card_record(doc: dict[str, Any], now: datetime | None = None) -> DaviCardRecord:
+    """Map a raw ``davi_cards`` document to the API record (shared by internal/public reads)."""
+    fallback = now or utc_now()
+    return DaviCardRecord(
+        id=str(doc.get("id") or ""),
+        author=str(doc.get("author") or ""),
+        handle=str(doc.get("handle") or ""),
+        direction=doc.get("direction") or "中性",
+        tickers=list(doc.get("tickers") or []),
+        theme=str(doc.get("theme") or ""),
+        summary=str(doc.get("summary") or ""),
+        ai_comment=str(doc.get("ai_comment") or ""),
+        risk=str(doc.get("risk") or ""),
+        target=str(doc.get("target") or ""),
+        kind=doc.get("kind") or "original",
+        original_text=str(doc.get("original_text") or ""),
+        quoted_author=str(doc.get("quoted_author") or ""),
+        quoted_handle=str(doc.get("quoted_handle") or ""),
+        quoted_text=str(doc.get("quoted_text") or ""),
+        quoted_url=str(doc.get("quoted_url") or ""),
+        image_url=str(doc.get("image_url") or ""),
+        source_url=str(doc.get("source_url") or ""),
+        time_text=str(doc.get("time_text") or ""),
+        created_at=ensure_utc(doc.get("created_at") or fallback),
+        updated_at=ensure_utc(doc.get("updated_at") or fallback),
+    )
+
+
 @davi_cards_router.get(
     "/cards",
     response_model=DaviCardsListResponse,
@@ -201,32 +229,8 @@ async def list_davi_cards(
 
     cursor = mongo.db["davi_cards"].find(query).sort("id", DESCENDING).limit(limit)
     items: list[DaviCardRecord] = []
+    now = utc_now()
     async for doc in cursor:
-        now_fallback = utc_now()
-        items.append(
-            DaviCardRecord(
-                id=str(doc.get("id") or ""),
-                author=str(doc.get("author") or ""),
-                handle=str(doc.get("handle") or ""),
-                direction=doc.get("direction") or "中性",
-                tickers=list(doc.get("tickers") or []),
-                theme=str(doc.get("theme") or ""),
-                summary=str(doc.get("summary") or ""),
-                ai_comment=str(doc.get("ai_comment") or ""),
-                risk=str(doc.get("risk") or ""),
-                target=str(doc.get("target") or ""),
-                kind=doc.get("kind") or "original",
-                original_text=str(doc.get("original_text") or ""),
-                quoted_author=str(doc.get("quoted_author") or ""),
-                quoted_handle=str(doc.get("quoted_handle") or ""),
-                quoted_text=str(doc.get("quoted_text") or ""),
-                quoted_url=str(doc.get("quoted_url") or ""),
-                image_url=str(doc.get("image_url") or ""),
-                source_url=str(doc.get("source_url") or ""),
-                time_text=str(doc.get("time_text") or ""),
-                created_at=ensure_utc(doc.get("created_at") or now_fallback),
-                updated_at=ensure_utc(doc.get("updated_at") or now_fallback),
-            )
-        )
+        items.append(_to_card_record(doc, now))
 
     return DaviCardsListResponse(items=items, count=len(items))

@@ -364,23 +364,16 @@ export function MaPointCell({
 /** 「收盘」列的表头说明文案（三张核心表共用） */
 export const CLOSE_COL_HINT = "最后一个交易日的收盘价与涨跌幅，供复盘参考；盘中不展示。";
 
-/** 表头小问号：hover / 键盘聚焦时展示字段说明气泡 */
+/** 表头小问号：用浏览器原生 title 提示（悬停 ? 时出现），不额外绘制浮层 */
 export function HeaderHint({ text }: { text: string }) {
   return (
-    <span className="group relative inline-flex items-center align-middle">
-      <button
-        type="button"
-        aria-label={`字段说明：${text}`}
-        className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border border-current text-[9px] font-medium leading-none opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
-      >
-        ?
-      </button>
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-full z-50 mt-1.5 hidden w-56 -translate-x-1/2 whitespace-normal rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-left text-[11px] font-normal leading-relaxed text-[var(--text-secondary)] group-hover:block group-focus-within:block"
-      >
-        {text}
-      </span>
+    <span
+      role="img"
+      aria-label={`字段说明：${text}`}
+      title={text}
+      className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border border-current text-[9px] font-medium leading-none opacity-50 transition-opacity hover:opacity-100"
+    >
+      ?
     </span>
   );
 }

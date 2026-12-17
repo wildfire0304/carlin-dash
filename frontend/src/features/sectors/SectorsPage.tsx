@@ -11,8 +11,10 @@ import {
   useSectorsWorkspace,
 } from "@/features/sectors/api";
 import {
+  CLOSE_COL_HINT,
   ClosePriceFallback,
   ExtSessionTag,
+  HeaderHint,
   PrevCloseCell,
   PriceCell,
   SessionChangeCell,
@@ -534,7 +536,7 @@ export function SectorsPage() {
                 (isExt
                   ? [
                       ["ext_change_pct", `${extLabel}涨跌`],
-                      ["change_pct", "昨日收盘"],
+                      ["change_pct", "收盘"],
                       ["market_cap", "市值"],
                       ["gross_margin_pct", "毛利率"],
                       ["drawdown_52w_pct", "深回撤"],
@@ -595,7 +597,14 @@ export function SectorsPage() {
                   <th className="pb-2 font-medium text-right">
                     {isExt ? `${extLabel}涨跌` : "今日涨跌"}
                   </th>
-                  {isExt && <th className="pb-2 font-medium text-right">昨日收盘</th>}
+                  {isExt && (
+                    <th className="pb-2 font-medium text-right">
+                      <span className="inline-flex items-center justify-end gap-1">
+                        <span>收盘</span>
+                        <HeaderHint text={CLOSE_COL_HINT} />
+                      </span>
+                    </th>
+                  )}
                   <th className="pb-2 font-medium text-right">市值 / 占比</th>
                   <th className="pb-2 font-medium text-right">毛利率 GM</th>
                   <th className="pb-2 font-medium text-center">30日走势</th>

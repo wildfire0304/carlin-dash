@@ -1,6 +1,8 @@
 import {
+  CLOSE_COL_HINT,
   ClosePriceFallback,
   ExtSessionTag,
+  HeaderHint,
   MaPointCell,
   PrevCloseCell,
   PriceCell,
@@ -775,7 +777,7 @@ export function WatchlistPage() {
                 {(
                   {
                     ext_change_pct: `按${extLabel}涨跌`,
-                    change_pct: isExt ? "按昨日收盘" : "按今日涨跌",
+                    change_pct: isExt ? "按收盘" : "按今日涨跌",
                     ret_1m_pct: "按 30 日走势",
                     drawdown_52w_pct: "按回撤幅度",
                     vol_ratio: "按量能比",
@@ -791,7 +793,7 @@ export function WatchlistPage() {
                     ...(isExt
                       ? ([
                           ["ext_change_pct", `按${extLabel}涨跌`],
-                          ["change_pct", "按昨日收盘"],
+                          ["change_pct", "按收盘"],
                         ] as const)
                       : ([["change_pct", "按今日涨跌"]] as const)),
                     ["ret_1m_pct", "按 30 日走势"],
@@ -857,14 +859,17 @@ export function WatchlistPage() {
                           </button>
                         </th>
                         <th className="pb-2.5 font-medium text-right">
-                          <button
-                            type="button"
-                            onClick={() => toggleSort("change_pct", "desc")}
-                            className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
-                          >
-                            <span>昨日收盘</span>
-                            {renderSortIcon("change_pct")}
-                          </button>
+                          <span className="inline-flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort("change_pct", "desc")}
+                              className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
+                            >
+                              <span>收盘</span>
+                              {renderSortIcon("change_pct")}
+                            </button>
+                            <HeaderHint text={CLOSE_COL_HINT} />
+                          </span>
                         </th>
                       </>
                     ) : (

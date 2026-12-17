@@ -361,6 +361,30 @@ export function MaPointCell({
   );
 }
 
+/** 「收盘」列的表头说明文案（三张核心表共用） */
+export const CLOSE_COL_HINT = "最后一个交易日的收盘价与涨跌幅，供复盘参考；盘中不展示。";
+
+/** 表头小问号：hover / 键盘聚焦时展示字段说明气泡 */
+export function HeaderHint({ text }: { text: string }) {
+  return (
+    <span className="group relative inline-flex items-center align-middle">
+      <button
+        type="button"
+        aria-label={`字段说明：${text}`}
+        className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border border-current text-[9px] font-medium leading-none opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
+      >
+        ?
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-1/2 top-full z-50 mt-1.5 hidden w-56 -translate-x-1/2 whitespace-normal rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-left text-[11px] font-normal leading-relaxed text-[var(--text-secondary)] group-hover:block group-focus-within:block"
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
 /** 可排序表头：同一套箭头语义，避免每个表各写一遍 */
 export function SortTh<K extends string>({
   field,
@@ -370,6 +394,7 @@ export function SortTh<K extends string>({
   dir,
   onSort,
   title,
+  hint,
   className = "",
 }: {
   field: K;
@@ -379,6 +404,7 @@ export function SortTh<K extends string>({
   dir: "asc" | "desc";
   onSort: (field: K) => void;
   title?: string;
+  hint?: string;
   className?: string;
 }) {
   const justify =
@@ -387,21 +413,24 @@ export function SortTh<K extends string>({
     align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
   return (
     <th className={`pb-2 px-2 font-medium whitespace-nowrap ${alignClass} ${className}`}>
-      <button
-        type="button"
-        title={title ?? `按${label}排序`}
-        onClick={() => onSort(field)}
-        className={`group inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors ${justify}`}
-      >
-        <span>{label}</span>
-        {current !== field ? (
-          <ArrowUpDown className="w-3 h-3 opacity-30 group-hover:opacity-70" />
-        ) : dir === "desc" ? (
-          <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
-        ) : (
-          <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
-        )}
-      </button>
+      <span className={`inline-flex items-center gap-1 ${justify}`}>
+        <button
+          type="button"
+          title={title ?? `按${label}排序`}
+          onClick={() => onSort(field)}
+          className={`group inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors ${justify}`}
+        >
+          <span>{label}</span>
+          {current !== field ? (
+            <ArrowUpDown className="w-3 h-3 opacity-30 group-hover:opacity-70" />
+          ) : dir === "desc" ? (
+            <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
+          ) : (
+            <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
+          )}
+        </button>
+        {hint ? <HeaderHint text={hint} /> : null}
+      </span>
     </th>
   );
 }

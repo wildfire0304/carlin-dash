@@ -1,5 +1,6 @@
 import type { ScreenerFilterOption, ScreenerItem } from "@/features/tools/api";
 import {
+  CLOSE_COL_HINT,
   ClosePriceFallback,
   ExtSessionTag,
   MaPointCell,
@@ -1039,8 +1040,9 @@ export function UniverseTable({
                         />
                         <SortTh
                           field="change_pct"
-                          label="昨日收盘"
-                          title="按上一正规盘收盘涨跌幅排序"
+                          label="收盘"
+                          title="按收盘涨跌幅排序"
+                          hint={CLOSE_COL_HINT}
                           className="w-[90px]"
                           {...sortProps}
                         />

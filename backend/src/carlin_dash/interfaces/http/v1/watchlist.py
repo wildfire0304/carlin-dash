@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import math
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -11,9 +12,15 @@ import yfinance as yf
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from carlin_dash.application.services.ext_quotes import (
+    EXT_QUOTE_TTL,
+    is_ext_stale,
+    refresh_ext_quotes,
+)
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.core.security import get_active_user_id
 from carlin_dash.core.time import ensure_utc, utc_now
+from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import (
     MaStructure,
     SignalBadgeKind,
@@ -32,7 +39,6 @@ _bg_tasks: set[asyncio.Task[None]] = set()
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 _TICKER_RE = re.compile(r"^[A-Z0-9.\-^=]{1,12}$")
 ENRICH_TTL = timedelta(hours=6)
-EXT_QUOTE_TTL = timedelta(minutes=5)
 
 InsiderWindowStatus = Literal["blackout", "approaching", "open", "unknown"]
 
@@ -119,37 +125,15 @@ def _compute_insider_window(
 
 
 def _fetch_enrichment_single(symbol: str) -> tuple[str, dict[str, Any]]:
-    """Fetch extended-hours quote + next earnings date for one ticker."""
+    """Fetch earnings date, valuation snapshot and ADX for one ticker.
+
+    Extended-hours quotes are fetched separately via the batch quote endpoint
+    (``refresh_ext_quotes``) so every symbol gets a session-validated quote.
+    """
     result: dict[str, Any] = {}
     try:
         t = yf.Ticker(symbol)
         info = t.info or {}
-
-        # Extended-hours (pre / post)
-        post_p = info.get("postMarketPrice")
-        post_chg = info.get("postMarketChangePercent")
-        reg_p = info.get("regularMarketPrice") or info.get("previousClose")
-        pre_p = info.get("preMarketPrice")
-        pre_chg = info.get("preMarketChangePercent")
-        market_state = str(info.get("marketState") or "").upper()
-
-        def _calc_ext_pct(ext_val: Any, raw_chg: Any) -> float | None:
-            if reg_p and float(reg_p) > 0:
-                return round((float(ext_val) - float(reg_p)) / float(reg_p) * 100.0, 2)
-            return round(float(raw_chg), 2) if raw_chg is not None else None
-
-        if market_state == "PRE" and pre_p:
-            result["ext_session"] = "pre"
-            result["ext_price"] = round(float(pre_p), 2)
-            result["ext_change_pct"] = _calc_ext_pct(pre_p, pre_chg)
-        elif post_p:
-            result["ext_session"] = "post"
-            result["ext_price"] = round(float(post_p), 2)
-            result["ext_change_pct"] = _calc_ext_pct(post_p, post_chg)
-        elif pre_p:
-            result["ext_session"] = "pre"
-            result["ext_price"] = round(float(pre_p), 2)
-            result["ext_change_pct"] = _calc_ext_pct(pre_p, pre_chg)
 
         if info.get("shortName"):
             result["short_name"] = str(info["shortName"])
@@ -210,7 +194,7 @@ def _fetch_enrichments_sync(symbols: list[str]) -> dict[str, dict[str, Any]]:
 def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> WatchlistItemDTO:
     lvls = d.get("levels") or {}
     rets = d.get("returns") or {}
-    ext = d.get("ext_quote") or {}
+    ext = current_ext_quote(d)
     val = d.get("valuation") or {}
     price = float(d["quote"]["price"])
     hi = float(lvls["high_52w"])
@@ -343,9 +327,12 @@ async def get_watchlist_quotes(
             else:
                 missing.append(sym)
 
-    # Enrich stale/missing extended-hours (5m TTL) & earnings/valuation (6h TTL)
+    # Refresh stale extended-hours quotes (5m TTL, batch quote endpoint) and
+    # earnings/valuation enrichments (6h TTL). Every watchlist symbol gets its extended
+    # quote refreshed so non-leader tickers never keep a stale quote from an old session.
     now = utc_now()
     to_enrich: list[str] = []
+    stale_ext: list[str] = []
     for sym in unique_syms:
         doc = found.get(sym)
         if not doc:
@@ -356,45 +343,58 @@ async def get_watchlist_quotes(
             and (now - ensure_utc(enriched_at)) < ENRICH_TTL
             and "valuation" in doc
         )
-        ext_fetched_at = (doc.get("ext_quote") or {}).get("fetched_at")
-        is_ext_fresh = (
-            isinstance(ext_fetched_at, datetime)
-            and (now - ensure_utc(ext_fetched_at)) < EXT_QUOTE_TTL
-        )
-        if refresh_events or not is_enrich_fresh or not is_ext_fresh:
+        if refresh_events or not is_enrich_fresh:
             to_enrich.append(sym)
+        if refresh_events or is_ext_stale(doc, now, EXT_QUOTE_TTL):
+            stale_ext.append(sym)
+
+    async def _run_ext_refresh() -> None:
+        try:
+            fresh = await refresh_ext_quotes(mongo.db, stale_ext, now)
+        except Exception as exc:
+            logger.debug("watchlist.ext_refresh_failed", error=str(exc))
+            return
+        for sym, quote in fresh.items():
+            if sym in found:
+                found[sym]["ext_quote"] = quote
+                found[sym]["ext_checked_at"] = now
+
+    async def _run_enrich() -> None:
+        enrich_key = f"enrich:{','.join(sorted(to_enrich))}"
+        enriched_map = await tier3_flight.do(
+            enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, to_enrich)
+        )
+        for sym, info in enriched_map.items():
+            update_fields: dict[str, Any] = {
+                "enriched_at": now,
+                "valuation": info.get("valuation") or {},
+            }
+            if info.get("next_earnings_date"):
+                update_fields["next_earnings_date"] = info["next_earnings_date"]
+            if info.get("adx14") is not None:
+                update_fields["adx14"] = info["adx14"]
+            if info.get("short_name") and found[sym].get("name") == sym:
+                update_fields["name"] = info["short_name"]
+
+            await mongo.db["market_snapshots"].update_one(
+                {"symbol": sym}, {"$set": update_fields}
+            )
+            found[sym].update(update_fields)
+
+    if stale_ext:
+        ext_task = asyncio.create_task(_run_ext_refresh())
+        _bg_tasks.add(ext_task)
+        ext_task.add_done_callback(_bg_tasks.discard)
+        if refresh_events:
+            await ext_task
+        else:
+            # Watchlist is <= 50 symbols (one batch quote request, ~0.5s): wait briefly so
+            # the response already carries the current session's extended quote, but never
+            # let a slow upstream stall the page.
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(asyncio.shield(ext_task), timeout=2.5)
 
     if to_enrich:
-        enrich_key = f"enrich:{','.join(sorted(to_enrich))}"
-
-        async def _run_enrich() -> None:
-            enriched_map = await tier3_flight.do(
-                enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, to_enrich)
-            )
-            for sym, info in enriched_map.items():
-                update_fields: dict[str, Any] = {
-                    "enriched_at": now,
-                    "valuation": info.get("valuation") or {},
-                }
-                if info.get("ext_price") is not None:
-                    update_fields["ext_quote"] = {
-                        "session": info.get("ext_session"),
-                        "price": info.get("ext_price"),
-                        "change_pct": info.get("ext_change_pct"),
-                        "fetched_at": now,
-                    }
-                if info.get("next_earnings_date"):
-                    update_fields["next_earnings_date"] = info["next_earnings_date"]
-                if info.get("adx14") is not None:
-                    update_fields["adx14"] = info["adx14"]
-                if info.get("short_name") and found[sym].get("name") == sym:
-                    update_fields["name"] = info["short_name"]
-
-                await mongo.db["market_snapshots"].update_one(
-                    {"symbol": sym}, {"$set": update_fields}
-                )
-                found[sym].update(update_fields)
-
         if refresh_events:
             await _run_enrich()
         else:

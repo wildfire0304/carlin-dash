@@ -23,6 +23,7 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import {
   type UsMarketSession,
   compareNullableNumbers,
+  extSessionLabel,
   formatPrice,
   formatSignedPct,
   resolveQuoteSession,
@@ -495,7 +496,7 @@ export function UniverseTable({
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const session = useUsMarketSession();
   const isExt = session !== "regular";
-  const extLabel = session === "pre" ? "盘前" : "盘后";
+  const extLabel = extSessionLabel(session);
   const [query, setQuery] = useUrlParam<string>("q", "");
   const [sort, setSort] = useUrlParam<SortKey>("sort", "market_cap");
   const [sortDir, setSortDir] = useUrlParam<"asc" | "desc">("dir", "desc", ["asc", "desc"]);

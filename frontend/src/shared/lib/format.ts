@@ -37,7 +37,7 @@ export function formatTimestampInTz(
   return new Intl.DateTimeFormat("zh-CN", options).format(date);
 }
 
-export type UsMarketSession = "pre" | "regular" | "post";
+export type UsMarketSession = "pre" | "regular" | "post" | "overnight";
 
 export function getUsMarketSession(now: Date = new Date()): UsMarketSession {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -49,28 +49,37 @@ export function getUsMarketSession(now: Date = new Date()): UsMarketSession {
   }).formatToParts(now);
 
   const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Mon";
-  if (weekday === "Sat" || weekday === "Sun") {
-    return "post";
-  }
-
   const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
   const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
   const mins = hour * 60 + minute;
 
-  if (mins >= 4 * 60 && mins < 9 * 60 + 30) {
-    return "pre";
-  }
-  if (mins >= 9 * 60 + 30 && mins < 16 * 60) {
-    return "regular";
-  }
-  return "post";
+  // Weekend / Friday night: closed, keep the legacy "post" display so tables still show
+  // the 昨日收盘 column with the C{close} fallback instead of live extended quotes.
+  if (weekday === "Sat") return "post";
+  if (weekday === "Sun") return mins >= 20 * 60 ? "overnight" : "post";
+  if (weekday === "Fri" && mins >= 20 * 60) return "post";
+
+  // Overnight (Blue Ocean ATS) runs 20:00-04:00 ET on trading nights.
+  if (mins < 4 * 60) return "overnight";
+  if (mins < 9 * 60 + 30) return "pre";
+  if (mins < 16 * 60) return "regular";
+  if (mins < 20 * 60) return "post";
+  return "overnight";
+}
+
+/** Display label for an extended-hours session (盘前 / 盘后 / 夜盘). */
+export function extSessionLabel(session: UsMarketSession): "盘前" | "盘后" | "夜盘" {
+  if (session === "pre") return "盘前";
+  if (session === "overnight") return "夜盘";
+  return "盘后";
 }
 
 /**
- * 仅在对应时段显示盘前/盘后报价：
- * - 盘中 (09:30-16:00 ET)：不显示盘前/盘后
+ * 仅在对应时段显示盘前/盘后/夜盘报价：
+ * - 盘中 (09:30-16:00 ET)：不显示扩展时段报价
  * - 盘前 (04:00-09:30 ET)：仅显示盘前
- * - 盘后/休市：仅显示盘后
+ * - 盘后 (16:00-20:00 ET)：仅显示盘后
+ * - 夜盘 (20:00-04:00 ET)：接受盘后（最新可得扩展时段价）或夜盘报价
  */
 export function shouldShowExtSession(
   extSession: string | null | undefined,
@@ -79,17 +88,18 @@ export function shouldShowExtSession(
   if (!extSession) return false;
   const current = getUsMarketSession(now);
   if (current === "regular") return false;
+  if (current === "overnight") return extSession === "post" || extSession === "overnight";
   return extSession === current;
 }
 
-export type ExtSession = "pre" | "post";
+export type ExtSession = "pre" | "post" | "overnight";
 
 export interface ExtQuoteLike {
   /** Regular-session quote: last regular close price during pre/post, live price during regular. */
   price: number;
   /** Regular-session change pct (上一正规盘收盘涨跌幅 during pre/post). */
   change_pct?: number | null;
-  ext_session?: "pre" | "post" | null;
+  ext_session?: "pre" | "post" | "overnight" | null;
   ext_price?: number | null;
   ext_change_pct?: number | null;
 }
@@ -97,9 +107,9 @@ export interface ExtQuoteLike {
 export interface QuoteSessionView {
   session: UsMarketSession;
   isRegular: boolean;
-  /** Current non-regular session label, null during regular hours. */
+  /** Current non-regular session (pre / post / overnight), null during regular hours. */
   extSession: ExtSession | null;
-  extLabel: "盘前" | "盘后" | null;
+  extLabel: "盘前" | "盘后" | "夜盘" | null;
   /** True only when the extended quote belongs to the current ET session and carries a price. */
   hasExt: boolean;
   extPrice: number | null;
@@ -123,15 +133,25 @@ function isFinitePositive(val: number | null | undefined): val is number {
  * Single source of truth for 分时段行情展示:
  * an extended quote is valid only when `ext_session` matches the current ET session
  * and `ext_price` is present — stale pre/post caches from another session are ignored.
+ * During overnight (no Yahoo overnight feed) the same-day post-market quote is the
+ * latest available extended-hours print and is labelled 夜盘.
  */
 export function resolveQuoteSession(
   q: ExtQuoteLike,
   session: UsMarketSession = getUsMarketSession(),
 ): QuoteSessionView {
   const isRegular = session === "regular";
-  const extSession: ExtSession | null = isRegular ? null : session;
-  const hasExt =
-    extSession !== null && q.ext_session === extSession && isFinitePositive(q.ext_price);
+  const extSession: ExtSession | null = isRegular
+    ? null
+    : session === "pre"
+      ? "pre"
+      : session === "overnight"
+        ? "overnight"
+        : "post";
+  const quoteMatches =
+    extSession !== null &&
+    (q.ext_session === extSession || (session === "overnight" && q.ext_session === "post"));
+  const hasExt = quoteMatches && isFinitePositive(q.ext_price);
   const extPrice = hasExt ? (q.ext_price as number) : null;
   const extChangePct =
     hasExt && q.ext_change_pct !== null && q.ext_change_pct !== undefined
@@ -147,7 +167,7 @@ export function resolveQuoteSession(
     session,
     isRegular,
     extSession,
-    extLabel: extSession === "pre" ? "盘前" : extSession === "post" ? "盘后" : null,
+    extLabel: extSession === null ? null : extSessionLabel(extSession),
     hasExt,
     extPrice,
     extChangePct,

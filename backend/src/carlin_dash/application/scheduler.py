@@ -38,7 +38,7 @@ JOB_SPECS: tuple[JobSpec, ...] = (
     JobSpec(
         job_id="hot_sync",
         name_cn="核心龙头 + 自选行情",
-        schedule_desc="交易日盘中每 5 分钟 · 盘前盘后每 20 分钟 (ET)",
+        schedule_desc="交易日盘中每 5 分钟 · 盘前/盘后/夜盘每 20 分钟 (ET)",
         category="行情",
         triggers=(
             (
@@ -56,6 +56,14 @@ JOB_SPECS: tuple[JobSpec, ...] = (
             (
                 "hot_sync_ext_9",
                 {"day_of_week": "mon-fri", "hour": "9", "minute": "0,20"},
+            ),
+            (
+                "hot_sync_overnight_evening",
+                {"day_of_week": "sun-thu", "hour": "20-23", "minute": "0,20,40"},
+            ),
+            (
+                "hot_sync_overnight_morning",
+                {"day_of_week": "mon-fri", "hour": "0-3", "minute": "0,20,40"},
             ),
         ),
     ),

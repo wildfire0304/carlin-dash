@@ -1,14 +1,20 @@
 import asyncio
-from datetime import datetime, timedelta
-from functools import partial
+import contextlib
+from datetime import datetime
 from typing import Any, Literal
 
+import structlog
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, load_seed_config
-from carlin_dash.application.singleflight import Singleflight
+from carlin_dash.application.services.ext_quotes import (
+    EXT_QUOTE_TTL,
+    is_ext_stale,
+    refresh_ext_quotes,
+)
 from carlin_dash.core.time import ensure_utc, utc_now
+from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import (
     SignalBadgeKind,
     classify_quad_signal,
@@ -17,12 +23,11 @@ from carlin_dash.domain.metrics import (
     compute_rsi,
 )
 from carlin_dash.domain.taxonomy import UNCLASSIFIED_KEY
-from carlin_dash.interfaces.http.v1.watchlist import _fetch_enrichments_sync
+
+logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/screener", tags=["screener"])
-_leader_ext_flight = Singleflight()
 _bg_tasks: set[asyncio.Task[None]] = set()
-EXT_QUOTE_TTL = timedelta(minutes=5)
 
 # Curated 45 high-attention bellwether US stocks for Tab 1 (核心龙头点位)
 CORE_LEADER_SYMBOLS: tuple[str, ...] = (
@@ -151,7 +156,7 @@ def _build_item(
     quote = doc.get("quote") or {}
     levels = doc.get("levels") or {}
     returns = doc.get("returns") or {}
-    ext = doc.get("ext_quote") or {}
+    ext = current_ext_quote(doc)
     val = doc.get("valuation") or {}
     sparkline: list[float] = doc.get("sparkline_30d") or []
 
@@ -320,48 +325,40 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
 
     docs_list: list[dict[str, Any]] = [doc async for doc in cursor]
 
-    # Refresh extended-hours quotes for the 45 core leaders if older than 5 minutes
+    # Refresh extended-hours quotes for every stale symbol (5m TTL, batch quote endpoint).
+    # Batch fetch covers the full ~600-ticker universe in a few HTTP calls, so non-leader
+    # tickers (e.g. recent IPOs) never keep a stale quote from an earlier session.
     now = utc_now()
-    stale_leaders: list[str] = []
+    stale_syms: list[str] = []
     docs_by_sym: dict[str, dict[str, Any]] = {}
     for doc in docs_list:
         sym = str(doc["symbol"])
         docs_by_sym[sym] = doc
-        if sym in _CORE_LEADER_RANK:
-            ext_fetched_at = (doc.get("ext_quote") or {}).get("fetched_at")
-            if (
-                not isinstance(ext_fetched_at, datetime)
-                or (now - ensure_utc(ext_fetched_at)) >= EXT_QUOTE_TTL
-            ):
-                stale_leaders.append(sym)
+        if is_ext_stale(doc, now, EXT_QUOTE_TTL):
+            stale_syms.append(sym)
 
-    if stale_leaders:
-        enrich_key = f"leaders_ext:{','.join(sorted(stale_leaders))}"
+    if stale_syms:
 
-        async def _refresh_leaders_bg() -> None:
-            enriched_map = await _leader_ext_flight.do(
-                enrich_key, partial(asyncio.to_thread, _fetch_enrichments_sync, stale_leaders)
-            )
-            for sym, info in enriched_map.items():
-                update_fields: dict[str, Any] = {"enriched_at": now}
-                if info.get("valuation"):
-                    update_fields["valuation"] = info["valuation"]
-                if info.get("ext_price") is not None:
-                    update_fields["ext_quote"] = {
-                        "session": info.get("ext_session"),
-                        "price": info.get("ext_price"),
-                        "change_pct": info.get("ext_change_pct"),
-                        "fetched_at": now,
-                    }
-                if info.get("adx14") is not None:
-                    update_fields["adx14"] = info["adx14"]
-                await mongo.db["market_snapshots"].update_one(
-                    {"symbol": sym}, {"$set": update_fields}
-                )
+        async def _refresh_ext_bg() -> None:
+            try:
+                fresh = await refresh_ext_quotes(mongo.db, stale_syms, now)
+            except Exception as exc:
+                logger.debug("screener.ext_refresh_failed", error=str(exc))
+                return
+            for sym, quote in fresh.items():
+                doc = docs_by_sym.get(sym)
+                if doc is not None:
+                    doc["ext_quote"] = quote
+                    doc["ext_checked_at"] = now
 
-        task = asyncio.create_task(_refresh_leaders_bg())
+        task = asyncio.create_task(_refresh_ext_bg())
         _bg_tasks.add(task)
         task.add_done_callback(_bg_tasks.discard)
+        # Give the batch refresh a short window so the first response after the TTL
+        # already carries fresh quotes; if upstream is slow the task keeps running in
+        # the background and the next poll picks it up.
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
 
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}

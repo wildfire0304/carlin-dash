@@ -20,6 +20,7 @@ import {
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
   compareNullableNumbers,
+  extSessionLabel,
   formatPrice,
   formatSignedPct,
   resolveQuoteSession,
@@ -78,7 +79,7 @@ export function SectorsPage() {
   const syncMutation = useTriggerDashboardSync();
   const session = useUsMarketSession();
   const isExt = session !== "regular";
-  const extLabel = session === "pre" ? "盘前" : "盘后";
+  const extLabel = extSessionLabel(session);
 
   const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [
     "ai_chain",

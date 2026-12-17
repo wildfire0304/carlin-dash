@@ -188,14 +188,14 @@
 
 > 唯一解析入口：`frontend/src/shared/lib/format.ts` 的 `resolveQuoteSession(quote, session)`、`sessionChangeSortValue(quote, session)`、`compareNullableNumbers(...)`；实时时段由 `useUsMarketSession()`（每 30s + `visibilitychange` 刷新）驱动，跨过时段边界时表格列自动切换。共享单元格 `PriceCell` / `SessionChangeCell` / `PrevCloseCell` / `ClosePriceFallback` / `ExtSessionTag` 位于 `frontend/src/features/tools/cells.tsx`。
 
-- **时段基准（美东时间 ET）**：盘前 `04:00–09:30`、盘中 `09:30–16:00`、盘后 `16:00–次日 04:00`（含周末与节假日回退到盘后）。
-- **延伸报价有效条件**：仅当 `ext_session === 当前 ET 时段` 且 `ext_price != null` 时视为有效延伸成交；跨时段旧缓存（如盘前缓存的 `pre` 报价在盘后展示）一律忽略。
+- **时段基准（美东时间 ET）**：盘前 `04:00–09:30`、盘中 `09:30–16:00`、盘后 `16:00–20:00`、夜盘（Blue Ocean ATS overnight）`20:00–次日 04:00`（周日晚 20:00 开盘，周五晚至周日晚休市；周末/节假日展示回退为盘后列 + 黄底 `C{昨收}`）。顶栏时段轨 `MarketSessionBar` 与行情表时段判定同源，夜盘显示「夜盘 · 距夜盘结束 …」。
+- **延伸报价有效条件**：仅当 `ext_session` 与当前 ET 时段匹配且 `ext_price != null` 时视为有效延伸成交；**后端按 `quote_date`（延伸成交发生的美东交易日）校验并过滤上一交易日/跨时段的旧缓存**（如 12/11 的盘后报价绝不会出现在 12/16 夜盘）。Yahoo 无夜盘（overnight）行情源，夜盘时段接受当日盘后（`post`）报价作为最新可得扩展时段价，并以「夜盘」标签展示。
 - **核心三表（点位与选股 / 自选监控 / 赛道成分股明细）**：
   - 常规时段：`现价` + `今日涨跌`，不展示 `昨日收盘`。
-  - 延伸时段：`现价`（延伸价 + 小号 `盘前/盘后` 标签；无有效延伸成交时显示黄底 `C{昨收}`，统一走 `--accent-warn` / `--accent-warn-soft`）+ `盘前涨跌` / `盘后涨跌`（无成交显示 `—`，可排序）+ `昨日收盘`（双行紧凑展示：昨收价 + 其常规涨跌幅，可按该涨跌幅排序）。
+  - 延伸时段（盘前/盘后/夜盘）：`现价`（延伸价 + 小号 `盘前/盘后/夜盘` 标签；无有效延伸成交时显示黄底 `C{昨收}`，统一走 `--accent-warn` / `--accent-warn-soft`）+ `盘前涨跌` / `盘后涨跌` / `夜盘涨跌`（无成交显示 `—`，可排序）+ `昨日收盘`（双行紧凑展示：昨收价 + 其常规涨跌幅，可按该涨跌幅排序）。
   - 排序：默认按当前时段涨跌（或页面默认维度）；支持一键在 `当前时段涨跌` 与 `昨日收盘` 间切换；延伸涨跌排序时 `null` / `—` 行无论升序降序恒沉底（`compareNullableNumbers`）。
-- **个股详情页头部（`/stock/:symbol`）**：常规时段大号现价 + `±x.xx% 今日`；延伸时段有成交 → 大号延伸价 + `±x.xx% 盘前/盘后` + 副行 `昨收 $xx (±x.xx%)`；无成交 → 黄底 `C{昨收}` + `— 盘前/盘后暂无成交` + 副行 `昨收 …`。
-- **热力图（`SectorTreemap`）**：延伸时段不强制切换维度，默认仍按上一常规收盘涨跌着色但标签动态变为 `昨收涨跌`；仅延伸时段追加 `盘前涨跌` / `盘后涨跌` 选项；无延伸成交的个股块置灰显示 `—`。
+- **个股详情页头部（`/stock/:symbol`）**：常规时段大号现价 + `±x.xx% 今日`；延伸时段有成交 → 大号延伸价 + `±x.xx% 盘前/盘后/夜盘` + 副行 `昨收 $xx (±x.xx%)`；无成交 → 黄底 `C{昨收}` + `— 盘前/盘后/夜盘暂无成交` + 副行 `昨收 …`。
+- **热力图（`SectorTreemap`）**：延伸时段不强制切换维度，默认仍按上一常规收盘涨跌着色但标签动态变为 `昨收涨跌`；仅延伸时段追加 `盘前涨跌` / `盘后涨跌` / `夜盘涨跌` 选项；无延伸成交的个股块置灰显示 `—`。
 - **边界与一致性**：涨跌色一律走 `--up/--down`（随 `colorScheme` 红涨绿跌 / 绿涨红跌切换），黄底 `Cxx.xx` 一律走 `--accent-warn`；移动端卡片视图同规则（主价展示当前时段或黄底 `Cxx.xx`，副行保留 `昨收 $xx (±x.xx%)`）；顶栏指数（SPX/NDX/RUI/VIX）保持期货代理不变，总览小卡不变。
 
 ---
@@ -234,7 +234,7 @@
 - **氛围极光（Ambient Mesh Glow）**：`AmbientBackground` 根据缓存的总览 + 实时基准（SPX/NDX 涨跌、VIX 变动、四因子情绪）推导 `bullish / bearish / neutral`，只改写 `--ambient-1/2/3` 与 `--ambient-opacity`，颜色全部来自 `tokens.css`，亮/暗主题各自读取。
 - **光标微光卡片**：`SpotlightCard`（`shared/components`）通过 `--mx/--my` 驱动 `::before` 径向渐变描边，`spotlight-card` 负责 1px 微浮起与 `--shadow-float`；只做视觉包裹，布局类仍由调用方传入。
 - **机械滚动数字**：`RollingNumber` 把字符串中的数字拆成 0-9 纵向列，用 `translateY` 过渡实现里程表滚动；非数字字符（¥ $ , . % + -）静态渲染。已用于顶栏指数、总览指标卡、情绪分数、VIX。
-- **美股时段轨**：`MarketSessionRail`（顶栏底部 2px 进度轨 + 呼吸光点）与 `MarketSessionPill`（页面头部胶囊），按美东时间计算盘前 / 盘中 / 盘后 / 休市及距开收盘时间。
+- **美股时段轨**：`MarketSessionRail`（顶栏底部 2px 进度轨 + 呼吸光点）与 `MarketSessionPill`（页面头部胶囊），按美东时间计算盘前 / 盘中 / 盘后 / 夜盘 / 休市及距时段结束或开盘时间（夜盘 20:00–04:00 ET，使用 `--session-overnight`）。
 - **滑动胶囊 Tab**：`SegmentedTabs` 保持原有 props 不变，内部用 `ResizeObserver + translate3d` 让高亮块在选项间滑动。
 - **沉浸式登录门户**：`AuthGatePage` 使用独立暗色舞台（坐标网格 + 漂移 K 线 + 极光球 + 毛玻璃卡片 + 光标微光），登录/注册逻辑与字段完全不变。
 - 所有动效均在 `@media (prefers-reduced-motion: reduce)` 下关闭；新增样式只追加在 `tokens.css` / `index.css` 末尾。

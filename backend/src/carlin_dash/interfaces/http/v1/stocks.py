@@ -27,9 +27,15 @@ from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config
 from carlin_dash.adapters.providers.yfinance_financials import fetch_yfinance_financials
+from carlin_dash.application.services.ext_quotes import (
+    EXT_QUOTE_TTL,
+    is_ext_stale,
+    refresh_ext_quotes,
+)
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
+from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import (
     MaStructure,
     SignalBadgeKind,
@@ -508,7 +514,19 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     quote = doc.get("quote") or {}
     levels = doc.get("levels") or {}
     returns = doc.get("returns") or {}
-    ext = doc.get("ext_quote") or {}
+
+    # Refresh the extended-hours quote when stale (5m TTL, single batch request for this
+    # ticker) so the detail header never shows a quote from an earlier session.
+    now_ext = utc_now()
+    if is_ext_stale(doc, now_ext, EXT_QUOTE_TTL):
+        with contextlib.suppress(Exception):
+            fresh = await asyncio.wait_for(
+                refresh_ext_quotes(mongo.db, [sym], now_ext), timeout=2.5
+            )
+            if sym in fresh:
+                doc["ext_quote"] = fresh[sym]
+                doc["ext_checked_at"] = now_ext
+    ext = current_ext_quote(doc)
     snapshot_val = doc.get("valuation") or {}
 
     # --- Price & levels: prefer fresher quote from market_snapshots (e.g. intraday full_sync),

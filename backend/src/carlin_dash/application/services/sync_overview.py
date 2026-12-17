@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import asdict
 from datetime import datetime
 from statistics import median
@@ -15,6 +16,7 @@ from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, loa
 from carlin_dash.adapters.providers.sp500_loader import Sp500Constituent, load_sp500_constituents
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.core.time import utc_now
+from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import compute_ema, compute_ticker_levels, compute_vix_stats
 from carlin_dash.domain.models import JobStatus, MarketRegime
 from carlin_dash.domain.rotation import SectorRotationInput, compute_sector_rotation
@@ -22,6 +24,8 @@ from carlin_dash.domain.sentiment import compute_four_factor_sentiment
 from carlin_dash.domain.taxonomy import gics_sector_key
 
 logger = structlog.get_logger(__name__)
+
+_WS_BG_TASKS: set[asyncio.Task[None]] = set()
 
 
 class MiniCandleDTO(BaseModel):
@@ -731,8 +735,6 @@ class OverviewSyncService:
 
     async def sync_hot(self) -> dict[str, int]:
         """Fast refresh for core leaders, user watchlists, and market benchmarks."""
-        import asyncio
-
         from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
         from carlin_dash.interfaces.http.v1.watchlist import _fetch_enrichments_sync
 
@@ -789,13 +791,27 @@ class OverviewSyncService:
             }
             enr = enrichments.get(sym)
             if enr:
-                if enr.get("ext_quote"):
-                    update_fields["ext_quote"] = enr["ext_quote"]
                 update_fields["enriched_at"] = now
             ops.append(UpdateOne({"symbol": sym}, {"$set": update_fields}, upsert=False))
 
         if ops:
             await self._db["market_snapshots"].bulk_write(ops, ordered=False)
+
+        # Refresh extended-hours quotes for the full equity/ETF universe via the batch
+        # quote endpoint (a handful of HTTP calls) so every ticker — not just core
+        # leaders — carries a current-session, date-validated ext_quote.
+        from carlin_dash.application.services.ext_quotes import refresh_ext_quotes
+
+        all_ext_syms = [
+            str(d["symbol"])
+            async for d in self._db["market_snapshots"].find(
+                {"category": {"$in": ["equity", "etf"]}}, {"symbol": 1}
+            )
+        ]
+        try:
+            await refresh_ext_quotes(self._db, all_ext_syms, now)
+        except Exception as exc:
+            logger.debug("sync_hot.ext_refresh_failed", error=str(exc))
 
         return {
             "processed": len(batch_1y.closes_by_symbol),
@@ -1003,6 +1019,24 @@ class OverviewSyncService:
         snap_cursor = self._db["market_snapshots"].find({"category": "equity"})
         snaps = {d["symbol"]: d async for d in snap_cursor}
 
+        # Kick off a background refresh for stale extended-hours quotes (SectorsPage polls
+        # every 60s, so the next poll picks up fresh values).
+        from carlin_dash.application.services.ext_quotes import is_ext_stale, refresh_ext_quotes
+
+        ws_now = utc_now()
+        stale_ext_syms = [sym for sym, d in snaps.items() if is_ext_stale(d, ws_now)]
+        if stale_ext_syms:
+
+            async def _refresh_ws_ext() -> None:
+                try:
+                    await refresh_ext_quotes(self._db, stale_ext_syms, ws_now)
+                except Exception as exc:
+                    logger.debug("sectors.ext_refresh_failed", error=str(exc))
+
+            _task = asyncio.create_task(_refresh_ws_ext())
+            _WS_BG_TASKS.add(_task)
+            _task.add_done_callback(_WS_BG_TASKS.discard)
+
         fin_cursor = self._db["stock_financials"].find(
             {}, {"_id": 1, "revenue_trend": {"$slice": -1}}
         )
@@ -1022,7 +1056,7 @@ class OverviewSyncService:
                 return None
             rets = d.get("returns") or {}
             lvls = d.get("levels") or {}
-            ext = d.get("ext_quote") or {}
+            ext = current_ext_quote(d)
             ext_session_raw = ext.get("session")
             ext_session: Literal["pre", "post"] | None = (
                 ext_session_raw if ext_session_raw in ("pre", "post") else None

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-export type SessionPhase = "pre" | "regular" | "post" | "closed";
+export type SessionPhase = "pre" | "regular" | "post" | "overnight" | "closed";
 
 export interface MarketSessionState {
   phase: SessionPhase;
@@ -17,6 +17,7 @@ const PHASE_META: Record<SessionPhase, { label: string; color: string }> = {
   pre: { label: "盘前", color: "var(--session-pre)" },
   regular: { label: "盘中", color: "var(--session-regular)" },
   post: { label: "盘后", color: "var(--session-post)" },
+  overnight: { label: "夜盘", color: "var(--session-overnight)" },
   closed: { label: "休市", color: "var(--text-muted)" },
 };
 
@@ -24,6 +25,8 @@ const SEGMENTS: Array<{ phase: SessionPhase; start: number; end: number }> = [
   { phase: "pre", start: 240, end: 570 },
   { phase: "regular", start: 570, end: 960 },
   { phase: "post", start: 960, end: 1200 },
+  { phase: "overnight", start: 1200, end: 1440 },
+  { phase: "overnight", start: 0, end: 240 },
 ];
 
 function etNow(): { weekday: string; minutes: number } {
@@ -50,7 +53,10 @@ function computeSession(): MarketSessionState {
   const isWeekend = weekday === "Sat" || weekday === "Sun";
   const nowPct = (minutes / 1440) * 100;
 
-  if (isWeekend) {
+  // Sunday 20:00 ET opens the overnight session for Monday; Saturday and Sunday daytime
+  // (as well as Friday after 20:00 ET) are closed.
+  const weekendOvernight = weekday === "Sun" && minutes >= 1200;
+  if ((isWeekend && !weekendOvernight) || (weekday === "Fri" && minutes >= 1200)) {
     const meta = PHASE_META.closed;
     return {
       phase: "closed",
@@ -72,7 +78,9 @@ function computeSession(): MarketSessionState {
           ? `已开盘 ${fmtDuration(elapsed)} · 距收盘 ${fmtDuration(remaining)}`
           : seg.phase === "pre"
             ? `距开盘 ${fmtDuration(remaining)}`
-            : `距盘后结束 ${fmtDuration(remaining)}`;
+            : seg.phase === "post"
+              ? `距盘后结束 ${fmtDuration(remaining)}`
+              : `距夜盘结束 ${fmtDuration(remaining)}`;
       return {
         phase: seg.phase,
         ...meta,
@@ -133,7 +141,7 @@ export function MarketSessionRail() {
     >
       {segments.map((seg) => (
         <span
-          key={seg.phase}
+          key={`${seg.phase}-${seg.start}`}
           className="absolute top-0 h-full"
           style={{
             left: `${seg.left}%`,

@@ -145,6 +145,7 @@
   --session-pre: #6366f1;
   --session-regular: #10b981;
   --session-post: #f59e0b;
+  --session-overnight: #0ea5e9;
 }
 
 :root[data-theme="dark"] {
@@ -158,4 +159,5 @@
   --session-pre: #818cf8;
   --session-regular: #34d399;
   --session-post: #fbbf24;
+  --session-overnight: #38bdf8;
 }

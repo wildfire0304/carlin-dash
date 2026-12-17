@@ -381,7 +381,7 @@ export function StockDetailPage() {
                           ${formatPrice(q.displayPrice)}
                           {q.hasExt && q.extSession && (
                             <span className="ml-1 align-middle text-[11px] font-normal text-[var(--text-muted)]">
-                              {q.extSession === "pre" ? "盘前" : "盘后"}
+                              {q.extLabel}
                             </span>
                           )}
                         </div>

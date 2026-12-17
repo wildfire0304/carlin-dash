@@ -24,6 +24,7 @@ import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
   compareNullableNumbers,
+  extSessionLabel,
   formatPrice,
   formatSignedPct,
   formatTimestampInTz,
@@ -154,7 +155,7 @@ export function WatchlistPage() {
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const session = useUsMarketSession();
   const isExt = session !== "regular";
-  const extLabel = session === "pre" ? "盘前" : "盘后";
+  const extLabel = extSessionLabel(session);
   const defaultSort: SortField = isExt ? "ext_change_pct" : "change_pct";
   const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [
     "all",
@@ -720,13 +721,13 @@ export function WatchlistPage() {
               type="button"
               onClick={() => refreshEvents.mutate()}
               disabled={refreshEvents.isPending}
-              title="强制刷新盘前盘后报价、财报日期与估值快照"
+              title="强制刷新盘前/盘后/夜盘报价、财报日期与估值快照"
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-xs text-[var(--text-secondary)] shrink-0 disabled:opacity-60 transition-colors"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${refreshEvents.isPending ? "animate-spin" : ""}`}
               />
-              <span className="hidden sm:inline">刷新盘后与财报</span>
+              <span className="hidden sm:inline">刷新报价与财报</span>
             </button>
           </div>
         </div>

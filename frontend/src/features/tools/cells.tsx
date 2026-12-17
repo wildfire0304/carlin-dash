@@ -2,7 +2,9 @@ import type { ScreenerItem } from "@/features/tools/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
   type ExtQuoteLike,
+  type ExtSession,
   type UsMarketSession,
+  extSessionLabel,
   formatPrice,
   formatSignedPct,
   getUsMarketSession,
@@ -91,7 +93,7 @@ export function ClosePriceFallback({
 }) {
   return (
     <span
-      title="盘前/盘后暂无成交，显示最近收盘价"
+      title="当前时段暂无成交，显示最近收盘价"
       className={`inline-block rounded-[var(--radius-pill)] px-1.5 py-0.5 bg-[var(--accent-warn-soft)] font-semibold text-[var(--accent-warn)] leading-tight ${className}`}
     >
       C{formatPrice(price)}
@@ -99,11 +101,11 @@ export function ClosePriceFallback({
   );
 }
 
-/** 极小的盘前/盘后淡色微标，跟在扩展时段现价后面 */
-export function ExtSessionTag({ session }: { session: "pre" | "post" }) {
+/** 极小的盘前/盘后/夜盘淡色微标，跟在扩展时段现价后面 */
+export function ExtSessionTag({ session }: { session: ExtSession }) {
   return (
     <span className="ml-1 align-middle text-[9px] font-normal leading-none text-[var(--text-muted)]">
-      {session === "pre" ? "盘前" : "盘后"}
+      {extSessionLabel(session)}
     </span>
   );
 }

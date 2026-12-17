@@ -438,7 +438,7 @@ export function SectorTreemap({
                     : `$${formatPrice(hv.displayPrice)}`}
                   {hv.hasExt && hv.extSession && (
                     <span className="ml-1 text-[10px] font-normal text-[var(--text-muted)]">
-                      {hv.extSession === "pre" ? "盘前" : "盘后"}
+                      {hv.extLabel}
                     </span>
                   )}
                 </span>

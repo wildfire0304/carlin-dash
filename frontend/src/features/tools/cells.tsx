@@ -253,18 +253,33 @@ export function RangeBar({
   );
 }
 
-/** 桌面表格用的紧凑版：滑轨 + 低–高 + 距高点 */
+/**
+ * 52W 区间控件（桌面表格 / 移动端卡片共用）：
+ * 滑轨左端 = 52W 最低价、右端 = 52W 最高价（数值贴各自端点），圆点 = 现价所处位置；
+ * 回撤作为「滑块浮标」贴在圆点正上方（靠近两端时自动改为左/右对齐，避免溢出单元格）。
+ */
 export function Range52Cell({ item }: { item: MetricItem }) {
+  const pos = Math.max(2, Math.min(100, item.range_52w_pos_pct));
+  const edge = pos <= 20 ? "left" : pos >= 80 ? "right" : "mid";
   return (
-    <div className="w-full space-y-2">
-      <RangeBar pos={item.range_52w_pos_pct} className="h-1.5" dotClass="w-2.5 h-2.5" />
-      <div className="flex items-baseline justify-between gap-2 text-[10px] font-num">
-        <span className="text-[var(--text-muted)]">
-          {formatPrice(item.low_52w)}–{formatPrice(item.high_52w)}
-        </span>
-        <span className={`font-medium ${pctTextClass(item.drawdown_52w_pct)}`}>
+    <div
+      className="w-full"
+      title="滑轨左端=52W 最低、右端=52W 最高、圆点=现价位置；圆点上方为距 52W 最高价的回撤"
+    >
+      <div className="relative h-[17px]">
+        <span
+          style={edge === "mid" ? { left: `${pos}%`, transform: "translateX(-50%)" } : undefined}
+          className={`absolute bottom-0 whitespace-nowrap text-[10px] leading-none font-num font-medium tabular-nums ${pctTextClass(item.drawdown_52w_pct)} ${
+            edge === "left" ? "left-0" : edge === "right" ? "right-0" : ""
+          }`}
+        >
           {formatSignedPct(item.drawdown_52w_pct)}
         </span>
+      </div>
+      <RangeBar pos={item.range_52w_pos_pct} className="mt-1 h-1.5" dotClass="w-2.5 h-2.5" />
+      <div className="mt-1 flex items-baseline justify-between gap-2 text-[10px] leading-none font-num tabular-nums text-[var(--text-muted)]">
+        <span>${formatPrice(item.low_52w)}</span>
+        <span>${formatPrice(item.high_52w)}</span>
       </div>
     </div>
   );

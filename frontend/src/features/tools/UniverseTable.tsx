@@ -1058,6 +1058,7 @@ export function UniverseTable({
                       field="drawdown_52w_pct"
                       label="52W 区间 / 回撤"
                       align="center"
+                      title="按距 52W 最高价回撤排序 · 滑轨左端=52W 最低、右端=52W 最高、圆点=现价位置，圆点上方=回撤"
                       className="w-[124px]"
                       {...sortProps}
                     />

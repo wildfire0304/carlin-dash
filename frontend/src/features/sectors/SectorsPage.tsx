@@ -22,7 +22,6 @@ import {
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
   compareNullableNumbers,
-  extSessionLabel,
   formatPrice,
   formatSignedPct,
   resolveQuoteSession,
@@ -81,7 +80,6 @@ export function SectorsPage() {
   const syncMutation = useTriggerDashboardSync();
   const session = useUsMarketSession();
   const isExt = session !== "regular";
-  const extLabel = extSessionLabel(session);
 
   const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [
     "ai_chain",
@@ -360,7 +358,7 @@ export function SectorsPage() {
               {(
                 [
                   ["change_pct", isExt ? "昨收涨跌" : "今日涨跌"],
-                  ...(isExt ? ([["ext_change_pct", `${extLabel}涨跌`]] as const) : []),
+                  ...(isExt ? ([["ext_change_pct", "涨跌"]] as const) : []),
                   ["ret_1w_pct", "近 1 周"],
                   ["ret_1m_pct", "近 1 月"],
                   ["drawdown_52w_pct", "52W 回撤"],
@@ -535,7 +533,7 @@ export function SectorsPage() {
               {(
                 (isExt
                   ? [
-                      ["ext_change_pct", `${extLabel}涨跌`],
+                      ["ext_change_pct", "涨跌"],
                       ["change_pct", "收盘"],
                       ["market_cap", "市值"],
                       ["gross_margin_pct", "毛利率"],
@@ -594,9 +592,7 @@ export function SectorsPage() {
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                   <th className="pb-2 font-medium">代码</th>
                   <th className="pb-2 font-medium text-right">现价</th>
-                  <th className="pb-2 font-medium text-right">
-                    {isExt ? `${extLabel}涨跌` : "今日涨跌"}
-                  </th>
+                  <th className="pb-2 font-medium text-right">{isExt ? "涨跌" : "今日涨跌"}</th>
                   {isExt && (
                     <th className="pb-2 font-medium text-right">
                       <span className="inline-flex items-center justify-end gap-1">

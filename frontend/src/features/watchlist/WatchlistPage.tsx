@@ -26,7 +26,6 @@ import { useWireFeed } from "@/features/wire/api";
 import { Sparkline } from "@/shared/components/Sparkline";
 import {
   compareNullableNumbers,
-  extSessionLabel,
   formatPrice,
   formatSignedPct,
   formatTimestampInTz,
@@ -157,7 +156,6 @@ export function WatchlistPage() {
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const session = useUsMarketSession();
   const isExt = session !== "regular";
-  const extLabel = extSessionLabel(session);
   const defaultSort: SortField = isExt ? "ext_change_pct" : "change_pct";
   const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [
     "all",
@@ -776,7 +774,7 @@ export function WatchlistPage() {
               <span>
                 {(
                   {
-                    ext_change_pct: `按${extLabel}涨跌`,
+                    ext_change_pct: "按涨跌",
                     change_pct: isExt ? "按收盘" : "按今日涨跌",
                     ret_1m_pct: "按 30 日走势",
                     drawdown_52w_pct: "按回撤幅度",
@@ -792,7 +790,7 @@ export function WatchlistPage() {
                   [
                     ...(isExt
                       ? ([
-                          ["ext_change_pct", `按${extLabel}涨跌`],
+                          ["ext_change_pct", "按涨跌"],
                           ["change_pct", "按收盘"],
                         ] as const)
                       : ([["change_pct", "按今日涨跌"]] as const)),
@@ -854,7 +852,7 @@ export function WatchlistPage() {
                             onClick={() => toggleSort("ext_change_pct", "desc")}
                             className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
                           >
-                            <span>{extLabel}涨跌</span>
+                            <span>涨跌</span>
                             {renderSortIcon("ext_change_pct")}
                           </button>
                         </th>

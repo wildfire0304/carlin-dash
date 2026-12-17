@@ -448,7 +448,7 @@ export function SectorTreemap({
                 <span className="text-right">{formatSignedPct(hovered.item.change_pct)}</span>
                 {!hv.isRegular && (
                   <>
-                    <span className="text-[var(--text-muted)]">{hv.extLabel ?? "盘后"}涨跌</span>
+                    <span className="text-[var(--text-muted)]">涨跌</span>
                     <span className="text-right">{formatSignedPct(hv.extChangePct)}</span>
                   </>
                 )}

@@ -82,9 +82,9 @@ function getWeightValue(c: SectorConstituent, mode: WeightMode): number {
 
 function formatMarketCap(cap: number | null | undefined): string {
   if (!cap || cap <= 0) return "—";
-  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(2)}T`;
-  if (cap >= 1e9) return `$${(cap / 1e9).toFixed(1)}B`;
-  return `$${(cap / 1e6).toFixed(0)}M`;
+  if (cap >= 1e12) return `${(cap / 1e12).toFixed(2)}T`;
+  if (cap >= 1e9) return `${(cap / 1e9).toFixed(1)}B`;
+  return `${(cap / 1e6).toFixed(0)}M`;
 }
 
 /**
@@ -435,7 +435,7 @@ export function SectorTreemap({
                 <span className="font-semibold text-[var(--text-primary)]">
                   {hv.isCloseFallback
                     ? `C${formatPrice(hv.prevClosePrice)}`
-                    : `$${formatPrice(hv.displayPrice)}`}
+                    : `${formatPrice(hv.displayPrice)}`}
                   {hv.hasExt && hv.extSession && (
                     <span className="ml-1 text-[10px] font-normal text-[var(--text-muted)]">
                       {hv.extLabel}

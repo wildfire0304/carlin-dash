@@ -7,10 +7,10 @@ import { Link } from "react-router-dom";
 
 function formatMarketCap(cap: number | null | undefined): string {
   if (cap === null || cap === undefined || cap <= 0) return "—";
-  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(2)}T`;
-  if (cap >= 1e9) return `$${(cap / 1e9).toFixed(1)}B`;
-  if (cap >= 1e6) return `$${(cap / 1e6).toFixed(0)}M`;
-  return `$${cap.toFixed(0)}`;
+  if (cap >= 1e12) return `${(cap / 1e12).toFixed(2)}T`;
+  if (cap >= 1e9) return `${(cap / 1e9).toFixed(1)}B`;
+  if (cap >= 1e6) return `${(cap / 1e6).toFixed(0)}M`;
+  return `${cap.toFixed(0)}`;
 }
 
 export function EventDetailModal({
@@ -66,11 +66,7 @@ export function EventDetailModal({
               )}
               <Badge
                 tone={
-                  item.impact === "high"
-                    ? "danger"
-                    : item.impact === "medium"
-                      ? "warn"
-                      : "neutral"
+                  item.impact === "high" ? "danger" : item.impact === "medium" ? "warn" : "neutral"
                 }
               >
                 {item.impact === "high"
@@ -112,7 +108,7 @@ export function EventDetailModal({
                 <div className="text-[11px] text-[var(--text-muted)]">预期 / 实际 EPS</div>
                 <div className="mt-1 font-num text-base font-semibold">
                   {item.epsActual !== null && item.epsActual !== undefined
-                    ? `$${item.epsActual.toFixed(2)}`
+                    ? `${item.epsActual.toFixed(2)}`
                     : item.epsForecast || "待公布"}
                 </div>
                 <div className="mt-1 font-num text-[11px] text-[var(--text-muted)]">
@@ -130,7 +126,7 @@ export function EventDetailModal({
                 </div>
                 <div className="mt-1 font-num text-[11px] text-[var(--text-muted)]">
                   {item.price !== null && item.price !== undefined
-                    ? `$${formatPrice(item.price)}`
+                    ? `${formatPrice(item.price)}`
                     : "—"}
                   {item.changePct !== null &&
                     item.changePct !== undefined &&
@@ -188,12 +184,12 @@ export function EventDetailModal({
                           <td className="px-3 py-2 font-num">{h.report_date}</td>
                           <td className="px-3 py-2 text-right font-num">
                             {h.eps_estimate !== null && h.eps_estimate !== undefined
-                              ? `$${h.eps_estimate.toFixed(2)}`
+                              ? `${h.eps_estimate.toFixed(2)}`
                               : "—"}
                           </td>
                           <td className="px-3 py-2 text-right font-num font-medium">
                             {h.eps_actual !== null && h.eps_actual !== undefined
-                              ? `$${h.eps_actual.toFixed(2)}`
+                              ? `${h.eps_actual.toFixed(2)}`
                               : "—"}
                           </td>
                           <td

@@ -124,7 +124,7 @@ function QuadStrip({
     {
       step: "2",
       name: "EMA20 跟随",
-      sub: ema20 ? `$${formatPrice(ema20)}` : "—",
+      sub: ema20 ? `${formatPrice(ema20)}` : "—",
       value: formatSignedPct(distEma20),
       tone: pctTextClass(distEma20),
     },
@@ -378,7 +378,7 @@ export function StockDetailPage() {
                     ) : (
                       <>
                         <div className="font-num text-[26px] leading-none font-bold">
-                          ${formatPrice(q.displayPrice)}
+                          {formatPrice(q.displayPrice)}
                           {q.hasExt && q.extSession && (
                             <span className="ml-1 align-middle text-[11px] font-normal text-[var(--text-muted)]">
                               {q.extLabel}
@@ -399,7 +399,7 @@ export function StockDetailPage() {
                     )}
                     {!q.isRegular && (
                       <div className="mt-1 text-[10px] font-num text-[var(--text-muted)]">
-                        昨收 ${formatPrice(q.prevClosePrice)}{" "}
+                        昨收 {formatPrice(q.prevClosePrice)}{" "}
                         <span className={pctTextClass(q.prevCloseChangePct)}>
                           ({formatSignedPct(q.prevCloseChangePct)})
                         </span>
@@ -514,7 +514,7 @@ export function StockDetailPage() {
                     <div key={lv.label}>
                       <div className="text-[10px] text-[var(--text-muted)]">{lv.label}</div>
                       <div className="font-num text-[13px] font-medium mt-0.5">
-                        {lv.point ? `$${formatPrice(lv.point)}` : "—"}
+                        {lv.point ? `${formatPrice(lv.point)}` : "—"}
                       </div>
                       <div className={`font-num text-[11px] ${pctTextClass(lv.dist)}`}>
                         {formatSignedPct(lv.dist)}
@@ -541,11 +541,11 @@ export function StockDetailPage() {
                     />
                     <Metric
                       label="EPS (TTM)"
-                      value={profile.trailing_eps ? `$${profile.trailing_eps}` : "—"}
+                      value={profile.trailing_eps ? `${profile.trailing_eps}` : "—"}
                     />
                     <Metric
                       label="一致目标价"
-                      value={analyst.target_mean ? `$${formatPrice(analyst.target_mean)}` : "—"}
+                      value={analyst.target_mean ? `${formatPrice(analyst.target_mean)}` : "—"}
                       tone={pctTextClass(analyst.upside_pct)}
                       hint="分析师目标价均值"
                     />
@@ -633,7 +633,7 @@ export function StockDetailPage() {
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1">
-                      <span className="text-[10px] text-[var(--text-muted)]">目标买点 ($)</span>
+                      <span className="text-[10px] text-[var(--text-muted)]">目标买点</span>
                       <input
                         type="number"
                         step="0.01"
@@ -644,7 +644,7 @@ export function StockDetailPage() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="text-[10px] text-[var(--text-muted)]">止损位 ($)</span>
+                      <span className="text-[10px] text-[var(--text-muted)]">止损位</span>
                       <input
                         type="number"
                         step="0.01"
@@ -717,14 +717,14 @@ export function StockDetailPage() {
                           <div
                             className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--text-secondary)]"
                             style={{ left: `${posOf(analyst.target_median)}%` }}
-                            title={`中位 $${formatPrice(analyst.target_median ?? 0)}`}
+                            title={`中位 ${formatPrice(analyst.target_median ?? 0)}`}
                           />
                         )}
                         {posOf(data.price) !== null && (
                           <div
                             className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
                             style={{ left: `${posOf(data.price)}%` }}
-                            title={`现价 $${formatPrice(data.price)}`}
+                            title={`现价 ${formatPrice(data.price)}`}
                           />
                         )}
                       </div>
@@ -734,18 +734,18 @@ export function StockDetailPage() {
                         </div>
                       )}
                       <div className="flex justify-between text-[10px] font-num text-[var(--text-muted)]">
-                        <span>低 ${formatPrice(analyst.target_low ?? 0)}</span>
+                        <span>低 {formatPrice(analyst.target_low ?? 0)}</span>
                         <span className="text-[var(--text-secondary)]">
-                          均 ${formatPrice(analyst.target_mean ?? 0)}
+                          均 {formatPrice(analyst.target_mean ?? 0)}
                         </span>
-                        <span>高 ${formatPrice(analyst.target_high ?? 0)}</span>
+                        <span>高 {formatPrice(analyst.target_high ?? 0)}</span>
                       </div>
                     </div>
                   ) : analyst.target_mean ? (
                     <div className="flex items-baseline justify-between text-[11px]">
                       <span className="text-[var(--text-muted)]">一致目标均价</span>
                       <span className="font-num font-medium text-[var(--text-primary)]">
-                        ${formatPrice(analyst.target_mean)}
+                        {formatPrice(analyst.target_mean)}
                       </span>
                     </div>
                   ) : (
@@ -919,7 +919,7 @@ export function StockDetailPage() {
                             </div>
                           </td>
                           <td className="py-1.5 px-1 text-right font-num">
-                            ${formatPrice(p.price)}
+                            {formatPrice(p.price)}
                           </td>
                           <td
                             className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.change_pct)}`}
@@ -1300,10 +1300,10 @@ function StockChipsTab({ symbol }: { symbol: string }) {
                     {it.amount_label
                       ? it.amount_label
                       : it.value_usd >= 1e6
-                        ? `$${(it.value_usd / 1e6).toFixed(2)}M`
+                        ? `${(it.value_usd / 1e6).toFixed(2)}M`
                         : it.value_usd >= 1e3
-                          ? `$${(it.value_usd / 1e3).toFixed(1)}K`
-                          : `$${Math.round(it.value_usd)}`}
+                          ? `${(it.value_usd / 1e3).toFixed(1)}K`
+                          : `${Math.round(it.value_usd)}`}
                   </span>
                   {it.sec_url && (
                     <a

@@ -600,7 +600,7 @@ async def trigger_wire_digest(
         chg = s.get("change_pct")
         price = s.get("price")
         if isinstance(price, (int, float)) and isinstance(chg, (int, float)):
-            snap_lines.append(f"• {sym}: ${price:.2f} ({chg:+.2f}%)")
+            snap_lines.append(f"• {sym}: {price:.2f} ({chg:+.2f}%)")
 
     wire_cur = (
         mongo.db["wire_items"]

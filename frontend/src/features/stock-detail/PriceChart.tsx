@@ -669,7 +669,7 @@ export function PriceChart({
                 ? "点击 K 线上下方放置指向箭头（ESC 取消）"
                 : !draftP1
                   ? `点击确定${tool === "trendline" ? "趋势线" : "选区"}起点 · 自动吸附（Shift 禁用）`
-                  : `已定起点 $${draftP1.price.toFixed(2)}，点击确定终点`}
+                  : `已定起点 ${draftP1.price.toFixed(2)}，点击确定终点`}
           </div>
         )}
         {(isIntraday && intradayQuery.isLoading) || dailyLoading ? (

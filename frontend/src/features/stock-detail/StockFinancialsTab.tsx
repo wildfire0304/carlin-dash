@@ -8,14 +8,14 @@ type StatementKind = "income" | "balance" | "cashflow";
 function formatMoney(val: number | null | undefined, rowKey?: string): string {
   if (val === null || val === undefined) return "—";
   if (rowKey === "Diluted EPS") {
-    return `$${val.toFixed(2)}`;
+    return `${val.toFixed(2)}`;
   }
   const abs = Math.abs(val);
   const sign = val < 0 ? "-" : "";
-  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(1)}M`;
-  if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K`;
-  return `${sign}$${abs.toFixed(2)}`;
+  if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
+  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(1)}K`;
+  return `${sign}${abs.toFixed(2)}`;
 }
 
 export function StockFinancialsTab({ symbol }: { symbol: string }) {
@@ -146,12 +146,12 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
                       <td className="py-2 font-mono">{q.date}</td>
                       <td className="py-2 text-right font-num">
                         {q.eps_estimate !== null && q.eps_estimate !== undefined
-                          ? `$${q.eps_estimate.toFixed(2)}`
+                          ? `${q.eps_estimate.toFixed(2)}`
                           : "—"}
                       </td>
                       <td className="py-2 text-right font-num font-medium">
                         {q.eps_actual !== null && q.eps_actual !== undefined
-                          ? `$${q.eps_actual.toFixed(2)}`
+                          ? `${q.eps_actual.toFixed(2)}`
                           : "—"}
                       </td>
                       <td

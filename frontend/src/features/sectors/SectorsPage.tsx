@@ -47,9 +47,9 @@ type SortField =
 
 function formatMarketCapCompact(cap: number | null | undefined): string {
   if (!cap || cap <= 0) return "—";
-  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(2)}T`;
-  if (cap >= 1e9) return `$${(cap / 1e9).toFixed(0)}B`;
-  return `$${(cap / 1e6).toFixed(0)}M`;
+  if (cap >= 1e12) return `${(cap / 1e12).toFixed(2)}T`;
+  if (cap >= 1e9) return `${(cap / 1e9).toFixed(0)}B`;
+  return `${(cap / 1e6).toFixed(0)}M`;
 }
 
 function pctBadgeClass(val: number | null | undefined): string {
@@ -762,7 +762,7 @@ export function SectorsPage() {
                             <ClosePriceFallback price={v.prevClosePrice} className="text-[12px]" />
                           ) : (
                             <div className="text-sm font-medium">
-                              ${formatPrice(v.displayPrice)}
+                              {formatPrice(v.displayPrice)}
                               {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
                             </div>
                           )}
@@ -775,7 +775,7 @@ export function SectorsPage() {
                           </div>
                           {isExt && (
                             <div className="mt-0.5 text-[10px] text-[var(--text-muted)] whitespace-nowrap">
-                              昨收 ${formatPrice(v.prevClosePrice)}{" "}
+                              昨收 {formatPrice(v.prevClosePrice)}{" "}
                               <span className={pctTextClass(v.prevCloseChangePct)}>
                                 ({formatSignedPct(v.prevCloseChangePct)})
                               </span>

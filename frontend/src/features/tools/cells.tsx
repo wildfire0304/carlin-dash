@@ -40,9 +40,9 @@ export function signalBadgeClass(kind: string | undefined): string {
 
 export function formatCap(val: number | null | undefined): string {
   if (!val || val <= 0) return "—";
-  if (val >= 1e12) return `$${(val / 1e12).toFixed(2)}T`;
-  if (val >= 1e9) return `$${(val / 1e9).toFixed(0)}B`;
-  return `$${(val / 1e6).toFixed(0)}M`;
+  if (val >= 1e12) return `${(val / 1e12).toFixed(2)}T`;
+  if (val >= 1e9) return `${(val / 1e9).toFixed(0)}B`;
+  return `${(val / 1e6).toFixed(0)}M`;
 }
 
 /** 移动端卡片与指标胶囊所需的最小行情字段集（ScreenerItem / WatchlistItem 均满足） */
@@ -170,7 +170,7 @@ export function PriceCell({
         <ClosePriceFallback price={v.prevClosePrice} />
       ) : (
         <div className="text-[13px] font-medium text-[var(--text-primary)] leading-tight">
-          ${formatPrice(v.displayPrice)}
+          {formatPrice(v.displayPrice)}
           {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
         </div>
       )}
@@ -220,7 +220,7 @@ export function PrevCloseCell({
   const v = resolveQuoteSession(item, session ?? getUsMarketSession());
   return (
     <div className="text-right font-num whitespace-nowrap leading-tight">
-      <div className="text-[12px] text-[var(--text-primary)]">${formatPrice(v.prevClosePrice)}</div>
+      <div className="text-[12px] text-[var(--text-primary)]">{formatPrice(v.prevClosePrice)}</div>
       <div className={`text-[10px] ${pctTextClass(v.prevCloseChangePct)}`}>
         {formatSignedPct(v.prevCloseChangePct)}
       </div>
@@ -278,8 +278,8 @@ export function Range52Cell({ item }: { item: MetricItem }) {
       </div>
       <RangeBar pos={item.range_52w_pos_pct} className="mt-1 h-1.5" dotClass="w-2.5 h-2.5" />
       <div className="mt-1 flex items-baseline justify-between gap-2 text-[10px] leading-none font-num tabular-nums text-[var(--text-muted)]">
-        <span>${formatPrice(item.low_52w)}</span>
-        <span>${formatPrice(item.high_52w)}</span>
+        <span>{formatPrice(item.low_52w)}</span>
+        <span>{formatPrice(item.high_52w)}</span>
       </div>
     </div>
   );
@@ -636,7 +636,7 @@ export function MobileStockCard({
             <ClosePriceFallback price={v.prevClosePrice} className="text-[14px] leading-none" />
           ) : (
             <div className="text-[17px] font-semibold tracking-tight leading-none">
-              ${formatPrice(v.displayPrice)}
+              {formatPrice(v.displayPrice)}
               {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
             </div>
           )}
@@ -650,7 +650,7 @@ export function MobileStockCard({
           {isExt && (
             <div className="text-[10px] leading-tight whitespace-nowrap text-[var(--text-muted)]">
               昨收{" "}
-              <span className="text-[var(--text-secondary)]">${formatPrice(v.prevClosePrice)}</span>{" "}
+              <span className="text-[var(--text-secondary)]">{formatPrice(v.prevClosePrice)}</span>{" "}
               <span className={pctTextClass(v.prevCloseChangePct)}>
                 ({formatSignedPct(v.prevCloseChangePct)})
               </span>

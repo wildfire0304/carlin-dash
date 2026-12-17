@@ -242,18 +242,18 @@ export function WatchlistPage() {
         out.push({
           symbol: item.symbol,
           kind: "stop_loss",
-          label: `${item.symbol} 触及止损 $${formatPrice(p.stopLoss)}（现 $${formatPrice(effPrice)}）`,
+          label: `${item.symbol} 触及止损 ${formatPrice(p.stopLoss)}（现 ${formatPrice(effPrice)}）`,
           title: `${item.symbol} · 交易计划止损提醒`,
-          detail: `当前有效价 $${formatPrice(effPrice)} 已跌破或触及预设止损位 $${formatPrice(p.stopLoss)}。`,
+          detail: `当前有效价 ${formatPrice(effPrice)} 已跌破或触及预设止损位 ${formatPrice(p.stopLoss)}。`,
         });
       }
       if (p?.targetBuy !== undefined && effPrice <= p.targetBuy) {
         out.push({
           symbol: item.symbol,
           kind: "target_buy",
-          label: `${item.symbol} 已到目标买点 $${formatPrice(p.targetBuy)}（现 $${formatPrice(effPrice)}）`,
+          label: `${item.symbol} 已到目标买点 {formatPrice(p.targetBuy)}（现 ${formatPrice(effPrice)}）`,
           title: `${item.symbol} · 交易计划买点提醒`,
-          detail: `当前有效价 $${formatPrice(effPrice)} 已达到预设目标买点 $${formatPrice(p.targetBuy)}。`,
+          detail: `当前有效价 ${formatPrice(effPrice)} 已达到预设目标买点 {formatPrice(p.targetBuy)}。`,
         });
       }
       if (item.insider_window === "blackout") {
@@ -1007,7 +1007,7 @@ export function WatchlistPage() {
                           <div className="text-[11px] text-[var(--text-muted)] truncate max-w-[190px] mt-0.5">
                             {p?.targetBuy !== undefined ? (
                               <span className="font-num text-[var(--text-secondary)]">
-                                买点 ${formatPrice(p.targetBuy)}
+                                买点 {formatPrice(p.targetBuy)}
                                 {p.note ? ` · ${p.note}` : ""}
                               </span>
                             ) : p?.note ? (

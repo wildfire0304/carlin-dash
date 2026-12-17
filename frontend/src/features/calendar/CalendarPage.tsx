@@ -689,12 +689,12 @@ export function CalendarPage() {
                           </td>
                           <td className="px-4 py-2.5 text-right font-num">
                             {row.eps_estimate !== null && row.eps_estimate !== undefined
-                              ? `$${row.eps_estimate.toFixed(2)}`
+                              ? `${row.eps_estimate.toFixed(2)}`
                               : "—"}
                           </td>
                           <td className="px-4 py-2.5 text-right font-num font-medium">
                             {row.eps_actual !== null && row.eps_actual !== undefined
-                              ? `$${row.eps_actual.toFixed(2)}`
+                              ? `${row.eps_actual.toFixed(2)}`
                               : "—"}
                           </td>
                           <td

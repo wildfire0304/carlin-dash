@@ -4,8 +4,8 @@ import { ArrowRight, Crown } from "lucide-react";
 
 function formatStageCap(cap: number | undefined): string {
   if (!cap || cap <= 0) return "—";
-  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(1)}T`;
-  return `$${(cap / 1e9).toFixed(0)}B`;
+  if (cap >= 1e12) return `${(cap / 1e12).toFixed(1)}T`;
+  return `${(cap / 1e9).toFixed(0)}B`;
 }
 
 function pctTextClass(val: number | null | undefined): string {

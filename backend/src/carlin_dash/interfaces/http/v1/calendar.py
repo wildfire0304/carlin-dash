@@ -981,7 +981,7 @@ async def get_calendar_ics_feed(
                 desc_parts.append(f"EPS 实际: {eps_act:.2f}{surp_txt}")
             price = _clean_float(snap.get("price"))
             if price is not None:
-                desc_parts.append(f"参考现价: ${price:.2f}")
+                desc_parts.append(f"参考现价: {price:.2f}")
 
             summary = f"{sym} 财报 · {rtime_cn} ({name})"
             event_url = f"{base_url}/stock/{sym}?tab=calendar"

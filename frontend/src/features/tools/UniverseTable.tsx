@@ -117,10 +117,10 @@ const UNCLASSIFIED_SECTOR = "unclassified";
 
 const CAP_BUCKETS: { key: CapKey; label: string }[] = [
   { key: "all", label: "全部" },
-  { key: "mega", label: "巨头 ≥$500B" },
-  { key: "large", label: "大盘 $100–500B" },
-  { key: "mid", label: "中盘 $20–100B" },
-  { key: "small", label: "小盘 <$20B" },
+  { key: "mega", label: "巨头 ≥500B" },
+  { key: "large", label: "大盘 100–500B" },
+  { key: "mid", label: "中盘 20–100B" },
+  { key: "small", label: "小盘 <20B" },
 ];
 
 const DD_BUCKETS: { key: DdKey; label: string }[] = [

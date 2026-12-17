@@ -38,10 +38,10 @@ function pctTextClass(val: number | null | undefined): string {
 
 function formatCap(cap: number | null | undefined): string {
   if (cap === null || cap === undefined || cap <= 0) return "—";
-  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(2)}T`;
-  if (cap >= 1e9) return `$${(cap / 1e9).toFixed(1)}B`;
-  if (cap >= 1e6) return `$${(cap / 1e6).toFixed(0)}M`;
-  return `$${cap.toFixed(0)}`;
+  if (cap >= 1e12) return `${(cap / 1e12).toFixed(2)}T`;
+  if (cap >= 1e9) return `${(cap / 1e9).toFixed(1)}B`;
+  if (cap >= 1e6) return `${(cap / 1e6).toFixed(0)}M`;
+  return `${cap.toFixed(0)}`;
 }
 
 function MetricCard({
@@ -159,7 +159,7 @@ function MembersTable({
                       </div>
                     </td>
                     <td className="py-2 px-3 text-right font-num font-medium text-[var(--text-primary)]">
-                      {m.price !== null && m.price !== undefined ? `$${formatPrice(m.price)}` : "—"}
+                      {m.price !== null && m.price !== undefined ? `${formatPrice(m.price)}` : "—"}
                     </td>
                     <td className="py-2 px-3 text-right">
                       <span

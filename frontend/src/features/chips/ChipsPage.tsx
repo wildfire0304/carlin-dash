@@ -41,7 +41,7 @@ const TAG_META: Record<string, { label: string; cls: string }> = {
     cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
   },
   large_buy: {
-    label: "大额 ≥$1M",
+    label: "大额 ≥1M",
     cls: "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]",
   },
   cluster_sell: {
@@ -68,10 +68,10 @@ function shortBucketOf(pct: number | null | undefined): ShortBucketKey {
 
 function formatTradeUsd(val: number): string {
   if (!val || val <= 0) return "—";
-  if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
-  if (val >= 1e6) return `$${(val / 1e6).toFixed(2)}M`;
-  if (val >= 1e3) return `$${(val / 1e3).toFixed(1)}K`;
-  return `$${Math.round(val).toLocaleString("en-US")}`;
+  if (val >= 1e9) return `${(val / 1e9).toFixed(2)}B`;
+  if (val >= 1e6) return `${(val / 1e6).toFixed(2)}M`;
+  if (val >= 1e3) return `${(val / 1e3).toFixed(1)}K`;
+  return `${Math.round(val).toLocaleString("en-US")}`;
 }
 
 function dirBadge(code: "P" | "S") {
@@ -361,7 +361,7 @@ export function ChipsPage() {
                   { key: "congress", label: "政客披露", count: insiderCounts.congress },
                   { key: "cluster_buy", label: "扎堆买入", count: insiderCounts.cluster_buy },
                   { key: "exec_buy", label: "一把手买入", count: insiderCounts.exec_buy },
-                  { key: "large_buy", label: "大额 ≥$1M", count: insiderCounts.large_buy },
+                  { key: "large_buy", label: "大额 ≥1M", count: insiderCounts.large_buy },
                   { key: "cluster_sell", label: "集中减持", count: insiderCounts.cluster_sell },
                   { key: "watchlist", label: "仅看自选", count: insiderCounts.watchlist },
                 ] as const
@@ -531,7 +531,7 @@ export function ChipsPage() {
                                     )}
                                   </div>
                                   <div className="text-[10px] text-[var(--text-muted)]">
-                                    {it.price > 0 ? `$${formatPrice(it.price)}` : "—"}
+                                    {it.price > 0 ? `${formatPrice(it.price)}` : "—"}
                                   </div>
                                 </>
                               )}

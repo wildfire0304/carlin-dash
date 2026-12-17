@@ -59,7 +59,7 @@ JOB_SPECS: tuple[JobSpec, ...] = (
             ),
             (
                 "hot_sync_overnight_evening",
-                {"day_of_week": "sun-thu", "hour": "20-23", "minute": "0,20,40"},
+                {"day_of_week": "sun,mon-thu", "hour": "20-23", "minute": "0,20,40"},
             ),
             (
                 "hot_sync_overnight_morning",

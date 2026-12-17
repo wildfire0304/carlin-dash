@@ -20,7 +20,7 @@ import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Badge, Button, FilterPill, SegmentedTabs, Skeleton, SurfaceCard } from "@/shared/ui";
 import { Check, ChevronLeft, ChevronRight, Copy, Download, RefreshCw, Star } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 type ScopeMode = "all" | "universe" | "watchlist";
@@ -197,7 +197,40 @@ export function CalendarPage() {
 
   const monthGrid = useMemo(() => buildMonthGrid(month), [month]);
   const weekDays = useMemo(() => formatWeekDays(weekStart), [weekStart]);
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }, []);
+  const [todayPulse, setTodayPulse] = useState(0);
+
+  // Sticky toolbar offset = app header height + sticky toolbar block height + gap,
+  // shared with the agenda view so today's section anchors right below the sticky bar.
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const [stickyOffset, setStickyOffset] = useState(160);
+  useEffect(() => {
+    const el = stickyRef.current;
+    if (!el) return;
+    const update = () => {
+      const header = document.querySelector("header");
+      const headerH = header instanceof HTMLElement ? header.offsetHeight : 56;
+      // The toolbar block is only sticky on lg+; ask the computed style instead of
+      // duplicating the Tailwind breakpoint in JS (mobile emulation can disagree).
+      const isSticky = window.getComputedStyle(el).position === "sticky";
+      const stickyH = isSticky ? el.offsetHeight : 0;
+      const next = Math.round(headerH + stickyH + 12);
+      setStickyOffset((prev) => (prev === next ? prev : next));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    const header = document.querySelector("header");
+    if (header) ro.observe(header);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   const archiveItems = calQuery.data?.archive ?? [];
   const filteredArchive = useMemo(() => {
@@ -214,21 +247,37 @@ export function CalendarPage() {
     [filteredArchive, visibleArchive],
   );
 
+  // Export follows the current UI filters; the subscribe link uses fixed defaults:
+  // tracked universe (追踪池) earnings + macro only — no 8-K, no insider signals.
   const icsUrl = useMemo(() => {
     const params = new URLSearchParams();
     if (onlyWatchlist && watchlistSymbols.length > 0) {
       params.set("symbols", watchlistSymbols.join(","));
+    } else if (onlyUniverse) {
+      params.set("scope", "universe");
     }
     params.set("include_earnings", String(enabledKinds.earnings));
     params.set("include_macro", String(enabledKinds.macro));
     params.set("include_8k", String(enabledKinds.sec_8k));
     return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
-  }, [onlyWatchlist, watchlistSymbols, enabledKinds]);
+  }, [onlyWatchlist, onlyUniverse, watchlistSymbols, enabledKinds]);
 
-  const webcalUrl = useMemo(() => icsUrl.replace(/^https?:\/\//, "webcal://"), [icsUrl]);
+  const subscriptionIcsUrl = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("scope", "universe");
+    params.set("include_earnings", "true");
+    params.set("include_macro", "true");
+    params.set("include_8k", "false");
+    return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
+  }, []);
+
+  const webcalUrl = useMemo(
+    () => subscriptionIcsUrl.replace(/^https?:\/\//, "webcal://"),
+    [subscriptionIcsUrl],
+  );
 
   const handleSubscribeIcs = () => {
-    void navigator.clipboard?.writeText(icsUrl).catch(() => undefined);
+    void navigator.clipboard?.writeText(subscriptionIcsUrl).catch(() => undefined);
     setCopiedIcs(true);
     setTimeout(() => setCopiedIcs(false), 2000);
   };
@@ -263,162 +312,172 @@ export function CalendarPage() {
 
   return (
     <div className="space-y-4">
-      {/* Compact Top Toolbar (no duplicate h1) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="上一周期"
-              className="px-1.5"
-              onClick={() => {
-                if (viewMode === "week") {
-                  const d = new Date(weekStart);
-                  d.setDate(d.getDate() - 7);
-                  setWeekStart(d);
-                } else {
-                  setMonth((m) => shiftMonth(m, -1));
-                }
-              }}
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </Button>
-            <span className="min-w-[108px] text-center font-num text-sm font-semibold whitespace-nowrap">
-              {viewMode === "week"
-                ? `${weekDays[0]?.dateStr.slice(5) ?? ""} ~ ${weekDays[5]?.dateStr.slice(5) ?? ""}`
-                : month}
+      {/* Sticky controls: top toolbar + unified filter bar */}
+      <div
+        ref={stickyRef}
+        data-cal-sticky
+        className="space-y-3 lg:sticky lg:top-14 z-10 lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6 lg:pb-2.5 lg:bg-[var(--bg-canvas)]/88 lg:backdrop-blur-xl lg:border-b lg:border-[var(--border-subtle)]/70"
+      >
+        {/* Compact Top Toolbar (no duplicate h1) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label="上一周期"
+                className="px-1.5"
+                onClick={() => {
+                  if (viewMode === "week") {
+                    const d = new Date(weekStart);
+                    d.setDate(d.getDate() - 7);
+                    setWeekStart(d);
+                  } else {
+                    setMonth((m) => shiftMonth(m, -1));
+                  }
+                }}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <span className="min-w-[108px] text-center font-num text-sm font-semibold whitespace-nowrap">
+                {viewMode === "week"
+                  ? `${weekDays[0]?.dateStr.slice(5) ?? ""} ~ ${weekDays[5]?.dateStr.slice(5) ?? ""}`
+                  : month}
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label="下一周期"
+                className="px-1.5"
+                onClick={() => {
+                  if (viewMode === "week") {
+                    const d = new Date(weekStart);
+                    d.setDate(d.getDate() + 7);
+                    setWeekStart(d);
+                  } else {
+                    setMonth((m) => shiftMonth(m, 1));
+                  }
+                }}
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setMonth(getCurrentMonth());
+                  setWeekStart(getMondayOfWeek(new Date()));
+                  setTodayPulse((n) => n + 1);
+                }}
+              >
+                今天
+              </Button>
+            </div>
+
+            <span className="hidden font-num text-[11px] text-[var(--text-muted)] 2xl:inline whitespace-nowrap">
+              共 {counts.total} 事件 · {counts.signals} 信号
+              {calQuery.data?.last_synced_at &&
+                ` · 同步于 ${formatTimestampInTz(calQuery.data.last_synced_at, timezone)}`}
             </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="下一周期"
-              className="px-1.5"
-              onClick={() => {
-                if (viewMode === "week") {
-                  const d = new Date(weekStart);
-                  d.setDate(d.getDate() + 7);
-                  setWeekStart(d);
-                } else {
-                  setMonth((m) => shiftMonth(m, 1));
-                }
-              }}
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setMonth(getCurrentMonth());
-                setWeekStart(getMondayOfWeek(new Date()));
-              }}
-            >
-              今天
-            </Button>
           </div>
 
-          <span className="hidden font-num text-[11px] text-[var(--text-muted)] 2xl:inline whitespace-nowrap">
-            共 {counts.total} 事件 · {counts.signals} 信号
-            {calQuery.data?.last_synced_at &&
-              ` · 同步于 ${formatTimestampInTz(calQuery.data.last_synced_at, timezone)}`}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
-          <div className="-mx-1 max-w-full overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:px-0 sm:overflow-visible">
-            <SegmentedTabs
-              size="sm"
-              value={viewMode}
-              onChange={setViewMode}
-              items={[
-                { key: "month", label: "月视图" },
-                { key: "week", label: "周视图" },
-                { key: "agenda", label: "议程" },
-                { key: "archive", label: "背离归档" },
-              ]}
-            />
-          </div>
-
-          <a
-            href={webcalUrl}
-            onClick={handleSubscribeIcs}
-            title={`在系统日历中订阅 (${webcalUrl})`}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
-          >
-            {copiedIcs ? (
-              <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            <span>{copiedIcs ? "已打开日历" : "订阅 .ics"}</span>
-          </a>
-
-          <a
-            href={icsUrl}
-            download="carlin-calendar.ics"
-            className="inline-flex h-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
-            title="按当前筛选条件导出 .ics"
-          >
-            <Download className="h-3.5 w-3.5" />
-          </a>
-
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => syncMutation.mutate()}
-            disabled={syncMutation.isPending}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-            {syncMutation.isPending ? "同步中..." : "同步"}
-          </Button>
-        </div>
-      </div>
-
-      {/* Unified Filter Bar */}
-      {viewMode !== "archive" && (
-        <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <SegmentedTabs
-              size="sm"
-              value={scope}
-              onChange={setScope}
-              items={[
-                { key: "all", label: "全部标的" },
-                { key: "universe", label: "追踪池" },
-                { key: "watchlist", label: "仅自选", count: watchlistSymbols.length },
-              ]}
-            />
-
-            {(
-              [
-                ["earnings", "财报", counts.earnings],
-                ["macro", "宏观", counts.macro],
-                ["sec_8k", "8-K 公告", counts.sec_8k],
-              ] as const
-            ).map(([kind, label, cnt]) => (
-              <FilterPill
-                key={kind}
-                mode="multi"
-                label={label}
-                count={cnt}
-                active={enabledKinds[kind]}
-                onClick={() => toggleKind(kind)}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+            <div className="-mx-1 max-w-full overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:px-0 sm:overflow-visible">
+              <SegmentedTabs
+                size="sm"
+                value={viewMode}
+                onChange={setViewMode}
+                items={[
+                  { key: "month", label: "月视图" },
+                  { key: "week", label: "周视图" },
+                  { key: "agenda", label: "议程" },
+                  { key: "archive", label: "背离归档" },
+                ]}
               />
-            ))}
-          </div>
+            </div>
 
-          <div className="flex items-center gap-1.5">
-            <FilterPill
-              mode="multi"
-              label="内部人信号"
-              count={counts.signals}
-              active={showSignals}
-              onClick={() => setShowSignals((v) => !v)}
-            />
+            <a
+              href={webcalUrl}
+              onClick={handleSubscribeIcs}
+              title={`默认订阅：追踪池财报 + 宏观数据（不含 8-K 公告与内部人信号）\n${webcalUrl}`}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
+            >
+              {copiedIcs ? (
+                <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>{copiedIcs ? "已打开日历" : "订阅 .ics"}</span>
+            </a>
+
+            <a
+              href={icsUrl}
+              download="carlin-calendar.ics"
+              className="inline-flex h-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+              title="按当前筛选条件导出 .ics"
+            >
+              <Download className="h-3.5 w-3.5" />
+            </a>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => syncMutation.mutate()}
+              disabled={syncMutation.isPending}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`}
+              />
+              {syncMutation.isPending ? "同步中..." : "同步"}
+            </Button>
           </div>
-        </SurfaceCard>
-      )}
+        </div>
+
+        {/* Unified Filter Bar */}
+        {viewMode !== "archive" && (
+          <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <SegmentedTabs
+                size="sm"
+                value={scope}
+                onChange={setScope}
+                items={[
+                  { key: "all", label: "全部标的" },
+                  { key: "universe", label: "追踪池" },
+                  { key: "watchlist", label: "仅自选", count: watchlistSymbols.length },
+                ]}
+              />
+
+              {(
+                [
+                  ["earnings", "财报", counts.earnings],
+                  ["macro", "宏观", counts.macro],
+                  ["sec_8k", "8-K 公告", counts.sec_8k],
+                ] as const
+              ).map(([kind, label, cnt]) => (
+                <FilterPill
+                  key={kind}
+                  mode="multi"
+                  label={label}
+                  count={cnt}
+                  active={enabledKinds[kind]}
+                  onClick={() => toggleKind(kind)}
+                />
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <FilterPill
+                mode="multi"
+                label="内部人信号"
+                count={counts.signals}
+                active={showSignals}
+                onClick={() => setShowSignals((v) => !v)}
+              />
+            </div>
+          </SurfaceCard>
+        )}
+      </div>
 
       {/* Active View */}
       {calQuery.isLoading && !calQuery.data ? (
@@ -464,6 +523,8 @@ export function CalendarPage() {
               todayStr={todayStr}
               dayMap={dayMap}
               showSignals={showSignals}
+              focusTodaySignal={todayPulse}
+              stickyOffset={stickyOffset}
               onSelectDay={setSelectedDay}
               onSelectEvent={setSelectedEvent}
             />

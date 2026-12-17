@@ -2,6 +2,7 @@ import { type DaySummary, SESSION_META, type UnifiedCalendarItem } from "@/featu
 import { formatSignedPct } from "@/shared/lib/format";
 import { Badge, SurfaceCard } from "@/shared/ui";
 import { Radio, Star, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
 function ImpactBars({ impact }: { impact: "high" | "medium" | "low" }) {
@@ -26,9 +27,11 @@ function ImpactBars({ impact }: { impact: "high" | "medium" | "low" }) {
 export function EventCardCompact({
   item,
   onSelectEvent,
+  compact = false,
 }: {
   item: UnifiedCalendarItem;
   onSelectEvent: (item: UnifiedCalendarItem) => void;
+  compact?: boolean;
 }) {
   const cardCls =
     item.kind === "earnings"
@@ -44,7 +47,9 @@ export function EventCardCompact({
       type="button"
       onClick={() => onSelectEvent(item)}
       title={item.subtitle}
-      className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-tight transition-opacity hover:opacity-85 cursor-pointer ${cardCls}`}
+      className={`block w-full rounded text-left leading-tight transition-opacity hover:opacity-85 cursor-pointer ${
+        compact ? "px-1 py-0.5 text-[10px]" : "px-1.5 py-1 text-[11px]"
+      } ${cardCls}`}
     >
       <div className="flex items-center justify-between gap-1">
         <span className="inline-flex items-center gap-1 truncate font-medium">
@@ -53,19 +58,21 @@ export function EventCardCompact({
           )}
           <span className="truncate">{item.title}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-[10px] opacity-80">
+        <span
+          className={`inline-flex shrink-0 items-center gap-1 opacity-80 ${compact ? "text-[9px]" : "text-[10px]"}`}
+        >
           <span>{item.timeLabel}</span>
           <ImpactBars impact={item.impact} />
         </span>
       </div>
-      {item.kind === "macro" && (item.actual || item.consensus) && (
+      {!compact && item.kind === "macro" && (item.actual || item.consensus) && (
         <div className="mt-0.5 truncate font-num text-[10px] opacity-80">
           {item.actual ? `实 ${item.actual}` : ""}
           {item.actual && item.consensus ? " / " : ""}
           {item.consensus ? `预 ${item.consensus}` : ""}
         </div>
       )}
-      {item.kind === "earnings" && item.beatMiss && (
+      {!compact && item.kind === "earnings" && item.beatMiss && (
         <div className="mt-0.5 flex items-center justify-between font-num text-[10px]">
           <span>
             {item.beatMiss === "beat" ? "Beat" : item.beatMiss === "miss" ? "Miss" : "已报"}
@@ -96,20 +103,20 @@ export function MonthCalendarView({
 }) {
   return (
     <SurfaceCard padding="none" className="overflow-x-auto">
-      <div className="min-w-[760px] p-4">
-        <div className="grid grid-cols-7 gap-1.5 pb-2 text-center text-xs font-medium text-[var(--text-muted)]">
+      <div className="min-w-[700px] p-3">
+        <div className="grid grid-cols-7 gap-1 pb-1.5 text-center text-[11px] font-medium text-[var(--text-muted)]">
           {["周一", "周二", "周三", "周四", "周五", "周六", "周日"].map((d) => (
             <div key={d}>{d}</div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
           {monthGrid.map((cell) => {
             if (!cell.inMonth) {
               return (
                 <div
                   key={cell.dateStr}
-                  className="min-h-[112px] rounded-lg border border-[var(--border-subtle)]/50 bg-[var(--bg-canvas)]/30"
+                  className="min-h-[84px] rounded-lg border border-[var(--border-subtle)]/50 bg-[var(--bg-canvas)]/30"
                 />
               );
             }
@@ -124,7 +131,7 @@ export function MonthCalendarView({
             return (
               <div
                 key={cell.dateStr}
-                className={`flex min-h-[118px] min-w-0 overflow-hidden flex-col justify-between rounded-lg border p-1.5 text-xs ${
+                className={`flex min-h-[86px] min-w-0 overflow-hidden flex-col justify-between rounded-lg border p-1 text-[11px] ${
                   isToday
                     ? "border-[var(--accent-brand)] bg-[var(--accent-brand-soft)]/40"
                     : isHoliday
@@ -133,18 +140,18 @@ export function MonthCalendarView({
                 }`}
               >
                 <div>
-                  <div className="mb-1 flex items-center justify-between gap-1">
+                  <div className="mb-0.5 flex items-center justify-between gap-1">
                     <button
                       type="button"
                       onClick={() => onSelectDay(cell.dateStr)}
-                      className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded px-1 font-num text-[11px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer ${
+                      className={`inline-flex h-4 min-w-[18px] items-center justify-center rounded px-1 font-num text-[10px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer ${
                         isToday ? "bg-[var(--accent-brand)] text-white" : "text-[var(--text-muted)]"
                       }`}
                     >
                       {cell.day}
                     </button>
                     {items.length > 0 && (
-                      <span className="font-num text-[10px] text-[var(--text-muted)]">
+                      <span className="font-num text-[9px] text-[var(--text-muted)]">
                         {items.length}
                       </span>
                     )}
@@ -153,7 +160,7 @@ export function MonthCalendarView({
                   {notices.map((n) => (
                     <div
                       key={n.label}
-                      className={`mb-1 truncate rounded px-1 py-0.5 text-[10px] font-medium ${
+                      className={`mb-0.5 truncate rounded px-1 text-[9px] font-medium leading-4 ${
                         n.kind === "holiday"
                           ? "bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
                           : n.kind === "early_close"
@@ -166,28 +173,33 @@ export function MonthCalendarView({
                     </div>
                   ))}
 
-                  <div className="space-y-1">
-                    {items.slice(0, 3).map((item) => (
-                      <EventCardCompact key={item.id} item={item} onSelectEvent={onSelectEvent} />
+                  <div className="space-y-0.5">
+                    {items.slice(0, 2).map((item) => (
+                      <EventCardCompact
+                        key={item.id}
+                        item={item}
+                        onSelectEvent={onSelectEvent}
+                        compact
+                      />
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-1 space-y-1">
-                  {items.length > 3 && (
+                <div className="mt-0.5 space-y-0.5">
+                  {items.length > 2 && (
                     <button
                       type="button"
                       onClick={() => onSelectDay(cell.dateStr)}
-                      className="w-full rounded px-1 py-0.5 text-left text-[10px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                      className="w-full rounded px-1 text-left text-[9px] font-medium leading-4 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
-                      +{items.length - 3} 更多
+                      +{items.length - 2} 更多
                     </button>
                   )}
                   {showSignals && signals && signals.count > 0 && (
                     <button
                       type="button"
                       onClick={() => onSelectDay(cell.dateStr)}
-                      className="flex w-full items-center gap-1 truncate rounded border border-dashed border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] px-1.5 py-0.5 text-[10px] text-[var(--accent-warn)] hover:opacity-85 cursor-pointer"
+                      className="flex w-full items-center gap-1 truncate rounded border border-dashed border-[var(--accent-warn-border)] bg-[var(--accent-warn-soft)] px-1 text-[9px] leading-4 text-[var(--accent-warn)] hover:opacity-85 cursor-pointer"
                     >
                       <Radio className="h-2.5 w-2.5 shrink-0" />
                       <span className="truncate">
@@ -300,6 +312,8 @@ export function AgendaCalendarView({
   todayStr,
   dayMap,
   showSignals,
+  focusTodaySignal = 0,
+  stickyOffset = 160,
   onSelectDay,
   onSelectEvent,
 }: {
@@ -308,12 +322,82 @@ export function AgendaCalendarView({
   todayStr: string;
   dayMap: Map<string, DaySummary>;
   showSignals: boolean;
+  focusTodaySignal?: number;
+  stickyOffset?: number;
   onSelectDay: (dateStr: string) => void;
   onSelectEvent: (item: UnifiedCalendarItem) => void;
 }) {
   const activeDates = Array.from(dayMap.entries())
     .filter(([, s]) => s.items.length > 0 || s.notices.length > 0 || (showSignals && s.signals))
     .sort(([a], [b]) => a.localeCompare(b));
+  const activeDatesKey = activeDates.map(([d]) => d).join(",");
+
+  // Auto-anchor the agenda to today (or the next active day if today is empty)
+  // whenever the current month's agenda opens, and when "今天" is pressed.
+  const prevMonthRef = useRef<string | null>(null);
+  const didInitialScrollRef = useRef(false);
+  const prevFocusRef = useRef(focusTodaySignal);
+  useEffect(() => {
+    const monthChanged = prevMonthRef.current !== null && prevMonthRef.current !== month;
+    prevMonthRef.current = month;
+    const focusChanged = prevFocusRef.current !== focusTodaySignal;
+    prevFocusRef.current = focusTodaySignal;
+    const todayMonth = todayStr.slice(0, 7);
+    if (month !== todayMonth) {
+      if (monthChanged) window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+    const dates = activeDatesKey ? activeDatesKey.split(",") : [];
+    const target = dates.includes(todayStr) ? todayStr : dates.find((d) => d > todayStr);
+    if (!target) return;
+    const el = document.getElementById(`agenda-${target}`);
+    if (!el) return;
+    // Only the "今天" jump animates; layout/filter adjustments re-align instantly.
+    const behavior: ScrollBehavior =
+      didInitialScrollRef.current && focusChanged ? "smooth" : "auto";
+    didInitialScrollRef.current = true;
+    let cancelled = false;
+    let ro: ResizeObserver | undefined;
+    let settleTimer: number | undefined;
+    let userMoved = false;
+    const onUserScroll = () => {
+      userMoved = true;
+    };
+    const align = (b: ScrollBehavior) => {
+      const top = el.getBoundingClientRect().top + window.scrollY - stickyOffset;
+      window.scrollTo({ top: Math.max(0, top), behavior: b });
+    };
+    const raf = requestAnimationFrame(() => {
+      align(behavior);
+      if (behavior !== "auto") return;
+      // Web fonts / wrapping filter pills can settle after the first frame and
+      // push the section down; keep today anchored unless the user scrolled.
+      window.addEventListener("wheel", onUserScroll, { passive: true });
+      window.addEventListener("touchstart", onUserScroll, { passive: true });
+      window.addEventListener("keydown", onUserScroll);
+      const recheck = () => {
+        if (cancelled || userMoved) return;
+        align("auto");
+      };
+      ro = new ResizeObserver(recheck);
+      ro.observe(document.body);
+      settleTimer = window.setTimeout(() => {
+        ro?.disconnect();
+        window.removeEventListener("wheel", onUserScroll);
+        window.removeEventListener("touchstart", onUserScroll);
+        window.removeEventListener("keydown", onUserScroll);
+      }, 1500);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      window.removeEventListener("wheel", onUserScroll);
+      window.removeEventListener("touchstart", onUserScroll);
+      window.removeEventListener("keydown", onUserScroll);
+    };
+  }, [month, todayStr, focusTodaySignal, activeDatesKey, stickyOffset]);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
@@ -327,6 +411,7 @@ export function AgendaCalendarView({
             <section
               key={dStr}
               id={`agenda-${dStr}`}
+              style={{ scrollMarginTop: stickyOffset }}
               className={`rounded-xl border bg-[var(--bg-surface)] p-4 ${
                 dStr === todayStr ? "border-[var(--accent-brand)]" : "border-[var(--border-subtle)]"
               }`}
@@ -391,40 +476,44 @@ export function AgendaCalendarView({
         )}
       </div>
 
-      <SurfaceCard className="h-fit lg:sticky lg:top-4">
-        <div className="mb-2 text-xs font-semibold">{month} 快速跳转</div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-[var(--text-muted)]">
-          {["一", "二", "三", "四", "五", "六", "日"].map((d) => (
-            <div key={d}>{d}</div>
-          ))}
-        </div>
-        <div className="mt-1 grid grid-cols-7 gap-1">
-          {monthGrid.map((cell) => {
-            if (!cell.inMonth) return <div key={cell.dateStr} className="h-7" />;
-            const count = dayMap.get(cell.dateStr)?.items.length ?? 0;
-            return (
-              <button
-                key={cell.dateStr}
-                type="button"
-                onClick={() => {
-                  const el = document.getElementById(`agenda-${cell.dateStr}`);
-                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                  else onSelectDay(cell.dateStr);
-                }}
-                className={`flex h-7 flex-col items-center justify-center rounded font-num text-[11px] transition-colors cursor-pointer ${
-                  cell.dateStr === todayStr
-                    ? "bg-[var(--accent-brand)] text-white"
-                    : count > 0
-                      ? "bg-[var(--bg-elevated)] font-semibold hover:bg-[var(--bg-hover)]"
-                      : "text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
-                }`}
-              >
-                <span>{cell.day}</span>
-              </button>
-            );
-          })}
-        </div>
-      </SurfaceCard>
+      <div className="h-fit lg:sticky" style={{ top: stickyOffset }}>
+        <SurfaceCard className="h-fit">
+          <div className="mb-2 text-xs font-semibold">{month} 快速跳转</div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-[var(--text-muted)]">
+            {["一", "二", "三", "四", "五", "六", "日"].map((d) => (
+              <div key={d}>{d}</div>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {monthGrid.map((cell) => {
+              if (!cell.inMonth) return <div key={cell.dateStr} className="h-7" />;
+              const count = dayMap.get(cell.dateStr)?.items.length ?? 0;
+              return (
+                <button
+                  key={cell.dateStr}
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById(`agenda-${cell.dateStr}`);
+                    if (el) {
+                      const top = el.getBoundingClientRect().top + window.scrollY - stickyOffset;
+                      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+                    } else onSelectDay(cell.dateStr);
+                  }}
+                  className={`flex h-7 flex-col items-center justify-center rounded font-num text-[11px] transition-colors cursor-pointer ${
+                    cell.dateStr === todayStr
+                      ? "bg-[var(--accent-brand)] text-white"
+                      : count > 0
+                        ? "bg-[var(--bg-elevated)] font-semibold hover:bg-[var(--bg-hover)]"
+                        : "text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                  }`}
+                >
+                  <span>{cell.day}</span>
+                </button>
+              );
+            })}
+          </div>
+        </SurfaceCard>
+      </div>
     </div>
   );
 }

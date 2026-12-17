@@ -839,6 +839,13 @@ async def get_calendar_ics_feed(
     include_earnings: bool = Query(default=True, description="Include earnings events"),
     include_macro: bool = Query(default=False, description="Include macro economic events"),
     include_8k: bool = Query(default=False, description="Include SEC 8-K filings"),
+    scope: Literal["all", "universe"] = Query(
+        default="all",
+        description=(
+            "Earnings scope: 'all' keeps every symbol, 'universe' limits earnings to the "
+            "tracked market_snapshots pool (追踪池)"
+        ),
+    ),
 ) -> Response:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
@@ -915,6 +922,9 @@ async def get_calendar_ics_feed(
                 }
 
         for (sym, raw_ed), doc in sorted(merged_earnings.items(), key=lambda kv: kv[0][1]):
+            if scope == "universe" and sym not in snap_map:
+                # 追踪池订阅：只保留 market_snapshots 覆盖的标的，剔除 ≥$1B 的全市场补录
+                continue
             try:
                 d_start = date.fromisoformat(raw_ed)
             except ValueError:

@@ -1,6 +1,7 @@
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
@@ -84,14 +85,25 @@ def _make_client(cols: dict[str, list[dict[str, Any]]]) -> tuple[TestClient, Any
     return client, app
 
 
+def _today_et() -> date:
+    return datetime.now(ZoneInfo("America/New_York")).date()
+
+
 def _seed() -> dict[str, list[dict[str, Any]]]:
+    today = _today_et()
+    d_near = (today + timedelta(days=3)).isoformat()
+    d_tiny = (today + timedelta(days=4)).isoformat()
+    d_macro = (today + timedelta(days=1)).isoformat()
+    d_old = (today - timedelta(days=30)).isoformat()
+    d_far = (today + timedelta(days=200)).isoformat()
+    d_8k = today - timedelta(days=1)
     return {
         "market_snapshots": [
             {
                 "symbol": "NVDA",
                 "name": "NVIDIA",
                 "sector_cn": "AI 芯片",
-                "next_earnings_date": "2026-12-20",
+                "next_earnings_date": d_near,
                 "price": 180.0,
             },
             {"symbol": "AAPL", "name": "Apple", "sector_cn": "消费电子"},
@@ -101,27 +113,64 @@ def _seed() -> dict[str, list[dict[str, Any]]]:
                 "symbol": "NVDA",
                 "name": "NVIDIA",
                 "sector_cn": "AI 芯片",
-                "report_date": "2026-12-20",
+                "report_date": d_near,
                 "report_time": "post",
             },
             {
                 "symbol": "TINY",
                 "name": "Tiny Corp",
                 "sector_cn": "其他",
-                "report_date": "2026-12-21",
+                "report_date": d_tiny,
                 "report_time": "pre",
                 "market_cap": 2_500_000_000,
+            },
+            {
+                "symbol": "OLD",
+                "name": "Old Corp",
+                "sector_cn": "其他",
+                "report_date": d_old,
+                "report_time": "post",
+            },
+            {
+                "symbol": "FAR",
+                "name": "Far Corp",
+                "sector_cn": "其他",
+                "report_date": d_far,
+                "report_time": "post",
             },
         ],
         "calendar_macro_events": [
             {
-                "event_id": "fomc-1220",
-                "report_date": "2026-12-18",
+                "event_id": "fomc-near",
+                "report_date": d_macro,
                 "title": "FOMC 利率决议 · 美联储",
                 "time_et": "14:00",
                 "impact": "high",
                 "consensus": "3.75%",
-            }
+            },
+            {
+                # Duplicate row left behind by an older sync (same date/title/time)
+                "event_id": "fomc-near-legacy",
+                "report_date": d_macro,
+                "title": "FOMC 利率决议 · 美联储",
+                "time_et": "14:00",
+                "impact": "high",
+                "consensus": "3.75%",
+            },
+            {
+                "event_id": "macro-old",
+                "report_date": d_old,
+                "title": "美国零售销售",
+                "time_et": "08:30",
+                "impact": "high",
+            },
+            {
+                "event_id": "macro-far",
+                "report_date": d_far,
+                "title": "美国 GDP",
+                "time_et": "08:30",
+                "impact": "high",
+            },
         ],
         "wire_items": [
             {
@@ -130,7 +179,7 @@ def _seed() -> dict[str, list[dict[str, Any]]]:
                 "symbols": ["AAPL"],
                 "title": "Apple 8-K current report",
                 "url": "https://sec.gov/x",
-                "published_at": datetime(2026, 12, 16, 15, 0, tzinfo=UTC),
+                "published_at": datetime(d_8k.year, d_8k.month, d_8k.day, 15, 0, tzinfo=UTC),
             }
         ],
     }
@@ -206,5 +255,96 @@ def test_ics_include_8k_flag() -> None:
         uids = _event_uids(r.text)
         assert any("8k" in u for u in uids)
         assert any("macro" in u for u in uids)
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_ics_window_omits_old_and_far_events() -> None:
+    client, _app = _make_client(_seed())
+    try:
+        r = client.get(
+            "/api/v1/calendar/feed.ics",
+            params={"include_earnings": "true", "include_macro": "true"},
+        )
+        assert r.status_code == 200
+        uids = _event_uids(r.text)
+        assert any("NVDA" in u for u in uids)
+        assert any("TINY" in u for u in uids)
+        assert not any("OLD" in u for u in uids)
+        assert not any("FAR" in u for u in uids)
+        assert not any("macro-old" in u for u in uids)
+        assert not any("macro-far" in u for u in uids)
+
+        # Window can be widened explicitly
+        r_wide = client.get(
+            "/api/v1/calendar/feed.ics",
+            params={"include_earnings": "true", "past_days": 60, "future_days": 365},
+        )
+        assert r_wide.status_code == 200
+        wide_uids = _event_uids(r_wide.text)
+        assert any("OLD" in u for u in wide_uids)
+        assert any("FAR" in u for u in wide_uids)
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_ics_split_feeds_have_distinct_identity_and_colors() -> None:
+    client, _app = _make_client(_seed())
+    try:
+        r_earn = client.get(
+            "/api/v1/calendar/feed.ics",
+            params={
+                "scope": "universe",
+                "include_earnings": "true",
+                "include_macro": "false",
+                "include_8k": "false",
+            },
+        )
+        assert r_earn.status_code == 200
+        earn_uids = _event_uids(r_earn.text)
+        assert any("NVDA" in u for u in earn_uids)
+        assert not any("macro" in u for u in earn_uids)
+        assert "X-WR-CALNAME:Carlin Dash · 财报日历" in r_earn.text
+        assert "X-APPLE-CALENDAR-COLOR:#2563EB" in r_earn.text
+        assert "COLOR:#2563EB" in r_earn.text
+
+        r_macro = client.get(
+            "/api/v1/calendar/feed.ics",
+            params={
+                "scope": "universe",
+                "include_earnings": "false",
+                "include_macro": "true",
+                "include_8k": "false",
+            },
+        )
+        assert r_macro.status_code == 200
+        macro_uids = _event_uids(r_macro.text)
+        assert any("macro" in u for u in macro_uids)
+        assert not any("earnings" in u for u in macro_uids)
+        assert "X-WR-CALNAME:Carlin Dash · 宏观数据" in r_macro.text
+        assert "X-APPLE-CALENDAR-COLOR:#F59E0B" in r_macro.text
+        assert "COLOR:#F59E0B" in r_macro.text
+
+        # Combined feed keeps the original single-calendar identity
+        r_all = client.get(
+            "/api/v1/calendar/feed.ics",
+            params={"scope": "universe", "include_earnings": "true", "include_macro": "true"},
+        )
+        assert r_all.status_code == 200
+        assert "X-WR-CALNAME:Carlin Dash 美股投研日历" in r_all.text
+        assert "X-APPLE-CALENDAR-COLOR:#3B82F6" in r_all.text
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_ics_macro_dedupes_identical_events() -> None:
+    client, _app = _make_client(_seed())
+    try:
+        r = client.get(
+            "/api/v1/calendar/feed.ics",
+            params={"include_earnings": "false", "include_macro": "true"},
+        )
+        assert r.status_code == 200
+        assert r.text.count("SUMMARY:[宏观·高影响] FOMC 利率决议 · 美联储 (14:00)") == 1
     finally:
         client.__exit__(None, None, None)

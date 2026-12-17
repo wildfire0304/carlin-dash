@@ -434,9 +434,7 @@ async def get_calendar_earnings(
         raise HTTPException(status_code=503, detail="Database unavailable")
 
     today = date.today()
-    target_month = (
-        month.strip() if month and len(month.strip()) == 7 else today.strftime("%Y-%m")
-    )
+    target_month = month.strip() if month and len(month.strip()) == 7 else today.strftime("%Y-%m")
 
     await _ensure_nasdaq_month_synced(mongo, target_month, today)
     _prewarm_future_months(mongo, target_month, today, ahead=3)
@@ -577,10 +575,7 @@ async def get_calendar_earnings(
     upcoming_7d.sort(key=lambda e: (e.report_date, -(e.market_cap or 0.0)))
 
     arch_cursor = (
-        mongo.db["earnings_archive"]
-        .find({})
-        .sort([("report_date", -1), ("symbol", 1)])
-        .limit(150)
+        mongo.db["earnings_archive"].find({}).sort([("report_date", -1), ("symbol", 1)]).limit(150)
     )
     archive: list[EarningsArchiveItemDTO] = []
     archive_by_key: dict[tuple[str, str], EarningsArchiveItemDTO] = {}
@@ -646,10 +641,7 @@ async def get_calendar_earnings(
     # Company 8-K events from wire_items for target month (mapped to US Eastern date)
     et_tz = ZoneInfo("America/New_York")
     sec_cursor = (
-        mongo.db["wire_items"]
-        .find({"source": "sec_8k"})
-        .sort("published_at", -1)
-        .limit(200)
+        mongo.db["wire_items"].find({"source": "sec_8k"}).sort("published_at", -1).limit(200)
     )
     company_events: list[CalendarCompanyEventDTO] = []
     async for w in sec_cursor:
@@ -846,6 +838,18 @@ async def get_calendar_ics_feed(
             "tracked market_snapshots pool (追踪池)"
         ),
     ),
+    past_days: int = Query(
+        default=7,
+        ge=0,
+        le=60,
+        description="Include events up to N days before today (ET); older history is omitted",
+    ),
+    future_days: int = Query(
+        default=90,
+        ge=1,
+        le=365,
+        description="Include events up to N days after today (ET)",
+    ),
 ) -> Response:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
@@ -868,14 +872,39 @@ async def get_calendar_ics_feed(
     else:
         base_url = req_base
     now_stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    et_tz = ZoneInfo("America/New_York")
+    today_et = datetime.now(et_tz).date()
+    window_start = today_et - timedelta(days=past_days)
+    window_end = today_et + timedelta(days=future_days)
+
+    # Calendar-level identity: dedicated single-kind feeds get their own name + color so
+    # iOS Calendar (which colors by calendar, not per event) shows earnings vs macro in
+    # two distinct colors when subscribed as two calendars.
+    only_earnings = include_earnings and not include_macro and not include_8k
+    only_macro = include_macro and not include_earnings and not include_8k
+    if only_earnings:
+        cal_name = "Carlin Dash · 财报日历"
+        cal_desc = "Carlin Dash 追踪池财报日历（美东时间）"
+        cal_color = "#2563EB"
+    elif only_macro:
+        cal_name = "Carlin Dash · 宏观数据"
+        cal_desc = "Carlin Dash 美国宏观数据与事件日历（美东时间）"
+        cal_color = "#F59E0B"
+    else:
+        cal_name = "Carlin Dash 美股投研日历"
+        cal_desc = "Carlin Dash 美股投研日历 - 财报、宏观数据与 SEC 8-K 催化"
+        cal_color = "#3B82F6"
+
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Carlin Dash//Market Calendar//ZH",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        "X-WR-CALNAME:Carlin Dash 美股投研日历",
-        "X-WR-CALDESC:Carlin Dash 美股投研日历 - 财报、宏观数据与 SEC 8-K 催化",
+        f"X-WR-CALNAME:{cal_name}",
+        f"X-WR-CALDESC:{cal_desc}",
+        f"COLOR:{cal_color}",
+        f"X-APPLE-CALENDAR-COLOR:{cal_color}",
         "X-PUBLISHED-TTL:PT1H",
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     ]
@@ -929,6 +958,8 @@ async def get_calendar_ics_feed(
                 d_start = date.fromisoformat(raw_ed)
             except ValueError:
                 continue
+            if d_start < window_start or d_start > window_end:
+                continue
             d_end = d_start + timedelta(days=1)
             snap = snap_map.get(sym, {})
             name = str(doc.get("name") or snap.get("name") or sym)
@@ -980,6 +1011,7 @@ async def get_calendar_ics_feed(
                     f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
                     f"URL:{event_url}",
                     f"CATEGORIES:{sym},earnings",
+                    "COLOR:#2563EB",
                 ]
             )
             if timed:
@@ -995,6 +1027,7 @@ async def get_calendar_ics_feed(
             lines.append("END:VEVENT")
 
     if include_macro:
+        seen_macro: set[tuple[str, str]] = set()
         async for m in mongo.db["calendar_macro_events"].find({}).sort("report_date", 1):
             raw_ed = str(m.get("report_date") or "")[:10]
             if len(raw_ed) != 10:
@@ -1002,6 +1035,8 @@ async def get_calendar_ics_feed(
             try:
                 d_start = date.fromisoformat(raw_ed)
             except ValueError:
+                continue
+            if d_start < window_start or d_start > window_end:
                 continue
             d_end = d_start + timedelta(days=1)
             ev_id = str(m.get("event_id") or raw_ed)
@@ -1033,6 +1068,12 @@ async def get_calendar_ics_feed(
                 dt_e = f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}"
                 timed = False
 
+            # Collapse duplicate rows (same start time + title) left behind by older syncs
+            dedupe_key = (dt_s, summary)
+            if dedupe_key in seen_macro:
+                continue
+            seen_macro.add(dedupe_key)
+
             lines.extend(
                 [
                     "BEGIN:VEVENT",
@@ -1044,6 +1085,7 @@ async def get_calendar_ics_feed(
                     f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
                     f"URL:{macro_url}",
                     f"CATEGORIES:MACRO,{impact}",
+                    "COLOR:#F59E0B",
                 ]
             )
             if timed:
@@ -1059,7 +1101,6 @@ async def get_calendar_ics_feed(
             lines.append("END:VEVENT")
 
     if include_8k:
-        et_tz = ZoneInfo("America/New_York")
         sec_query: dict[str, Any] = {"source": "sec_8k"}
         if filter_set is not None:
             sec_query["symbols"] = {"$in": sorted(filter_set)}
@@ -1068,6 +1109,8 @@ async def get_calendar_ics_feed(
             if not isinstance(pub, datetime):
                 continue
             d_start = ensure_utc(pub).astimezone(et_tz).date()
+            if d_start < window_start or d_start > window_end:
+                continue
             d_end = d_start + timedelta(days=1)
             syms = [str(s).upper() for s in (w.get("symbols") or []) if s]
             sym_label = "/".join(syms[:2]) if syms else "SEC"
@@ -1085,6 +1128,7 @@ async def get_calendar_ics_feed(
                     f"DTEND;VALUE=DATE:{d_end.strftime('%Y%m%d')}",
                     f"SUMMARY:{_ics_escape(f'[{sym_label}] SEC 8-K: {title[:60]}')}",
                     f"DESCRIPTION:{_ics_escape(chr(10).join(desc_parts))}",
+                    "COLOR:#94A3B8",
                     "END:VEVENT",
                 ]
             )

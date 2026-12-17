@@ -19,7 +19,16 @@ import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Badge, Button, FilterPill, SegmentedTabs, Skeleton, SurfaceCard } from "@/shared/ui";
-import { Check, ChevronLeft, ChevronRight, Copy, Download, RefreshCw, Star } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  RefreshCw,
+  Star,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -118,7 +127,9 @@ export function CalendarPage() {
     "all" | "watchlist" | "beat_drop" | "miss_rally"
   >("arch", "all", ["all", "watchlist", "beat_drop", "miss_rally"]);
   const [visibleArchive, setVisibleArchive] = useState(20);
-  const [copiedIcs, setCopiedIcs] = useState(false);
+  const [icsMenuOpen, setIcsMenuOpen] = useState(false);
+  const [copiedIcsKey, setCopiedIcsKey] = useState<string | null>(null);
+  const icsMenuRef = useRef<HTMLDivElement>(null);
 
   const timezone = usePreferencesStore((s) => s.timezone);
   const watchlistSymbols = useWatchlistStore((s) => s.symbols);
@@ -262,24 +273,65 @@ export function CalendarPage() {
     return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
   }, [onlyWatchlist, onlyUniverse, watchlistSymbols, enabledKinds]);
 
-  const subscriptionIcsUrl = useMemo(() => {
-    const params = new URLSearchParams();
-    params.set("scope", "universe");
-    params.set("include_earnings", "true");
-    params.set("include_macro", "true");
-    params.set("include_8k", "false");
-    return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
+  // iOS Calendar colors by calendar (not per event), so earnings and macro are offered
+  // as two dedicated feeds: subscribing to each yields two calendars with distinct colors.
+  const subscriptionOptions = useMemo(() => {
+    const build = (earnings: boolean, macro: boolean) => {
+      const params = new URLSearchParams();
+      params.set("scope", "universe");
+      params.set("include_earnings", String(earnings));
+      params.set("include_macro", String(macro));
+      params.set("include_8k", "false");
+      return `${window.location.origin}/api/v1/calendar/feed.ics?${params.toString()}`;
+    };
+    return [
+      {
+        key: "earnings",
+        label: "财报日历",
+        desc: "追踪池财报 · 蓝色",
+        color: "#2563EB",
+        https: build(true, false),
+      },
+      {
+        key: "macro",
+        label: "宏观数据",
+        desc: "美国宏观指标与事件 · 橙色",
+        color: "#F59E0B",
+        https: build(false, true),
+      },
+      {
+        key: "all",
+        label: "合并为一个日历",
+        desc: "财报 + 宏观 · 单色",
+        color: "#3B82F6",
+        https: build(true, true),
+      },
+    ];
   }, []);
 
-  const webcalUrl = useMemo(
-    () => subscriptionIcsUrl.replace(/^https?:\/\//, "webcal://"),
-    [subscriptionIcsUrl],
-  );
+  useEffect(() => {
+    if (!icsMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!icsMenuRef.current?.contains(e.target as Node)) {
+        setIcsMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIcsMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [icsMenuOpen]);
 
-  const handleSubscribeIcs = () => {
-    void navigator.clipboard?.writeText(subscriptionIcsUrl).catch(() => undefined);
-    setCopiedIcs(true);
-    setTimeout(() => setCopiedIcs(false), 2000);
+  const handleSubscribeIcs = (key: string, httpsUrl: string) => {
+    void navigator.clipboard?.writeText(httpsUrl).catch(() => undefined);
+    setCopiedIcsKey(key);
+    setTimeout(() => setCopiedIcsKey((cur) => (cur === key ? null : cur)), 2000);
+    setIcsMenuOpen(false);
   };
 
   const toggleKind = (kind: EventKind) => {
@@ -396,19 +448,65 @@ export function CalendarPage() {
               />
             </div>
 
-            <a
-              href={webcalUrl}
-              onClick={handleSubscribeIcs}
-              title={`默认订阅：追踪池财报 + 宏观数据（不含 8-K 公告与内部人信号）\n${webcalUrl}`}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
-            >
-              {copiedIcs ? (
-                <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
+            <div className="relative" ref={icsMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIcsMenuOpen((v) => !v)}
+                aria-expanded={icsMenuOpen}
+                aria-haspopup="menu"
+                title="订阅 .ics 到系统日历：iOS 建议分别订阅「财报」与「宏观」，即得蓝 / 橙两个日历"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
+              >
+                {copiedIcsKey ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copiedIcsKey ? "已复制订阅链接" : "订阅 .ics"}</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[var(--text-muted)] transition-transform ${
+                    icsMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {icsMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-30 mt-1.5 w-64 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-xl space-y-0.5"
+                >
+                  {subscriptionOptions.map((opt) => (
+                    <a
+                      key={opt.key}
+                      role="menuitem"
+                      href={opt.https.replace(/^https?:\/\//, "webcal://")}
+                      onClick={() => handleSubscribeIcs(opt.key, opt.https)}
+                      className="flex items-start gap-2 rounded-lg px-2 py-2 hover:bg-[var(--bg-hover)] transition-colors"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: opt.color }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-medium text-[var(--text-primary)]">
+                          {opt.label}
+                        </span>
+                        <span className="block text-[10px] text-[var(--text-muted)]">
+                          {opt.desc}
+                        </span>
+                      </span>
+                      {copiedIcsKey === opt.key && (
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-ok)]" />
+                      )}
+                    </a>
+                  ))}
+                  <p className="border-t border-[var(--border-subtle)] px-2 pt-1.5 pb-1 text-[10px] leading-relaxed text-[var(--text-muted)]">
+                    iOS 日历按「日历」着色：分别订阅「财报日历」与「宏观数据」，即可得到蓝 /
+                    橙两个独立日历（颜色也可在系统日历设置里再改）；点击选项会同时复制订阅链接。
+                  </p>
+                </div>
               )}
-              <span>{copiedIcs ? "已打开日历" : "订阅 .ics"}</span>
-            </a>
+            </div>
 
             <a
               href={icsUrl}

@@ -17,6 +17,7 @@ import {
   formatPrice,
   formatSignedPct,
   formatTimestampInTz,
+  resolveBatchSession,
   resolveQuoteSession,
 } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
@@ -177,9 +178,10 @@ export function StockDetailPage() {
     "news",
   ]);
   const { symbols, toggleSymbol, plans, setPlan } = useWatchlistStore();
-  const session = useUsMarketSession();
+  const clientSession = useUsMarketSession();
 
   const { data, isLoading, isError, error } = useStockDetail(symbol);
+  const session = data ? resolveBatchSession([data], clientSession) : clientSession;
   const { data: supplyRelations } = useSymbolSupplyRelations(symbol);
   const upper = symbol.toUpperCase();
   const inWatchlist = symbols.includes(upper);

@@ -24,6 +24,7 @@ import {
   compareNullableNumbers,
   formatPrice,
   formatSignedPct,
+  resolveBatchSession,
   resolveQuoteSession,
   sessionChangeSortValue,
 } from "@/shared/lib/format";
@@ -78,7 +79,9 @@ export function SectorsPage() {
   const { symbols: watchlist, toggleSymbol } = useWatchlistStore();
   const { data, isLoading } = useSectorsWorkspace();
   const syncMutation = useTriggerDashboardSync();
-  const session = useUsMarketSession();
+  const clientSession = useUsMarketSession();
+  const sampleConstituents = data?.sectors?.[0]?.constituents ?? [];
+  const session = resolveBatchSession(sampleConstituents, clientSession);
   const isExt = session !== "regular";
 
   const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [

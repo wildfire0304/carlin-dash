@@ -94,6 +94,19 @@ export function shouldShowExtSession(
 
 export type ExtSession = "pre" | "post" | "overnight";
 
+export interface BackendQuoteDTO {
+  session: "pre" | "regular" | "post" | "overnight" | "closed";
+  is_regular: boolean;
+  ext_session?: ExtSession | null;
+  ext_label?: "盘前" | "盘后" | "夜盘" | null;
+  has_ext: boolean;
+  is_close_fallback: boolean;
+  display_price: number;
+  display_change_pct?: number | null;
+  prev_close_price: number;
+  prev_close_change_pct?: number | null;
+}
+
 export interface ExtQuoteLike {
   /** Regular-session quote: last regular close price during pre/post, live price during regular. */
   price: number;
@@ -102,6 +115,8 @@ export interface ExtQuoteLike {
   ext_session?: "pre" | "post" | "overnight" | null;
   ext_price?: number | null;
   ext_change_pct?: number | null;
+  /** Authoritative backend-resolved quote view (Single Source of Truth). */
+  quote?: BackendQuoteDTO | null;
 }
 
 export interface QuoteSessionView {
@@ -130,16 +145,64 @@ function isFinitePositive(val: number | null | undefined): val is number {
 }
 
 /**
+ * Derive the active display session from a backend-hydrated list of items,
+ * falling back to the client ET clock only when items are empty or lack `quote`.
+ */
+export function resolveBatchSession(
+  items: readonly ExtQuoteLike[],
+  fallback?: UsMarketSession,
+): UsMarketSession {
+  const backendSession = items[0]?.quote?.session;
+  if (backendSession === "regular") return "regular";
+  if (backendSession === "pre") return "pre";
+  if (backendSession === "overnight") return "overnight";
+  if (backendSession === "post" || backendSession === "closed") return "post";
+  return fallback ?? getUsMarketSession();
+}
+
+/**
  * Single source of truth for 分时段行情展示:
- * an extended quote is valid only when `ext_session` matches the current ET session
- * and `ext_price` is present — stale pre/post caches from another session are ignored.
- * During overnight the live overnight print (ext_session = "overnight", from CNBC) is
- * used; tickers without overnight trades fall back to the same-day post-market quote.
+ * prefers the backend-resolved `q.quote` (`QuoteDTO`) whenever present so the UI
+ * never disagrees with the server's market-session clock. Falls back to the legacy
+ * flat fields only when `q.quote` is absent.
  */
 export function resolveQuoteSession(
   q: ExtQuoteLike,
   session: UsMarketSession = getUsMarketSession(),
 ): QuoteSessionView {
+  if (q.quote) {
+    const bq = q.quote;
+    const mappedSession: UsMarketSession = bq.session === "closed" ? "post" : bq.session;
+    const extPrice = bq.has_ext ? bq.display_price : null;
+    const extChangePct =
+      bq.has_ext && bq.display_change_pct !== null && bq.display_change_pct !== undefined
+        ? Number(bq.display_change_pct)
+        : null;
+    const prevCloseChangePct =
+      bq.prev_close_change_pct === null || bq.prev_close_change_pct === undefined
+        ? null
+        : Number(bq.prev_close_change_pct);
+    const displayChangePct =
+      bq.display_change_pct === null || bq.display_change_pct === undefined
+        ? null
+        : Number(bq.display_change_pct);
+
+    return {
+      session: mappedSession,
+      isRegular: bq.is_regular,
+      extSession: bq.ext_session ?? null,
+      extLabel: bq.ext_label ?? null,
+      hasExt: bq.has_ext,
+      extPrice,
+      extChangePct,
+      isCloseFallback: bq.is_close_fallback,
+      displayPrice: bq.display_price,
+      displayChangePct,
+      prevClosePrice: bq.prev_close_price,
+      prevCloseChangePct,
+    };
+  }
+
   const isRegular = session === "regular";
   const extSession: ExtSession | null = isRegular
     ? null

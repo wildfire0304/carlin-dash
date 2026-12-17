@@ -29,6 +29,7 @@ import {
   formatPrice,
   formatSignedPct,
   formatTimestampInTz,
+  resolveBatchSession,
   resolveQuoteSession,
   sessionChangeSortValue,
 } from "@/shared/lib/format";
@@ -147,7 +148,8 @@ export function WatchlistPage() {
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const session = useUsMarketSession();
+  const clientSession = useUsMarketSession();
+  const session = resolveBatchSession(data?.items ?? [], clientSession);
   const isExt = session !== "regular";
   const defaultSort: SortField = isExt ? "ext_change_pct" : "change_pct";
   const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [

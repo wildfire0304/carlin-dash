@@ -20,6 +20,7 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import {
   type UsMarketSession,
   compareNullableNumbers,
+  resolveBatchSession,
   sessionChangeSortValue,
 } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
@@ -487,7 +488,8 @@ export function UniverseTable({
     [filters, setSearchParams],
   );
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const session = useUsMarketSession();
+  const clientSession = useUsMarketSession();
+  const session = resolveBatchSession(items, clientSession);
   const isExt = session !== "regular";
   const [query, setQuery] = useUrlParam<string>("q", "");
   const [sort, setSort] = useUrlParam<SortKey>("sort", "market_cap");

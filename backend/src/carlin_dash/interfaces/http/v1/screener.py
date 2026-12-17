@@ -8,12 +8,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, load_seed_config
-from carlin_dash.application.services.ext_quotes import (
-    EXT_QUOTE_TTL,
-    is_ext_stale,
-    refresh_ext_quotes,
+from carlin_dash.application.services.quote_view import (
+    QuoteDTO,
+    hydrate_quotes,
+    resolve_quote_dto,
 )
-from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import (
@@ -111,6 +110,7 @@ class ScreenerItemDTO(BaseModel):
     ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
+    quote: QuoteDTO
     ret_1w_pct: float | None = None
     ret_1m_pct: float | None = None
     ret_3m_pct: float | None = None
@@ -236,6 +236,7 @@ def _build_item(
         ext_session=ext_session,
         ext_price=ext.get("price"),
         ext_change_pct=ext.get("change_pct"),
+        quote=resolve_quote_dto(doc),
         ret_1w_pct=returns.get("w1"),
         ret_1m_pct=ret_1m,
         ret_3m_pct=returns.get("m3"),
@@ -326,44 +327,9 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
 
     docs_list: list[dict[str, Any]] = [doc async for doc in cursor]
 
-    # Refresh extended-hours quotes for every stale symbol (2m TTL, CNBC batch + Yahoo fallback).
-    # Batch fetch covers the full ~600-ticker universe in a few HTTP calls, so non-leader
-    # tickers (e.g. recent IPOs) never keep a stale quote from an earlier session.
+    # Unified quote hydration (regular live CNBC overlay OR extended-hours CNBC+Yahoo refresh)
     now = utc_now()
-    stale_syms: list[str] = []
-    docs_by_sym: dict[str, dict[str, Any]] = {}
-    for doc in docs_list:
-        sym = str(doc["symbol"])
-        docs_by_sym[sym] = doc
-        if is_ext_stale(doc, now, EXT_QUOTE_TTL):
-            stale_syms.append(sym)
-
-    if stale_syms:
-
-        async def _refresh_ext_bg() -> None:
-            try:
-                fresh = await refresh_ext_quotes(mongo.db, stale_syms, now)
-            except Exception as exc:
-                logger.debug("screener.ext_refresh_failed", error=str(exc))
-                return
-            for sym, quote in fresh.items():
-                doc = docs_by_sym.get(sym)
-                if doc is not None:
-                    doc["ext_quote"] = quote
-                    doc["ext_checked_at"] = now
-
-        task = asyncio.create_task(_refresh_ext_bg())
-        _bg_tasks.add(task)
-        task.add_done_callback(_bg_tasks.discard)
-        # Give the batch refresh a short window so the first response after the TTL
-        # already carries fresh quotes; if upstream is slow the task keeps running in
-        # the background and the next poll picks it up.
-        with contextlib.suppress(Exception):
-            await asyncio.wait_for(asyncio.shield(task), timeout=4.0)
-
-    # Regular session: overlay live CNBC quotes so the table never shows the prior
-    # close / prior day's change while the 5-10 min cron snapshot catches up.
-    await apply_live_quotes(docs_list, now)
+    await hydrate_quotes(mongo.db, docs_list, now, ext_timeout=4.0)
 
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}

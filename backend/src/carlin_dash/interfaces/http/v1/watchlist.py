@@ -12,12 +12,11 @@ import yfinance as yf
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from carlin_dash.application.services.ext_quotes import (
-    EXT_QUOTE_TTL,
-    is_ext_stale,
-    refresh_ext_quotes,
+from carlin_dash.application.services.quote_view import (
+    QuoteDTO,
+    hydrate_quotes,
+    resolve_quote_dto,
 )
-from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.core.security import get_active_user_id
 from carlin_dash.core.time import ensure_utc, utc_now
@@ -55,6 +54,7 @@ class WatchlistItemDTO(BaseModel):
     ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
+    quote: QuoteDTO
     ret_1w_pct: float | None
     ret_1m_pct: float | None
     rs_vs_qqq_1m: float | None = None
@@ -255,6 +255,7 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         ext_session=ext_session,
         ext_price=ext.get("price"),
         ext_change_pct=ext.get("change_pct"),
+        quote=resolve_quote_dto(d),
         ret_1w_pct=rets.get("w1"),
         ret_1m_pct=ret_1m,
         rs_vs_qqq_1m=rs_vs_qqq_1m,
@@ -333,7 +334,6 @@ async def get_watchlist_quotes(
     # quote refreshed so non-leader tickers never keep a stale quote from an old session.
     now = utc_now()
     to_enrich: list[str] = []
-    stale_ext: list[str] = []
     for sym in unique_syms:
         doc = found.get(sym)
         if not doc:
@@ -346,19 +346,6 @@ async def get_watchlist_quotes(
         )
         if refresh_events or not is_enrich_fresh:
             to_enrich.append(sym)
-        if refresh_events or is_ext_stale(doc, now, EXT_QUOTE_TTL):
-            stale_ext.append(sym)
-
-    async def _run_ext_refresh() -> None:
-        try:
-            fresh = await refresh_ext_quotes(mongo.db, stale_ext, now)
-        except Exception as exc:
-            logger.debug("watchlist.ext_refresh_failed", error=str(exc))
-            return
-        for sym, quote in fresh.items():
-            if sym in found:
-                found[sym]["ext_quote"] = quote
-                found[sym]["ext_checked_at"] = now
 
     async def _run_enrich() -> None:
         enrich_key = f"enrich:{','.join(sorted(to_enrich))}"
@@ -382,19 +369,6 @@ async def get_watchlist_quotes(
             )
             found[sym].update(update_fields)
 
-    if stale_ext:
-        ext_task = asyncio.create_task(_run_ext_refresh())
-        _bg_tasks.add(ext_task)
-        ext_task.add_done_callback(_bg_tasks.discard)
-        if refresh_events:
-            await ext_task
-        else:
-            # Watchlist is <= 50 symbols (one batch quote request, ~0.5s): wait briefly so
-            # the response already carries the current session's extended quote, but never
-            # let a slow upstream stall the page.
-            with contextlib.suppress(Exception):
-                await asyncio.wait_for(asyncio.shield(ext_task), timeout=2.5)
-
     if to_enrich:
         if refresh_events:
             await _run_enrich()
@@ -414,12 +388,15 @@ async def get_watchlist_quotes(
             qqq_ret_1m = float(raw_m1)
 
     today = now.date()
-    # Regular session: overlay live quotes so watchlist rows track the open in real time
-    # instead of waiting for the next 5-10 min cron snapshot.
     overlay_docs = [found[s] for s in unique_syms if s in found]
     if qqq_doc is not None and qqq_doc is not found.get("QQQ"):
         overlay_docs.append(qqq_doc)
-    await apply_live_quotes(overlay_docs, now)
+    await hydrate_quotes(
+        mongo.db,
+        overlay_docs,
+        now,
+        ext_timeout=None if refresh_events else 2.5,
+    )
     if qqq_doc is not None and isinstance(qqq_doc.get("returns"), dict):
         raw_m1_live = qqq_doc["returns"].get("m1")
         if raw_m1_live is not None:

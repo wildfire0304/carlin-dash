@@ -16,6 +16,7 @@ from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config, loa
 from carlin_dash.adapters.providers.sp500_loader import Sp500Constituent, load_sp500_constituents
 from carlin_dash.adapters.providers.yahoo import YahooMarketProvider
 from carlin_dash.application.services.live_quotes import apply_live_quotes
+from carlin_dash.application.services.quote_view import QuoteDTO
 from carlin_dash.core.time import utc_now
 from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import compute_ema, compute_ticker_levels, compute_vix_stats
@@ -171,6 +172,7 @@ class SectorConstituentDTO(BaseModel):
     ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
+    quote: QuoteDTO
     vol_ratio_5_20: float | None
     sparkline_30d: list[float]
 
@@ -1030,26 +1032,10 @@ class OverviewSyncService:
         snap_cursor = self._db["market_snapshots"].find({"category": "equity"})
         snaps = {d["symbol"]: d async for d in snap_cursor}
 
-        # Kick off a background refresh for stale extended-hours quotes (SectorsPage polls
-        # every 60s, so the next poll picks up fresh values).
-        from carlin_dash.application.services.ext_quotes import is_ext_stale, refresh_ext_quotes
+        from carlin_dash.application.services.quote_view import hydrate_quotes, resolve_quote_dto
 
         ws_now = utc_now()
-        # Regular session: overlay live quotes so constituents, sector averages and the
-        # treemap reflect the current tape instead of the last cron snapshot.
-        await apply_live_quotes(list(snaps.values()), ws_now)
-        stale_ext_syms = [sym for sym, d in snaps.items() if is_ext_stale(d, ws_now)]
-        if stale_ext_syms:
-
-            async def _refresh_ws_ext() -> None:
-                try:
-                    await refresh_ext_quotes(self._db, stale_ext_syms, ws_now)
-                except Exception as exc:
-                    logger.debug("sectors.ext_refresh_failed", error=str(exc))
-
-            _task = asyncio.create_task(_refresh_ws_ext())
-            _WS_BG_TASKS.add(_task)
-            _task.add_done_callback(_WS_BG_TASKS.discard)
+        await hydrate_quotes(self._db, snaps.values(), ws_now, ext_timeout=3.0)
 
         fin_cursor = self._db["stock_financials"].find(
             {}, {"_id": 1, "revenue_trend": {"$slice": -1}}
@@ -1100,6 +1086,7 @@ class OverviewSyncService:
                 ext_session=ext_session,
                 ext_price=ext.get("price"),
                 ext_change_pct=ext.get("change_pct"),
+                quote=resolve_quote_dto(d, ws_now),
                 vol_ratio_5_20=lvls.get("vol_ratio_5_20"),
                 sparkline_30d=d.get("sparkline_30d", []),
             )

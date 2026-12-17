@@ -27,12 +27,11 @@ from pydantic import BaseModel
 
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config
 from carlin_dash.adapters.providers.yfinance_financials import fetch_yfinance_financials
-from carlin_dash.application.services.ext_quotes import (
-    EXT_QUOTE_TTL,
-    is_ext_stale,
-    refresh_ext_quotes,
+from carlin_dash.application.services.quote_view import (
+    QuoteDTO,
+    hydrate_quotes,
+    resolve_quote_dto,
 )
-from carlin_dash.application.services.live_quotes import apply_live_quotes
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
@@ -143,6 +142,7 @@ class StockDetailResponse(BaseModel):
     ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
+    quote: QuoteDTO
 
     high_52w: float
     low_52w: float
@@ -512,26 +512,14 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     )
     lvl = _levels_from_bars(bars) if bars else None
 
+    now_q = utc_now()
+    await hydrate_quotes(mongo.db, [doc], now_q, ext_timeout=2.5)
+
     quote = doc.get("quote") or {}
     levels = doc.get("levels") or {}
     returns = doc.get("returns") or {}
-
-    # Refresh the extended-hours quote when stale (2m TTL, CNBC batch + Yahoo fallback
-    # for this ticker) so the detail header never shows a quote from an earlier session.
-    now_ext = utc_now()
-    if is_ext_stale(doc, now_ext, EXT_QUOTE_TTL):
-        with contextlib.suppress(Exception):
-            fresh = await asyncio.wait_for(
-                refresh_ext_quotes(mongo.db, [sym], now_ext), timeout=2.5
-            )
-            if sym in fresh:
-                doc["ext_quote"] = fresh[sym]
-                doc["ext_checked_at"] = now_ext
-    ext = current_ext_quote(doc)
+    ext = current_ext_quote(doc, now_q)
     snapshot_val = doc.get("valuation") or {}
-    # Regular session: overlay live CNBC quote so the detail header is never the prior
-    # close / prior day's change while cron snapshots catch up after the open.
-    await apply_live_quotes([doc], utc_now())
 
     # --- Price & levels: prefer fresher quote from market_snapshots (e.g. intraday full_sync),
     #     while using daily bars for technical levels when available.
@@ -665,6 +653,12 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
         ext_session=ext_session,
         ext_price=_num(ext.get("price")),
         ext_change_pct=_num(ext.get("change_pct")),
+        quote=resolve_quote_dto(
+            doc,
+            now_q,
+            price_override=price,
+            change_pct_override=change_pct,
+        ),
         high_52w=high_52w,
         low_52w=low_52w,
         range_52w_pos_pct=pos_pct,

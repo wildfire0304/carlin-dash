@@ -2201,6 +2201,30 @@ export interface components {
       regime_tag: string;
     };
     /** ScreenerItemDTO */
+    /** QuoteDTO */
+    QuoteDTO: {
+      /** Session */
+      session: "pre" | "regular" | "post" | "overnight" | "closed";
+      /** Is Regular */
+      is_regular: boolean;
+      /** Ext Session */
+      ext_session?: ("pre" | "post" | "overnight") | null;
+      /** Ext Label */
+      ext_label?: ("盘前" | "盘后" | "夜盘") | null;
+      /** Has Ext */
+      has_ext: boolean;
+      /** Is Close Fallback */
+      is_close_fallback: boolean;
+      /** Display Price */
+      display_price: number;
+      /** Display Change Pct */
+      display_change_pct?: number | null;
+      /** Prev Close Price */
+      prev_close_price: number;
+      /** Prev Close Change Pct */
+      prev_close_change_pct?: number | null;
+    };
+    /** ScreenerItemDTO */
     ScreenerItemDTO: {
       /** Symbol */
       symbol: string;
@@ -2235,6 +2259,8 @@ export interface components {
       ext_price?: number | null;
       /** Ext Change Pct */
       ext_change_pct?: number | null;
+      /** Quote */
+      quote?: components["schemas"]["QuoteDTO"];
       /** Ret 1W Pct */
       ret_1w_pct?: number | null;
       /** Ret 1M Pct */
@@ -2362,6 +2388,8 @@ export interface components {
       ext_price?: number | null;
       /** Ext Change Pct */
       ext_change_pct?: number | null;
+      /** Quote */
+      quote?: components["schemas"]["QuoteDTO"];
       /** Vol Ratio 5 20 */
       vol_ratio_5_20: number | null;
       /** Sparkline 30D */
@@ -2560,6 +2588,8 @@ export interface components {
       ext_price?: number | null;
       /** Ext Change Pct */
       ext_change_pct?: number | null;
+      /** Quote */
+      quote?: components["schemas"]["QuoteDTO"];
       /** High 52W */
       high_52w: number;
       /** Low 52W */
@@ -2920,6 +2950,8 @@ export interface components {
       ext_price?: number | null;
       /** Ext Change Pct */
       ext_change_pct?: number | null;
+      /** Quote */
+      quote?: components["schemas"]["QuoteDTO"];
       /** Ret 1W Pct */
       ret_1w_pct: number | null;
       /** Ret 1M Pct */

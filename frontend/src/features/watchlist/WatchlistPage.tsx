@@ -5,6 +5,7 @@ import {
   MobileStockCard,
   PrevCloseCell,
   PriceCell,
+  Range52Cell,
   SessionChangeCell,
   formatCap,
   volRatioLabel,
@@ -914,6 +915,7 @@ export function WatchlistPage() {
                       <button
                         type="button"
                         onClick={() => toggleSort("drawdown_52w_pct", "asc")}
+                        title="按距 52W 最高价回撤排序 · 滑轨左端=52W 最低、右端=52W 最高、圆点=现价位置，圆点上方=回撤"
                         className="group inline-flex items-center justify-center gap-1 hover:text-[var(--text-primary)] transition-colors"
                       >
                         <span>52W 区间 / 回撤</span>
@@ -1048,25 +1050,10 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
-                        {/* 52W Range + Drawdown */}
+                        {/* 52W Range + Drawdown（与点位与选股 / 移动卡片共用 Range52Cell） */}
                         <td className="py-3 px-3">
-                          <div className="w-32 mx-auto space-y-1">
-                            <div className="relative h-1.5 rounded-full bg-[var(--bg-elevated)]">
-                              <div
-                                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[var(--accent-brand)] border border-[var(--bg-surface)]"
-                                style={{ left: `${item.range_52w_pos_pct}%` }}
-                              />
-                            </div>
-                            <div className="flex justify-between text-[10px] font-num">
-                              <span className="text-[var(--text-muted)]">
-                                ${formatPrice(item.low_52w)}
-                              </span>
-                              <span
-                                className={`font-medium ${pctTextClass(item.drawdown_52w_pct)}`}
-                              >
-                                {formatSignedPct(item.drawdown_52w_pct)}
-                              </span>
-                            </div>
+                          <div className="w-32 mx-auto">
+                            <Range52Cell item={item} />
                           </div>
                         </td>
 

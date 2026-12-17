@@ -420,9 +420,9 @@ export function HeaderHint({ text, forceOpen = false }: { text: string; forceOpe
         title=""
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className="inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center text-[var(--accent-brand)] opacity-80 transition-opacity hover:opacity-100"
+        className="inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center text-current transition-colors hover:text-[var(--text-primary)]"
       >
-        <Info className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+        <Info className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
       </span>
       {open && pos && typeof document !== "undefined"
         ? createPortal(

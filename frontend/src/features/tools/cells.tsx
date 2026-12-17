@@ -13,7 +13,7 @@ import {
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { ArrowDown, ArrowUp, ArrowUpDown, Info, Star } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export function pctBadgeClass(val: number | null | undefined): string {
@@ -44,6 +44,43 @@ export function formatCap(val: number | null | undefined): string {
   if (val >= 1e9) return `$${(val / 1e9).toFixed(0)}B`;
   return `$${(val / 1e6).toFixed(0)}M`;
 }
+
+/** 移动端卡片与指标胶囊所需的最小行情字段集（ScreenerItem / WatchlistItem 均满足） */
+export type MetricItem = Pick<
+  ScreenerItem,
+  | "sparkline_30d"
+  | "ret_1m_pct"
+  | "change_pct"
+  | "rs_vs_qqq_1m"
+  | "dist_ema20_pct"
+  | "adx14"
+  | "rsi14"
+  | "range_52w_pos_pct"
+  | "low_52w"
+  | "high_52w"
+  | "drawdown_52w_pct"
+  | "ma50"
+  | "ma200"
+  | "dist_ma50_pct"
+  | "dist_ma200_pct"
+>;
+
+/** 统一移动端个股卡片所需字段（点位与选股 / 自选监控共用同一张卡） */
+export type MobileCardItem = MetricItem &
+  Pick<
+    ScreenerItem,
+    | "symbol"
+    | "sector_cn"
+    | "ai_chain_subsector_cn"
+    | "market_cap"
+    | "signal_kind"
+    | "signal_label"
+    | "vol_ratio"
+    | "price"
+    | "ext_session"
+    | "ext_price"
+    | "ext_change_pct"
+  >;
 
 /** 近期量能比：5 日均量 / 20 日均量（数据层 `levels.vol_ratio_5_20` 口径） */
 export function volRatioTone(val: number | null | undefined): string {
@@ -217,7 +254,7 @@ export function RangeBar({
 }
 
 /** 桌面表格用的紧凑版：滑轨 + 低–高 + 距高点 */
-export function Range52Cell({ item }: { item: ScreenerItem }) {
+export function Range52Cell({ item }: { item: MetricItem }) {
   return (
     <div className="w-full space-y-2">
       <RangeBar pos={item.range_52w_pos_pct} className="h-1.5" dotClass="w-2.5 h-2.5" />
@@ -239,7 +276,7 @@ export function SignalQuad({
   align = "end",
   cols = 2,
 }: {
-  item: ScreenerItem;
+  item: MetricItem;
   align?: "end" | "start";
   cols?: 2 | 4;
 }) {
@@ -291,7 +328,7 @@ export function SparkCell({
   height = 26,
   stretch = false,
 }: {
-  item: ScreenerItem;
+  item: MetricItem;
   width?: number;
   height?: number;
   /** 表格里让迷你走势撑满整列，不留两侧空白 */
@@ -317,7 +354,7 @@ export function SparkCell({
  * 结构均线点位（MA50 / MA200）。EMA20 不在这里：它的偏离已在四步块里，
  * 再列一遍就是同一个数字印两次。
  */
-export function MaStrip({ item }: { item: ScreenerItem }) {
+export function MaStrip({ item }: { item: MetricItem }) {
   const levels = [
     { label: "MA50", point: item.ma50, dist: item.dist_ma50_pct },
     { label: "MA200", point: item.ma200, dist: item.dist_ma200_pct },
@@ -508,5 +545,115 @@ export function SortTh<K extends string>({
         )}
       </button>
     </th>
+  );
+}
+
+/**
+ * 移动端个股卡片（点位与选股 / 自选监控共用）：
+ * 同一套视觉语法 —— 头部（代码/徽章/信号/量能 + 现价/涨跌/昨收）→ 30日走势 + 52W 区间 → 可选均线带 → 四步指标胶囊。
+ * 两个页面只通过 `leading` / `badges` / `metaExtra` / `showMa` 注入各自特有信息，避免各自排版。
+ */
+export function MobileStockCard({
+  item,
+  session,
+  onOpen,
+  leading,
+  badges,
+  metaExtra,
+  showMa = false,
+}: {
+  item: MobileCardItem;
+  session: UsMarketSession;
+  onOpen: () => void;
+  /** 行首插槽（如自选星标） */
+  leading?: ReactNode;
+  /** 代码后的附加徽章（如自选分组、静默期） */
+  badges?: ReactNode;
+  /** 副标题尾部附加信息（如财报日期） */
+  metaExtra?: ReactNode;
+  /** 是否展示 MA50 / MA200 结构带 */
+  showMa?: boolean;
+}) {
+  const v = resolveQuoteSession(item, session);
+  const isExt = session === "pre" || session === "post" || session === "overnight";
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: 卡片内可嵌套星标按钮（WatchStar），原生 button 不允许嵌套 button
+    <div
+      role="button"
+      tabIndex={0}
+      data-mobile-card="true"
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="w-full cursor-pointer space-y-2.5 rounded-lg px-1 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)]/50 active:bg-[var(--bg-hover)]/70"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1 flex-wrap">
+            {leading}
+            <span className="font-num font-semibold text-sm">{item.symbol}</span>
+            {badges}
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap ${signalBadgeClass(item.signal_kind)}`}
+            >
+              {item.signal_label}
+            </span>
+            <span
+              title={volRatioLabel(item.vol_ratio)}
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-num font-medium whitespace-nowrap ${volRatioTone(item.vol_ratio)}`}
+            >
+              {item.vol_ratio !== null && item.vol_ratio !== undefined
+                ? `${item.vol_ratio.toFixed(2)}x`
+                : "—"}
+            </span>
+          </div>
+          <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+            {item.ai_chain_subsector_cn ?? item.sector_cn} · {formatCap(item.market_cap)}
+            {metaExtra}
+          </div>
+        </div>
+        <div className="text-right font-num shrink-0 space-y-1">
+          {v.isCloseFallback ? (
+            <ClosePriceFallback price={v.prevClosePrice} className="text-[14px] leading-none" />
+          ) : (
+            <div className="text-[17px] font-semibold tracking-tight leading-none">
+              ${formatPrice(v.displayPrice)}
+              {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
+            </div>
+          )}
+          <div>
+            <span
+              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(v.displayChangePct)}`}
+            >
+              {formatSignedPct(v.displayChangePct)}
+            </span>
+          </div>
+          {isExt && (
+            <div className="text-[10px] leading-tight whitespace-nowrap text-[var(--text-muted)]">
+              昨收{" "}
+              <span className="text-[var(--text-secondary)]">${formatPrice(v.prevClosePrice)}</span>{" "}
+              <span className={pctTextClass(v.prevCloseChangePct)}>
+                ({formatSignedPct(v.prevCloseChangePct)})
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <SparkCell item={item} width={120} height={28} />
+        <div className="flex items-center">
+          <Range52Cell item={item} />
+        </div>
+      </div>
+
+      {showMa && <MaStrip item={item} />}
+
+      <SignalQuad item={item} align="start" cols={4} />
+    </div>
   );
 }

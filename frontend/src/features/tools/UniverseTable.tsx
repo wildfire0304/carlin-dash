@@ -1,10 +1,8 @@
 import type { ScreenerFilterOption, ScreenerItem } from "@/features/tools/api";
 import {
   CLOSE_COL_HINT,
-  ClosePriceFallback,
-  ExtSessionTag,
   MaPointCell,
-  MaStrip,
+  MobileStockCard,
   PrevCloseCell,
   PriceCell,
   Range52Cell,
@@ -14,8 +12,6 @@ import {
   SparkCell,
   WatchStar,
   formatCap,
-  pctBadgeClass,
-  pctTextClass,
   signalBadgeClass,
   volRatioLabel,
   volRatioTone,
@@ -24,9 +20,6 @@ import { InfiniteScrollSentinel } from "@/shared/components/InfiniteScrollSentin
 import {
   type UsMarketSession,
   compareNullableNumbers,
-  formatPrice,
-  formatSignedPct,
-  resolveQuoteSession,
   sessionChangeSortValue,
 } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
@@ -1183,99 +1176,17 @@ export function UniverseTable({
               </table>
             </div>
 
-            {/* Mobile */}
+            {/* Mobile: shared quote card (same grammar as watchlist mobile) */}
             <div className="lg:hidden divide-y divide-[var(--border-subtle)]">
               {visibleRows.map((item) => (
-                <div
+                <MobileStockCard
                   key={item.symbol}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onPeek(item.symbol)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onPeek(item.symbol);
-                    }
-                  }}
-                  className="w-full cursor-pointer space-y-2.5 rounded-lg px-1 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)]/50 active:bg-[var(--bg-hover)]/70"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <WatchStar symbol={item.symbol} />
-                        <span className="font-num font-semibold text-sm">{item.symbol}</span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
-                        >
-                          {item.signal_label}
-                        </span>
-                        <span
-                          title={volRatioLabel(item.vol_ratio)}
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-num font-medium ${volRatioTone(item.vol_ratio)}`}
-                        >
-                          {item.vol_ratio !== null && item.vol_ratio !== undefined
-                            ? `${item.vol_ratio.toFixed(2)}x`
-                            : "—"}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
-                        {item.ai_chain_subsector_cn ?? item.sector_cn} ·{" "}
-                        {formatCap(item.market_cap)}
-                      </div>
-                    </div>
-                    <div className="text-right font-num shrink-0 space-y-1">
-                      {(() => {
-                        const v = resolveQuoteSession(item, session);
-                        return (
-                          <>
-                            {v.isCloseFallback ? (
-                              <ClosePriceFallback
-                                price={v.prevClosePrice}
-                                className="text-[14px] leading-none"
-                              />
-                            ) : (
-                              <div className="text-[17px] font-semibold tracking-tight leading-none">
-                                ${formatPrice(v.displayPrice)}
-                                {v.hasExt && v.extSession && (
-                                  <ExtSessionTag session={v.extSession} />
-                                )}
-                              </div>
-                            )}
-                            <div>
-                              <span
-                                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(v.displayChangePct)}`}
-                              >
-                                {formatSignedPct(v.displayChangePct)}
-                              </span>
-                            </div>
-                            {isExt && (
-                              <div className="text-[10px] leading-tight whitespace-nowrap text-[var(--text-muted)]">
-                                昨收{" "}
-                                <span className="text-[var(--text-secondary)]">
-                                  ${formatPrice(v.prevClosePrice)}
-                                </span>{" "}
-                                <span className={pctTextClass(v.prevCloseChangePct)}>
-                                  ({formatSignedPct(v.prevCloseChangePct)})
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <SparkCell item={item} width={120} height={28} />
-                    <div className="flex items-center">
-                      <Range52Cell item={item} />
-                    </div>
-                  </div>
-
-                  <MaStrip item={item} />
-
-                  <SignalQuad item={item} align="start" cols={4} />
-                </div>
+                  item={item}
+                  session={session}
+                  onOpen={() => onPeek(item.symbol)}
+                  leading={<WatchStar symbol={item.symbol} />}
+                  showMa
+                />
               ))}
             </div>
 

@@ -10,6 +10,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.005em;
+    /* 防止 iOS Safari 页面级左右橡皮筋拖动（clip 不创建滚动容器，不影响 sticky） */
+    overflow-x: clip;
   }
 
   button:not(:disabled),
@@ -104,6 +106,19 @@
   background: color-mix(in oklab, var(--bg-surface) 74%, transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+}
+
+/* 顶栏：移动端用实色画布底（避免毛玻璃叠在氛围光晕上发灰），桌面端保留玻璃质感 */
+.app-header {
+  background: var(--bg-canvas);
+}
+
+@media (min-width: 1024px) {
+  .app-header {
+    background: color-mix(in oklab, var(--bg-surface) 74%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  }
 }
 
 /* Cursor-tracking spotlight border + restrained depth hover */

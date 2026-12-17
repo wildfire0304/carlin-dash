@@ -1,9 +1,8 @@
 import {
   CLOSE_COL_HINT,
-  ClosePriceFallback,
-  ExtSessionTag,
   HeaderHint,
   MaPointCell,
+  MobileStockCard,
   PrevCloseCell,
   PriceCell,
   SessionChangeCell,
@@ -75,13 +74,6 @@ const GROUP_SHORT_LABEL: Record<WatchlistGroup, string> = {
   buy_dip: "抄底",
   watch: "观察",
 };
-
-function pctBadgeClass(val: number | null | undefined): string {
-  if (val === null || val === undefined) {
-    return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
-  }
-  return val >= 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
-}
 
 function pctTextClass(val: number | null | undefined): string {
   if (val === null || val === undefined) return "text-[var(--text-muted)]";
@@ -181,6 +173,7 @@ export function WatchlistPage() {
   const [sortDir] = useUrlParam<SortDir>("dir", "desc", ["asc", "desc"]);
   const [legendOpen, setLegendOpen] = useState(false);
   const [closeHintFocused, setCloseHintFocused] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
 
   const updateSort = (field: SortField, nextDir: SortDir) => {
     setSearchParams(
@@ -404,68 +397,89 @@ export function WatchlistPage() {
 
   return (
     <div className="space-y-4">
-      {/* Top In-App Alert Banner (站内提醒) */}
+      {/* Top In-App Alert Banner (站内提醒) — collapsed by default */}
       {alerts.length > 0 && (
-        <section className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-300">
+        <section className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] px-4 py-2.5">
+          <button
+            type="button"
+            onClick={() => setAlertsOpen((v) => !v)}
+            aria-expanded={alertsOpen}
+            aria-controls="watchlist-alerts"
+            className="flex min-h-[28px] w-full items-center justify-between gap-2 text-left"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-300">
               <Bell className="w-3.5 h-3.5 shrink-0" />
               <span>站内提醒（{alerts.length}）</span>
               <span className="font-normal text-[11px] text-[var(--text-muted)] hidden sm:inline">
-                实时按最新财报排期与个人目标位计算，悬停查看详情 · 点击直达个股
+                {alertsOpen
+                  ? "实时按最新财报排期与个人目标位计算，悬停查看详情 · 点击直达个股"
+                  : "点击展开查看详情"}
               </span>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {alerts.map((al, idx) => (
-              <div key={`${al.symbol}-${al.kind}-${idx.toString()}`} className="group/tip relative">
-                <button
-                  type="button"
-                  onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
-                    al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
-                      ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
-                      : al.kind === "target_buy" || al.kind === "wire_bull"
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
-                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                  }`}
-                >
-                  <span>{al.label}</span>
-                </button>
-
-                {(al.optionFlow || al.detail) && (
-                  <div className="invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute left-0 top-full pt-1.5 z-50 w-[330px] sm:w-[420px]">
-                    <div
-                      role="tooltip"
-                      className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
+                alertsOpen ? "rotate-180" : ""
+              }`}
+              strokeWidth={1.75}
+            />
+          </button>
+          {alertsOpen && (
+            <div id="watchlist-alerts" className="pt-2 pb-0.5">
+              <div className="flex flex-wrap gap-2">
+                {alerts.map((al, idx) => (
+                  <div
+                    key={`${al.symbol}-${al.kind}-${idx.toString()}`}
+                    className="group/tip relative"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
+                        al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
+                          ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
+                          : al.kind === "target_buy" || al.kind === "wire_bull"
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"
+                            : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                      }`}
                     >
-                      {al.title && (
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                          <span className="font-medium text-[var(--text-secondary)]">
-                            {al.title}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
-                            className="shrink-0 font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
-                          >
-                            点击直达 →
-                          </button>
+                      <span>{al.label}</span>
+                    </button>
+
+                    {(al.optionFlow || al.detail) && (
+                      <div className="invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute left-0 top-full pt-1.5 z-50 w-[330px] sm:w-[420px]">
+                        <div
+                          role="tooltip"
+                          className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
+                        >
+                          {al.title && (
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                              <span className="font-medium text-[var(--text-secondary)]">
+                                {al.title}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
+                                className="shrink-0 font-medium text-[var(--accent-brand)] hover:underline cursor-pointer"
+                              >
+                                点击直达 →
+                              </button>
+                            </div>
+                          )}
+                          {al.optionFlow ? (
+                            <OptionFlowCard flow={al.optionFlow} />
+                          ) : (
+                            <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">
+                              {al.detail}
+                            </p>
+                          )}
                         </div>
-                      )}
-                      {al.optionFlow ? (
-                        <OptionFlowCard flow={al.optionFlow} />
-                      ) : (
-                        <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">
-                          {al.detail}
-                        </p>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -1161,121 +1175,36 @@ export function WatchlistPage() {
               </table>
             </div>
 
-            {/* Mobile / Tablet Compact Financial Cards */}
+            {/* Mobile / Tablet: shared quote card (same grammar as Tools screener) */}
             <div className="lg:hidden divide-y divide-[var(--border-subtle)]">
               {filteredItems.map((item) => {
                 const grp = getGroup(item.symbol);
-                const v = resolveQuoteSession(item, session);
                 return (
-                  <button
+                  <MobileStockCard
                     key={item.symbol}
-                    type="button"
-                    onClick={() => openStock(item.symbol)}
-                    className="w-full text-left py-3.5 cursor-pointer hover:bg-[var(--bg-hover)]/50 transition-colors rounded-lg px-1"
-                  >
-                    <div className="flex items-center justify-between gap-2 sm:gap-5">
-                      {/* Left: Symbol + Badges + 2x2 Metrics */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-num font-semibold text-sm">{item.symbol}</span>
-                          {grp !== "watch" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]">
-                              {GROUP_SHORT_LABEL[grp]}
-                            </span>
-                          )}
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
-                          >
-                            {item.signal_label}
+                    item={item}
+                    session={session}
+                    onOpen={() => openStock(item.symbol)}
+                    badges={
+                      <>
+                        {grp !== "watch" && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]">
+                            {GROUP_SHORT_LABEL[grp]}
                           </span>
-                          {item.insider_window === "blackout" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500">
-                              高管静默期
-                            </span>
-                          )}
-                        </div>
-                        {/* 2-Row Metrics Grid: Row 1 RS/E20, Row 2 ADX/RSI */}
-                        <div className="mt-1.5 space-y-1 font-num text-[10px]">
-                          <div className="flex items-center gap-1 flex-wrap">
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsTone(item.rs_vs_qqq_1m))}`}
-                            >
-                              RS {formatSignedPct(item.rs_vs_qqq_1m)}
-                            </span>
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(ema20Tone(item.dist_ema20_pct))}`}
-                            >
-                              E20 {formatSignedPct(item.dist_ema20_pct)}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1 flex-wrap">
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(adxTone(item.adx14, item.dist_ema20_pct))}`}
-                            >
-                              ADX{" "}
-                              {item.adx14 !== null && item.adx14 !== undefined
-                                ? item.adx14.toFixed(1)
-                                : "—"}
-                            </span>
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-medium ${tonePillClass(rsiTone(item.rsi14))}`}
-                            >
-                              RSI{" "}
-                              {item.rsi14 !== null && item.rsi14 !== undefined
-                                ? item.rsi14.toFixed(1)
-                                : "—"}
-                            </span>
-                            {item.next_earnings_date && (
-                              <span className="text-[var(--text-muted)] ml-0.5">
-                                财报 {formatShortDate(item.next_earnings_date)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Middle: Stretched 30D Sparkline + 1M Return */}
-                      <div className="flex-1 min-w-[64px] max-w-[320px] flex flex-col items-center px-1 sm:px-3">
-                        <Sparkline
-                          data={item.sparkline_30d}
-                          positive={(item.ret_1m_pct ?? item.change_pct ?? 0) >= 0}
-                          width={220}
-                          height={36}
-                          className="w-full h-9"
-                        />
-                        <span
-                          className={`mt-1 text-[10px] font-num font-medium ${pctTextClass(item.ret_1m_pct)}`}
-                        >
-                          30日 {formatSignedPct(item.ret_1m_pct)}
-                        </span>
-                      </div>
-
-                      {/* Right: Price + Session Change */}
-                      <div className="text-right font-num shrink-0 min-w-[76px]">
-                        {v.isCloseFallback ? (
-                          <ClosePriceFallback price={v.prevClosePrice} className="text-sm" />
-                        ) : (
-                          <div className="text-sm font-medium whitespace-nowrap">
-                            ${formatPrice(v.displayPrice)}
-                            {v.hasExt && v.extSession && <ExtSessionTag session={v.extSession} />}
-                          </div>
                         )}
-                        <span
-                          className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium ${pctBadgeClass(v.displayChangePct)}`}
-                        >
-                          {formatSignedPct(v.displayChangePct)}
-                        </span>
-                      </div>
-                    </div>
-                    {isExt && (
-                      <div className="mt-1.5 text-right text-[10px] font-num text-[var(--text-muted)] whitespace-nowrap">
-                        昨收 ${formatPrice(v.prevClosePrice)}{" "}
-                        <span className={pctTextClass(v.prevCloseChangePct)}>
-                          ({formatSignedPct(v.prevCloseChangePct)})
-                        </span>
-                      </div>
-                    )}
-                  </button>
+                        {item.insider_window === "blackout" && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500">
+                            高管静默期
+                          </span>
+                        )}
+                      </>
+                    }
+                    metaExtra={
+                      item.next_earnings_date ? (
+                        <> · 财报 {formatShortDate(item.next_earnings_date)}</>
+                      ) : null
+                    }
+                  />
                 );
               })}
             </div>

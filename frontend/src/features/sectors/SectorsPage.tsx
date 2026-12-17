@@ -283,7 +283,7 @@ export function SectorsPage() {
   return (
     <div className="space-y-5">
       {/* Sticky Perspective Switcher Bar (pins cleanly below h-14 top header on scroll) */}
-      <div className="sticky top-14 z-10 -mx-4 px-4 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-[calc(3rem_+_env(safe-area-inset-top))] lg:top-14 z-10 -mx-3 px-3 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)] lg:bg-[var(--bg-canvas)]/90 lg:backdrop-blur-md border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [

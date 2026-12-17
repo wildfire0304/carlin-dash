@@ -1,6 +1,5 @@
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/schema";
-import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export type AuthUser = components["schemas"]["UserDTO"];
@@ -13,18 +12,6 @@ function extractErrorMessage(error: unknown, fallback: string): string {
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;
-}
-
-async function syncWatchlistAfterAuth(): Promise<void> {
-  const { data } = await apiClient.GET("/api/v1/auth/watchlist");
-  const store = useWatchlistStore.getState();
-  if (data && data.symbols.length > 0) {
-    store.replaceAll(data.symbols, store.plans);
-  } else if (store.symbols.length > 0) {
-    await apiClient.PUT("/api/v1/watchlist/symbols", {
-      body: { symbols: store.symbols },
-    });
-  }
 }
 
 export function useAuthMe() {
@@ -58,7 +45,6 @@ export function useLoginMutation() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData(["auth", "me"], data);
-      await syncWatchlistAfterAuth().catch(() => {});
       void queryClient.invalidateQueries();
     },
   });
@@ -81,7 +67,6 @@ export function useRegisterMutation() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData(["auth", "me"], data);
-      await syncWatchlistAfterAuth().catch(() => {});
       void queryClient.invalidateQueries();
     },
   });

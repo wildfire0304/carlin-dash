@@ -13,6 +13,7 @@ import { ToolsPage } from "@/features/tools/ToolsPage";
 import { WatchlistPage } from "@/features/watchlist/WatchlistPage";
 import { WirePage } from "@/features/wire/WirePage";
 import { PwaUpdateToast } from "@/shared/components/PwaUpdateToast";
+import { WatchlistSyncBridge } from "@/shared/components/WatchlistSyncBridge";
 import { hydrateQueryCache, persistQueryCache } from "@/shared/lib/queryPersist";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -52,25 +53,28 @@ function AuthenticatedApp() {
   const isAdmin = authMe.user.role === "admin";
 
   return (
-    <AppShell>
-      <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/sectors" element={<SectorsPage />} />
-        <Route path="/chain" element={<ChainPage />} />
-        <Route path="/watchlist" element={<WatchlistPage />} />
-        <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/chips" element={<ChipsPage />} />
-        <Route path="/tools" element={<ToolsPage />} />
-        <Route path="/stock/:symbol" element={<StockDetailPage />} />
-        <Route path="/wire" element={<WirePage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route
-          path="/admin/users"
-          element={isAdmin ? <UsersPage /> : <Navigate to="/" replace />}
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AppShell>
+    <>
+      <WatchlistSyncBridge />
+      <AppShell>
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/sectors" element={<SectorsPage />} />
+          <Route path="/chain" element={<ChainPage />} />
+          <Route path="/watchlist" element={<WatchlistPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/chips" element={<ChipsPage />} />
+          <Route path="/tools" element={<ToolsPage />} />
+          <Route path="/stock/:symbol" element={<StockDetailPage />} />
+          <Route path="/wire" element={<WirePage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route
+            path="/admin/users"
+            element={isAdmin ? <UsersPage /> : <Navigate to="/" replace />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AppShell>
+    </>
   );
 }
 

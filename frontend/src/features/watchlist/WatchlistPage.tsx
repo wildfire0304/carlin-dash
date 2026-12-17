@@ -39,6 +39,8 @@ import {
   Bell,
   ChevronDown,
   ChevronUp,
+  Cloud,
+  CloudOff,
   HelpCircle,
   Plus,
   RefreshCw,
@@ -134,7 +136,8 @@ export function WatchlistPage() {
   const openStock = (sym: string, tab?: string) =>
     navigate(`/stock/${encodeURIComponent(sym)}${tab ? `?tab=${tab}` : ""}`);
   const timezone = usePreferencesStore((s) => s.timezone);
-  const { symbols, plans, toggleSymbol } = useWatchlistStore();
+  const { symbols, plans, toggleSymbol, syncStatus, lastSyncedAt, retrySync } =
+    useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
   const refreshEvents = useRefreshWatchlistEvents(symbols);
   const wireFeed = useWireFeed(undefined, { limit: 150 });
@@ -656,6 +659,44 @@ export function WatchlistPage() {
                 </div>
               )}
             </div>
+
+            {syncStatus === "error" ? (
+              <button
+                type="button"
+                onClick={() => retrySync()}
+                title="自选变更尚未写入云端数据库，点击重试"
+                className="inline-flex items-center gap-1 h-9 px-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-600 dark:text-amber-300 hover:bg-amber-500/15 shrink-0 transition-colors cursor-pointer"
+              >
+                <CloudOff className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">未入库 · 重试</span>
+              </button>
+            ) : (
+              <span
+                title={
+                  syncStatus === "synced" && lastSyncedAt
+                    ? `自选已写入云端账号（${new Date(lastSyncedAt).toLocaleTimeString("zh-CN", { hour12: false })}）`
+                    : "正在将自选写入云端账号"
+                }
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] shrink-0"
+              >
+                <Cloud
+                  className={`w-3.5 h-3.5 ${
+                    syncStatus === "syncing"
+                      ? "animate-pulse text-[var(--accent-brand)]"
+                      : syncStatus === "synced"
+                        ? "text-emerald-500"
+                        : "text-[var(--text-muted)]"
+                  }`}
+                />
+                <span className="hidden md:inline">
+                  {syncStatus === "syncing"
+                    ? "入库中…"
+                    : syncStatus === "synced"
+                      ? "已入云端"
+                      : "待入库"}
+                </span>
+              </span>
+            )}
 
             <button
               type="button"

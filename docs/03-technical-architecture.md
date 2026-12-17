@@ -201,6 +201,7 @@ carlin-dash/
   - `GET /api/v1/dashboard/overview` & `POST /api/v1/dashboard/sync` — 市场总览聚合快照（含 12 基准、四因子情绪、VIX 5 年分位、561 股宽度、12 赛道、领涨/领跌 Top 5、FRED 6 宏观）与 `Singleflight` 防重同步触发
   - `GET /api/v1/sectors/workspace` — 双视角板块工作台（AI 产业链 8×43 按市值降序 + 12 核心主题 533 股全覆盖 + `1w/1m/3m` 资金轮动热度榜）
   - `GET /api/v1/watchlist/quotes` & `GET /api/v1/watchlist/search` — 自选战术点位（含盘前/盘后报价、财报倒计时与静默期、`RS(vs QQQ 1M) / EMA20 / OHLC Wilder ADX(14) / Wilder RSI(14)` 四步信号、Fwd/TTM PE 与目标价、6h MongoDB 富化缓存、Tier 3 `Singleflight` 按需拉取）与 573 股实时联想
+  - `GET /api/v1/auth/watchlist` & `PUT /api/v1/watchlist/symbols` — 登录用户自选代码云端镜像（MongoDB `user_watchlists`）：前端 `localStorage` 仅作即时缓存，登录后 `WatchlistSyncBridge` 自动拉取（账号为空时用本地列表回种），每次增删写入云端并带指数退避重试，页面显示「已入云端 / 入库中… / 未入库 · 重试」状态；分组与交易计划（买点/止损/备注）目前仍只存本地
 - **下一步即将上线接口（优先顺序）**：
   1. `GET /api/v1/stocks/{symbol}` — 统一二级页深度详情接口（聚合盘前盘后、财报倒计时与静默期、1 年 OHLCV K 线与 EMA20/MA50/MA200、`RS/E20/ADX/RSI` 四步体检、三栏关键财务与估值指标、分析师评级分布与高低均目标价、同细分赛道 Peers 对比、以及后续财报三表与筹码数据，带 MongoDB 分级缓存 + Tier 3 `Singleflight`）
   2. `GET /api/v1/screener` — 573 股全池选股接口（支持一键战术预设、AI 产业链/12 赛道、离散分桶过滤、近期量能比、排序与分页）

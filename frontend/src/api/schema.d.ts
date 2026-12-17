@@ -106,6 +106,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/dashboard/benchmarks/live": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Live Benchmarks */
+    get: operations["getLiveBenchmarks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/dashboard/overview": {
     parameters: {
       query?: never;
@@ -235,7 +252,12 @@ export interface paths {
     get?: never;
     /**
      * Sync Watchlist Symbols
-     * @description Persist the active watchlist tickers to MongoDB for background hot-sync jobs.
+     * @description Persist the active watchlist tickers + trading plans to MongoDB for the signed-in user.
+     *
+     *     Each document in ``user_watchlists`` represents one symbol: ``in_watchlist`` marks whether it
+     *     belongs to the watchlist (and ``sort_order`` preserves its position), while the plan fields
+     *     (``group_name`` / ``target_buy`` / ``stop_loss`` / ``note``) are stored on the same document.
+     *     Plans may also exist for symbols that are not currently in the watchlist.
      */
     put: operations["syncWatchlistSymbols"];
     post?: never;
@@ -444,6 +466,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/wire/webhook/tweets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ingest Wire Tweets Webhook */
+    post: operations["ingestWireTweetsWebhook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/wire/feed": {
     parameters: {
       query?: never;
@@ -547,6 +586,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/wire/tweets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Wire Tweets */
+    get: operations["getWireTweets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/wire/tweets/{external_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Wire Tweet */
+    delete: operations["deleteWireTweet"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/calendar/feed.ics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Calendar Ics Feed */
+    get: operations["getCalendarIcsFeed"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/calendar/earnings": {
     parameters: {
       query?: never;
@@ -575,23 +665,6 @@ export interface paths {
     put?: never;
     /** Sync Calendar Earnings */
     post: operations["syncCalendarEarnings"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/v1/calendar/feed.ics": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Get Calendar Ics Feed */
-    get: operations["getCalendarIcsFeed"];
-    put?: never;
-    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -764,6 +837,40 @@ export interface paths {
     post?: never;
     /** Delete Admin User */
     delete: operations["deleteAdminUser"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/internal/davi/webhook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ingest Davi Webhook */
+    post: operations["ingestDaviWebhook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/davi/cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Davi Cards */
+    get: operations["listDaviCards"];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1122,7 +1229,7 @@ export interface components {
        * Impact
        * @enum {string}
        */
-      impact: "high" | "medium";
+      impact: "high" | "medium" | "low";
       /** Actual */
       actual?: string | null;
       /** Consensus */
@@ -1411,6 +1518,131 @@ export interface components {
       /** Macro */
       macro: components["schemas"]["MacroMetricDTO"][];
     };
+    /** DaviCardRecord */
+    DaviCardRecord: {
+      /** Id */
+      id: string;
+      /**
+       * Author
+       * @default
+       */
+      author: string;
+      /**
+       * Handle
+       * @default
+       */
+      handle: string;
+      /**
+       * Direction
+       * @default 中性
+       * @enum {string}
+       */
+      direction: "偏多" | "偏空" | "中性";
+      /** Tickers */
+      tickers?: string[];
+      /**
+       * Theme
+       * @default
+       */
+      theme: string;
+      /**
+       * Summary
+       * @default
+       */
+      summary: string;
+      /**
+       * Ai Comment
+       * @default
+       */
+      ai_comment: string;
+      /**
+       * Risk
+       * @default
+       */
+      risk: string;
+      /**
+       * Target
+       * @default
+       */
+      target: string;
+      /**
+       * Kind
+       * @default original
+       * @enum {string}
+       */
+      kind: "original" | "quote";
+      /**
+       * Original Text
+       * @default
+       */
+      original_text: string;
+      /**
+       * Quoted Author
+       * @default
+       */
+      quoted_author: string;
+      /**
+       * Quoted Handle
+       * @default
+       */
+      quoted_handle: string;
+      /**
+       * Quoted Text
+       * @default
+       */
+      quoted_text: string;
+      /**
+       * Quoted Url
+       * @default
+       */
+      quoted_url: string;
+      /**
+       * Image Url
+       * @default
+       */
+      image_url: string;
+      /**
+       * Source Url
+       * @default
+       */
+      source_url: string;
+      /**
+       * Time Text
+       * @default
+       */
+      time_text: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** DaviCardsListResponse */
+    DaviCardsListResponse: {
+      /** Items */
+      items: components["schemas"]["DaviCardRecord"][];
+      /** Count */
+      count: number;
+    };
+    /** DaviWebhookResponse */
+    DaviWebhookResponse: {
+      /**
+       * Ok
+       * @default true
+       */
+      ok: boolean;
+      /** Received */
+      received: number;
+      /** Upserted */
+      upserted: number;
+      /** Modified */
+      modified: number;
+    };
     /** DeleteInviteResponse */
     DeleteInviteResponse: {
       /** Ok */
@@ -1676,6 +1908,37 @@ export interface components {
      * @enum {string}
      */
     JobStatus: "running" | "succeeded" | "failed" | "degraded";
+    /** LiveBenchmarkQuoteDTO */
+    LiveBenchmarkQuoteDTO: {
+      /** Symbol */
+      symbol: string;
+      /** Price */
+      price: number;
+      /** Change Pct */
+      change_pct?: number | null;
+      /** Proxy Symbol */
+      proxy_symbol?: string | null;
+      /** Proxy Label */
+      proxy_label?: string | null;
+      /** Proxy Price */
+      proxy_price?: number | null;
+      /** Proxy Change Pct */
+      proxy_change_pct?: number | null;
+    };
+    /** LiveBenchmarksResponse */
+    LiveBenchmarksResponse: {
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Session */
+      session: string;
+      /** Items */
+      items: {
+        [key: string]: components["schemas"]["LiveBenchmarkQuoteDTO"];
+      };
+    };
     /** LoginRequest */
     LoginRequest: {
       /** Account */
@@ -2048,6 +2311,8 @@ export interface components {
       etf_count: number;
       /** As Of Date */
       as_of_date?: string | null;
+      /** Updated At */
+      updated_at?: string | null;
       /** Sectors */
       sectors: components["schemas"]["FilterOptionDTO"][];
       /** Ai Stages */
@@ -2593,6 +2858,15 @@ export interface components {
     UserWatchlistResponse: {
       /** Symbols */
       symbols: string[];
+      /** Plans */
+      plans?: {
+        [key: string]: components["schemas"]["WatchlistPlanDTO"];
+      };
+      /**
+       * Plans Synced
+       * @default false
+       */
+      plans_synced: boolean;
     };
     /** ValidationError */
     ValidationError: {
@@ -2747,6 +3021,31 @@ export interface components {
       /** As Of Date */
       as_of_date: string;
     };
+    /**
+     * WatchlistPlanDTO
+     * @description Per-symbol trading plan mirrored from the client watchlist store.
+     */
+    WatchlistPlanDTO: {
+      /** Group */
+      group?: ("holding" | "buy_dip") | null;
+      /** Target Buy */
+      target_buy?: number | null;
+      /** Stop Loss */
+      stop_loss?: number | null;
+      /** Note */
+      note?: string | null;
+    };
+    /** WatchlistPlanInput */
+    WatchlistPlanInput: {
+      /** Group */
+      group?: string | null;
+      /** Target Buy */
+      target_buy?: number | null;
+      /** Stop Loss */
+      stop_loss?: number | null;
+      /** Note */
+      note?: string | null;
+    };
     /** WatchlistQuotesResponse */
     WatchlistQuotesResponse: {
       /** Items */
@@ -2758,6 +3057,10 @@ export interface components {
     WatchlistSyncSymbolsRequest: {
       /** Symbols */
       symbols: string[];
+      /** Plans */
+      plans?: {
+        [key: string]: components["schemas"]["WatchlistPlanInput"];
+      } | null;
     };
     /** WatchlistSyncSymbolsResponse */
     WatchlistSyncSymbolsResponse: {
@@ -2939,6 +3242,73 @@ export interface components {
        */
       synced_at: string;
     };
+    /** WireTweetDTO */
+    WireTweetDTO: {
+      /** External Id */
+      external_id: string;
+      /** Author Name */
+      author_name: string;
+      /** Author Handle */
+      author_handle: string;
+      /**
+       * Author Avatar
+       * @default
+       */
+      author_avatar: string;
+      /** Text */
+      text: string;
+      /**
+       * Summary Cn
+       * @default
+       */
+      summary_cn: string;
+      /** Symbols */
+      symbols?: string[];
+      /**
+       * Sentiment
+       * @default neutral
+       * @enum {string}
+       */
+      sentiment: "bullish" | "bearish" | "neutral";
+      /**
+       * Url
+       * @default
+       */
+      url: string;
+      /** Media Urls */
+      media_urls?: string[];
+      /**
+       * Published At
+       * Format: date-time
+       */
+      published_at: string;
+      /**
+       * Received At
+       * Format: date-time
+       */
+      received_at: string;
+    };
+    /** WireTweetWebhookResponse */
+    WireTweetWebhookResponse: {
+      /**
+       * Ok
+       * @default true
+       */
+      ok: boolean;
+      /** Received */
+      received: number;
+      /** Upserted */
+      upserted: number;
+    };
+    /** WireTweetsResponse */
+    WireTweetsResponse: {
+      /** Total Items */
+      total_items: number;
+      /** Authors */
+      authors: string[];
+      /** Items */
+      items: components["schemas"]["WireTweetDTO"][];
+    };
   };
   responses: never;
   parameters: never;
@@ -3090,6 +3460,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["UserWatchlistResponse"];
+        };
+      };
+    };
+  };
+  getLiveBenchmarks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LiveBenchmarksResponse"];
         };
       };
     };
@@ -3618,6 +4008,37 @@ export interface operations {
       };
     };
   };
+  ingestWireTweetsWebhook: {
+    parameters: {
+      query?: {
+        secret?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireTweetWebhookResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   getWireFeed: {
     parameters: {
       query?: {
@@ -3799,6 +4220,110 @@ export interface operations {
       };
     };
   };
+  getWireTweets: {
+    parameters: {
+      query?: {
+        limit?: number;
+        author?: string | null;
+        symbol?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WireTweetsResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  deleteWireTweet: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        external_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getCalendarIcsFeed: {
+    parameters: {
+      query?: {
+        /** @description Optional comma-separated ticker filter, e.g. NVDA,AAPL */
+        symbols?: string | null;
+        /** @description Include earnings events */
+        include_earnings?: boolean;
+        /** @description Include macro economic events */
+        include_macro?: boolean;
+        /** @description Include SEC 8-K filings */
+        include_8k?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   getCalendarEarnings: {
     parameters: {
       query?: {
@@ -3847,38 +4372,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CalendarSyncResponse"];
-        };
-      };
-    };
-  };
-  getCalendarIcsFeed: {
-    parameters: {
-      query?: {
-        /** @description Optional comma-separated ticker filter, e.g. NVDA,AAPL */
-        symbols?: string | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -4188,6 +4681,60 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DeleteInviteResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ingestDaviWebhook: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DaviWebhookResponse"];
+        };
+      };
+    };
+  };
+  listDaviCards: {
+    parameters: {
+      query?: {
+        limit?: number;
+        before_id?: string | null;
+        direction?: ("偏多" | "偏空" | "中性") | null;
+        ticker?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DaviCardsListResponse"];
         };
       };
       /** @description Validation Error */

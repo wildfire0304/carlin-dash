@@ -738,7 +738,9 @@ class OverviewSyncService:
 
         seed = load_seed_config()
         bench_syms = [b.symbol for b in seed.benchmarks]
-        wl_cursor = self._db["user_watchlists"].find({}, {"symbol": 1})
+        wl_cursor = self._db["user_watchlists"].find(
+            {"in_watchlist": {"$ne": False}}, {"symbol": 1}
+        )
         wl_syms = [str(d["symbol"]) async for d in wl_cursor]
 
         hot_equities = list(dict.fromkeys([*CORE_LEADER_SYMBOLS, *wl_syms, "QQQ", "SPY"]))

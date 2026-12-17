@@ -674,8 +674,8 @@ export function WatchlistPage() {
               <span
                 title={
                   syncStatus === "synced" && lastSyncedAt
-                    ? `自选已写入云端账号（${new Date(lastSyncedAt).toLocaleTimeString("zh-CN", { hour12: false })}）`
-                    : "正在将自选写入云端账号"
+                    ? `自选与交易计划已写入云端账号（${new Date(lastSyncedAt).toLocaleTimeString("zh-CN", { hour12: false })}）`
+                    : "正在将自选与交易计划写入云端账号"
                 }
                 className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] shrink-0"
               >

@@ -1,7 +1,8 @@
+import math
 import re
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -52,8 +53,52 @@ class LogoutResponse(BaseModel):
     ok: bool
 
 
+class WatchlistPlanDTO(BaseModel):
+    """Per-symbol trading plan mirrored from the client watchlist store."""
+
+    group: Literal["holding", "buy_dip"] | None = None
+    target_buy: float | None = None
+    stop_loss: float | None = None
+    note: str | None = None
+
+
 class UserWatchlistResponse(BaseModel):
     symbols: list[str]
+    plans: dict[str, WatchlistPlanDTO] = Field(default_factory=dict)
+    plans_synced: bool = False
+
+
+def _doc_to_watchlist_plan(doc: dict[str, Any]) -> WatchlistPlanDTO | None:
+    raw_group = doc.get("group_name")
+    group: Literal["holding", "buy_dip"] | None = (
+        raw_group if raw_group in ("holding", "buy_dip") else None
+    )
+
+    def _positive(key: str) -> float | None:
+        raw = doc.get(key)
+        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+            val = float(raw)
+            if math.isfinite(val) and 0 < val < 1_000_000_000:
+                return val
+        return None
+
+    raw_note = doc.get("note")
+    note = raw_note.strip()[:500] if isinstance(raw_note, str) and raw_note.strip() else None
+
+    plan = WatchlistPlanDTO(
+        group=group,
+        target_buy=_positive("target_buy"),
+        stop_loss=_positive("stop_loss"),
+        note=note,
+    )
+    if (
+        plan.group is None
+        and plan.target_buy is None
+        and plan.stop_loss is None
+        and plan.note is None
+    ):
+        return None
+    return plan
 
 
 def _is_cookie_secure() -> bool:
@@ -248,9 +293,27 @@ async def get_auth_watchlist(request: Request) -> UserWatchlistResponse:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
     user_id = get_active_user_id(request)
-    cursor = mongo.db["user_watchlists"].find(
-        {"user_id": user_id},
-        {"symbol": 1},
-    ).sort("updated_at", 1)
-    symbols = [str(d["symbol"]) async for d in cursor if d.get("symbol")]
-    return UserWatchlistResponse(symbols=symbols)
+    cursor = mongo.db["user_watchlists"].find({"user_id": user_id})
+    docs = [d async for d in cursor]
+
+    def _order(doc: dict[str, Any]) -> tuple[int, float, str]:
+        raw = doc.get("sort_order")
+        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+            return (0, float(raw), str(doc.get("symbol", "")))
+        return (1, 0.0, str(doc.get("symbol", "")))
+
+    in_watchlist = [d for d in docs if d.get("in_watchlist") is not False]
+    in_watchlist.sort(key=_order)
+    symbols = [str(d["symbol"]) for d in in_watchlist if d.get("symbol")]
+
+    plans: dict[str, WatchlistPlanDTO] = {}
+    for doc in docs:
+        sym = str(doc.get("symbol") or "").strip().upper()
+        if not sym:
+            continue
+        plan = _doc_to_watchlist_plan(doc)
+        if plan is not None:
+            plans[sym] = plan
+
+    plans_synced = len(docs) == 0 or any(d.get("plans_synced_at") for d in docs)
+    return UserWatchlistResponse(symbols=symbols, plans=plans, plans_synced=plans_synced)

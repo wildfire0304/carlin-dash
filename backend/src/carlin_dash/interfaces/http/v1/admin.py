@@ -157,7 +157,11 @@ async def get_admin_overview(request: Request) -> AdminOverviewResponse:
 
     uid = get_active_user_id(request)
     watchlist_count = (
-        int(await mongo.db["user_watchlists"].count_documents({"user_id": uid}))
+        int(
+            await mongo.db["user_watchlists"].count_documents(
+                {"user_id": uid, "in_watchlist": {"$ne": False}}
+            )
+        )
         if mongo_ok
         else 0
     )
@@ -430,7 +434,10 @@ async def list_admin_users(request: Request) -> list[AdminUserDTO]:
 
     wl_counts: dict[str, int] = {}
     agg_cursor = await mongo.db["user_watchlists"].aggregate(
-        [{"$group": {"_id": "$user_id", "count": {"$sum": 1}}}]
+        [
+            {"$match": {"in_watchlist": {"$ne": False}}},
+            {"$group": {"_id": "$user_id", "count": {"$sum": 1}}},
+        ]
     )
     async for row in agg_cursor:
         uid = row.get("_id")
@@ -469,7 +476,11 @@ async def update_admin_user_role(
         {"$set": {"role": body.role, "updated_at": utc_now()}},
     )
     doc["role"] = body.role
-    wl_count = int(await mongo.db["user_watchlists"].count_documents({"user_id": user_id}))
+    wl_count = int(
+        await mongo.db["user_watchlists"].count_documents(
+            {"user_id": user_id, "in_watchlist": {"$ne": False}}
+        )
+    )
     return _doc_to_admin_user_dto(doc, wl_count)
 
 
@@ -498,7 +509,11 @@ async def toggle_admin_user(user_id: str, request: Request) -> AdminUserDTO:
         {"$set": {"disabled": next_disabled, "updated_at": utc_now()}},
     )
     doc["disabled"] = next_disabled
-    wl_count = int(await mongo.db["user_watchlists"].count_documents({"user_id": user_id}))
+    wl_count = int(
+        await mongo.db["user_watchlists"].count_documents(
+            {"user_id": user_id, "in_watchlist": {"$ne": False}}
+        )
+    )
     return _doc_to_admin_user_dto(doc, wl_count)
 
 

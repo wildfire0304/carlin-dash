@@ -1,4 +1,5 @@
 import asyncio
+import math
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -456,12 +457,33 @@ async def search_watchlist_symbols(
     return SymbolSearchResponse(results=results)
 
 
+class WatchlistPlanInput(BaseModel):
+    group: str | None = None
+    target_buy: float | None = None
+    stop_loss: float | None = None
+    note: str | None = None
+
+
 class WatchlistSyncSymbolsRequest(BaseModel):
     symbols: list[str]
+    plans: dict[str, WatchlistPlanInput] | None = None
 
 
 class WatchlistSyncSymbolsResponse(BaseModel):
     count: int
+
+
+def _clean_plan(plan: WatchlistPlanInput) -> dict[str, Any]:
+    """Normalize a plan to the fields we persist (empty plan -> {})."""
+    cleaned: dict[str, Any] = {}
+    if plan.group in ("holding", "buy_dip"):
+        cleaned["group_name"] = plan.group
+    for key, raw in (("target_buy", plan.target_buy), ("stop_loss", plan.stop_loss)):
+        if raw is not None and math.isfinite(raw) and 0 < raw < 1_000_000_000:
+            cleaned[key] = round(float(raw), 4)
+    if plan.note and plan.note.strip():
+        cleaned["note"] = plan.note.strip()[:500]
+    return cleaned
 
 
 @router.put(
@@ -473,7 +495,13 @@ async def sync_watchlist_symbols(
     request: Request,
     body: WatchlistSyncSymbolsRequest,
 ) -> WatchlistSyncSymbolsResponse:
-    """Persist the active watchlist tickers to MongoDB for background hot-sync jobs."""
+    """Persist the active watchlist tickers + trading plans to MongoDB for the signed-in user.
+
+    Each document in ``user_watchlists`` represents one symbol: ``in_watchlist`` marks whether it
+    belongs to the watchlist (and ``sort_order`` preserves its position), while the plan fields
+    (``group_name`` / ``target_buy`` / ``stop_loss`` / ``note``) are stored on the same document.
+    Plans may also exist for symbols that are not currently in the watchlist.
+    """
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -485,21 +513,46 @@ async def sync_watchlist_symbols(
             if s.strip() and _TICKER_RE.match(s.strip().upper())
         )
     )[:50]
+
+    plans: dict[str, dict[str, Any]] | None = None
+    if body.plans is not None:
+        plans = {}
+        for raw_symbol, raw_plan in body.plans.items():
+            sym = raw_symbol.strip().upper()
+            if not sym or not _TICKER_RE.match(sym):
+                continue
+            cleaned = _clean_plan(raw_plan)
+            if cleaned:
+                plans[sym] = cleaned
+
     now = utc_now()
     user_id = get_active_user_id(request)
-    await mongo.db["user_watchlists"].delete_many(
-        {"user_id": user_id, "symbol": {"$nin": clean}}
-    )
-    if clean:
-        from pymongo import UpdateOne
+    coll = mongo.db["user_watchlists"]
 
-        ops = [
-            UpdateOne(
-                {"user_id": user_id, "symbol": sym},
-                {"$set": {"user_id": user_id, "symbol": sym, "updated_at": now}},
-                upsert=True,
-            )
-            for sym in clean
-        ]
-        await mongo.db["user_watchlists"].bulk_write(ops, ordered=False)
+    watch_set = set(clean)
+    plan_syms = set(plans or {})
+    all_syms = sorted(watch_set | plan_syms)
+
+    await coll.delete_many({"user_id": user_id, "symbol": {"$nin": all_syms}})
+    for sym in all_syms:
+        fields: dict[str, Any] = {
+            "user_id": user_id,
+            "symbol": sym,
+            "in_watchlist": sym in watch_set,
+            "sort_order": clean.index(sym) if sym in watch_set else None,
+            "updated_at": now,
+        }
+        update: dict[str, Any] = {"$set": fields}
+        if plans is not None:
+            fields["plans_synced_at"] = now
+            plan = plans.get(sym, {})
+            unset: dict[str, str] = {}
+            for key in ("group_name", "target_buy", "stop_loss", "note"):
+                if key in plan:
+                    fields[key] = plan[key]
+                else:
+                    unset[key] = ""
+            if unset:
+                update["$unset"] = unset
+        await coll.update_one({"user_id": user_id, "symbol": sym}, update, upsert=True)
     return WatchlistSyncSymbolsResponse(count=len(clean))

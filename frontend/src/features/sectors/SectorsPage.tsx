@@ -249,9 +249,9 @@ export function SectorsPage() {
     return (
       <div className="space-y-4 animate-pulse">
         <div className="h-[480px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
-          <div className="lg:col-span-7 h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+        <div className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)] gap-4">
+          <div className="h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+          <div className="h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
         </div>
       </div>
     );
@@ -431,11 +431,11 @@ export function SectorsPage() {
         />
       </section>
 
-      {/* Bottom Split: Rotation Leaderboard (Left 5) + Constituents Table (Right 7) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      {/* Bottom Split: Rotation Leaderboard (narrow fixed rail ≥1280px) + Constituents Table (remaining width) */}
+      <section className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)] gap-4 items-start">
         {/* Left: Sector Rotation Heat Score */}
-        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold">12 赛道资金轮动热度榜</h2>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -515,7 +515,7 @@ export function SectorsPage() {
         </div>
 
         {/* Right: Constituents Table / Mobile Cards */}
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold">

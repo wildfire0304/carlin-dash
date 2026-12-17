@@ -139,7 +139,7 @@ class StockDetailResponse(BaseModel):
     change_pct: float | None = None
     as_of_date: str
     market_cap: float | None = None
-    ext_session: Literal["pre", "post"] | None = None
+    ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
 
@@ -515,8 +515,8 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     levels = doc.get("levels") or {}
     returns = doc.get("returns") or {}
 
-    # Refresh the extended-hours quote when stale (5m TTL, single batch request for this
-    # ticker) so the detail header never shows a quote from an earlier session.
+    # Refresh the extended-hours quote when stale (2m TTL, CNBC batch + Yahoo fallback
+    # for this ticker) so the detail header never shows a quote from an earlier session.
     now_ext = utc_now()
     if is_ext_stale(doc, now_ext, EXT_QUOTE_TTL):
         with contextlib.suppress(Exception):
@@ -635,8 +635,8 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     )
 
     ext_session_raw = ext.get("session")
-    ext_session: Literal["pre", "post"] | None = (
-        ext_session_raw if ext_session_raw in ("pre", "post") else None
+    ext_session: Literal["pre", "post", "overnight"] | None = (
+        ext_session_raw if ext_session_raw in ("pre", "post", "overnight") else None
     )
 
     ai_stage_cn, ai_sub_cn = _ai_chain_lookup(sym)

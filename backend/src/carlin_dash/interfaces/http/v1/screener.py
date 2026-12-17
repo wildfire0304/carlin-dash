@@ -107,7 +107,7 @@ class ScreenerItemDTO(BaseModel):
     core_leader_rank: int | None = None
     price: float
     change_pct: float | None = None
-    ext_session: Literal["pre", "post"] | None = None
+    ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
     ret_1w_pct: float | None = None
@@ -213,8 +213,8 @@ def _build_item(
         ai_sub_cn = doc.get("ai_chain_subsector_cn")
 
     ext_session_raw = ext.get("session")
-    ext_session: Literal["pre", "post"] | None = (
-        ext_session_raw if ext_session_raw in ("pre", "post") else None
+    ext_session: Literal["pre", "post", "overnight"] | None = (
+        ext_session_raw if ext_session_raw in ("pre", "post", "overnight") else None
     )
 
     core_rank = _CORE_LEADER_RANK.get(sym)
@@ -325,7 +325,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
 
     docs_list: list[dict[str, Any]] = [doc async for doc in cursor]
 
-    # Refresh extended-hours quotes for every stale symbol (5m TTL, batch quote endpoint).
+    # Refresh extended-hours quotes for every stale symbol (2m TTL, CNBC batch + Yahoo fallback).
     # Batch fetch covers the full ~600-ticker universe in a few HTTP calls, so non-leader
     # tickers (e.g. recent IPOs) never keep a stale quote from an earlier session.
     now = utc_now()

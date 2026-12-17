@@ -189,7 +189,7 @@
 > 唯一解析入口：`frontend/src/shared/lib/format.ts` 的 `resolveQuoteSession(quote, session)`、`sessionChangeSortValue(quote, session)`、`compareNullableNumbers(...)`；实时时段由 `useUsMarketSession()`（每 30s + `visibilitychange` 刷新）驱动，跨过时段边界时表格列自动切换。共享单元格 `PriceCell` / `SessionChangeCell` / `PrevCloseCell` / `ClosePriceFallback` / `ExtSessionTag` 位于 `frontend/src/features/tools/cells.tsx`。
 
 - **时段基准（美东时间 ET）**：盘前 `04:00–09:30`、盘中 `09:30–16:00`、盘后 `16:00–20:00`、夜盘（Blue Ocean ATS overnight）`20:00–次日 04:00`（周日晚 20:00 开盘，周五晚至周日晚休市；周末/节假日展示回退为盘后列 + 黄底 `C{昨收}`）。顶栏时段轨 `MarketSessionBar` 与行情表时段判定同源，夜盘显示「夜盘 · 距夜盘结束 …」。
-- **延伸报价有效条件**：仅当 `ext_session` 与当前 ET 时段匹配且 `ext_price != null` 时视为有效延伸成交；**后端按 `quote_date`（延伸成交发生的美东交易日）校验并过滤上一交易日/跨时段的旧缓存**（如 12/11 的盘后报价绝不会出现在 12/16 夜盘）。Yahoo 无夜盘（overnight）行情源，夜盘时段接受当日盘后（`post`）报价作为最新可得扩展时段价，并以「夜盘」标签展示。
+- **延伸报价有效条件**：仅当 `ext_session` 与当前 ET 时段匹配且 `ext_price != null` 时视为有效延伸成交；**后端按 `quote_date`（延伸成交发生的美东交易日）校验并过滤上一交易日/跨时段的旧缓存**（如 12/11 的盘后报价绝不会出现在 12/16 夜盘）。夜盘（`overnight`）成交由 CNBC 行情源提供并以「夜盘」标签展示；对夜盘无成交的标的回退当日盘后（`post`）报价，同样以「夜盘」标签展示。
 - **核心三表（点位与选股 / 自选监控 / 赛道成分股明细）**：
   - 常规时段：`现价` + `今日涨跌`，不展示 `昨日收盘`。
   - 延伸时段（盘前/盘后/夜盘）：`现价`（延伸价 + 小号 `盘前/盘后/夜盘` 标签；无有效延伸成交时显示黄底 `C{昨收}`，统一走 `--accent-warn` / `--accent-warn-soft`）+ `盘前涨跌` / `盘后涨跌` / `夜盘涨跌`（无成交显示 `—`，可排序）+ `昨日收盘`（双行紧凑展示：昨收价 + 其常规涨跌幅，可按该涨跌幅排序）。

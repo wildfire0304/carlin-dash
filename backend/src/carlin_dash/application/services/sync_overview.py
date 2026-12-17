@@ -167,7 +167,7 @@ class SectorConstituentDTO(BaseModel):
     market_cap: float | None
     cap_share_pct: float | None = None
     gross_margin_pct: float | None = None
-    ext_session: Literal["pre", "post"] | None = None
+    ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
     vol_ratio_5_20: float | None
@@ -1058,8 +1058,8 @@ class OverviewSyncService:
             lvls = d.get("levels") or {}
             ext = current_ext_quote(d)
             ext_session_raw = ext.get("session")
-            ext_session: Literal["pre", "post"] | None = (
-                ext_session_raw if ext_session_raw in ("pre", "post") else None
+            ext_session: Literal["pre", "post", "overnight"] | None = (
+                ext_session_raw if ext_session_raw in ("pre", "post", "overnight") else None
             )
             gm = gm_map.get(sym)
             if gm is None:

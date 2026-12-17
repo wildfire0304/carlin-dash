@@ -11,15 +11,40 @@ from typing import Any
 import structlog
 from pymongo import UpdateOne
 
-from carlin_dash.adapters.providers.yahoo_ext_quotes import fetch_ext_quotes_batch
+from carlin_dash.adapters.providers.cnbc_ext_quotes import fetch_cnbc_ext_quotes
+from carlin_dash.adapters.providers.yahoo_ext_quotes import (
+    fetch_ext_quotes_batch as fetch_yahoo_ext_quotes,
+)
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
+from carlin_dash.domain.market_session import current_us_session
 
 logger = structlog.get_logger(__name__)
 
-EXT_QUOTE_TTL = timedelta(minutes=5)
+# Extended-hours quotes move fast during overnight/pre/post; keep them fresh for the 60s
+# frontend poll without hammering the upstream quote webservice.
+EXT_QUOTE_TTL = timedelta(minutes=2)
 
 _ext_flight = Singleflight()
+
+
+def fetch_ext_quotes_batch(
+    symbols: list[str], now: datetime | None = None
+) -> dict[str, dict[str, Any]]:
+    """Fetch current-session extended-hours quotes: CNBC primary, Yahoo fallback.
+
+    CNBC carries real overnight (Blue Ocean ATS) prints; Yahoo's v7 quote endpoint only
+    serves pre/post data and reports nothing between 20:00 and 04:00 ET. Outside of an
+    extended-hours session (regular / closed) nothing is fetched at all.
+    """
+    now = now or utc_now()
+    session, _ = current_us_session(now)
+    if session in ("regular", "closed"):
+        return {}
+    quotes, missing = fetch_cnbc_ext_quotes(symbols, now)
+    if missing:
+        quotes.update(fetch_yahoo_ext_quotes(sorted(missing), now))
+    return quotes
 
 
 def ext_checked_at(doc: dict[str, Any]) -> datetime | None:

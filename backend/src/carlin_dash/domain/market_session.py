@@ -61,8 +61,9 @@ def current_us_session(now: datetime | None = None) -> tuple[UsSession, date]:
 def is_ext_quote_current(ext: dict[str, Any] | None, now: datetime | None = None) -> bool:
     """True only when a stored ``ext_quote`` belongs to the current ET session and trade date.
 
-    Yahoo Finance has no overnight (Blue Ocean) feed: during overnight we accept the same-day
-    post-market print as the latest extended-hours quote.
+    During overnight a live overnight print (Blue Ocean ATS via CNBC) is preferred, while
+    the same-day post-market print stays accepted as fallback for tickers without
+    overnight trades.
     """
     if not isinstance(ext, dict):
         return False

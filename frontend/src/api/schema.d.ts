@@ -2230,7 +2230,7 @@ export interface components {
       /** Change Pct */
       change_pct?: number | null;
       /** Ext Session */
-      ext_session?: ("pre" | "post") | null;
+      ext_session?: ("pre" | "post" | "overnight") | null;
       /** Ext Price */
       ext_price?: number | null;
       /** Ext Change Pct */
@@ -2357,7 +2357,7 @@ export interface components {
       /** Gross Margin Pct */
       gross_margin_pct?: number | null;
       /** Ext Session */
-      ext_session?: ("pre" | "post") | null;
+      ext_session?: ("pre" | "post" | "overnight") | null;
       /** Ext Price */
       ext_price?: number | null;
       /** Ext Change Pct */
@@ -2555,7 +2555,7 @@ export interface components {
       /** Market Cap */
       market_cap?: number | null;
       /** Ext Session */
-      ext_session?: ("pre" | "post") | null;
+      ext_session?: ("pre" | "post" | "overnight") | null;
       /** Ext Price */
       ext_price?: number | null;
       /** Ext Change Pct */
@@ -2915,7 +2915,7 @@ export interface components {
       /** Change Pct */
       change_pct: number | null;
       /** Ext Session */
-      ext_session?: ("pre" | "post") | null;
+      ext_session?: ("pre" | "post" | "overnight") | null;
       /** Ext Price */
       ext_price?: number | null;
       /** Ext Change Pct */

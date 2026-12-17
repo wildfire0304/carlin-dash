@@ -133,8 +133,8 @@ function isFinitePositive(val: number | null | undefined): val is number {
  * Single source of truth for 分时段行情展示:
  * an extended quote is valid only when `ext_session` matches the current ET session
  * and `ext_price` is present — stale pre/post caches from another session are ignored.
- * During overnight (no Yahoo overnight feed) the same-day post-market quote is the
- * latest available extended-hours print and is labelled 夜盘.
+ * During overnight the live overnight print (ext_session = "overnight", from CNBC) is
+ * used; tickers without overnight trades fall back to the same-day post-market quote.
  */
 export function resolveQuoteSession(
   q: ExtQuoteLike,

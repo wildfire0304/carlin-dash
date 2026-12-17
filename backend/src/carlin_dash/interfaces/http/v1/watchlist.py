@@ -51,7 +51,7 @@ class WatchlistItemDTO(BaseModel):
     ai_chain_subsector_cn: str | None = None
     price: float
     change_pct: float | None
-    ext_session: Literal["pre", "post"] | None = None
+    ext_session: Literal["pre", "post", "overnight"] | None = None
     ext_price: float | None = None
     ext_change_pct: float | None = None
     ret_1w_pct: float | None
@@ -206,8 +206,8 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
     days_to_ed, window_status, window_cn = _compute_insider_window(next_ed, today)
 
     ext_sess_raw = ext.get("session")
-    ext_session: Literal["pre", "post"] | None = (
-        ext_sess_raw if ext_sess_raw in ("pre", "post") else None
+    ext_session: Literal["pre", "post", "overnight"] | None = (
+        ext_sess_raw if ext_sess_raw in ("pre", "post", "overnight") else None
     )
 
     ret_1m = rets.get("m1")
@@ -327,7 +327,7 @@ async def get_watchlist_quotes(
             else:
                 missing.append(sym)
 
-    # Refresh stale extended-hours quotes (5m TTL, batch quote endpoint) and
+    # Refresh stale extended-hours quotes (2m TTL, CNBC batch + Yahoo fallback) and
     # earnings/valuation enrichments (6h TTL). Every watchlist symbol gets its extended
     # quote refreshed so non-leader tickers never keep a stale quote from an old session.
     now = utc_now()

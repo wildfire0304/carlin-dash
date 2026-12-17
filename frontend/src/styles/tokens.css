@@ -55,6 +55,11 @@
   --status-ok-bg: rgba(16, 185, 129, 0.13);
   --status-danger: #f43f5e;
   --status-danger-bg: rgba(244, 63, 94, 0.13);
+
+  /* Tooltip (dark inverse bubble, shadcn-style) */
+  --tooltip-bg: #2b3345;
+  --tooltip-text: #f8fafc;
+  --tooltip-border: rgba(255, 255, 255, 0.14);
 }
 
 :root[data-theme="light"] {
@@ -96,6 +101,11 @@
   --status-ok-bg: rgba(5, 150, 105, 0.1);
   --status-danger: #e11d48;
   --status-danger-bg: rgba(225, 29, 72, 0.1);
+
+  /* Tooltip (dark inverse bubble, shadcn-style) */
+  --tooltip-bg: #1f2329;
+  --tooltip-text: #ffffff;
+  --tooltip-border: transparent;
 }
 
 /* Market Direction Scheme: CN (Red Up / Green Down) */

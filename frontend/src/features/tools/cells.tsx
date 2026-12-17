@@ -12,7 +12,9 @@ import {
 } from "@/shared/lib/format";
 import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib/metricStyles";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
-import { ArrowDown, ArrowUp, ArrowUpDown, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Info, Star } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function pctBadgeClass(val: number | null | undefined): string {
   if (val === null || val === undefined) {
@@ -364,17 +366,94 @@ export function MaPointCell({
 /** 「收盘」列的表头说明文案（三张核心表共用） */
 export const CLOSE_COL_HINT = "最后一个交易日的收盘价与涨跌幅，供复盘参考；盘中不展示。";
 
-/** 表头小问号：用浏览器原生 title 提示（悬停 ? 时出现），不额外绘制浮层 */
-export function HeaderHint({ text }: { text: string }) {
+/** 表头说明图标（ⓘ）：悬停/聚焦时在图标上方展示深色气泡（Portal 渲染，不被表格滚动容器裁切） */
+export function HeaderHint({ text, forceOpen = false }: { text: string; forceOpen?: boolean }) {
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState<{
+    left: number;
+    top: number;
+    placement: "top" | "bottom";
+    arrowLeft: number;
+  } | null>(null);
+  const iconRef = useRef<HTMLSpanElement | null>(null);
+  const open = hovered || forceOpen;
+
+  const update = useCallback(() => {
+    const el = iconRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const tipWidth = 240;
+    const gap = 8;
+    const cx = r.left + r.width / 2;
+    const left = Math.min(Math.max(8, cx - tipWidth / 2), window.innerWidth - tipWidth - 8);
+    const placement: "top" | "bottom" = r.top > 72 ? "top" : "bottom";
+    setPos({
+      left,
+      top: placement === "top" ? r.top - gap : r.bottom + gap,
+      placement,
+      arrowLeft: Math.min(Math.max(12, cx - left), tipWidth - 12),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    update();
+    const onViewportChange = () => update();
+    window.addEventListener("scroll", onViewportChange, true);
+    window.addEventListener("resize", onViewportChange);
+    return () => {
+      window.removeEventListener("scroll", onViewportChange, true);
+      window.removeEventListener("resize", onViewportChange);
+    };
+  }, [open, update]);
+
   return (
-    <span
-      role="img"
-      aria-label={`字段说明：${text}`}
-      title={text}
-      className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border border-current text-[9px] font-medium leading-none opacity-50 transition-opacity hover:opacity-100"
-    >
-      ?
-    </span>
+    <>
+      <span
+        ref={iconRef}
+        data-hint="true"
+        role="img"
+        aria-label={`字段说明：${text}`}
+        title=""
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className="inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center text-[var(--accent-brand)] opacity-80 transition-opacity hover:opacity-100"
+      >
+        <Info className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+      </span>
+      {open && pos && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="tooltip"
+              data-hint-tooltip="true"
+              style={{
+                position: "fixed",
+                left: pos.left,
+                top: pos.top,
+                width: 240,
+                transform: pos.placement === "top" ? "translateY(-100%)" : undefined,
+                zIndex: 120,
+              }}
+              className="pointer-events-none rounded-md border border-[var(--tooltip-border)] bg-[var(--tooltip-bg)] px-2.5 py-1.5 text-[11px] font-normal leading-relaxed text-[var(--tooltip-text)] shadow-[var(--shadow-float)]"
+            >
+              {text}
+              <span
+                aria-hidden="true"
+                style={{ left: pos.arrowLeft }}
+                className={`absolute h-0 w-0 -translate-x-1/2 border-x-[6px] border-x-transparent ${
+                  pos.placement === "top"
+                    ? "top-full border-t-[6px] border-t-[var(--tooltip-bg)]"
+                    : "bottom-full border-b-[6px] border-b-[var(--tooltip-bg)]"
+                }`}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 
@@ -400,30 +479,34 @@ export function SortTh<K extends string>({
   hint?: string;
   className?: string;
 }) {
+  const [hintFocused, setHintFocused] = useState(false);
   const justify =
     align === "right" ? "justify-end" : align === "center" ? "justify-center" : "justify-start";
   const alignClass =
     align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
   return (
     <th className={`pb-2 px-2 font-medium whitespace-nowrap ${alignClass} ${className}`}>
-      <span className={`inline-flex items-center gap-1 ${justify}`}>
-        <button
-          type="button"
-          title={title ?? `按${label}排序`}
-          onClick={() => onSort(field)}
-          className={`group inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors ${justify}`}
-        >
-          <span>{label}</span>
-          {current !== field ? (
-            <ArrowUpDown className="w-3 h-3 opacity-30 group-hover:opacity-70" />
-          ) : dir === "desc" ? (
-            <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
-          ) : (
-            <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
-          )}
-        </button>
-        {hint ? <HeaderHint text={hint} /> : null}
-      </span>
+      <button
+        type="button"
+        title={title ?? `按${label}排序`}
+        onClick={(e) => {
+          if (hint && (e.target as HTMLElement).closest("[data-hint]")) return;
+          onSort(field);
+        }}
+        onFocus={() => hint && setHintFocused(true)}
+        onBlur={() => hint && setHintFocused(false)}
+        className={`group inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors ${justify}`}
+      >
+        <span>{label}</span>
+        {hint ? <HeaderHint text={hint} forceOpen={hintFocused} /> : null}
+        {current !== field ? (
+          <ArrowUpDown className="w-3 h-3 opacity-30 group-hover:opacity-70" />
+        ) : dir === "desc" ? (
+          <ArrowDown className="w-3 h-3 text-[var(--accent-brand)]" />
+        ) : (
+          <ArrowUp className="w-3 h-3 text-[var(--accent-brand)]" />
+        )}
+      </button>
     </th>
   );
 }

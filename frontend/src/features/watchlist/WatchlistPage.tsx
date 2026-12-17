@@ -180,6 +180,7 @@ export function WatchlistPage() {
   ]);
   const [sortDir] = useUrlParam<SortDir>("dir", "desc", ["asc", "desc"]);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [closeHintFocused, setCloseHintFocused] = useState(false);
 
   const updateSort = (field: SortField, nextDir: SortDir) => {
     setSearchParams(
@@ -857,17 +858,20 @@ export function WatchlistPage() {
                           </button>
                         </th>
                         <th className="pb-2.5 font-medium text-right">
-                          <span className="inline-flex items-center justify-end gap-1">
-                            <button
-                              type="button"
-                              onClick={() => toggleSort("change_pct", "desc")}
-                              className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
-                            >
-                              <span>收盘</span>
-                              {renderSortIcon("change_pct")}
-                            </button>
-                            <HeaderHint text={CLOSE_COL_HINT} />
-                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              if ((e.target as HTMLElement).closest("[data-hint]")) return;
+                              toggleSort("change_pct", "desc");
+                            }}
+                            onFocus={() => setCloseHintFocused(true)}
+                            onBlur={() => setCloseHintFocused(false)}
+                            className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
+                          >
+                            <span>收盘</span>
+                            <HeaderHint text={CLOSE_COL_HINT} forceOpen={closeHintFocused} />
+                            {renderSortIcon("change_pct")}
+                          </button>
                         </th>
                       </>
                     ) : (

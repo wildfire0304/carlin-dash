@@ -12,6 +12,7 @@ import {
   Download,
   Pause,
   Play,
+  Radio,
   RefreshCw,
   Upload,
   XCircle,
@@ -284,6 +285,122 @@ export function AdminPage() {
               )}
             </div>
           ))}
+        </div>
+      </SurfaceCard>
+
+      {/* Real-time Quote Hydration & Overwrite Architecture */}
+      <SurfaceCard className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Radio className="w-4 h-4 text-[var(--accent-brand)]" />
+            <h2 className="text-sm font-semibold">实时行情水合与覆盖机制</h2>
+            <Badge tone="brand">QuoteDTO 单一事实来源</Badge>
+          </div>
+          <span className="text-[11px] text-[var(--text-muted)]">
+            慢数据落盘 MongoDB · 快数据读时水合 · 后端统一裁决交易时段
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-[var(--text-primary)]">盘中实时覆盖</span>
+              <span className="font-num text-[10px] text-[var(--accent-brand)]">ET 09:30–16:00</span>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              读接口统一走 <code className="font-num">CNBC</code> 批量实时报价（
+              <strong className="font-num text-[var(--text-primary)]">30s 内存缓存</strong> +
+              Singleflight 防穿透），仅在内存中叠加最新现价与涨跌，并按比例重算均线偏离、52W
+              与回撤，不写库覆盖慢快照。
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-[var(--text-primary)]">盘前 / 盘后 / 夜盘</span>
+              <span className="font-num text-[10px] text-[var(--accent-warn)]">2 分钟 TTL 落盘</span>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <code className="font-num">CNBC</code>（含 Blue Ocean ATS 夜盘）为主、
+              <code className="font-num">Yahoo</code> 为兜底，超过 2 分钟自动刷新并写回{" "}
+              <code className="font-num">ext_quote</code>；当前时段无成交自动清除旧残留，回退显示黄底{" "}
+              <code className="font-num">Cxx.xx</code> 昨收价。
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-[var(--text-primary)]">周末 / 休市与统一裁决</span>
+              <span className="font-num text-[10px] text-[var(--text-muted)]">零上游请求</span>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              全站行情接口（选股、自选、赛道、个股详情）统一经{" "}
+              <code className="font-num">hydrate_quotes()</code> 输出权威{" "}
+              <code className="font-num">QuoteDTO</code>；休市直出昨收快照，前端不再用浏览器时钟猜时段。
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                <th className="py-2 text-left font-medium">模块 / 页面</th>
+                <th className="py-2 text-left font-medium">数据源与写入/覆盖方式</th>
+                <th className="py-2 text-right font-medium">后端缓存 TTL</th>
+                <th className="py-2 text-right font-medium">前端轮询</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]/60 text-[11px]">
+              <tr>
+                <td className="py-2 font-medium text-[var(--text-primary)]">
+                  顶栏大盘基准（SPX / NDX / RUI / VIX）
+                </td>
+                <td className="py-2 text-[var(--text-secondary)]">
+                  Yahoo 实时报价 + 盘前期货代理（内存缓存，不落盘）
+                </td>
+                <td className="py-2 text-right font-num text-[var(--text-secondary)]">15–30s</td>
+                <td className="py-2 text-right font-num text-[var(--accent-brand)]">30s</td>
+              </tr>
+              <tr>
+                <td className="py-2 font-medium text-[var(--text-primary)]">
+                  点位选股 / 自选监控 / 赛道与产业链 / 个股详情
+                </td>
+                <td className="py-2 text-[var(--text-secondary)]">
+                  MongoDB 慢快照 + 读时 <code className="font-num">hydrate_quotes</code>{" "}
+                  实时叠加（池外股首次自动 Tier-3 入库）
+                </td>
+                <td className="py-2 text-right font-num text-[var(--text-secondary)]">
+                  盘中 30s / 扩展 2m
+                </td>
+                <td className="py-2 text-right font-num text-[var(--accent-brand)]">60s</td>
+              </tr>
+              <tr>
+                <td className="py-2 font-medium text-[var(--text-primary)]">
+                  推文速览（Muse Webhook） & 实时快讯
+                </td>
+                <td className="py-2 text-[var(--text-secondary)]">
+                  大V推文 Webhook 实时推送幂等入库；快讯每 3m 增量 <code className="font-num">upsert</code>
+                </td>
+                <td className="py-2 text-right font-num text-[var(--text-secondary)]">
+                  推送零延迟 / 快讯 3m
+                </td>
+                <td className="py-2 text-right font-num text-[var(--accent-brand)]">30s / 60s</td>
+              </tr>
+              <tr>
+                <td className="py-2 font-medium text-[var(--text-primary)]">
+                  日 K 线 / 财报 / 内部人 / 13F 做空
+                </td>
+                <td className="py-2 text-[var(--text-secondary)]">
+                  低频基本面与历史日线，按日/周定时覆盖或按需缓存落盘
+                </td>
+                <td className="py-2 text-right font-num text-[var(--text-muted)]">
+                  日线 6h / 基本面日周级
+                </td>
+                <td className="py-2 text-right font-num text-[var(--text-muted)]">按需加载</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </SurfaceCard>
 

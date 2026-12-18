@@ -156,12 +156,19 @@ def _parse_cnbc_quote(q: dict[str, Any], now: datetime) -> dict[str, Any] | None
             if prev_close > 0:
                 change_pct = round(change / prev_close * 100.0, 2)
 
-    return {
+    result: dict[str, Any] = {
         "session": session,
         "price": round(price, 2),
         "change_pct": change_pct,
         "quote_date": quote_date.isoformat(),
     }
+    reg_price = _parse_price(q.get("last"))
+    if reg_price is not None:
+        result["reg_price"] = round(reg_price, 2)
+        reg_chg_pct = _parse_pct(q.get("change_pct"))
+        if reg_chg_pct is not None:
+            result["reg_change_pct"] = reg_chg_pct
+    return result
 
 
 def _fetch_chunk(

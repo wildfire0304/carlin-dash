@@ -110,6 +110,16 @@ def resolve_quote_dto(
     has_ext = ext_price is not None and ext_price > 0
     ext_change_pct = _to_float(ext.get("change_pct")) if has_ext else None
 
+    # Keep the extended quote and its regular-session close reference from the same
+    # upstream payload when available (prevents stale Yahoo daily bars / NaN closes
+    # from showing a prior-day close next to a same-day CNBC extended print).
+    ext_reg_price = _to_float(ext.get("reg_price")) if ext else None
+    if ext_reg_price is not None and ext_reg_price > 0:
+        reg_price = ext_reg_price
+        ext_reg_chg = _to_float(ext.get("reg_change_pct"))
+        if ext_reg_chg is not None:
+            reg_change_pct = ext_reg_chg
+
     return QuoteDTO(
         session=session,
         is_regular=False,

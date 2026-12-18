@@ -111,3 +111,28 @@ def test_weekend_closed_uses_close_fallback():
     assert q.display_change_pct is None
     assert q.prev_close_price == 326.57
     assert q.prev_close_change_pct == -0.34
+
+
+def test_ext_quote_reg_price_aligns_prev_close_over_stale_yahoo_bar():
+    # Reproduces TWST 2026-12-17: Yahoo 1d bar for 12/17 was NaN so snapshot stayed at
+    # 12/16 (115.91 +14.38%), while CNBC carried 12/17 post 124.34 (+1.67%) + reg 122.30 (+5.51%).
+    now = datetime(2026, 12, 18, 0, 18, tzinfo=ET)
+    doc = {
+        "symbol": "TWST",
+        "quote": {"price": 115.91, "change_pct": 14.38},
+        "ext_quote": {
+            "session": "post",
+            "price": 124.34,
+            "change_pct": 1.67,
+            "quote_date": "2026-12-17",
+            "reg_price": 122.30,
+            "reg_change_pct": 5.51,
+        },
+    }
+    q = resolve_quote_dto(doc, now)
+    assert q.session == "overnight"
+    assert q.has_ext is True
+    assert q.display_price == 124.34
+    assert q.display_change_pct == 1.67
+    assert q.prev_close_price == 122.30
+    assert q.prev_close_change_pct == 5.51

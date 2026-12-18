@@ -247,6 +247,8 @@ def test_parse_cnbc_quote_overnight_pre_and_post() -> None:
         "price": 37.75,
         "change_pct": 4.98,
         "quote_date": "2026-12-16",
+        "reg_price": 35.96,
+        "reg_change_pct": 19.31,
     }
 
     # Same quote validated at 00:05 ET is current; at 20:30 ET the same evening the old

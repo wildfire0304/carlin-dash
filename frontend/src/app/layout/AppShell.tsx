@@ -164,20 +164,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [priceFlashes, setPriceFlashes] = useState<Record<string, "up" | "down">>({});
 
   useEffect(() => {
+    if (!headerKey) return;
     const nextFlashes: Record<string, "up" | "down"> = {};
-    for (const t of headerTickers) {
-      if (t.rawPrice === undefined) continue;
-      const prev = prevPricesRef.current[t.short];
-      if (prev !== undefined && prev !== t.rawPrice) {
-        nextFlashes[t.short] = t.rawPrice > prev ? "up" : "down";
+    for (const part of headerKey.split("|")) {
+      const sep = part.indexOf(":");
+      if (sep <= 0) continue;
+      const short = part.slice(0, sep);
+      const rawStr = part.slice(sep + 1);
+      if (!rawStr) continue;
+      const rawPrice = Number(rawStr);
+      if (!Number.isFinite(rawPrice)) continue;
+      const prev = prevPricesRef.current[short];
+      if (prev !== undefined && prev !== rawPrice) {
+        nextFlashes[short] = rawPrice > prev ? "up" : "down";
       }
-      prevPricesRef.current[t.short] = t.rawPrice;
+      prevPricesRef.current[short] = rawPrice;
     }
     if (Object.keys(nextFlashes).length === 0) return;
     setPriceFlashes(nextFlashes);
     const timer = window.setTimeout(() => setPriceFlashes({}), 700);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [headerKey]);
 
   // /stock/:symbol is a second-level page reached from 点位与选股, so it must

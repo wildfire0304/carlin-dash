@@ -86,7 +86,10 @@ export function buildUnifiedItems(
       const earnImpact: "high" | "medium" | "low" =
         ev.is_core_leader || isWatch
           ? "high"
-          : ev.in_universe || (ev.market_cap !== null && ev.market_cap !== undefined && ev.market_cap >= 10_000_000_000)
+          : ev.in_universe ||
+              (ev.market_cap !== null &&
+                ev.market_cap !== undefined &&
+                ev.market_cap >= 10_000_000_000)
             ? "medium"
             : "low";
       out.push({
@@ -163,7 +166,8 @@ export function buildUnifiedItems(
     if (a.reportDate !== b.reportDate) return a.reportDate.localeCompare(b.reportDate);
     if (a.isWatchlist !== b.isWatchlist) return a.isWatchlist ? -1 : 1;
     if (a.impact !== b.impact) {
-      const impRank = (imp: "high" | "medium" | "low") => (imp === "high" ? 0 : imp === "medium" ? 1 : 2);
+      const impRank = (imp: "high" | "medium" | "low") =>
+        imp === "high" ? 0 : imp === "medium" ? 1 : 2;
       return impRank(a.impact) - impRank(b.impact);
     }
     const rank = (k: EventKind) => (k === "macro" ? 0 : k === "earnings" ? 1 : 2);

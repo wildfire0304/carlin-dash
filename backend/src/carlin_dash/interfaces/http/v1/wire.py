@@ -8,8 +8,6 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from pymongo import UpdateOne
 
-from carlin_dash.core.config import get_settings
-
 from carlin_dash.adapters.notifiers.webhook import (
     WebhookSendResult,
     send_feishu_webhook,
@@ -26,6 +24,7 @@ from carlin_dash.adapters.providers.yfinance_news import (
     fetch_yfinance_stock_news,
 )
 from carlin_dash.application.singleflight import Singleflight
+from carlin_dash.core.config import get_settings
 from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.wire import (
     WireCategory,
@@ -879,7 +878,7 @@ async def ingest_wire_tweets_webhook(
 )
 async def get_wire_tweets(
     request: Request,
-    limit: Annotated[int, Query(ge=1, le=300)] = 100,
+    limit: Annotated[int, Query(ge=1, le=400)] = 100,
     author: str | None = Query(default=None),
     symbol: str | None = Query(default=None),
 ) -> WireTweetsResponse:

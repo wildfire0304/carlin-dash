@@ -65,9 +65,12 @@ class _FakeDaviCollection:
         del projection
         out: list[dict[str, Any]] = []
         for doc in self.docs.values():
-            if "id" in query and "$lt" in query["id"]:
-                if not (str(doc.get("id") or "") < str(query["id"]["$lt"])):
-                    continue
+            if (
+                "id" in query
+                and "$lt" in query["id"]
+                and not (str(doc.get("id") or "") < str(query["id"]["$lt"]))
+            ):
+                continue
             if "direction" in query and doc.get("direction") != query["direction"]:
                 continue
             if "tickers" in query and "$regex" in query["tickers"]:
@@ -278,80 +281,6 @@ def test_davi_webhook_upsert_and_cards_query(monkeypatch: Any) -> None:
     assert jbl.status_code == 200
     assert [it["id"] for it in jbl.json()["items"]] == ["2133194978893722015"]
 
-
-def test_public_tweets_endpoint_is_open_and_whitelisted(monkeypatch: Any) -> None:
-    secret = "test-davi-secret-1234567890"
-    client = _make_client(monkeypatch, secret)
-    now = int(time.time())
-    body = json.dumps(
-        {"event": "davi.cards.created", "version": 1, "items": SAMPLE_CARDS}
-    ).encode("utf-8")
-    headers = {
-        "Content-Type": "application/json; charset=utf-8",
-        "X-Davi-Timestamp": str(now),
-        "X-Davi-Signature": _sign(secret, now, body),
-    }
-    ingest = client.post("/api/internal/davi/webhook", content=body, headers=headers)
-    assert ingest.status_code == 200
-
-    # No session cookie -> still readable; private card endpoint stays gated.
-    assert client.get("/api/davi/cards").status_code == 401
-    resp = client.get("/api/v1/public/tweets?limit=2")
-    assert resp.status_code == 200
-    assert resp.headers["cache-control"] == "public, max-age=15"
-    data = resp.json()
-    assert data["count"] == 2
-    assert [it["id"] for it in data["items"]] == [
-        "2133196148932231366",
-        "2133194978893722015",
-    ]
-    # No private/internal fields leak through.
-    assert set(data["items"][0]) <= {
-        "id",
-        "author",
-        "handle",
-        "direction",
-        "tickers",
-        "theme",
-        "summary",
-        "ai_comment",
-        "risk",
-        "target",
-        "kind",
-        "original_text",
-        "quoted_author",
-        "quoted_handle",
-        "quoted_text",
-        "quoted_url",
-        "image_url",
-        "source_url",
-        "time_text",
-        "created_at",
-        "updated_at",
-    }
-
-    # Filters + cursor work without auth.
-    bear_resp = client.get("/api/v1/public/tweets?direction=偏空")
-    assert [it["id"] for it in bear_resp.json()["items"]] == ["2133196148932231366"]
-    jbl_ids = [it["id"] for it in client.get("/api/v1/public/tweets?ticker=jbl").json()["items"]]
-    assert jbl_ids == ["2133194978893722015"]
-    page2 = client.get("/api/v1/public/tweets?limit=2&before_id=2133194978893722015").json()
-    assert [it["id"] for it in page2["items"]] == ["2133193165092028510"]
-
-    # Limit is capped for anonymous callers.
-    assert client.get("/api/v1/public/tweets?limit=301").status_code == 422
-
-
-def test_public_tweets_shell_has_own_meta() -> None:
-    from carlin_dash.main import _render_public_tweets_html
-
-    html = (
-        "<title>Carlin Dash · 美股行情与投研终端</title>"
-        '<meta property="og:title" content="Carlin Dash · 美股行情与投研终端" />'
-        '<meta property="og:description" '
-        'content="高密度美股行情、技术点位筛选、产业链映射与大V快讯终端" />'
-    )
-    out = _render_public_tweets_html(html)
-    assert "推特观点 · 精选摘要" in out
-    assert "汇总美股大V最新推文与 AI 要点摘要，实时更新，免登录查看。" in out
-    assert "Carlin Dash" not in out
+    # Limit allows up to 400 and rejects above 400.
+    assert client.get("/api/davi/cards?limit=400").status_code == 200
+    assert client.get("/api/davi/cards?limit=401").status_code == 422

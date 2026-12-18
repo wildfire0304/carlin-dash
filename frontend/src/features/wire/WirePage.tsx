@@ -43,7 +43,7 @@ import {
   XCircle,
   ZoomIn,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 type WireTab = "feed" | "tweets" | "alerts";
@@ -124,7 +124,7 @@ export function WirePage() {
     refresh: autoRefresh,
   });
   const daviQuery = useDaviCards({
-    limit: 60,
+    limit: 400,
     direction: dirParam === "all" ? "" : dirParam,
     refetchIntervalMs: activeTab === "tweets" && autoRefresh ? 30_000 : false,
   });
@@ -153,11 +153,14 @@ export function WirePage() {
     );
   }, [allItems, searchQuery]);
 
-  const isImportant = (item: WireItem): boolean =>
-    item.symbols.some((s) => watchlistSet.has(s)) ||
-    item.category === "sec_8k" ||
-    item.category === "macro" ||
-    item.category === "earnings";
+  const isImportant = useCallback(
+    (item: WireItem): boolean =>
+      item.symbols.some((s) => watchlistSet.has(s)) ||
+      item.category === "sec_8k" ||
+      item.category === "macro" ||
+      item.category === "earnings",
+    [watchlistSet],
+  );
 
   const scopedItems = useMemo(() => {
     return searchedItems.filter((item) => {
@@ -165,7 +168,7 @@ export function WirePage() {
       if (onlyImportant && !isImportant(item)) return false;
       return true;
     });
-  }, [searchedItems, onlyWatchlist, onlyImportant, watchlistSet]);
+  }, [searchedItems, onlyWatchlist, onlyImportant, watchlistSet, isImportant]);
 
   const counts = useMemo(() => {
     let important = 0;
@@ -193,7 +196,7 @@ export function WirePage() {
       earnings,
       rating_mover: ratingMover,
     };
-  }, [searchedItems, scopedItems, watchlistSet]);
+  }, [searchedItems, scopedItems, watchlistSet, isImportant]);
 
   const filteredItems = useMemo(() => {
     return scopedItems.filter((item) => {
@@ -590,20 +593,21 @@ function decodeHtmlEntities(text: string): string {
 }
 
 /** Responsive column count matching Tailwind sm/lg/xl breakpoints (2/3/4 columns). */
+function readMasonryColumnCount(): number {
+  if (typeof window === "undefined") return 1;
+  if (window.matchMedia("(min-width: 1280px)").matches) return 4;
+  if (window.matchMedia("(min-width: 1024px)").matches) return 3;
+  if (window.matchMedia("(min-width: 640px)").matches) return 2;
+  return 1;
+}
+
 function useMasonryColumnCount(): number {
-  const read = () => {
-    if (typeof window === "undefined") return 1;
-    if (window.matchMedia("(min-width: 1280px)").matches) return 4;
-    if (window.matchMedia("(min-width: 1024px)").matches) return 3;
-    if (window.matchMedia("(min-width: 640px)").matches) return 2;
-    return 1;
-  };
-  const [count, setCount] = useState(read);
+  const [count, setCount] = useState(readMasonryColumnCount);
   useEffect(() => {
     const mqls = ["(min-width: 640px)", "(min-width: 1024px)", "(min-width: 1280px)"].map((q) =>
       window.matchMedia(q),
     );
-    const onChange = () => setCount(read());
+    const onChange = () => setCount(readMasonryColumnCount());
     for (const m of mqls) m.addEventListener("change", onChange);
     return () => {
       for (const m of mqls) m.removeEventListener("change", onChange);
@@ -1159,17 +1163,19 @@ function TweetsOverviewTab({
 
       {/* Image Lightbox Modal */}
       {previewImage && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-          onClick={() => setPreviewImage(null)}
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          open
           aria-label="图片预览"
+          onCancel={() => setPreviewImage(null)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewImage(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setPreviewImage(null);
+          }}
+          className="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center border-0 bg-black/75 backdrop-blur-sm p-4"
         >
-          <div
-            className="animate-panel-enter relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="animate-panel-enter relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-2xl">
             <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-3.5 py-2.5">
               <div className="truncate text-xs font-medium text-[var(--text-primary)]">
                 {previewImage.title}
@@ -1202,7 +1208,7 @@ function TweetsOverviewTab({
               />
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

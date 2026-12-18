@@ -209,10 +209,10 @@ def _to_card_record(doc: dict[str, Any], now: datetime | None = None) -> DaviCar
 )
 async def list_davi_cards(
     request: Request,
-    limit: Annotated[int, Query(ge=1, le=300)] = 30,
-    before_id: str | None = Query(default=None),
-    direction: DaviDirection | None = Query(default=None),
-    ticker: str | None = Query(default=None),
+    limit: Annotated[int, Query(ge=1, le=400)] = 30,
+    before_id: Annotated[str | None, Query()] = None,
+    direction: Annotated[DaviDirection | None, Query()] = None,
+    ticker: Annotated[str | None, Query()] = None,
 ) -> DaviCardsListResponse:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:

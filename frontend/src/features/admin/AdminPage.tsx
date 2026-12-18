@@ -305,7 +305,9 @@ export function AdminPage() {
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--text-primary)]">盘中实时覆盖</span>
-              <span className="font-num text-[10px] text-[var(--accent-brand)]">ET 09:30–16:00</span>
+              <span className="font-num text-[10px] text-[var(--accent-brand)]">
+                ET 09:30–16:00
+              </span>
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
               读接口统一走 <code className="font-num">CNBC</code> 批量实时报价（
@@ -318,25 +320,31 @@ export function AdminPage() {
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--text-primary)]">盘前 / 盘后 / 夜盘</span>
-              <span className="font-num text-[10px] text-[var(--accent-warn)]">2 分钟 TTL 落盘</span>
+              <span className="font-num text-[10px] text-[var(--accent-warn)]">
+                2 分钟 TTL 落盘
+              </span>
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
               <code className="font-num">CNBC</code>（含 Blue Ocean ATS 夜盘）为主、
               <code className="font-num">Yahoo</code> 为兜底，超过 2 分钟自动刷新并写回{" "}
-              <code className="font-num">ext_quote</code>；当前时段无成交自动清除旧残留，回退显示黄底{" "}
-              <code className="font-num">Cxx.xx</code> 昨收价。
+              <code className="font-num">ext_quote</code>
+              ；当前时段无成交自动清除旧残留，回退显示黄底 <code className="font-num">Cxx.xx</code>{" "}
+              昨收价。
             </p>
           </div>
 
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--text-primary)]">周末 / 休市与统一裁决</span>
+              <span className="font-semibold text-[var(--text-primary)]">
+                周末 / 休市与统一裁决
+              </span>
               <span className="font-num text-[10px] text-[var(--text-muted)]">零上游请求</span>
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
               全站行情接口（选股、自选、赛道、个股详情）统一经{" "}
               <code className="font-num">hydrate_quotes()</code> 输出权威{" "}
-              <code className="font-num">QuoteDTO</code>；休市直出昨收快照，前端不再用浏览器时钟猜时段。
+              <code className="font-num">QuoteDTO</code>
+              ；休市直出昨收快照，前端不再用浏览器时钟猜时段。
             </p>
           </div>
         </div>
@@ -380,7 +388,8 @@ export function AdminPage() {
                   推文速览（Muse Webhook） & 实时快讯
                 </td>
                 <td className="py-2 text-[var(--text-secondary)]">
-                  大V推文 Webhook 实时推送幂等入库；快讯每 3m 增量 <code className="font-num">upsert</code>
+                  大V推文 Webhook 实时推送幂等入库；快讯每 3m 增量{" "}
+                  <code className="font-num">upsert</code>
                 </td>
                 <td className="py-2 text-right font-num text-[var(--text-secondary)]">
                   推送零延迟 / 快讯 3m

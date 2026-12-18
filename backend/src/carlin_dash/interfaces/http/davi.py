@@ -209,7 +209,7 @@ def _to_card_record(doc: dict[str, Any], now: datetime | None = None) -> DaviCar
 )
 async def list_davi_cards(
     request: Request,
-    limit: Annotated[int, Query(ge=1, le=200)] = 30,
+    limit: Annotated[int, Query(ge=1, le=300)] = 30,
     before_id: str | None = Query(default=None),
     direction: DaviDirection | None = Query(default=None),
     ticker: str | None = Query(default=None),

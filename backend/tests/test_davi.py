@@ -339,7 +339,7 @@ def test_public_tweets_endpoint_is_open_and_whitelisted(monkeypatch: Any) -> Non
     assert [it["id"] for it in page2["items"]] == ["2133193165092028510"]
 
     # Limit is capped for anonymous callers.
-    assert client.get("/api/v1/public/tweets?limit=51").status_code == 422
+    assert client.get("/api/v1/public/tweets?limit=301").status_code == 422
 
 
 def test_public_tweets_shell_has_own_meta() -> None:

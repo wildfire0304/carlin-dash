@@ -42,6 +42,8 @@ interface PublicTweetsResponse {
   count: number;
 }
 
+const PAGE_SIZE = 60;
+
 const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
   { value: "", label: "全部" },
   { value: "偏多", label: "偏多" },
@@ -62,7 +64,7 @@ async function fetchPublicTweets(
   direction: DirectionFilter,
   ticker: string,
 ): Promise<PublicTweetsResponse> {
-  const params = new URLSearchParams({ limit: "50" });
+  const params = new URLSearchParams({ limit: "300" });
   if (direction) params.set("direction", direction);
   if (ticker) params.set("ticker", ticker);
   const res = await fetch(`/api/v1/public/tweets?${params.toString()}`, {
@@ -138,6 +140,12 @@ export function PublicTweetsPage() {
   };
 
   const hasActiveFilter = Boolean(direction || ticker || search.trim());
+  // Reset progressive rendering whenever the filter changes, without an effect.
+  const filterKey = `${direction}|${ticker}|${search}`;
+  const [visibleState, setVisibleState] = useState({ key: filterKey, count: PAGE_SIZE });
+  const visibleCount = visibleState.key === filterKey ? visibleState.count : PAGE_SIZE;
+  const showMore = () => setVisibleState({ key: filterKey, count: visibleCount + PAGE_SIZE });
+  const visibleCards = filtered.slice(0, visibleCount);
 
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -246,215 +254,232 @@ export function PublicTweetsPage() {
               : "没有匹配的推文"}
           </div>
         ) : (
-          <ul className="space-y-3">
-            {filtered.map((card) => {
-              const showOrig = expanded.has(card.id);
-              const initial = (card.author || card.handle || "X").slice(0, 1).toUpperCase();
-              return (
-                <li
-                  key={card.id}
-                  className="terminal-card relative overflow-hidden space-y-2.5 p-4"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                    style={{
-                      background: directionEdge(card.direction),
-                      opacity: card.direction === "中性" ? 0.8 : 0.85,
-                    }}
-                  />
+          <>
+            <ul className="space-y-3">
+              {visibleCards.map((card) => {
+                const showOrig = expanded.has(card.id);
+                const initial = (card.author || card.handle || "X").slice(0, 1).toUpperCase();
+                return (
+                  <li
+                    key={card.id}
+                    className="terminal-card relative overflow-hidden space-y-2.5 p-4"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                      style={{
+                        background: directionEdge(card.direction),
+                        opacity: card.direction === "中性" ? 0.8 : 0.85,
+                      }}
+                    />
 
-                  {/* Author + direction */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[12px] font-semibold text-[var(--text-secondary)]">
-                        {initial}
-                      </span>
-                      <div className="min-w-0 leading-tight">
-                        <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
-                          {card.author || card.handle}
-                        </div>
-                        <div className="truncate font-num text-[11px] text-[var(--text-muted)]">
-                          {card.handle ? `@${card.handle} · ` : ""}
-                          {card.time_text}
+                    {/* Author + direction */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[12px] font-semibold text-[var(--text-secondary)]">
+                          {initial}
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <div className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                            {card.author || card.handle}
+                          </div>
+                          <div className="truncate font-num text-[11px] text-[var(--text-muted)]">
+                            {card.handle ? `@${card.handle} · ` : ""}
+                            {card.time_text}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <span
-                      className={`shrink-0 text-[12px] font-semibold ${directionTextClass(card.direction)}`}
-                    >
-                      {card.direction}
-                    </span>
-                  </div>
-
-                  {/* Tickers */}
-                  {card.tickers.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {card.tickers.map((t) => {
-                        const upper = t.toUpperCase();
-                        const isTicker = /^[A-Z][A-Z0-9.\-]{0,6}$/.test(upper);
-                        if (isTicker) {
-                          return (
-                            <button
-                              key={t}
-                              type="button"
-                              onClick={() => setTicker(upper === ticker ? "" : upper)}
-                              className={`font-num text-[12px] font-semibold hover:underline ${
-                                upper === ticker
-                                  ? "text-[var(--accent-warn)]"
-                                  : "text-[var(--accent-brand)]"
-                              }`}
-                            >
-                              ${upper}
-                            </button>
-                          );
-                        }
-                        return (
-                          <span
-                            key={t}
-                            className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                          >
-                            {t}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Theme + summary */}
-                  <div className="space-y-1.5">
-                    {card.theme && (
-                      <h2 className="text-[14px] font-semibold leading-snug text-[var(--text-primary)]">
-                        {card.theme}
-                      </h2>
-                    )}
-                    {card.summary && (
-                      <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                        {card.summary}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* AI comment */}
-                  {card.ai_comment && (
-                    <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[12px] leading-relaxed text-[var(--text-primary)]">
-                      <span className="mr-1 font-semibold text-[var(--accent-brand)]">AI 点评</span>
-                      {card.ai_comment}
-                    </div>
-                  )}
-
-                  {/* Target / risk */}
-                  {(card.target || card.risk) && (
-                    <div className="space-y-1 text-[12px] leading-relaxed">
-                      {card.target && (
-                        <div className="text-[var(--text-secondary)]">
-                          <span className="mr-1 font-medium text-[var(--text-muted)]">
-                            观察点：
-                          </span>
-                          {card.target}
-                        </div>
-                      )}
-                      {card.risk && (
-                        <div className="text-[var(--text-secondary)]">
-                          <span className="mr-1 font-medium text-[var(--accent-warn)]">风险：</span>
-                          {card.risk}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Image */}
-                  {card.image_url && (
-                    <a
-                      href={card.source_url || card.image_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-                    >
-                      <img
-                        src={card.image_url}
-                        alt={card.theme || "tweet image"}
-                        className="max-h-[420px] w-full object-contain"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.parentElement?.style.setProperty("display", "none");
-                        }}
-                      />
-                    </a>
-                  )}
-
-                  {/* Footer */}
-                  <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)]/60 pt-2">
-                    {card.original_text ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleExpanded(card.id)}
-                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      <span
+                        className={`shrink-0 text-[12px] font-semibold ${directionTextClass(card.direction)}`}
                       >
-                        {showOrig ? (
-                          <>
-                            收起原文 <ChevronUp className="h-3.5 w-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            {card.kind === "quote" ? "原文与引用" : "查看原文"}
-                            <ChevronDown className="h-3.5 w-3.5" />
-                          </>
-                        )}
-                      </button>
-                    ) : (
-                      <span />
+                        {card.direction}
+                      </span>
+                    </div>
+
+                    {/* Tickers */}
+                    {card.tickers.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {card.tickers.map((t) => {
+                          const upper = t.toUpperCase();
+                          const isTicker = /^[A-Z][A-Z0-9.\-]{0,6}$/.test(upper);
+                          if (isTicker) {
+                            return (
+                              <button
+                                key={t}
+                                type="button"
+                                onClick={() => setTicker(upper === ticker ? "" : upper)}
+                                className={`font-num text-[12px] font-semibold hover:underline ${
+                                  upper === ticker
+                                    ? "text-[var(--accent-warn)]"
+                                    : "text-[var(--accent-brand)]"
+                                }`}
+                              >
+                                ${upper}
+                              </button>
+                            );
+                          }
+                          return (
+                            <span
+                              key={t}
+                              className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                            >
+                              {t}
+                            </span>
+                          );
+                        })}
+                      </div>
                     )}
-                    {card.source_url && (
+
+                    {/* Theme + summary */}
+                    <div className="space-y-1.5">
+                      {card.theme && (
+                        <h2 className="text-[14px] font-semibold leading-snug text-[var(--text-primary)]">
+                          {card.theme}
+                        </h2>
+                      )}
+                      {card.summary && (
+                        <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                          {card.summary}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* AI comment */}
+                    {card.ai_comment && (
+                      <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[12px] leading-relaxed text-[var(--text-primary)]">
+                        <span className="mr-1 font-semibold text-[var(--accent-brand)]">
+                          AI 点评
+                        </span>
+                        {card.ai_comment}
+                      </div>
+                    )}
+
+                    {/* Target / risk */}
+                    {(card.target || card.risk) && (
+                      <div className="space-y-1 text-[12px] leading-relaxed">
+                        {card.target && (
+                          <div className="text-[var(--text-secondary)]">
+                            <span className="mr-1 font-medium text-[var(--text-muted)]">
+                              观察点：
+                            </span>
+                            {card.target}
+                          </div>
+                        )}
+                        {card.risk && (
+                          <div className="text-[var(--text-secondary)]">
+                            <span className="mr-1 font-medium text-[var(--accent-warn)]">
+                              风险：
+                            </span>
+                            {card.risk}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Image */}
+                    {card.image_url && (
                       <a
-                        href={card.source_url}
+                        href={card.source_url || card.image_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
+                        className="block overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
                       >
-                        原推
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <img
+                          src={card.image_url}
+                          alt={card.theme || "tweet image"}
+                          className="max-h-[420px] w-full object-contain"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.parentElement?.style.setProperty("display", "none");
+                          }}
+                        />
                       </a>
                     )}
-                  </div>
 
-                  {showOrig && (
-                    <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3 text-[12px]">
-                      <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
-                        {decodeHtmlEntities(card.original_text)}
-                      </p>
-                      {card.kind === "quote" && card.quoted_text && (
-                        <div className="space-y-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                            <span className="truncate">
-                              引用{" "}
-                              <strong className="text-[var(--text-primary)]">
-                                {card.quoted_author || card.quoted_handle}
-                              </strong>{" "}
-                              {card.quoted_handle && `@${card.quoted_handle}`}
-                            </span>
-                            {card.quoted_url && (
-                              <a
-                                href={card.quoted_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex shrink-0 items-center gap-0.5 hover:text-[var(--accent-brand)]"
-                              >
-                                原文 <ExternalLink className="h-3 w-3" />
-                              </a>
-                            )}
-                          </div>
-                          <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
-                            {decodeHtmlEntities(card.quoted_text)}
-                          </p>
-                        </div>
+                    {/* Footer */}
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)]/60 pt-2">
+                      {card.original_text ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleExpanded(card.id)}
+                          className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        >
+                          {showOrig ? (
+                            <>
+                              收起原文 <ChevronUp className="h-3.5 w-3.5" />
+                            </>
+                          ) : (
+                            <>
+                              {card.kind === "quote" ? "原文与引用" : "查看原文"}
+                              <ChevronDown className="h-3.5 w-3.5" />
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      {card.source_url && (
+                        <a
+                          href={card.source_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-brand)]"
+                        >
+                          原推
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
                       )}
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+
+                    {showOrig && (
+                      <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3 text-[12px]">
+                        <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
+                          {decodeHtmlEntities(card.original_text)}
+                        </p>
+                        {card.kind === "quote" && card.quoted_text && (
+                          <div className="space-y-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                              <span className="truncate">
+                                引用{" "}
+                                <strong className="text-[var(--text-primary)]">
+                                  {card.quoted_author || card.quoted_handle}
+                                </strong>{" "}
+                                {card.quoted_handle && `@${card.quoted_handle}`}
+                              </span>
+                              {card.quoted_url && (
+                                <a
+                                  href={card.quoted_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex shrink-0 items-center gap-0.5 hover:text-[var(--accent-brand)]"
+                                >
+                                  原文 <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                            <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
+                              {decodeHtmlEntities(card.quoted_text)}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {filtered.length > visibleCount && (
+              <div className="mt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={showMore}
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  加载更早的推文（剩余 {filtered.length - visibleCount} 条）
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         <footer className="mt-8 text-center text-[11px] leading-relaxed text-[var(--text-muted)]">

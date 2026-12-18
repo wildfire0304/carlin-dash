@@ -57,7 +57,7 @@ _PUBLIC_CARD_FIELDS = {
 async def get_public_tweets(
     request: Request,
     response: Response,
-    limit: Annotated[int, Query(ge=1, le=50)] = 30,
+    limit: Annotated[int, Query(ge=1, le=300)] = 30,
     before_id: Annotated[str | None, Query()] = None,
     direction: Annotated[DaviDirection | None, Query()] = None,
     ticker: Annotated[str | None, Query()] = None,

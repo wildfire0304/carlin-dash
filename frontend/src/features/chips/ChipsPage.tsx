@@ -351,8 +351,8 @@ export function ChipsPage() {
       {/* Tab 1: Insider Trading */}
       {tab === "insider" && (
         <div className="space-y-3">
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1">
+          <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
                   { key: "all", label: "全部", count: insiderCounts.all },
@@ -375,16 +375,16 @@ export function ChipsPage() {
                       setFilter(f.key);
                       setVisibleCount(20);
                     }}
-                    className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 rounded-[var(--radius-pill)] border-[1.5px] text-[11px] whitespace-nowrap transition-all flex items-center gap-1.5 ${
                       active
-                        ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                        ? "border-[var(--border-frame)] bg-[var(--inverse-bg)] text-[var(--inverse-ink)] shadow-[var(--shadow-pill-active)] font-bold"
+                        : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] font-semibold hover:border-[var(--border-frame)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <span>{f.label}</span>
                     {"count" in f && (
                       <span
-                        className={`font-num text-[10px] ${active ? "text-white/80" : "text-[var(--text-muted)]"}`}
+                        className={`font-num text-[10px] ${active ? "opacity-80" : "text-[var(--text-muted)]"}`}
                       >
                         {f.count}
                       </span>
@@ -394,7 +394,7 @@ export function ChipsPage() {
               })}
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 h-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)] w-full sm:w-52">
+            <div className="flex items-center gap-2 px-2.5 h-8 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)] w-full sm:w-52">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
               <input
                 type="text"
@@ -406,7 +406,7 @@ export function ChipsPage() {
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+          <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 lg:p-4">
             {insiderLoading ? (
               <div className="space-y-2 animate-pulse">
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -705,8 +705,8 @@ export function ChipsPage() {
             </div>
           )}
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1">
+          <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
                   { key: "short_pct", label: "做空比例最高" },
@@ -753,7 +753,7 @@ export function ChipsPage() {
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+          <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 lg:p-4">
             {shortsLoading ? (
               <div className="py-10 text-center text-xs text-[var(--text-muted)]">加载中...</div>
             ) : (shortsData?.items.length ?? 0) === 0 ? (
@@ -879,8 +879,8 @@ export function ChipsPage() {
       {/* Tab 3: Institutional Ownership (13F) */}
       {tab === "ownership" && (
         <div className="space-y-3">
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1">
+          <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
                   { key: "inst_pct", label: "机构总占比最高", needCompare: false },
@@ -939,7 +939,7 @@ export function ChipsPage() {
             </div>
           )}
 
-          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+          <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 lg:p-4">
             {ownerLoading ? (
               <div className="py-10 text-center text-xs text-[var(--text-muted)]">加载中...</div>
             ) : (ownerData?.items.length ?? 0) === 0 ? (

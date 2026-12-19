@@ -671,7 +671,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="h-9 w-9 lg:h-8 lg:w-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer"
+              className="h-9 w-9 lg:h-8 lg:w-8 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-frame)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer"
               aria-label="切换明暗主题"
               title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
             >
@@ -684,7 +684,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Simple Account Auth Pill */}
             {authMe?.authenticated && authMe.user && (
-              <div className="hidden lg:flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs">
+              <div className="hidden lg:flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-control)] text-xs">
                 <User
                   className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0"
                   strokeWidth={1.75}
@@ -693,7 +693,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {authMe.user.username}
                 </span>
                 {isAdmin && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-brand)]/12 text-[var(--accent-brand)] text-[10px] font-medium leading-none">
+                  <span className="px-1.5 py-0.5 rounded-[var(--radius-pill)] border border-[var(--accent-brand-border)] bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] text-[10px] font-bold leading-none">
                     超管
                   </span>
                 )}

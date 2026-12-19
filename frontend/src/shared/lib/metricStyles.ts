@@ -7,10 +7,10 @@ export type MetricTone = "healthy" | "warning" | "unhealthy" | "neutral";
  * number in an adjacent column rendered green.
  */
 const PILL_CLASS: Record<MetricTone, string> = {
-  healthy: "bg-[var(--up-bg)] text-[var(--up)]",
-  warning: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  unhealthy: "bg-[var(--down-bg)] text-[var(--down)]",
-  neutral: "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
+  healthy: "bg-[var(--up-bg)] text-[var(--up)] border border-[var(--up)]/40",
+  warning: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/40",
+  unhealthy: "bg-[var(--down-bg)] text-[var(--down)] border border-[var(--down)]/40",
+  neutral: "bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]",
 };
 
 const TEXT_CLASS: Record<MetricTone, string> = {

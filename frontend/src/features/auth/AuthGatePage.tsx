@@ -1,7 +1,7 @@
 import { useLoginMutation, useRegisterMutation } from "@/features/auth/api";
 import { BrandLogo } from "@/shared/components/BrandLogo";
 import { KeyRound, Loader2, Lock, User } from "lucide-react";
-import { type CSSProperties, type FormEvent, type MouseEvent, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 interface AuthGatePageProps {
   needsBootstrap?: boolean;
@@ -42,27 +42,27 @@ function HeroCandles() {
           x2="1920"
           y1={y}
           y2={y}
-          stroke="rgba(148,163,184,0.09)"
+          stroke="rgba(24,24,27,0.08)"
           strokeDasharray="3 7"
           strokeWidth="1"
         />
       ))}
       {HERO_CANDLES.map((c) => {
         const up = c.close >= c.open;
-        const color = up ? "#34d399" : "#fb7185";
+        const color = up ? "#059669" : "#e11d48";
         const bodyTop = HERO_Y(Math.max(c.open, c.close));
         const bodyH = Math.max(2, Math.abs(HERO_Y(c.open) - HERO_Y(c.close)));
         return (
-          <g key={c.i} opacity={0.5}>
+          <g key={c.i} opacity={0.28}>
             <line
               x1={c.i * 20 + 10}
               x2={c.i * 20 + 10}
               y1={HERO_Y(c.high)}
               y2={HERO_Y(c.low)}
               stroke={color}
-              strokeWidth="1.1"
+              strokeWidth="1.2"
             />
-            <rect x={c.i * 20 + 5.5} y={bodyTop} width="9" height={bodyH} rx="1" fill={color} />
+            <rect x={c.i * 20 + 5.5} y={bodyTop} width="9" height={bodyH} fill={color} />
           </g>
         );
       })}
@@ -71,12 +71,12 @@ function HeroCandles() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] overflow-hidden"
       style={{
         maskImage:
-          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 42%, rgba(0,0,0,0.9) 100%)",
+          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0.9) 100%)",
         WebkitMaskImage:
-          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 42%, rgba(0,0,0,0.9) 100%)",
+          "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0.9) 100%)",
       }}
     >
       <div className="login-candle-track flex h-full w-[200%]">
@@ -88,10 +88,10 @@ function HeroCandles() {
 }
 
 const inputCls =
-  "h-9 w-full rounded-md border border-white/10 bg-black/35 pl-8 pr-3 text-[13px] text-slate-100 placeholder:text-slate-600 outline-none transition-all duration-200 focus:border-sky-400/60 focus:bg-black/45 focus:ring-2 focus:ring-sky-400/10";
+  "h-9 w-full rounded-[var(--radius-control)] border-[1.5px] border-[#18181b] bg-[#ffffff] pl-8 pr-3 text-[13px] text-[#18181b] placeholder:text-[#71717a] outline-none transition-all focus:border-[#0284c7] focus:shadow-[2px_2px_0_#0284c7]";
 
 const labelCls =
-  "mb-1.5 block font-num text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500";
+  "mb-1.5 block font-num text-[10px] font-bold uppercase tracking-[0.16em] text-[#52525b]";
 
 const FEATURES: Array<{ index: string; title: string; desc: string }> = [
   {
@@ -199,168 +199,111 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
     }
   };
 
-  const handleCardMove = (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
-  };
-
-  const cardStyle = {
-    boxShadow:
-      "0 40px 90px -36px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.03), inset 0 1px 0 rgba(255,255,255,0.09)",
-    "--spotlight": "rgba(125,211,252,0.6)",
-  } as CSSProperties;
-
   return (
-    <div
-      className="relative flex min-h-dvh flex-col overflow-hidden bg-[#05070c] text-slate-100"
-      style={{
-        backgroundImage:
-          "radial-gradient(56% 52% at 8% 0%, rgba(37,99,235,0.24), transparent 72%), radial-gradient(42% 40% at 94% 88%, rgba(16,185,129,0.10), transparent 72%)",
-      }}
-    >
-      {/* Coordinate grid */}
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#f4f1ea] text-[#18181b]">
+      {/* Subtle coordinate paper grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)",
+            "linear-gradient(to right, rgba(24,24,27,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(24,24,27,0.05) 1px, transparent 1px)",
           backgroundSize: "48px 48px",
-          maskImage: "radial-gradient(92% 82% at 36% 38%, #000 28%, transparent 100%)",
-          WebkitMaskImage: "radial-gradient(92% 82% at 36% 38%, #000 28%, transparent 100%)",
         }}
       />
 
       {/* Drifting K-line backdrop */}
       <HeroCandles />
 
-      {/* Left scrim keeps the brand copy crisp over the candle band */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] hidden lg:block"
-        style={{
-          background:
-            "linear-gradient(90deg, rgba(5,7,12,0.94) 0%, rgba(5,7,12,0.86) 36%, rgba(5,7,12,0.4) 54%, rgba(5,7,12,0) 70%)",
-        }}
-      />
-
-      {/* Oversized ghost glyph behind the brand stage */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-20 -left-16 z-[2] hidden opacity-[0.08] lg:block"
-      >
-        <img
-          src="/brand/carlin-glyph.svg"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          width={480}
-          height={480}
-          className="h-[480px] w-[480px] select-none"
-        />
-      </div>
-
       {/* Top bar */}
-      <header className="relative z-10 flex h-[calc(4rem_+_env(safe-area-inset-top))] shrink-0 items-center justify-between border-b border-white/[0.06] px-6 pt-[env(safe-area-inset-top)] lg:px-10">
+      <header className="relative z-10 flex h-[calc(4rem_+_env(safe-area-inset-top))] shrink-0 items-center justify-between border-b-2 border-[#18181b] bg-[#faf8f3] px-6 pt-[env(safe-area-inset-top)] lg:px-10">
         <div className="flex items-center gap-2.5">
           <BrandLogo size={26} />
-          <span className="text-sm font-semibold tracking-tight text-white">Carlin Dash</span>
-          <span className="ml-1 hidden font-num text-[10px] tracking-[0.2em] text-slate-500 sm:inline">
+          <span className="text-sm font-bold tracking-tight text-[#18181b]">Carlin Dash</span>
+          <span className="ml-1 hidden font-num text-[10px] font-bold tracking-[0.2em] text-[#52525b] sm:inline">
             EQUITY TERMINAL
           </span>
         </div>
-        <div className="flex items-center gap-4 font-num text-[10px] tracking-[0.16em] text-slate-500">
+        <div className="flex items-center gap-4 font-num text-[10px] font-bold tracking-[0.16em] text-[#52525b]">
           <span className="hidden items-center gap-1.5 md:inline-flex">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="session-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 text-emerald-400" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="relative flex h-2 w-2">
+              <span className="session-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-600 text-emerald-600" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
             </span>
             US EQUITIES
           </span>
-          <span className="hidden sm:inline">INVITE ONLY</span>
+          <span className="hidden rounded-[2px] border-[1.5px] border-[#18181b] bg-[#ffffff] px-2 py-0.5 text-[#18181b] sm:inline">
+            INVITE ONLY
+          </span>
         </div>
       </header>
 
       {/* Main */}
-      <main className="relative z-10 mx-auto grid w-full max-w-[1280px] flex-1 items-center gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16 lg:px-10 lg:py-12">
-        {/* Left: oversized brand stage */}
+      <main className="relative z-10 mx-auto grid w-full max-w-[1280px] flex-1 items-center gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_388px] lg:gap-16 lg:px-10 lg:py-12">
+        {/* Left: editorial terminal brand stage */}
         <section className="hidden flex-col lg:flex">
-          <div className="font-num text-[11px] tracking-[0.3em] text-sky-400/80">
+          <div className="inline-flex w-fit items-center gap-2 rounded-[2px] border-[1.5px] border-[#18181b] bg-[#18181b] px-2.5 py-1 font-num text-[10px] font-bold tracking-[0.22em] text-[#faf8f3]">
             US EQUITIES · INTRADAY INTELLIGENCE
           </div>
 
-          <img
-            src="/brand/carlin-wordmark.png"
-            alt="Carlin Dash — Equity Terminal"
-            width={1629}
-            height={336}
-            draggable={false}
-            className="mt-8 h-auto w-full max-w-[520px] select-none drop-shadow-[0_14px_44px_rgba(37,99,235,0.28)]"
-          />
+          <div className="mt-7 font-sans text-6xl font-black italic tracking-tighter text-[#18181b] leading-[0.95]">
+            CARLIN <span className="text-[#0284c7]">DASH</span>
+          </div>
+          <div className="mt-2 font-num text-sm font-bold tracking-[0.3em] text-[#52525b]">
+            EQUITY TERMINAL
+          </div>
 
-          <p className="mt-7 max-w-[480px] text-[14px] leading-relaxed text-slate-400">
+          <p className="mt-6 max-w-[480px] text-[14px] leading-relaxed text-[#52525b]">
             A single-screen research terminal for US equities — price action, supply chain,
             sentiment and signal, built for people who actually watch the tape.
           </p>
 
-          <div className="mt-9 max-w-[560px] border-t border-white/[0.07]">
+          <div className="mt-8 max-w-[560px] border-t-2 border-[#18181b]">
             {FEATURES.map((f) => (
               <div
                 key={f.index}
-                className="grid grid-cols-[44px_140px_minmax(0,1fr)] items-baseline gap-4 border-b border-white/[0.07] py-4"
+                className="grid grid-cols-[44px_140px_minmax(0,1fr)] items-baseline gap-4 border-b border-[#d6d3cd] py-4"
               >
-                <span className="font-num text-[11px] text-sky-400/70">{f.index}</span>
-                <span className="font-num text-[11px] tracking-[0.14em] text-slate-100">
+                <span className="font-num text-[11px] font-bold text-[#0284c7]">{f.index}</span>
+                <span className="font-num text-[11px] font-bold tracking-[0.14em] text-[#18181b]">
                   {f.title}
                 </span>
-                <span className="text-xs leading-relaxed text-slate-500">{f.desc}</span>
+                <span className="text-xs leading-relaxed text-[#52525b]">{f.desc}</span>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Right: login card */}
-        <section className="mx-auto w-full max-w-[380px] lg:mx-0">
+        {/* Right: crisp light Neo-Brutalism login card */}
+        <section className="mx-auto w-full max-w-[388px] lg:mx-0">
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <BrandLogo size={40} />
             <div>
-              <div className="text-[20px] font-semibold leading-none tracking-tight text-white">
+              <div className="text-[20px] font-bold leading-none tracking-tight text-[#18181b]">
                 Carlin Dash
               </div>
-              <div className="mt-1 font-num text-[10px] tracking-[0.2em] text-slate-500">
+              <div className="mt-1 font-num text-[10px] font-bold tracking-[0.2em] text-[#52525b]">
                 EQUITY TERMINAL
               </div>
             </div>
           </div>
 
-          <div
-            onMouseMove={handleCardMove}
-            className="spotlight-card relative overflow-hidden rounded-[10px] border border-white/10 bg-[#0a0e16]/85 p-5 backdrop-blur-2xl"
-            style={cardStyle}
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
-            />
-
-            <div className="mb-5 flex items-center justify-between font-num text-[10px] tracking-[0.18em] text-slate-500">
+          <div className="rounded-[4px] border-2 border-[#18181b] bg-[#ffffff] p-5 shadow-[6px_6px_0_#18181b]">
+            <div className="mb-5 flex items-center justify-between font-num text-[10px] font-bold tracking-[0.18em] text-[#52525b]">
               <span>MEMBER ACCESS</span>
-              <span className="text-sky-400/80">INVITE ONLY</span>
+              <span className="rounded-[2px] border border-[#0284c7]/40 bg-[#0284c7]/10 px-1.5 py-0.5 text-[#0284c7]">
+                INVITE ONLY
+              </span>
             </div>
 
-            <div className="relative mb-5 grid grid-cols-2 rounded-md border border-white/10 bg-black/35 p-0.5">
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-[4px] border border-white/10 bg-white/[0.07] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  mode === "register" ? "translate-x-full" : "translate-x-0"
-                }`}
-              />
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-[4px] border-[1.5px] border-[#18181b] bg-[#eae5da] p-1">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
-                className={`relative z-10 h-8 rounded-[4px] font-num text-[11px] font-medium tracking-[0.12em] transition-colors cursor-pointer ${
-                  mode === "login" ? "text-white" : "text-slate-500 hover:text-slate-300"
+                className={`h-8 rounded-[2px] font-num text-[11px] font-bold tracking-[0.12em] transition-all cursor-pointer ${
+                  mode === "login"
+                    ? "bg-[#18181b] text-[#faf8f3] shadow-[2px_2px_0_rgba(24,24,27,0.3)]"
+                    : "text-[#52525b] hover:text-[#18181b]"
                 }`}
               >
                 SIGN IN
@@ -368,8 +311,10 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               <button
                 type="button"
                 onClick={() => switchMode("register")}
-                className={`relative z-10 h-8 rounded-[4px] font-num text-[11px] font-medium tracking-[0.12em] transition-colors cursor-pointer ${
-                  mode === "register" ? "text-white" : "text-slate-500 hover:text-slate-300"
+                className={`h-8 rounded-[2px] font-num text-[11px] font-bold tracking-[0.12em] transition-all cursor-pointer ${
+                  mode === "register"
+                    ? "bg-[#18181b] text-[#faf8f3] shadow-[2px_2px_0_rgba(24,24,27,0.3)]"
+                    : "text-[#52525b] hover:text-[#18181b]"
                 }`}
               >
                 INVITE CODE
@@ -383,7 +328,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                     Username or Email
                   </label>
                   <div className="relative">
-                    <User className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                    <User className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52525b]" />
                     <input
                       id={`${uid}-account`}
                       type="text"
@@ -401,7 +346,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                     Username
                   </label>
                   <div className="relative">
-                    <User className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                    <User className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52525b]" />
                     <input
                       id={`${uid}-username`}
                       type="text"
@@ -420,7 +365,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                  <Lock className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52525b]" />
                   <input
                     id={`${uid}-password`}
                     type="password"
@@ -440,7 +385,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                       Confirm Password
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                      <Lock className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52525b]" />
                       <input
                         id={`${uid}-confirm`}
                         type="password"
@@ -456,12 +401,12 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
                   <div>
                     <label htmlFor={`${uid}-invite`} className={labelCls}>
                       Invite Code{" "}
-                      <span className="normal-case tracking-normal text-slate-600">
+                      <span className="normal-case tracking-normal text-[#71717a]">
                         {needsBootstrap ? "(optional for first admin)" : "(required)"}
                       </span>
                     </label>
                     <div className="relative">
-                      <KeyRound className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                      <KeyRound className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52525b]" />
                       <input
                         id={`${uid}-invite`}
                         type="text"
@@ -476,7 +421,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               )}
 
               {errorMessage && (
-                <div className="rounded-md border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                <div className="rounded-[4px] border-[1.5px] border-rose-600 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                   {errorMessage}
                 </div>
               )}
@@ -484,14 +429,14 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#2563eb] font-num text-[11px] font-semibold tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_28px_-12px_rgba(37,99,235,0.85)] transition-colors duration-200 hover:bg-[#1d4ed8] disabled:opacity-60"
+                className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border-[1.5px] border-[#18181b] bg-[#0284c7] font-num text-[11px] font-bold tracking-[0.14em] text-white shadow-[3px_3px_0_#18181b] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_#18181b] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-60"
               >
                 {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>{mode === "login" ? "ENTER TERMINAL" : "CREATE ACCOUNT"}</span>
               </button>
             </form>
 
-            <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3.5 font-num text-[9px] tracking-[0.12em] text-slate-600">
+            <div className="mt-5 flex items-center justify-between border-t border-[#d6d3cd] pt-3.5 font-num text-[9px] font-bold tracking-[0.12em] text-[#71717a]">
               <span>RESEARCH USE ONLY</span>
               <span>NOT INVESTMENT ADVICE</span>
             </div>
@@ -500,15 +445,15 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
       </main>
 
       {/* Bottom feature tape */}
-      <footer className="relative z-10 h-[calc(2.25rem_+_env(safe-area-inset-bottom))] shrink-0 overflow-hidden border-t border-white/[0.06] bg-black/30 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="login-tape-track flex h-full w-max items-center gap-8 pl-6 font-num text-[10px] tracking-[0.18em] text-slate-600">
+      <footer className="relative z-10 h-[calc(2.25rem_+_env(safe-area-inset-bottom))] shrink-0 overflow-hidden border-t-2 border-[#18181b] bg-[#eae5da] pb-[env(safe-area-inset-bottom)]">
+        <div className="login-tape-track flex h-full w-max items-center gap-8 pl-6 font-num text-[10px] font-bold tracking-[0.18em] text-[#52525b]">
           {[...TAPE_ITEMS, ...TAPE_ITEMS].map((item, i) => (
             <span
               key={`${item}-${i.toString()}`}
               className="inline-flex shrink-0 items-center gap-8 whitespace-nowrap"
             >
               <span>{item}</span>
-              <span className="h-1 w-1 rounded-full bg-slate-700" />
+              <span className="h-1 w-1 bg-[#18181b]" />
             </span>
           ))}
         </div>

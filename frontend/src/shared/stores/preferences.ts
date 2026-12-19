@@ -22,14 +22,14 @@ function applyDomAttributes(theme: ThemeMode, colorScheme: ColorScheme) {
   document.documentElement.dataset.colorScheme = colorScheme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "#0b0e14" : "#f8fafc");
+    meta.setAttribute("content", theme === "dark" ? "#0b0d12" : "#f4f1ea");
   }
 }
 
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set, get) => ({
-      theme: "dark",
+      theme: "light",
       colorScheme: "cn",
       timezone: "auto",
       sidebarCollapsed: false,

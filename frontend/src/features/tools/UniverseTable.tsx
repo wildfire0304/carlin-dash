@@ -1115,12 +1115,12 @@ export function UniverseTable({
                             {item.symbol}
                           </span>
                           {item.is_core_leader && (
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[var(--accent-brand)]/15 text-[var(--accent-brand)] shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-[var(--radius-pill)] border border-[var(--accent-brand-border)] text-[10px] font-bold bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] shrink-0">
                               龙头
                             </span>
                           )}
                           <span
-                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium truncate ${signalBadgeClass(item.signal_kind)}`}
+                            className={`px-1.5 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-bold truncate ${signalBadgeClass(item.signal_kind)}`}
                           >
                             {item.signal_label}
                           </span>
@@ -1162,7 +1162,7 @@ export function UniverseTable({
                       <td className="py-2.5 px-2 text-center">
                         <span
                           title={volRatioLabel(item.vol_ratio)}
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-num font-medium tabular-nums ${volRatioTone(item.vol_ratio)}`}
+                          className={`inline-block px-2 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-num font-bold tabular-nums ${volRatioTone(item.vol_ratio)}`}
                         >
                           {item.vol_ratio !== null && item.vol_ratio !== undefined
                             ? `${item.vol_ratio.toFixed(2)}x`

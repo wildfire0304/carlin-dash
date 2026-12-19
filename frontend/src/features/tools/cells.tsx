@@ -18,9 +18,11 @@ import { createPortal } from "react-dom";
 
 export function pctBadgeClass(val: number | null | undefined): string {
   if (val === null || val === undefined) {
-    return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+    return "bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]";
   }
-  return val >= 0 ? "bg-[var(--up-bg)] text-[var(--up)]" : "bg-[var(--down-bg)] text-[var(--down)]";
+  return val >= 0
+    ? "bg-[var(--up-bg)] text-[var(--up)] border border-[var(--up)]/40"
+    : "bg-[var(--down-bg)] text-[var(--down)] border border-[var(--down)]/40";
 }
 
 export function pctTextClass(val: number | null | undefined): string {
@@ -30,12 +32,17 @@ export function pctTextClass(val: number | null | undefined): string {
 
 /** Soft tinted pill, no border — tint carries the semantics, not the outline. */
 export function signalBadgeClass(kind: string | undefined): string {
-  if (kind === "pullback_buy") return "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400";
-  if (kind === "strong_trend") return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]";
-  if (kind === "overextended") return "bg-amber-500/14 text-amber-600 dark:text-amber-400";
-  if (kind === "oversold") return "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400";
-  if (kind === "bear_trend") return "bg-rose-500/12 text-rose-600 dark:text-rose-400";
-  return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
+  if (kind === "pullback_buy")
+    return "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40";
+  if (kind === "strong_trend")
+    return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] border border-[var(--accent-brand-border)]";
+  if (kind === "overextended")
+    return "bg-amber-500/14 text-amber-600 dark:text-amber-400 border border-amber-500/40";
+  if (kind === "oversold")
+    return "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 border border-cyan-500/40";
+  if (kind === "bear_trend")
+    return "bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/40";
+  return "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]";
 }
 
 export function formatCap(val: number | null | undefined): string {
@@ -327,7 +334,7 @@ export function SignalQuad({
       {pills.map((pill) => (
         <span
           key={pill.key}
-          className={`px-1 py-0.5 rounded-full text-[10px] font-medium text-center whitespace-nowrap tabular-nums ${tonePillClass(pill.tone)}`}
+          className={`px-1 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-bold text-center whitespace-nowrap tabular-nums ${tonePillClass(pill.tone)}`}
         >
           {pill.text}
         </span>
@@ -619,7 +626,7 @@ export function MobileStockCard({
             </span>
             <span
               title={volRatioLabel(item.vol_ratio)}
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-num font-medium whitespace-nowrap ${volRatioTone(item.vol_ratio)}`}
+              className={`px-1.5 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-num font-bold whitespace-nowrap ${volRatioTone(item.vol_ratio)}`}
             >
               {item.vol_ratio !== null && item.vol_ratio !== undefined
                 ? `${item.vol_ratio.toFixed(2)}x`
@@ -642,7 +649,7 @@ export function MobileStockCard({
           )}
           <div>
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums ${pctBadgeClass(v.displayChangePct)}`}
+              className={`inline-block px-2 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-bold tabular-nums ${pctBadgeClass(v.displayChangePct)}`}
             >
               {formatSignedPct(v.displayChangePct)}
             </span>

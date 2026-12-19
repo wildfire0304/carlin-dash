@@ -84,10 +84,7 @@ export function SectorsPage() {
   const session = resolveBatchSession(sampleConstituents, clientSession);
   const isExt = session !== "regular";
 
-  const [perspective, setPerspective] = useUrlParam<ViewPerspective>("view", "ai_chain", [
-    "ai_chain",
-    "themes",
-  ]);
+  const [perspective] = useUrlParam<ViewPerspective>("view", "ai_chain", ["ai_chain", "themes"]);
   const [metric, setMetric] = useUrlParam<HeatmapMetric>("metric", "change_pct", [
     "change_pct",
     "ext_change_pct",
@@ -145,6 +142,8 @@ export function SectorsPage() {
     "market_cap",
     "gross_margin_pct",
   ]);
+  const effectiveSortField: SortField =
+    sortField === "ext_change_pct" && !isExt ? "change_pct" : sortField;
 
   const activeAiStage = useMemo(() => {
     if (!data?.ai_chain?.length || !activeAiStageKey) return null;
@@ -220,17 +219,17 @@ export function SectorsPage() {
     return [...selectedDetailGroup.constituents].sort((a, b) => {
       let av: number | null;
       let bv: number | null;
-      if (sortField === "ext_change_pct") {
+      if (effectiveSortField === "ext_change_pct") {
         av = sessionChangeSortValue(a, session);
         bv = sessionChangeSortValue(b, session);
       } else {
-        av = a[sortField] ?? null;
-        bv = b[sortField] ?? null;
+        av = a[effectiveSortField] ?? null;
+        bv = b[effectiveSortField] ?? null;
       }
-      const dir = sortField === "drawdown_52w_pct" ? "asc" : "desc";
+      const dir = effectiveSortField === "drawdown_52w_pct" ? "asc" : "desc";
       return compareNullableNumbers(av, bv, dir, () => a.symbol.localeCompare(b.symbol));
     });
-  }, [selectedDetailGroup, sortField, session]);
+  }, [selectedDetailGroup, effectiveSortField, session]);
 
   const rotationList = useMemo(() => {
     if (!data) return [];
@@ -286,7 +285,7 @@ export function SectorsPage() {
   return (
     <div className="space-y-5">
       {/* Sticky Perspective Switcher Bar (pins cleanly below h-14 top header on scroll) */}
-      <div className="sticky top-[calc(3rem_+_env(safe-area-inset-top))] lg:top-14 z-10 -mx-3 px-3 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)] lg:bg-[var(--bg-canvas)] lg: border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-[calc(3rem_+_env(safe-area-inset-top))] lg:top-14 z-10 -mx-3 px-3 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -427,8 +426,10 @@ export function SectorsPage() {
           sectors={treemapGroups}
           metric={effectiveMetric}
           weightMode={weightMode}
+          session={session}
           activeSectorKey={activeGroupKey}
           onSelectSector={handleTreemapSelect}
+          onSelectStock={(symbol) => navigate(`/stock/${symbol}`)}
           maxTilesPerGroup={8}
           sectorTilesOnlyWhenPanoramic={perspective === "themes"}
         />
@@ -475,9 +476,16 @@ export function SectorsPage() {
                 key={r.sector_key}
                 type="button"
                 onClick={() => {
-                  setPerspective("themes");
-                  setActiveAiStageKey(null);
-                  setActiveGroupKey(r.sector_key);
+                  setSearchParams(
+                    (prev) => {
+                      const p = new URLSearchParams(prev);
+                      p.set("view", "themes");
+                      p.delete("stage");
+                      p.set("group", r.sector_key);
+                      return p;
+                    },
+                    { replace: true },
+                  );
                 }}
                 className="w-full text-left p-2 rounded-[var(--radius-control)] border border-transparent hover:bg-[var(--bg-hover)] transition-colors space-y-1.5"
               >
@@ -499,9 +507,9 @@ export function SectorsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+                  <div className="flex-1 h-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all"
+                      className="h-full transition-all"
                       style={{
                         width: `${Math.max(4, r.heat_score)}%`,
                         backgroundColor: r.heat_score >= 50 ? "var(--up)" : "var(--down)",
@@ -556,8 +564,8 @@ export function SectorsPage() {
                   type="button"
                   onClick={() => setSortField(field)}
                   className={`cursor-pointer px-2 py-1 rounded-[var(--radius-pill)] whitespace-nowrap border transition-colors ${
-                    sortField === field
-                      ? "bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium"
+                    effectiveSortField === field
+                      ? "bg-[var(--inverse-bg)] border-[var(--border-frame)] text-[var(--inverse-ink)] font-bold"
                       : "border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
                   }`}
                 >
@@ -576,10 +584,10 @@ export function SectorsPage() {
                   key={grp.key}
                   type="button"
                   onClick={() => setActiveGroupKey(grp.key)}
-                  className={`px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors border ${
+                  className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-xs whitespace-nowrap transition-colors border ${
                     active
-                      ? "bg-[var(--accent-brand)]/15 border-[var(--accent-brand)]/40 text-[var(--accent-brand)] font-medium"
-                      : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                      ? "bg-[var(--inverse-bg)] border-[var(--border-frame)] text-[var(--inverse-ink)] font-bold"
+                      : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
                   }`}
                 >
                   {grp.name_cn} ({grp.stock_count})

@@ -45,8 +45,8 @@ function getSectorMetricValue(
     return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
   }
   if (metric === "change_pct") return s.avg_change_pct;
-  if (metric === "ret_1w_pct") return s.avg_ret_1w_pct ?? 0;
-  if (metric === "ret_1m_pct") return s.avg_ret_1m_pct ?? 0;
+  if (metric === "ret_1w_pct") return s.avg_ret_1w_pct ?? null;
+  if (metric === "ret_1m_pct") return s.avg_ret_1m_pct ?? null;
   return s.avg_drawdown_52w_pct;
 }
 
@@ -99,8 +99,11 @@ function getTileColors(
   _theme: ThemeMode,
 ): { bg: string; text: string } {
   if (val === null) {
-    // No extended-hours trade in the current session -> gray tile with "—".
+    // No extended-hours trade or missing metric -> gray tile with "—".
     return { bg: "var(--bg-elevated)", text: "var(--text-muted)" };
+  }
+  if (Math.abs(val) < 0.005) {
+    return { bg: "var(--bg-elevated)", text: "var(--text-secondary)" };
   }
   const scale = metric === "drawdown_52w_pct" ? 5 : metric === "ret_1m_pct" ? 2.5 : 1;
   const abs = Math.abs(val) / scale;
@@ -125,8 +128,12 @@ interface SectorTreemapProps {
   sectors: SectorDetail[];
   metric: HeatmapMetric;
   weightMode: WeightMode;
+  /** Backend-authoritative market session passed down from SectorsPage */
+  session?: UsMarketSession;
   activeSectorKey: string | null;
   onSelectSector: (sectorKey: string | null) => void;
+  /** Optional handler invoked when clicking a stock leaf inside an already-expanded group */
+  onSelectStock?: (symbol: string) => void;
   /** Max tiles per group in panoramic view; clicking a group expands 100% of its constituents */
   maxTilesPerGroup?: number;
   /** When true and no sector is selected, render each sector itself as a single large tile; click to drill into stocks */
@@ -137,13 +144,16 @@ export function SectorTreemap({
   sectors,
   metric,
   weightMode,
+  session: sessionProp,
   activeSectorKey,
   onSelectSector,
+  onSelectStock,
   maxTilesPerGroup = 10,
   sectorTilesOnlyWhenPanoramic = false,
 }: SectorTreemapProps) {
   const { colorScheme, theme } = usePreferencesStore();
-  const session = useUsMarketSession();
+  const clientSession = useUsMarketSession();
+  const session = sessionProp ?? clientSession;
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 960, height: 460 });
   const [hovered, setHovered] = useState<{
@@ -353,7 +363,13 @@ export function SectorTreemap({
                       <button
                         key={`${secNode.data.name}-${c.symbol}`}
                         type="button"
-                        onClick={() => onSelectSector(secKey)}
+                        onClick={() => {
+                          if (activeSectorKey === secKey && onSelectStock) {
+                            onSelectStock(c.symbol);
+                          } else {
+                            onSelectSector(secKey);
+                          }
+                        }}
                         onMouseEnter={(e) => {
                           const box = containerRef.current?.getBoundingClientRect();
                           if (box) {
@@ -382,7 +398,7 @@ export function SectorTreemap({
                           backgroundColor: bg,
                           color: text,
                         }}
-                        className="absolute rounded-[5px] flex flex-col items-center justify-center px-1 text-center transition-[filter] duration-150 hover:brightness-115 focus:outline-none"
+                        className="absolute rounded-[var(--radius-pill)] border border-[var(--bg-canvas)] flex flex-col items-center justify-center px-1 text-center transition-[filter] duration-150 hover:brightness-115 focus:outline-none cursor-pointer"
                       >
                         {showSymbol && (
                           <span

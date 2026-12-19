@@ -77,7 +77,7 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
   const askWidth = Math.max(0, 100 - bidWidth);
 
   return (
-    <div className="mt-2 max-w-xl space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3">
+    <div className="mt-2 max-w-xl space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -102,7 +102,7 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
           <div className="text-[10px] text-[var(--text-muted)]">权利金 / 均价</div>
           <div className="mt-0.5 font-num text-xs font-bold text-[var(--text-primary)]">
             {flow.premium}
@@ -110,7 +110,7 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
           <div className="font-num text-[10px] text-[var(--text-muted)]">均价 {flow.avgPrice}</div>
         </div>
 
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
           <div className="text-[10px] text-[var(--text-muted)]">成交量 / 未平仓</div>
           <div className="mt-0.5 font-num text-xs font-bold text-[var(--text-primary)]">
             {flow.volume} / {flow.oi}
@@ -120,7 +120,7 @@ export function OptionFlowCard({ flow }: { flow: ParsedOptionFlow }) {
           </div>
         </div>
 
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
           <div className="text-[10px] text-[var(--text-muted)]">价外 / 多腿占比</div>
           <div className="mt-0.5 font-num text-xs font-bold text-[var(--text-primary)]">
             价外 {flow.otmPct}

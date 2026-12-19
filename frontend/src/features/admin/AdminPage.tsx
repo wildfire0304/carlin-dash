@@ -105,7 +105,10 @@ export function AdminPage() {
         <SurfaceCard className="space-y-3">
           <Skeleton className="h-4 w-36" />
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={`job-sk-${i.toString()}`} className="h-14 w-full rounded-lg" />
+            <Skeleton
+              key={`job-sk-${i.toString()}`}
+              className="h-14 w-full rounded-[var(--radius-control)]"
+            />
           ))}
         </SurfaceCard>
       </div>
@@ -302,7 +305,7 @@ export function AdminPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--text-primary)]">盘中实时覆盖</span>
               <span className="font-num text-[10px] text-[var(--accent-brand)]">
@@ -317,7 +320,7 @@ export function AdminPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--text-primary)]">盘前 / 盘后 / 夜盘</span>
               <span className="font-num text-[10px] text-[var(--accent-warn)]">
@@ -333,7 +336,7 @@ export function AdminPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 space-y-1.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--text-primary)]">
                 周末 / 休市与统一裁决
@@ -490,7 +493,7 @@ export function AdminPage() {
           <span className="text-[11px] text-[var(--text-muted)]">保留最近 30 天记录</span>
         </div>
         {data.recent_runs.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-lg">
+          <div className="py-8 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-[var(--radius-control)]">
             暂无调度执行记录，可点击上方任一管线的「立即执行」测试运行。
           </div>
         ) : (

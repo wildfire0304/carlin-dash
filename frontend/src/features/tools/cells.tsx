@@ -111,7 +111,7 @@ export function WatchStar({ symbol }: { symbol: string }) {
       }}
       aria-label={active ? `移出自选 ${symbol}` : `加入自选 ${symbol}`}
       title={active ? "移出自选" : "加入自选"}
-      className={`p-1.5 rounded-md transition-colors ${
+      className={`p-1.5 rounded-[var(--radius-pill)] transition-colors ${
         active
           ? "text-amber-400 hover:bg-amber-500/10"
           : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
@@ -375,7 +375,7 @@ export function MaStrip({ item }: { item: MetricItem }) {
     { label: "MA200", point: item.ma200, dist: item.dist_ma200_pct },
   ];
   return (
-    <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] rounded-xl bg-[var(--bg-elevated)]/50 py-2.5">
+    <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] rounded-[var(--radius-card)] bg-[var(--bg-elevated)] py-2.5">
       {levels.map((lv) => (
         <div key={lv.label} className="px-2.5 space-y-0.5">
           <div className="text-[10px] text-[var(--text-muted)] tracking-wide">{lv.label}</div>
@@ -489,7 +489,7 @@ export function HeaderHint({ text, forceOpen = false }: { text: string; forceOpe
                 transform: pos.placement === "top" ? "translateY(-100%)" : undefined,
                 zIndex: 120,
               }}
-              className="pointer-events-none rounded-md border border-[var(--tooltip-border)] bg-[var(--tooltip-bg)] px-2.5 py-1.5 text-[11px] font-normal leading-relaxed text-[var(--tooltip-text)] shadow-[var(--shadow-float)]"
+              className="pointer-events-none rounded-[var(--radius-pill)] border border-[var(--tooltip-border)] bg-[var(--tooltip-bg)] px-2.5 py-1.5 text-[11px] font-normal leading-relaxed text-[var(--tooltip-text)] shadow-[var(--shadow-float)]"
             >
               {text}
               <span
@@ -604,7 +604,7 @@ export function MobileStockCard({
           onOpen();
         }
       }}
-      className="w-full cursor-pointer space-y-2.5 rounded-lg px-1 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)]/50 active:bg-[var(--bg-hover)]/70"
+      className="w-full cursor-pointer space-y-2.5 rounded-[var(--radius-control)] px-1 py-3.5 text-left transition-colors hover:bg-[var(--bg-hover)]/50 active:bg-[var(--bg-hover)]/70"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

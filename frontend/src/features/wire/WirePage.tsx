@@ -792,7 +792,7 @@ function TweetsOverviewTab({
             </button>
 
             {authorMenuOpen && (
-              <div className="animate-panel-enter absolute left-0 top-full z-30 mt-1.5 w-64 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
+              <div className="animate-panel-enter absolute left-0 top-full z-30 mt-1.5 w-64 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-card)]">
                 <div className="flex items-center justify-between px-2 py-1 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
                   <span>选择大V ({authorCounts.length})</span>
                   {selectedAuthors.length > 0 && (
@@ -1008,7 +1008,7 @@ function TweetsOverviewTab({
 
                       {/* AI Comment Callout */}
                       {card.ai_comment && (
-                        <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)]/55 px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-primary)]">
+                        <div className="rounded-[var(--radius-control)] border-l-2 border-[var(--accent-brand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--text-primary)]">
                           <span className="font-semibold text-[var(--accent-brand)] mr-1">
                             AI 点评
                           </span>
@@ -1105,7 +1105,7 @@ function TweetsOverviewTab({
 
                       {/* Expanded Original + Quoted Tweet */}
                       {showOrig && (
-                        <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5 text-[11px]">
+                        <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-[11px]">
                           <p className="whitespace-pre-line leading-relaxed text-[var(--text-secondary)]">
                             {decodeHtmlEntities(card.original_text)}
                           </p>
@@ -1171,9 +1171,9 @@ function TweetsOverviewTab({
           onKeyDown={(e) => {
             if (e.key === "Escape") setPreviewImage(null);
           }}
-          className="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center border-0 bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center border-0 bg-black/75 p-4"
         >
-          <div className="animate-panel-enter relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-2xl">
+          <div className="animate-panel-enter relative flex max-h-[92vh] max-w-[92vw] flex-col overflow-hidden rounded-[var(--radius-card)] border border-white/15 bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
             <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-3.5 py-2.5">
               <div className="truncate text-xs font-medium text-[var(--text-primary)]">
                 {previewImage.title}
@@ -1307,7 +1307,7 @@ function AlertsConfigTab() {
               value={feishuWebhook}
               onChange={(e) => setFeishuWebhook(e.target.value)}
               placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
-              className="mt-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
+              className="mt-1.5 h-8 w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
             />
           </div>
 
@@ -1325,7 +1325,7 @@ function AlertsConfigTab() {
                 value={tgToken}
                 onChange={(e) => setTgToken(e.target.value)}
                 placeholder="123456:ABC-DEF..."
-                className="mt-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
+                className="mt-1.5 h-8 w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
               />
             </div>
             <div>
@@ -1341,7 +1341,7 @@ function AlertsConfigTab() {
                 value={tgChatId}
                 onChange={(e) => setTgChatId(e.target.value)}
                 placeholder="-1001234567890"
-                className="mt-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
+                className="mt-1.5 h-8 w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs outline-none focus:border-[var(--accent-brand)]"
               />
             </div>
           </div>
@@ -1350,7 +1350,7 @@ function AlertsConfigTab() {
         <div className="border-t border-[var(--border-subtle)] pt-4">
           <h3 className="text-xs font-semibold text-[var(--text-secondary)]">非盘中事件规则开关</h3>
           <div className="mt-2.5 space-y-2.5">
-            <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
               <label className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-xs font-medium">SEC 8-K 重大公告即时推送</div>
@@ -1379,7 +1379,7 @@ function AlertsConfigTab() {
               )}
             </div>
 
-            <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+            <div className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
               <div className="flex-1">
                 <div className="text-xs font-medium">每日收盘自选汇总</div>
                 <div className="text-[11px] text-[var(--text-muted)]">
@@ -1404,7 +1404,7 @@ function AlertsConfigTab() {
               />
             </div>
 
-            <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+            <div className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
               <div className="flex-1">
                 <div className="text-xs font-medium">盘前异动早报</div>
                 <div className="text-[11px] text-[var(--text-muted)]">
@@ -1456,11 +1456,14 @@ function AlertsConfigTab() {
         {logsQuery.isLoading ? (
           <div className="space-y-2 py-2" aria-busy="true">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={`wlog-sk-${i.toString()}`} className="h-14 w-full rounded-lg" />
+              <Skeleton
+                key={`wlog-sk-${i.toString()}`}
+                className="h-14 w-full rounded-[var(--radius-control)]"
+              />
             ))}
           </div>
         ) : (logsQuery.data?.items.length ?? 0) === 0 ? (
-          <div className="rounded-lg border border-dashed border-[var(--border-subtle)] py-10 text-center text-xs text-[var(--text-muted)]">
+          <div className="rounded-[var(--radius-control)] border border-dashed border-[var(--border-subtle)] py-10 text-center text-xs text-[var(--text-muted)]">
             暂无推送记录。配置通道后可点击「发送测试推送」或「立即试推」验证连通性。
           </div>
         ) : (
@@ -1468,7 +1471,7 @@ function AlertsConfigTab() {
             {logsQuery.data?.items.map((log, idx) => (
               <div
                 key={`${log.created_at}-${log.channel}-${idx}`}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3 text-xs"
+                className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">

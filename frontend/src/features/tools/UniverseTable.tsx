@@ -361,10 +361,10 @@ function FilterDropdown({
   return (
     <div className="relative shrink-0">
       <div
-        className={`inline-flex items-center rounded-lg border text-[11px] transition-colors ${
+        className={`inline-flex items-center rounded-[var(--radius-control)] border text-[11px] transition-colors ${
           active
             ? "border-[var(--accent-brand)]/40 bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
-            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         }`}
       >
         <button
@@ -390,7 +390,7 @@ function FilterDropdown({
         )}
       </div>
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[200px] max-w-[280px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl p-1.5 space-y-0.5">
+        <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[200px] max-w-[280px] rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-1.5 space-y-0.5">
           {children}
         </div>
       )}
@@ -413,7 +413,7 @@ function DropdownOption({
     <button
       type="button"
       onClick={onClick}
-      className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-[11px] text-left transition-colors ${
+      className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-[var(--radius-control)] text-[11px] text-left transition-colors ${
         selected
           ? "bg-[var(--accent-brand)]/12 text-[var(--accent-brand)] font-medium"
           : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -647,13 +647,13 @@ export function UniverseTable({
     <div className="space-y-3">
       <div
         ref={toolbarRef}
-        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5"
+        className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5"
       >
         {/* Row 1: 范围切换 + 一键战术预设（默认低调灰，激活才高亮） + 搜索 */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {/* Scope segmented control */}
-            <div className="inline-flex w-full items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-0.5 sm:w-auto">
+            <div className="inline-flex w-full items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 sm:w-auto">
               {SCOPES.map((s) => {
                 const active = filters.scope === s.key;
                 return (
@@ -668,7 +668,7 @@ export function UniverseTable({
                           : {}),
                       })
                     }
-                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] transition-colors sm:flex-none sm:justify-start sm:py-1 ${
+                    className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-pill)] px-2.5 py-1.5 text-[11px] transition-colors sm:flex-none sm:justify-start sm:py-1 ${
                       active
                         ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -694,7 +694,7 @@ export function UniverseTable({
                     type="button"
                     title={p.hint}
                     onClick={() => patch({ preset: active ? "all" : p.key })}
-                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-[11px] transition-colors sm:py-1 ${
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border px-2.5 py-1.5 text-[11px] transition-colors sm:py-1 ${
                       active
                         ? "border-[var(--border-frame)] bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold shadow-[var(--shadow-pill-active)]"
                         : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -712,7 +712,7 @@ export function UniverseTable({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-2.5 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)] w-full sm:w-52">
+          <div className="flex items-center gap-2 px-2.5 h-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)] w-full sm:w-52">
             <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
             <input
               type="text"
@@ -735,10 +735,10 @@ export function UniverseTable({
                 <button
                   type="button"
                   onClick={() => patch({ leader: filters.leader === "only" ? "all" : "only" })}
-                  className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[11px] transition-colors ${
+                  className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border px-2.5 text-[11px] transition-colors ${
                     filters.leader === "only"
                       ? "border-[var(--accent-brand)]/40 bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                   }`}
                 >
                   <span>核心龙头</span>
@@ -848,7 +848,7 @@ export function UniverseTable({
                     <span className="text-[11px] font-num text-[var(--text-secondary)] w-12">
                       {ma.label}
                     </span>
-                    <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[10px]">
+                    <div className="inline-flex rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[10px]">
                       {(
                         [
                           { dir: "any", text: "不限" },
@@ -996,7 +996,7 @@ export function UniverseTable({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-[11px] text-[var(--text-secondary)] transition-colors"
+                className="inline-flex items-center gap-1 h-7 px-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[11px] text-[var(--text-secondary)] transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>重置</span>

@@ -102,7 +102,7 @@ export function ChipsPage() {
         }}
         aria-label={active ? `移出自选 ${symbol}` : `加入自选 ${symbol}`}
         title={active ? "移出自选" : "加入自选"}
-        className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+        className={`p-1 rounded-[var(--radius-pill)] transition-colors cursor-pointer shrink-0 ${
           active
             ? "text-amber-400 hover:bg-amber-500/10"
             : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
@@ -351,7 +351,7 @@ export function ChipsPage() {
       {/* Tab 1: Insider Trading */}
       {tab === "insider" && (
         <div className="space-y-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
@@ -375,7 +375,7 @@ export function ChipsPage() {
                       setFilter(f.key);
                       setVisibleCount(20);
                     }}
-                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                       active
                         ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -394,7 +394,7 @@ export function ChipsPage() {
               })}
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)] w-full sm:w-52">
+            <div className="flex items-center gap-2 px-2.5 h-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)] w-full sm:w-52">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
               <input
                 type="text"
@@ -406,13 +406,13 @@ export function ChipsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
             {insiderLoading ? (
               <div className="space-y-2 animate-pulse">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div
                     key={`ck-${i.toString()}`}
-                    className="h-12 rounded-lg bg-[var(--bg-elevated)]/40"
+                    className="h-12 rounded-[var(--radius-control)] bg-[var(--bg-elevated)]"
                   />
                 ))}
               </div>
@@ -637,7 +637,7 @@ export function ChipsPage() {
         <div className="space-y-3">
           {/* 5-Bucket Short Distribution Panorama */}
           {shortDistribution.total > 0 && (
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2.5">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-medium text-[var(--text-secondary)]">
                   做空分布全景（点击档位快速过滤）
@@ -689,7 +689,7 @@ export function ChipsPage() {
                       key={b.key}
                       type="button"
                       onClick={() => setShortBucket((cur) => (cur === b.key ? "all" : b.key))}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] border transition-colors ${
                         active
                           ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
                           : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
@@ -705,7 +705,7 @@ export function ChipsPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
@@ -719,7 +719,7 @@ export function ChipsPage() {
                   key={s.key}
                   type="button"
                   onClick={() => setShortSort(s.key)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] whitespace-nowrap transition-colors ${
                     shortSort === s.key
                       ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -731,7 +731,7 @@ export function ChipsPage() {
               <button
                 type="button"
                 onClick={() => setOnlyWatchlist((v) => !v)}
-                className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors ${
+                className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] whitespace-nowrap transition-colors ${
                   onlyWatchlist
                     ? "bg-amber-500/15 text-amber-500 font-medium"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
@@ -741,7 +741,7 @@ export function ChipsPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)] w-full sm:w-48">
+            <div className="flex items-center gap-2 px-2.5 h-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)] w-full sm:w-48">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
               <input
                 type="text"
@@ -753,7 +753,7 @@ export function ChipsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
             {shortsLoading ? (
               <div className="py-10 text-center text-xs text-[var(--text-muted)]">加载中...</div>
             ) : (shortsData?.items.length ?? 0) === 0 ? (
@@ -879,7 +879,7 @@ export function ChipsPage() {
       {/* Tab 3: Institutional Ownership (13F) */}
       {tab === "ownership" && (
         <div className="space-y-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
@@ -897,7 +897,7 @@ export function ChipsPage() {
                     disabled={disabled}
                     title={disabled ? "需要跨报告期归档（≥2期）后自动启用" : undefined}
                     onClick={() => setOwnerSort(s.key)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       ownerSort === s.key
                         ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -910,7 +910,7 @@ export function ChipsPage() {
               <button
                 type="button"
                 onClick={() => setOnlyWatchlist((v) => !v)}
-                className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors ${
+                className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] whitespace-nowrap transition-colors ${
                   onlyWatchlist
                     ? "bg-amber-500/15 text-amber-500 font-medium"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
@@ -920,7 +920,7 @@ export function ChipsPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)] w-full sm:w-48">
+            <div className="flex items-center gap-2 px-2.5 h-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)] w-full sm:w-48">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
               <input
                 type="text"
@@ -933,13 +933,13 @@ export function ChipsPage() {
           </div>
 
           {comparableCount === 0 && (ownerData?.items.length ?? 0) > 0 && (
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[11px] text-[var(--text-muted)]">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[11px] text-[var(--text-muted)]">
               当前已完成首期 13F 快照归档，跨报告期产生第二期快照后将自动开启「增持 /
               减持」变化榜；点击任意行可展开前 5 大机构明细。
             </div>
           )}
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
             {ownerLoading ? (
               <div className="py-10 text-center text-xs text-[var(--text-muted)]">加载中...</div>
             ) : (ownerData?.items.length ?? 0) === 0 ? (
@@ -1069,13 +1069,13 @@ export function ChipsPage() {
                             </td>
                           </tr>
                           {isOpen && it.top_holders.length > 0 && (
-                            <tr className="bg-[var(--bg-canvas)]/50">
+                            <tr className="bg-[var(--bg-canvas)]">
                               <td colSpan={6} className="px-4 py-2.5">
                                 <div className="flex flex-wrap gap-2">
                                   {it.top_holders.map((h, idx) => (
                                     <div
                                       key={`${it.symbol}-h-${idx.toString()}`}
-                                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px]"
+                                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px]"
                                     >
                                       <span className="font-num text-[var(--text-muted)]">
                                         #{idx + 1}

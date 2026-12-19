@@ -318,7 +318,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+            className="flex h-9 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
           >
             {theme === "dark" ? (
               <Sun className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
@@ -330,7 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setColorScheme(isCn ? "us" : "cn")}
-            className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+            className="flex h-9 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
           >
             <span className="inline-flex shrink-0 items-center gap-0.5">
               <span className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`} />
@@ -342,7 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={cycleTimezone}
-          className="flex h-9 w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+          className="flex h-9 w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
         >
           <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
           <span className="text-[var(--text-primary)]">{currentTz.label}</span>
@@ -351,7 +351,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </button>
         {authMe?.authenticated && authMe.user && (
-          <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-2.5">
+          <div className="flex h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5">
             <span className="flex min-w-0 items-center gap-2 text-xs">
               <User
                 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-brand)]"
@@ -370,7 +370,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => logoutMutation.mutate()}
               disabled={logoutMutation.isPending}
-              className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[11px] text-[var(--text-muted)] active:bg-[var(--bg-hover)]"
+              className="flex shrink-0 items-center gap-1 rounded-[var(--radius-pill)] px-2 py-1.5 text-[11px] text-[var(--text-muted)] active:bg-[var(--bg-hover)]"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
               退出
@@ -390,7 +390,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setColorScheme(isCn ? "us" : "cn")}
-              className="w-full h-8 px-2.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between whitespace-nowrap overflow-hidden cursor-pointer"
+              className="w-full h-8 px-2.5 rounded-[var(--radius-control)] text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between whitespace-nowrap overflow-hidden cursor-pointer"
             >
               <span className="flex items-center gap-2 shrink-0">
                 <span className="inline-flex items-center gap-0.5">
@@ -410,7 +410,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="w-full h-8 px-2.5 rounded-lg text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between whitespace-nowrap overflow-hidden cursor-pointer"
+              className="w-full h-8 px-2.5 rounded-[var(--radius-control)] text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-between whitespace-nowrap overflow-hidden cursor-pointer"
               aria-label="收起侧边栏"
             >
               <span>收起侧边栏</span>
@@ -423,7 +423,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setColorScheme(isCn ? "us" : "cn")}
               title={isCn ? "红涨绿跌（点击切换）" : "绿涨红跌（点击切换）"}
-              className="w-9 h-8 rounded-lg flex items-center justify-center gap-1 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+              className="w-9 h-8 rounded-[var(--radius-control)] flex items-center justify-center gap-1 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
               <span className={`h-2 w-2 rounded-full ${isCn ? "bg-rose-500" : "bg-emerald-500"}`} />
               <span className={`h-2 w-2 rounded-full ${isCn ? "bg-emerald-500" : "bg-rose-500"}`} />
@@ -431,7 +431,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="w-9 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="w-9 h-8 rounded-[var(--radius-control)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               aria-label="展开侧边栏"
               title="展开侧边栏"
             >
@@ -510,9 +510,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             aria-label="关闭导航菜单"
             onClick={() => setMobileDrawerOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/60"
           />
-          <aside className="relative z-10 w-[80vw] max-w-[300px] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-2xl pt-[env(safe-area-inset-top)]">
+          <aside className="relative z-10 w-[80vw] max-w-[300px] h-full flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-strong)] shadow-[var(--shadow-card)] pt-[env(safe-area-inset-top)]">
             <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
               <NavLink
                 to="/"
@@ -525,7 +525,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                className="p-1.5 rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 aria-label="关闭"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
@@ -628,7 +628,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {tzMenuOpen && (
                 <div
                   role="menu"
-                  className="animate-panel-enter absolute right-0 mt-1.5 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1.5 z-40"
+                  className="animate-panel-enter absolute right-0 mt-1.5 w-44 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-1.5 z-40"
                 >
                   {TIMEZONE_OPTIONS.map((opt) => {
                     const active = opt.value === timezone;
@@ -642,7 +642,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           setTimezone(opt.value);
                           setTzMenuOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition-colors ${
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--radius-control)] text-xs transition-colors ${
                           active
                             ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                             : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -671,7 +671,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="h-9 w-9 lg:h-8 lg:w-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer"
+              className="h-9 w-9 lg:h-8 lg:w-8 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center cursor-pointer"
               aria-label="切换明暗主题"
               title={theme === "dark" ? "切换为亮色模式" : "切换为暗色模式"}
             >
@@ -684,7 +684,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Simple Account Auth Pill */}
             {authMe?.authenticated && authMe.user && (
-              <div className="hidden lg:flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 text-xs">
+              <div className="hidden lg:flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs">
                 <User
                   className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0"
                   strokeWidth={1.75}
@@ -703,7 +703,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   disabled={logoutMutation.isPending}
                   title="退出登录"
                   aria-label="退出登录"
-                  className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  className="p-1 rounded-[var(--radius-pill)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
@@ -725,9 +725,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             aria-label="关闭命令面板"
             onClick={() => setCmdOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/60"
           />
-          <div className="animate-panel-enter relative z-10 w-full max-w-lg rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden">
+          <div className="animate-panel-enter relative z-10 w-full max-w-lg rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-hidden">
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--border-subtle)]">
               <Search className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
               <input
@@ -763,7 +763,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={item.symbol}
                       type="button"
                       onClick={() => jumpTo(`/stock/${encodeURIComponent(item.symbol)}`)}
-                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[var(--radius-control)] text-left hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)] min-w-0">
                         <span className="font-num font-bold text-[var(--accent-brand)] shrink-0">
@@ -782,7 +782,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       onClick={() => jumpTo(`/stock/${encodeURIComponent(upperCmd)}`)}
-                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[var(--radius-control)] text-left hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <span className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
                         <span className="font-num font-bold text-[var(--accent-brand)]">
@@ -810,7 +810,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={to}
                       type="button"
                       onClick={() => jumpTo(to)}
-                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left hover:bg-[var(--bg-hover)] transition-colors"
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[var(--radius-control)] text-left hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
                         <Icon className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} />

@@ -293,7 +293,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md bg-[var(--bg-elevated)]/80 ${className}`}
+      className={`animate-pulse rounded-[var(--radius-pill)] bg-[var(--bg-elevated)] ${className}`}
     />
   );
 }

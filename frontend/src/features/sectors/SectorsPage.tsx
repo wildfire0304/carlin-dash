@@ -251,10 +251,10 @@ export function SectorsPage() {
   if (isLoading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-[480px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+        <div className="h-[480px] rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
         <div className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)] gap-4">
-          <div className="h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
-          <div className="h-80 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+          <div className="h-80 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+          <div className="h-80 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
         </div>
       </div>
     );
@@ -262,7 +262,7 @@ export function SectorsPage() {
 
   if (!data || !data.synced) {
     return (
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-3">
+      <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-3">
         <div className="text-sm text-[var(--text-secondary)]">暂无板块快照数据</div>
         <button
           type="button"
@@ -286,7 +286,7 @@ export function SectorsPage() {
   return (
     <div className="space-y-5">
       {/* Sticky Perspective Switcher Bar (pins cleanly below h-14 top header on scroll) */}
-      <div className="sticky top-[calc(3rem_+_env(safe-area-inset-top))] lg:top-14 z-10 -mx-3 px-3 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)] lg:bg-[var(--bg-canvas)]/90 lg:backdrop-blur-md border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-[calc(3rem_+_env(safe-area-inset-top))] lg:top-14 z-10 -mx-3 px-3 lg:-mx-6 lg:px-6 py-2.5 -mt-2 bg-[var(--bg-canvas)] lg:bg-[var(--bg-canvas)] lg: border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -338,7 +338,7 @@ export function SectorsPage() {
                     setActiveAiStageKey(null);
                   }
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:brightness-110"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--radius-control)] text-xs border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:brightness-110"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>
@@ -357,7 +357,7 @@ export function SectorsPage() {
               </span>
             )}
 
-            <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
+            <div className="flex items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
               {(
                 [
                   ["change_pct", isExt ? "昨收涨跌" : "今日涨跌"],
@@ -371,7 +371,7 @@ export function SectorsPage() {
                   key={key}
                   type="button"
                   onClick={() => setMetric(key)}
-                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
                     effectiveMetric === key
                       ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -384,7 +384,7 @@ export function SectorsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
+            <div className="flex items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
               {(
                 [
                   ["balanced", "视觉平衡"],
@@ -396,7 +396,7 @@ export function SectorsPage() {
                   key={key}
                   type="button"
                   onClick={() => setWeightMode(key)}
-                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
                     weightMode === key
                       ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -437,7 +437,7 @@ export function SectorsPage() {
       {/* Bottom Split: Rotation Leaderboard (narrow fixed rail ≥1280px) + Constituents Table (remaining width) */}
       <section className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)] gap-4 items-start">
         {/* Left: Sector Rotation Heat Score */}
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-4">
+        <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold">12 赛道资金轮动热度榜</h2>
@@ -445,7 +445,7 @@ export function SectorsPage() {
                 相对标普强弱 50% · 量能比 25% · MA50 宽度 25%
               </p>
             </div>
-            <div className="flex items-center shrink-0 rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs">
+            <div className="flex items-center shrink-0 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
               {(
                 [
                   ["1w", "1周"],
@@ -457,7 +457,7 @@ export function SectorsPage() {
                   key={h}
                   type="button"
                   onClick={() => setHorizon(h)}
-                  className={`px-2 py-1 rounded-md whitespace-nowrap transition-colors ${
+                  className={`px-2 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
                     horizon === h
                       ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-muted)]"
@@ -479,7 +479,7 @@ export function SectorsPage() {
                   setActiveAiStageKey(null);
                   setActiveGroupKey(r.sector_key);
                 }}
-                className="w-full text-left p-2 rounded-lg border border-transparent hover:bg-[var(--bg-hover)] transition-colors space-y-1.5"
+                className="w-full text-left p-2 rounded-[var(--radius-control)] border border-transparent hover:bg-[var(--bg-hover)] transition-colors space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-[var(--text-primary)] truncate">
@@ -518,7 +518,7 @@ export function SectorsPage() {
         </div>
 
         {/* Right: Constituents Table / Mobile Cards */}
-        <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="min-w-0 rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold">
@@ -555,7 +555,7 @@ export function SectorsPage() {
                   key={field}
                   type="button"
                   onClick={() => setSortField(field)}
-                  className={`cursor-pointer px-2 py-1 rounded-md whitespace-nowrap border transition-colors ${
+                  className={`cursor-pointer px-2 py-1 rounded-[var(--radius-pill)] whitespace-nowrap border transition-colors ${
                     sortField === field
                       ? "bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-medium"
                       : "border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
@@ -637,7 +637,7 @@ export function SectorsPage() {
                             }}
                             aria-label={starred ? `移出自选 ${c.symbol}` : `加入自选 ${c.symbol}`}
                             title={starred ? "移出自选" : "加入自选"}
-                            className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                            className={`p-1 rounded-[var(--radius-pill)] transition-colors cursor-pointer shrink-0 ${
                               starred
                                 ? "text-amber-400 hover:bg-amber-500/10"
                                 : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"

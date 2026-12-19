@@ -41,7 +41,7 @@ export function InfiniteScrollSentinel({
       <button
         type="button"
         onClick={onLoadMore}
-        className="px-3 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-colors"
+        className="px-3 py-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition-colors"
       >
         加载更多 (+{Math.min(step, totalCount - visibleCount)})
       </button>

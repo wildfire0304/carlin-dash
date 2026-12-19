@@ -235,7 +235,7 @@ export function SectorTreemap({
   return (
     <div ref={containerRef} className="relative w-full select-none">
       <div
-        className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80"
+        className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
         style={{ width: "100%", height: size.height }}
         onMouseLeave={() => setHovered(null)}
       >
@@ -304,7 +304,7 @@ export function SectorTreemap({
                     width: sw,
                     height: sh,
                   }}
-                  className="absolute rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 overflow-hidden"
+                  className="absolute rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden"
                 >
                   {/* Sector Group Header with +N Expand Badge */}
                   <button
@@ -416,7 +416,7 @@ export function SectorTreemap({
           const hv = resolveQuoteSession(hovered.item, session);
           return (
             <div
-              className="pointer-events-none absolute z-30 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl p-3 text-xs space-y-1.5"
+              className="pointer-events-none absolute z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 text-xs space-y-1.5"
               style={{
                 left: Math.min(hovered.x + 14, Math.max(8, size.width - 220)),
                 top: Math.max(8, hovered.y - 120),

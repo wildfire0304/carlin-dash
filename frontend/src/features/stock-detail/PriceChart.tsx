@@ -541,7 +541,7 @@ export function PriceChart({
 
   if (!isIntraday && resolvedDailyBars.length === 0 && !dailyLoading) {
     return (
-      <div className="h-[240px] flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50">
+      <div className="h-[240px] flex items-center justify-center text-xs text-[var(--text-muted)] rounded-[var(--radius-control)] bg-[var(--bg-elevated)]">
         暂无日线数据（上游未返回该标的的历史行情）
       </div>
     );
@@ -585,7 +585,7 @@ export function PriceChart({
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {symbolKey && (
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
+            <div className="flex items-center gap-0.5 p-0.5 rounded-[var(--radius-control)] bg-[var(--bg-elevated)]">
               {(
                 [
                   { key: "hline", label: "水平线", icon: Minus },
@@ -602,7 +602,7 @@ export function PriceChart({
                     setTool((cur) => (cur === key ? "pointer" : key));
                     setDraftP1(null);
                   }}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-pill)] border text-[11px] transition-colors cursor-pointer ${
                     tool === key
                       ? "bg-[var(--bg-surface)] text-[var(--accent-brand)] border-[var(--border-subtle)] font-medium"
                       : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -620,7 +620,7 @@ export function PriceChart({
                     setSelectedId(null);
                   }}
                   title="删除选中画线 (Delete)"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[var(--status-danger)] hover:bg-[var(--bg-surface)] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-pill)] text-[11px] text-[var(--status-danger)] hover:bg-[var(--bg-surface)] cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -633,7 +633,7 @@ export function PriceChart({
                     setSelectedId(null);
                   }}
                   title="清空当前标的画线"
-                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-num text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded-[var(--radius-pill)] text-[10px] font-num text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
                 >
                   清空({visibleDrawings.length})
                 </button>
@@ -641,13 +641,13 @@ export function PriceChart({
             </div>
           )}
 
-          <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-elevated)]">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-[var(--radius-control)] bg-[var(--bg-elevated)]">
             {RANGES.map((r) => (
               <button
                 key={r.key}
                 type="button"
                 onClick={() => setRange(r.key)}
-                className={`px-2 py-1 rounded-md border text-[11px] font-num transition-colors cursor-pointer ${
+                className={`px-2 py-1 rounded-[var(--radius-pill)] border text-[11px] font-num transition-colors cursor-pointer ${
                   range === r.key
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]"
                     : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -662,7 +662,7 @@ export function PriceChart({
 
       <div ref={wrapRef} className="relative select-none">
         {tool !== "pointer" && (
-          <div className="pointer-events-none absolute left-2 bottom-7 z-10 rounded-md border border-[var(--accent-brand-border)]/60 bg-[var(--bg-surface)]/55 backdrop-blur-[2px] px-2 py-0.5 text-[10px] text-[var(--accent-brand)]/90">
+          <div className="pointer-events-none absolute left-2 bottom-7 z-10 rounded-[var(--radius-pill)] border border-[var(--accent-brand-border)]/60 bg-[var(--bg-surface)]-[2px] px-2 py-0.5 text-[10px] text-[var(--accent-brand)]/90">
             {tool === "hline"
               ? "点击图表放置水平虚线 · 自动吸附 K 线与已有线（Shift 禁用）"
               : tool === "arrow"
@@ -673,11 +673,11 @@ export function PriceChart({
           </div>
         )}
         {(isIntraday && intradayQuery.isLoading) || dailyLoading ? (
-          <Skeleton className="h-[320px] w-full rounded-lg" />
+          <Skeleton className="h-[320px] w-full rounded-[var(--radius-control)]" />
         ) : isIntraday && activeBars.length === 0 ? (
           <div
             style={{ height }}
-            className="flex items-center justify-center text-xs text-[var(--text-muted)] rounded-lg bg-[var(--bg-elevated)]/50"
+            className="flex items-center justify-center text-xs text-[var(--text-muted)] rounded-[var(--radius-control)] bg-[var(--bg-elevated)]"
           >
             暂无最近交易日 {intradayInterval} 分时数据
           </div>
@@ -1166,7 +1166,7 @@ export function PriceChart({
         {/* OHLC tooltip — hidden during active drawing so it doesn't obscure placement */}
         {hovered && hover && tool === "pointer" && (
           <div
-            className="pointer-events-none absolute z-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-sm px-2.5 py-2 shadow-xl font-num text-[11px] leading-relaxed whitespace-nowrap"
+            className="pointer-events-none absolute z-10 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 shadow-[var(--shadow-card)] font-num text-[11px] leading-relaxed whitespace-nowrap"
             style={{
               left: Math.min(Math.max(hover.x + 14, 8), Math.max(8, width - 168)),
               top: 8,

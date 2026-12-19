@@ -33,7 +33,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
   if (isLoading) {
     return (
       <div className="space-y-3" aria-busy="true">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-3.5 w-24" />
@@ -42,7 +42,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={`eps-sk-${i.toString()}`}
-                className="rounded-lg border border-[var(--border-subtle)] p-3 space-y-2"
+                className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-3 space-y-2"
               >
                 <Skeleton className="h-3 w-20" />
                 <Skeleton className="h-5 w-16" />
@@ -51,18 +51,21 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
           <Skeleton className="h-4 w-44" />
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={`rev-sk-${i.toString()}`} className="h-32 w-full rounded-lg" />
+              <Skeleton
+                key={`rev-sk-${i.toString()}`}
+                className="h-32 w-full rounded-[var(--radius-control)]"
+              />
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2">
           <div className="flex items-center justify-between pb-1">
-            <Skeleton className="h-7 w-48 rounded-lg" />
-            <Skeleton className="h-7 w-32 rounded-lg" />
+            <Skeleton className="h-7 w-48 rounded-[var(--radius-control)]" />
+            <Skeleton className="h-7 w-32 rounded-[var(--radius-control)]" />
           </div>
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={`stmt-sk-${i.toString()}`} className="h-8 w-full" />
@@ -74,7 +77,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
 
   if (isError || !data) {
     return (
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-muted)]">
+      <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-muted)]">
         暂未获取到 {symbol} 的财报数据（部分 ETF 或未上市标的无三表数据）。
       </div>
     );
@@ -102,7 +105,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
   return (
     <div className="space-y-6">
       {/* 1. 近 8 季 EPS 实际 vs 预期 */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-5">
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">季度 EPS 实际 vs 华尔街预期（Beat / Miss）</h2>
@@ -184,7 +187,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
       </section>
 
       {/* 2. 季度营收与利润率趋势 */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">季度营收与三大盈利能力趋势</h2>
@@ -208,7 +211,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
               return (
                 <div
                   key={pt.period}
-                  className="flex flex-col justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-3"
+                  className="flex flex-col justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
                 >
                   <div className="text-[10px] font-mono text-[var(--text-muted)]">{pt.period}</div>
                   <div className="my-3 flex h-24 items-end">
@@ -253,7 +256,7 @@ export function StockFinancialsTab({ symbol }: { symbol: string }) {
       </section>
 
       {/* 3. 三大财务报表 */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-1.5">
             {(

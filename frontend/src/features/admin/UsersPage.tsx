@@ -61,13 +61,19 @@ export function UsersPage() {
       <div className="space-y-4">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={`user-kpi-sk-${i.toString()}`} className="h-20 rounded-xl" />
+            <Skeleton
+              key={`user-kpi-sk-${i.toString()}`}
+              className="h-20 rounded-[var(--radius-card)]"
+            />
           ))}
         </div>
         <SurfaceCard className="space-y-3">
           <Skeleton className="h-8 w-64" />
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={`user-row-sk-${i.toString()}`} className="h-12 w-full rounded-lg" />
+            <Skeleton
+              key={`user-row-sk-${i.toString()}`}
+              className="h-12 w-full rounded-[var(--radius-control)]"
+            />
           ))}
         </SurfaceCard>
       </div>
@@ -122,15 +128,15 @@ export function UsersPage() {
               value={inviteNote}
               onChange={(e) => setInviteNote(e.target.value)}
               placeholder="备注（如：给某位好友）"
-              className="h-8 w-44 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
+              className="h-8 w-44 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent-brand)]"
             />
-            <div className="inline-flex h-8 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+            <div className="inline-flex h-8 items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
               {[1, 3, 5, 10].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setInviteMaxUses(n)}
-                  className={`h-full px-2 rounded-md text-xs font-num transition-colors cursor-pointer ${
+                  className={`h-full px-2 rounded-[var(--radius-pill)] text-xs font-num transition-colors cursor-pointer ${
                     inviteMaxUses === n
                       ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
@@ -156,7 +162,7 @@ export function UsersPage() {
           </div>
         </div>
 
-        <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] overflow-hidden">
+        <div className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-control)] border border-[var(--border-subtle)] overflow-hidden">
           {!invites || invites.length === 0 ? (
             <div className="px-3 py-4 text-xs text-[var(--text-muted)] text-center">
               暂无邀请码，点击右上角「生成邀请码」即可发放给其他人注册。
@@ -168,7 +174,7 @@ export function UsersPage() {
               return (
                 <div
                   key={inv.code}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[var(--bg-canvas)]/40 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[var(--bg-canvas)] text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <code className="font-num font-semibold tracking-wide text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">
@@ -276,9 +282,9 @@ export function UsersPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+        <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)]">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--bg-canvas)]/70 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+            <thead className="bg-[var(--bg-canvas)] text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
               <tr>
                 <th className="py-2.5 px-3 font-medium">用户名</th>
                 <th className="py-2.5 px-3 font-medium">角色</th>

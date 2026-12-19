@@ -402,7 +402,7 @@ export function WatchlistPage() {
     <div className="space-y-4">
       {/* Top In-App Alert Banner (站内提醒) — collapsed by default */}
       {alerts.length > 0 && (
-        <section className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] px-4 py-2.5">
+        <section className="rounded-[var(--radius-card)] border border-amber-500/35 bg-amber-500/[0.06] px-4 py-2.5">
           <button
             type="button"
             onClick={() => setAlertsOpen((v) => !v)}
@@ -437,7 +437,7 @@ export function WatchlistPage() {
                     <button
                       type="button"
                       onClick={() => openStock(al.symbol, alertTargetTab(al.kind))}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-opacity hover:opacity-85 ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-control)] text-xs font-medium transition-opacity hover:opacity-85 ${
                         al.kind === "stop_loss" || al.kind === "blackout" || al.kind === "wire_bear"
                           ? "bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"
                           : al.kind === "target_buy" || al.kind === "wire_bull"
@@ -452,7 +452,7 @@ export function WatchlistPage() {
                       <div className="invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute left-0 top-full pt-1.5 z-50 w-[330px] sm:w-[420px]">
                         <div
                           role="tooltip"
-                          className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
+                          className="rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left text-[var(--text-primary)]"
                         >
                           {al.title && (
                             <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
@@ -487,7 +487,7 @@ export function WatchlistPage() {
       )}
 
       {/* Indicator Legend Strip (指标说明) */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs">
+      <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
@@ -529,23 +529,23 @@ export function WatchlistPage() {
 
         {legendOpen && (
           <div className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px] text-[var(--text-muted)]">
-            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+            <div className="rounded-[var(--radius-control)] bg-[var(--bg-canvas)] p-2.5 space-y-1">
               <div className="font-semibold text-[var(--text-primary)]">1. RS（相对 QQQ）</div>
               <div>🟢 &gt; +3% 跑赢大盘 · ⚪ ±3% 跟随 · 🔴 &lt; -3% 跑输弱势</div>
             </div>
-            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+            <div className="rounded-[var(--radius-control)] bg-[var(--bg-canvas)] p-2.5 space-y-1">
               <div className="font-semibold text-[var(--text-primary)]">2. E20（EMA20 偏离）</div>
               <div>
                 🟢 0~+10% 线上多头 · 🟡 &gt;+10% 偏追高 · ⚪ -2.5~0% 贴线 · 🔴 &lt;-2.5% 破位
               </div>
             </div>
-            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+            <div className="rounded-[var(--radius-control)] bg-[var(--bg-canvas)] p-2.5 space-y-1">
               <div className="font-semibold text-[var(--text-primary)]">3. ADX (14) 趋势度</div>
               <div>
                 ⚪ &lt;25 震荡/萌芽 · 🟢 25~50 且线上多头 · 🔴 25~50 且线下空头 · 🟡 &gt;50 防回撤
               </div>
             </div>
-            <div className="rounded-lg bg-[var(--bg-canvas)]/70 p-2.5 space-y-1">
+            <div className="rounded-[var(--radius-control)] bg-[var(--bg-canvas)] p-2.5 space-y-1">
               <div className="font-semibold text-[var(--text-primary)]">4. RSI (14) 情绪温度</div>
               <div>🟢 45~70 健康企稳 · 🟡 &gt;70 超买防热 · ⚪ 30~45 过渡 · 🔴 &lt;30 超卖极弱</div>
             </div>
@@ -555,7 +555,7 @@ export function WatchlistPage() {
 
       {/* Top KPI Summary Strip (3-Column Single Row, Dynamic to Active Group) */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+        <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-3.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>
               {groupTab === "all"
@@ -573,7 +573,7 @@ export function WatchlistPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+        <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-3.5">
           <div className="text-xs text-[var(--text-muted)]">站上 EMA20 / MA50</div>
           <div className="mt-1.5 flex items-baseline gap-2.5 font-num">
             <span className="text-2xl font-bold">
@@ -585,7 +585,7 @@ export function WatchlistPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+        <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-3.5">
           <div className="text-xs text-[var(--text-muted)]">距 52W 高点均回撤</div>
           <div
             className={`mt-1.5 text-2xl font-bold font-num ${pctTextClass(summary.avgDrawdown)}`}
@@ -596,11 +596,11 @@ export function WatchlistPage() {
       </section>
 
       {/* Main Watchlist Panel */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5 space-y-4">
+      <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-4 lg:p-5 space-y-4">
         {/* Row 1: Group Tabs + Search Add + Refresh Events */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Group Tabs */}
-          <div className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs overflow-x-auto">
+          <div className="flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs overflow-x-auto">
             {(
               [
                 ["all", "全部"],
@@ -613,7 +613,7 @@ export function WatchlistPage() {
                 key={key}
                 type="button"
                 onClick={() => setGroupTab(key)}
-                className={`px-2.5 py-1.5 rounded-md whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                   groupTab === key
                     ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -628,7 +628,7 @@ export function WatchlistPage() {
           {/* Search & Add + Refresh */}
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:w-64">
-              <div className="flex items-center gap-2 px-3 h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 focus-within:border-[var(--accent-brand)]">
+              <div className="flex items-center gap-2 px-3 h-9 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)]">
                 <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                 <input
                   type="text"
@@ -661,7 +661,7 @@ export function WatchlistPage() {
               </div>
 
               {dropdownOpen && query.trim().length > 0 && (
-                <div className="absolute left-0 right-0 mt-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl p-1.5 z-30 max-h-64 overflow-y-auto">
+                <div className="absolute left-0 right-0 mt-1.5 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-1.5 z-30 max-h-64 overflow-y-auto">
                   {(suggestions ?? []).map((s) => {
                     const exists = symbols.includes(s.symbol);
                     return (
@@ -669,7 +669,7 @@ export function WatchlistPage() {
                         key={s.symbol}
                         type="button"
                         onClick={() => handleAddSymbol(s.symbol)}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs hover:bg-[var(--bg-hover)] transition-colors text-left"
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--radius-control)] text-xs hover:bg-[var(--bg-hover)] transition-colors text-left"
                       >
                         <div className="min-w-0">
                           <span className="font-num font-semibold text-[var(--text-primary)]">
@@ -688,7 +688,7 @@ export function WatchlistPage() {
                   <button
                     type="button"
                     onClick={() => handleAddSymbol(query)}
-                    className="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs text-[var(--accent-brand)] hover:bg-[var(--bg-hover)] transition-colors"
+                    className="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-control)] text-xs text-[var(--accent-brand)] hover:bg-[var(--bg-hover)] transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>直接拉取并添加 “{query.trim().toUpperCase()}”</span>
@@ -702,7 +702,7 @@ export function WatchlistPage() {
                 type="button"
                 onClick={() => retrySync()}
                 title="自选变更尚未写入云端数据库，点击重试"
-                className="inline-flex items-center gap-1 h-9 px-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-600 dark:text-amber-300 hover:bg-amber-500/15 shrink-0 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 h-9 px-2 rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-600 dark:text-amber-300 hover:bg-amber-500/15 shrink-0 transition-colors cursor-pointer"
               >
                 <CloudOff className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">未入库 · 重试</span>
@@ -740,7 +740,7 @@ export function WatchlistPage() {
               onClick={() => refreshEvents.mutate()}
               disabled={refreshEvents.isPending}
               title="强制刷新盘前/盘后/夜盘报价、财报日期与估值快照"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] text-xs text-[var(--text-secondary)] shrink-0 disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-secondary)] shrink-0 disabled:opacity-60 transition-colors"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${refreshEvents.isPending ? "animate-spin" : ""}`}
@@ -752,7 +752,7 @@ export function WatchlistPage() {
 
         {/* Row 2: Clean 4-Scenario Filter Pills (Desktop sorting moved into clickable table headers) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)]/70 text-xs overflow-x-auto">
+          <div className="flex items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs overflow-x-auto">
             {(
               [
                 ["all", "全部"],
@@ -765,7 +765,7 @@ export function WatchlistPage() {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`px-3 py-1 rounded-md whitespace-nowrap transition-colors ${
+                className={`px-3 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
                   filter === key
                     ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
                     : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -785,7 +785,7 @@ export function WatchlistPage() {
             <button
               type="button"
               onClick={() => setSortMenuOpen((o) => !o)}
-              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-7 px-2.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
               aria-label="排序方式"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
@@ -803,7 +803,7 @@ export function WatchlistPage() {
               </span>
             </button>
             {sortMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-1 space-y-0.5">
+              <div className="absolute right-0 top-full mt-1 z-30 w-36 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-1 space-y-0.5">
                 {(
                   [
                     ...(isExt
@@ -825,7 +825,7 @@ export function WatchlistPage() {
                       updateSort(key, key === "drawdown_52w_pct" ? "asc" : "desc");
                       setSortMenuOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-[var(--radius-control)] text-[11px] transition-colors cursor-pointer ${
                       sortField === key
                         ? "bg-[var(--accent-brand)]/12 text-[var(--accent-brand)] font-medium"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -845,7 +845,7 @@ export function WatchlistPage() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={`wsk-${i.toString()}`}
-                className="h-14 rounded-lg bg-[var(--bg-elevated)]/60"
+                className="h-14 rounded-[var(--radius-control)] bg-[var(--bg-elevated)]"
               />
             ))}
           </div>
@@ -1151,7 +1151,7 @@ export function WatchlistPage() {
                               type="button"
                               onClick={() => toggleSymbol(item.symbol)}
                               aria-label={`移出自选 ${item.symbol}`}
-                              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-elevated)] transition-colors"
+                              className="p-1.5 rounded-[var(--radius-pill)] text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-elevated)] transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

@@ -28,7 +28,7 @@ export function ValueChainFlow({ items, activeKey, onSelect }: ValueChainFlowPro
               <button
                 type="button"
                 onClick={() => onSelect(item.key)}
-                className={`w-full h-full min-h-[210px] rounded-xl border p-3 text-left flex flex-col justify-between transition-colors cursor-pointer ${
+                className={`w-full h-full min-h-[210px] rounded-[var(--radius-card)] border p-3 text-left flex flex-col justify-between transition-colors cursor-pointer ${
                   isActive
                     ? "border-[var(--accent-brand)] bg-[var(--bg-surface)] ring-1 ring-[var(--accent-brand)]/25"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"

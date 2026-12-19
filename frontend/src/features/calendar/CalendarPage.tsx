@@ -368,7 +368,7 @@ export function CalendarPage() {
       <div
         ref={stickyRef}
         data-cal-sticky
-        className="space-y-3 lg:sticky lg:top-14 z-10 lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6 lg:pb-2.5 lg:bg-[var(--bg-canvas)]/88 lg:backdrop-blur-xl lg:border-b lg:border-[var(--border-subtle)]/70"
+        className="space-y-3 lg:sticky lg:top-14 z-10 lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6 lg:pb-2.5 lg:bg-[var(--bg-canvas)] lg: lg:border-b lg:border-[var(--border-subtle)]/70"
       >
         {/* Compact Top Toolbar (no duplicate h1) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -455,7 +455,7 @@ export function CalendarPage() {
                 aria-expanded={icsMenuOpen}
                 aria-haspopup="menu"
                 title="订阅 .ics 到系统日历：iOS 建议分别订阅「财报」与「宏观」，即得蓝 / 橙两个日历"
-                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
+                className="inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
               >
                 {copiedIcsKey ? (
                   <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
@@ -472,7 +472,7 @@ export function CalendarPage() {
               {icsMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full z-30 mt-1.5 w-64 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-xl space-y-0.5"
+                  className="absolute right-0 top-full z-30 mt-1.5 w-64 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-card)] space-y-0.5"
                 >
                   {subscriptionOptions.map((opt) => (
                     <a
@@ -480,7 +480,7 @@ export function CalendarPage() {
                       role="menuitem"
                       href={opt.https.replace(/^https?:\/\//, "webcal://")}
                       onClick={() => handleSubscribeIcs(opt.key, opt.https)}
-                      className="flex items-start gap-2 rounded-lg px-2 py-2 hover:bg-[var(--bg-hover)] transition-colors"
+                      className="flex items-start gap-2 rounded-[var(--radius-control)] px-2 py-2 hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <span
                         aria-hidden="true"
@@ -511,7 +511,7 @@ export function CalendarPage() {
             <a
               href={icsUrl}
               download="carlin-calendar.ics"
-              className="inline-flex h-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+              className="inline-flex h-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
               title="按当前筛选条件导出 .ics"
             >
               <Download className="h-3.5 w-3.5" />
@@ -587,7 +587,10 @@ export function CalendarPage() {
           </div>
           <div className="grid grid-cols-7 gap-2">
             {Array.from({ length: 28 }).map((_, i) => (
-              <Skeleton key={`cal-c-${i.toString()}`} className="h-24 w-full rounded-lg" />
+              <Skeleton
+                key={`cal-c-${i.toString()}`}
+                className="h-24 w-full rounded-[var(--radius-control)]"
+              />
             ))}
           </div>
         </SurfaceCard>

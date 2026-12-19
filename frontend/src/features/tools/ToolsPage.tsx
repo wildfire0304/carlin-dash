@@ -47,16 +47,16 @@ export function ToolsPage() {
 
       {isLoading ? (
         <div className="space-y-2 animate-pulse">
-          <div className="h-24 rounded-xl bg-[var(--bg-elevated)]/60" />
+          <div className="h-24 rounded-[var(--radius-card)] bg-[var(--bg-elevated)]" />
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={`tsk-${i.toString()}`}
-              className="h-14 rounded-lg bg-[var(--bg-elevated)]/40"
+              className="h-14 rounded-[var(--radius-control)] bg-[var(--bg-elevated)]"
             />
           ))}
         </div>
       ) : isError ? (
-        <div className="rounded-xl border border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)] px-4 py-6 text-center text-xs text-[var(--status-danger)]">
+        <div className="rounded-[var(--radius-card)] border border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)] px-4 py-6 text-center text-xs text-[var(--status-danger)]">
           全池快照读取失败，请确认后端与 MongoDB 正常后点击「刷新」重试。
         </div>
       ) : (

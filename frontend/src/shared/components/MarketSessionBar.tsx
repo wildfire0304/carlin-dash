@@ -178,7 +178,7 @@ export function MarketSessionPill() {
   return (
     <span
       title={`美股时段（美东时间）：${session.hint}`}
-      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 px-2.5 text-[11px] text-[var(--text-secondary)] whitespace-nowrap"
+      className="inline-flex h-7 items-center gap-1.5 rounded-full border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-2.5 text-[11px] text-[var(--text-secondary)] whitespace-nowrap"
     >
       <span className="relative flex h-1.5 w-1.5 shrink-0">
         {session.isOpen && (

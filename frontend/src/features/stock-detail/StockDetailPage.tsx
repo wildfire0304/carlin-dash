@@ -83,7 +83,7 @@ function Card({
 }) {
   return (
     <section
-      className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${className}`}
+      className={`rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] ${className}`}
     >
       {title && (
         <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2">
@@ -149,7 +149,7 @@ function QuadStrip({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
       {steps.map((s, i) => (
         <div key={s.step} className="relative">
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3 py-2.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5">
             <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
               <span className="w-3.5 h-3.5 rounded-full bg-[var(--bg-elevated)] text-[9px] font-num flex items-center justify-center border border-[var(--border-subtle)]">
                 {s.step}
@@ -217,7 +217,7 @@ export function StockDetailPage() {
     return (
       <div className="space-y-3" aria-busy="true" aria-label={`正在加载 ${upper} 详情`}>
         {/* Header skeleton */}
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 space-y-3">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <Skeleton className="h-3.5 w-28" />
@@ -234,10 +234,10 @@ export function StockDetailPage() {
             </div>
           </div>
           <div className="flex gap-2 pt-2 border-t border-[var(--border-subtle)]">
-            <Skeleton className="h-7 w-24 rounded-lg" />
-            <Skeleton className="h-7 w-24 rounded-lg" />
-            <Skeleton className="h-7 w-28 rounded-lg" />
-            <Skeleton className="h-7 w-20 rounded-lg" />
+            <Skeleton className="h-7 w-24 rounded-[var(--radius-control)]" />
+            <Skeleton className="h-7 w-24 rounded-[var(--radius-control)]" />
+            <Skeleton className="h-7 w-28 rounded-[var(--radius-control)]" />
+            <Skeleton className="h-7 w-20 rounded-[var(--radius-control)]" />
           </div>
         </div>
         {/* 4-step quad strip skeleton */}
@@ -245,7 +245,7 @@ export function StockDetailPage() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={`qd-sk-${i.toString()}`}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 space-y-2"
+              className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 space-y-2"
             >
               <Skeleton className="h-3 w-20" />
               <Skeleton className="h-5 w-16" />
@@ -255,15 +255,15 @@ export function StockDetailPage() {
         </div>
         {/* Main content: chart + right sidebar */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-          <div className="xl:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+          <div className="xl:col-span-8 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-6 w-40" />
             </div>
-            <Skeleton className="h-[320px] w-full rounded-lg" />
+            <Skeleton className="h-[320px] w-full rounded-[var(--radius-control)]" />
           </div>
           <div className="xl:col-span-4 space-y-3">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
               <Skeleton className="h-4 w-24" />
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={`m-sk-${i.toString()}`} className="flex justify-between">
@@ -272,10 +272,10 @@ export function StockDetailPage() {
                 </div>
               ))}
             </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
               <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-16 w-full rounded-lg" />
-              <Skeleton className="h-8 w-full rounded-lg" />
+              <Skeleton className="h-16 w-full rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-full rounded-[var(--radius-control)]" />
             </div>
           </div>
         </div>
@@ -285,7 +285,7 @@ export function StockDetailPage() {
 
   if (isError || !data) {
     return (
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-2">
+      <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-2">
         <h1 className="text-sm font-semibold">无法加载 {upper}</h1>
         <p className="text-xs text-[var(--text-muted)]">
           {error instanceof Error ? error.message : "该标的不在快照池中，且上游未返回行情。"}
@@ -313,7 +313,7 @@ export function StockDetailPage() {
   return (
     <div className="space-y-3">
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
+      <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
@@ -642,7 +642,7 @@ export function StockDetailPage() {
                         value={targetBuy}
                         onChange={(e) => setTargetBuy(e.target.value)}
                         placeholder="如 115.00"
-                        className="w-full h-8 px-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-num text-xs focus:outline-none focus:border-[var(--accent-brand)]"
+                        className="w-full h-8 px-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-num text-xs focus:outline-none focus:border-[var(--accent-brand)]"
                       />
                     </label>
                     <label className="space-y-1">
@@ -653,7 +653,7 @@ export function StockDetailPage() {
                         value={stopLoss}
                         onChange={(e) => setStopLoss(e.target.value)}
                         placeholder="如 98.00"
-                        className="w-full h-8 px-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-num text-xs focus:outline-none focus:border-[var(--accent-brand)]"
+                        className="w-full h-8 px-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-num text-xs focus:outline-none focus:border-[var(--accent-brand)]"
                       />
                     </label>
                   </div>
@@ -675,7 +675,7 @@ export function StockDetailPage() {
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="建仓逻辑、催化剂、止盈纪律…"
-                      className="w-full p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs focus:outline-none focus:border-[var(--accent-brand)] resize-none"
+                      className="w-full p-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs focus:outline-none focus:border-[var(--accent-brand)] resize-none"
                     />
                   </label>
                   <button
@@ -1004,7 +1004,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={`sn-sk-${i.toString()}`}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
+            className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
           >
             <div className="flex items-center gap-2">
               <Skeleton className="h-3.5 w-24" />
@@ -1037,7 +1037,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-muted)]">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-muted)]">
           暂无 {symbol} 相关快讯，可前往「实时快讯与告警」页面点击立即同步。
         </div>
       ) : (
@@ -1052,7 +1052,7 @@ function StockNewsTab({ symbol }: { symbol: string }) {
             return (
               <article
                 key={item.external_id}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
+                className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1137,7 +1137,7 @@ function StockChipsTab({ symbol }: { symbol: string }) {
           {Array.from({ length: 2 }).map((_, idx) => (
             <div
               key={`sc-card-sk-${idx.toString()}`}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
+              className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5"
             >
               <Skeleton className="h-4 w-24" />
               {Array.from({ length: 4 }).map((__, r) => (
@@ -1149,7 +1149,7 @@ function StockChipsTab({ symbol }: { symbol: string }) {
             </div>
           ))}
         </div>
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5">
           <Skeleton className="h-4 w-32" />
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={`sc-tr-${i.toString()}`} className="h-9 w-full" />

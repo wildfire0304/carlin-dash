@@ -78,7 +78,7 @@ export function SupplyRelationsPanel({ relations, compact = false }: SupplyRelat
           return (
             <div
               key={key}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-2.5 space-y-2"
+              className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 space-y-2"
             >
               <div className={`flex items-center gap-1.5 text-[11px] font-medium ${toneClass}`}>
                 <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -91,7 +91,7 @@ export function SupplyRelationsPanel({ relations, compact = false }: SupplyRelat
                   <Link
                     key={`${key}-${item.symbol}`}
                     to={`/stock/${encodeURIComponent(item.symbol)}`}
-                    className="block rounded-md border border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] px-2 py-1.5 transition-colors"
+                    className="block rounded-[var(--radius-pill)] border border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] px-2 py-1.5 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0">

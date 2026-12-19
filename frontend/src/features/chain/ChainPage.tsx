@@ -49,7 +49,7 @@ function MetricCard({
   metric,
 }: { title: string; metric: BenchmarkMetric | null | undefined }) {
   return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5 space-y-1">
+    <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
       <div className="text-[11px] font-medium text-[var(--text-muted)]">{title}</div>
       {metric ? (
         <>
@@ -91,9 +91,9 @@ function MembersTable({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+      <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)]">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[var(--bg-canvas)]/70 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+          <thead className="bg-[var(--bg-canvas)] text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
             <tr>
               <th className="py-2 px-3 font-medium">标的</th>
               <th className="py-2 px-3 font-medium text-right">现价</th>
@@ -126,7 +126,7 @@ function MembersTable({
                           onClick={() => toggleSymbol(m.symbol)}
                           aria-label={isWatched ? `移出自选 ${m.symbol}` : `加入自选 ${m.symbol}`}
                           title={isWatched ? "移出自选" : "加入自选"}
-                          className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                          className={`p-1 rounded-[var(--radius-pill)] transition-colors cursor-pointer shrink-0 ${
                             isWatched
                               ? "text-amber-400 hover:bg-amber-500/10"
                               : "text-[var(--text-muted)] hover:text-amber-400 hover:bg-[var(--bg-elevated)]"
@@ -369,9 +369,9 @@ export function ChainPage() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-9 w-80 rounded-lg" />
-        <Skeleton className="h-56 w-full rounded-xl" />
-        <Skeleton className="h-80 w-full rounded-xl" />
+        <Skeleton className="h-9 w-80 rounded-[var(--radius-control)]" />
+        <Skeleton className="h-56 w-full rounded-[var(--radius-card)]" />
+        <Skeleton className="h-80 w-full rounded-[var(--radius-card)]" />
       </div>
     );
   }
@@ -391,12 +391,12 @@ export function ChainPage() {
     <div className="space-y-4">
       {/* Top Perspective Switcher OR Photonics Deep-Dive Breadcrumb */}
       {isPhotonicsZoom ? (
-        <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+        <section className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => updateParams({ zoom: null, seg: null })}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>返回{view === "tracks" ? "14 赛道圆盘总图" : "AI 产业链全景"}</span>
@@ -412,11 +412,11 @@ export function ChainPage() {
         </section>
       ) : (
         <section className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+          <div className="inline-flex items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
             <button
               type="button"
               onClick={() => updateParams({ view: "ai", track: null, subtrack: null })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] text-xs font-medium transition-colors cursor-pointer ${
                 view === "ai"
                   ? "bg-[var(--accent-brand)]/12 text-[var(--accent-brand)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -428,7 +428,7 @@ export function ChainPage() {
             <button
               type="button"
               onClick={() => updateParams({ view: "tracks", stage: null, sub: null })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] text-xs font-medium transition-colors cursor-pointer ${
                 view === "tracks"
                   ? "bg-[var(--accent-brand)]/12 text-[var(--accent-brand)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -473,7 +473,7 @@ export function ChainPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <MetricCard title="市场规模 (TAM)" metric={activePhotonicsSeg.tam} />
               <MetricCard title="机构增速预期" metric={activePhotonicsSeg.growth} />
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5 space-y-1">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-1">
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">
                   段内覆盖与总市值
                 </div>
@@ -543,7 +543,7 @@ export function ChainPage() {
               <button
                 type="button"
                 onClick={() => updateParams({ sub: null })}
-                className={`px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-[var(--radius-control)] border text-xs transition-colors cursor-pointer ${
                   !activeSub
                     ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
                     : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
@@ -558,7 +558,7 @@ export function ChainPage() {
                     key={sub.key}
                     type="button"
                     onClick={() => updateParams({ sub: sub.key })}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-control)] border text-xs transition-colors cursor-pointer ${
                       isSelected
                         ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10 text-[var(--accent-brand)] font-medium"
                         : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
@@ -651,10 +651,10 @@ export function ChainPage() {
                       key={sub.key}
                       type="button"
                       onClick={() => updateParams({ subtrack: isSelected ? null : sub.key })}
-                      className={`text-left rounded-lg border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
+                      className={`text-left rounded-[var(--radius-control)] border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
                         isSelected
                           ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/8"
-                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 hover:border-[var(--border-strong)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
@@ -701,9 +701,9 @@ export function ChainPage() {
                   按本站实时市值排序 · 点击任意赛道下钻
                 </span>
               </div>
-              <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+              <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--bg-canvas)]/70 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                  <thead className="bg-[var(--bg-canvas)] text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
                     <tr>
                       <th className="py-2 px-3 font-medium">赛道</th>
                       <th className="py-2 px-3 font-medium">龙头 (Top 1)</th>

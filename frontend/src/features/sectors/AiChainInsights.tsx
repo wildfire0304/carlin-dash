@@ -33,7 +33,7 @@ export function AiChainFlowStrip({ stages, activeStageKey, onSelectStage }: AiCh
             <button
               type="button"
               onClick={() => onSelectStage(active ? null : stage.key)}
-              className={`w-full cursor-pointer text-left rounded-xl border p-2.5 transition-colors space-y-1 ${
+              className={`w-full cursor-pointer text-left rounded-[var(--radius-card)] border p-2.5 transition-colors space-y-1 ${
                 active
                   ? "border-[var(--accent-brand)] bg-[var(--accent-brand)]/10"
                   : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"

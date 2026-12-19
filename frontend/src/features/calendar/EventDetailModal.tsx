@@ -28,12 +28,12 @@ export function EventDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50-[1px] p-4"
       onClick={onClose}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <div
-        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl"
+        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={() => {}}
       >
@@ -95,7 +95,7 @@ export function EventDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="rounded-[var(--radius-control)] p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -104,7 +104,7 @@ export function EventDetailModal({
         {item.kind === "earnings" && (
           <div className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">预期 / 实际 EPS</div>
                 <div className="mt-1 font-num text-base font-semibold">
                   {item.epsActual !== null && item.epsActual !== undefined
@@ -119,7 +119,7 @@ export function EventDetailModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">市值 / 最新价</div>
                 <div className="mt-1 font-num text-base font-semibold">
                   {formatMarketCap(item.marketCap)}
@@ -134,7 +134,7 @@ export function EventDetailModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">财报结果与股价反应</div>
                 <div className="mt-1 font-num text-base font-semibold">
                   {item.beatMiss === "beat"
@@ -162,15 +162,15 @@ export function EventDetailModal({
             <div className="space-y-2">
               <div className="text-xs font-semibold">历史财报表现（来自背离归档）</div>
               {symbolHistory.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">
+                <div className="rounded-[var(--radius-control)] border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">
                   暂未收录该标的的历史归档，可点击下方进入个股详情页 Tab 2 查看完整近 10
                   期财报与三表。
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+                <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)]">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]">
+                      <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)]">
                         <th className="px-3 py-2 text-left font-medium">日期</th>
                         <th className="px-3 py-2 text-right font-medium">预期</th>
                         <th className="px-3 py-2 text-right font-medium">实际</th>
@@ -225,22 +225,22 @@ export function EventDetailModal({
         {item.kind === "macro" && (
           <div className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">实际公布 (Actual)</div>
                 <div className="mt-1 font-num text-lg font-semibold">{item.actual || "待公布"}</div>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">市场预期 (Consensus)</div>
                 <div className="mt-1 font-num text-lg font-semibold">{item.consensus || "—"}</div>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3.5">
+              <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">前值 (Previous)</div>
                 <div className="mt-1 font-num text-lg font-semibold">{item.previous || "—"}</div>
               </div>
             </div>
 
             {item.description && (
-              <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4">
+              <div className="space-y-1.5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <div className="text-xs font-semibold">指标定义与市场影响说明</div>
                 <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                   {item.description}
@@ -252,7 +252,7 @@ export function EventDetailModal({
 
         {item.kind === "sec_8k" && (
           <div className="mt-4">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
               <div className="text-xs font-semibold text-[var(--text-muted)]">
                 SEC 8-K 重大事项摘要
               </div>
@@ -267,7 +267,7 @@ export function EventDetailModal({
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
             >
               <span>查看 SEC 原文</span>
               <ExternalLink className="h-3.5 w-3.5" />

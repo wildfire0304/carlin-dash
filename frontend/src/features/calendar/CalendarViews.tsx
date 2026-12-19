@@ -116,7 +116,7 @@ export function MonthCalendarView({
               return (
                 <div
                   key={cell.dateStr}
-                  className="min-h-[84px] rounded-lg border border-[var(--border-subtle)]/50 bg-[var(--bg-canvas)]/30"
+                  className="min-h-[84px] rounded-[var(--radius-control)] border border-[var(--border-subtle)]/50 bg-[var(--bg-canvas)]"
                 />
               );
             }
@@ -131,12 +131,12 @@ export function MonthCalendarView({
             return (
               <div
                 key={cell.dateStr}
-                className={`flex min-h-[86px] min-w-0 overflow-hidden flex-col justify-between rounded-lg border p-1 text-[11px] ${
+                className={`flex min-h-[86px] min-w-0 overflow-hidden flex-col justify-between rounded-[var(--radius-control)] border p-1 text-[11px] ${
                   isToday
                     ? "border-[var(--accent-brand)] bg-[var(--accent-brand-soft)]/40"
                     : isHoliday
                       ? "border-[var(--status-danger)]/30 bg-[var(--status-danger-bg)]/40"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
                 }`}
               >
                 <div>
@@ -243,7 +243,7 @@ export function WeekCalendarView({
                 key={d.dateStr}
                 type="button"
                 onClick={() => onSelectDay(d.dateStr)}
-                className="flex items-center justify-between rounded-lg px-2 py-1 text-left hover:bg-[var(--bg-hover)] cursor-pointer"
+                className="flex items-center justify-between rounded-[var(--radius-control)] px-2 py-1 text-left hover:bg-[var(--bg-hover)] cursor-pointer"
               >
                 <span>{d.label}</span>
                 <span className="font-num text-[11px] text-[var(--text-muted)]">
@@ -268,7 +268,7 @@ export function WeekCalendarView({
                 return (
                   <div
                     key={`${sess.key}-${d.dateStr}`}
-                    className="min-h-[64px] space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-1.5"
+                    className="min-h-[64px] space-y-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1.5"
                   >
                     {items.map((item) => (
                       <EventCardCompact key={item.id} item={item} onSelectEvent={onSelectEvent} />
@@ -414,7 +414,7 @@ export function AgendaCalendarView({
               key={dStr}
               id={`agenda-${dStr}`}
               style={{ scrollMarginTop: stickyOffset }}
-              className={`rounded-xl border bg-[var(--bg-surface)] p-4 ${
+              className={`rounded-[var(--radius-card)] border bg-[var(--bg-surface)] p-4 ${
                 dStr === todayStr ? "border-[var(--accent-brand)]" : "border-[var(--border-subtle)]"
               }`}
             >
@@ -441,7 +441,7 @@ export function AgendaCalendarView({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectEvent(item)}
-                    className="flex w-full flex-col items-stretch gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-brand-border)] cursor-pointer sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    className="flex w-full flex-col items-stretch gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-brand-border)] cursor-pointer sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -537,12 +537,12 @@ export function DayDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50-[1px] p-4"
       onClick={onClose}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <div
-        className="max-h-[82vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl"
+        className="max-h-[82vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={() => {}}
       >
@@ -565,14 +565,14 @@ export function DayDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="rounded-[var(--radius-control)] p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {signals && signals.count > 0 && (
-          <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 space-y-2">
+          <div className="mb-4 rounded-[var(--radius-card)] border border-amber-500/30 bg-amber-500/[0.06] p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                 <Radio className="h-3.5 w-3.5" />
@@ -597,7 +597,7 @@ export function DayDetailModal({
                   key={sym}
                   to={`/stock/${encodeURIComponent(sym)}?tab=chips`}
                   onClick={onClose}
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-num text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)]"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-num text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-brand)]"
                 >
                   <span>${sym}</span>
                   <span className="text-[10px] font-normal text-[var(--text-muted)]">筹码 →</span>
@@ -625,7 +625,7 @@ export function DayDetailModal({
                         key={item.id}
                         type="button"
                         onClick={() => onSelectEvent(item)}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-brand-border)] cursor-pointer"
+                        className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-brand-border)] cursor-pointer"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 font-medium">

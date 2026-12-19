@@ -36,7 +36,7 @@
 /* Terminal Neo-Brutalism core card & control primitives */
 .terminal-card {
   background-color: var(--bg-surface);
-  border: 2px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
@@ -104,12 +104,12 @@
 /* 顶栏：全端实色底 + 硬分割线，彻底消除滚动热力图时的透底干扰 */
 .app-header {
   background-color: var(--glass-bg);
-  border-bottom: 2px solid var(--border-frame);
+  border-bottom: 1.5px solid var(--border-frame);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-/* Hard-edged mechanical hover feedback (replaces soft radial spotlight glow) */
+/* Restrained mechanical hover feedback (replaces soft radial spotlight glow) */
 .spotlight-card {
   position: relative;
   isolation: isolate;
@@ -121,7 +121,7 @@
 }
 
 .spotlight-card:hover {
-  transform: translate(-2px, -2px);
+  transform: translate(-1px, -1px);
   box-shadow: var(--shadow-card-hover);
   border-color: var(--border-frame);
 }

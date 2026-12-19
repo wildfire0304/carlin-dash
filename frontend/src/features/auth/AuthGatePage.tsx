@@ -288,7 +288,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
             </div>
           </div>
 
-          <div className="rounded-[4px] border-2 border-[#18181b] bg-[#ffffff] p-5 shadow-[6px_6px_0_#18181b]">
+          <div className="rounded-[4px] border-[1.5px] border-[#27272a] bg-[#ffffff] p-5 shadow-[4px_4px_0_rgba(24,24,27,0.14)]">
             <div className="mb-5 flex items-center justify-between font-num text-[10px] font-bold tracking-[0.18em] text-[#52525b]">
               <span>MEMBER ACCESS</span>
               <span className="rounded-[2px] border border-[#0284c7]/40 bg-[#0284c7]/10 px-1.5 py-0.5 text-[#0284c7]">
@@ -429,7 +429,7 @@ export function AuthGatePage({ needsBootstrap = false }: AuthGatePageProps) {
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border-[1.5px] border-[#18181b] bg-[#0284c7] font-num text-[11px] font-bold tracking-[0.14em] text-white shadow-[3px_3px_0_#18181b] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_#18181b] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-60"
+                className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-[#27272a] bg-[#0284c7] font-num text-[11px] font-bold tracking-[0.14em] text-white shadow-[2px_2px_0_rgba(24,24,27,0.28)] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_rgba(24,24,27,0.34)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-60"
               >
                 {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>{mode === "login" ? "ENTER TERMINAL" : "CREATE ACCOUNT"}</span>

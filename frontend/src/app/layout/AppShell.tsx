@@ -448,13 +448,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AmbientBackground />
       {/* Desktop PC-First Sidebar */}
       <aside
-        className={`relative z-10 hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r-2 border-[var(--border-frame)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ${
+        className={`relative z-10 hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-strong)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ${
           sidebarCollapsed ? "w-16" : "w-56"
         }`}
       >
         {/* Brand Header (consistent in both expanded & collapsed states) */}
         <div
-          className={`h-14 flex items-center border-b-2 border-[var(--border-subtle)] ${
+          className={`h-14 flex items-center border-b border-[var(--border-subtle)] ${
             sidebarCollapsed ? "justify-center px-2" : "px-3.5"
           }`}
         >
@@ -540,7 +540,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Unified Top Header Bar */}
-        <header className="app-header relative h-[calc(3rem_+_env(safe-area-inset-top))] lg:h-14 pt-[env(safe-area-inset-top)] lg:pt-0 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b-2 border-[var(--border-frame)] sticky top-0 z-20">
+        <header className="app-header relative h-[calc(3rem_+_env(safe-area-inset-top))] lg:h-14 pt-[env(safe-area-inset-top)] lg:pt-0 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b border-[var(--border-strong)] sticky top-0 z-20">
           <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-0 shrink-0">
             <button
               type="button"

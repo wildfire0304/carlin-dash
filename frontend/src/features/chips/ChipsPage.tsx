@@ -375,10 +375,10 @@ export function ChipsPage() {
                       setFilter(f.key);
                       setVisibleCount(20);
                     }}
-                    className={`px-2.5 py-1 rounded-[var(--radius-pill)] border-[1.5px] text-[11px] whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1 rounded-[var(--radius-pill)] border text-[11px] whitespace-nowrap transition-all flex items-center gap-1.5 ${
                       active
                         ? "border-[var(--border-frame)] bg-[var(--inverse-bg)] text-[var(--inverse-ink)] shadow-[var(--shadow-pill-active)] font-bold"
-                        : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] font-semibold hover:border-[var(--border-frame)] hover:text-[var(--text-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] font-medium hover:border-[var(--border-frame)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <span>{f.label}</span>

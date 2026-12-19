@@ -464,14 +464,14 @@ export function DashboardPage() {
                     "—"
                   )}
                 </span>
-                <span className="px-2 py-0.5 rounded-[var(--radius-pill)] text-xs font-bold bg-[var(--bg-elevated)] border-[1.5px] border-[var(--border-strong)]">
+                <span className="px-2 py-0.5 rounded-[var(--radius-pill)] text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-strong)]">
                   {data.sentiment?.regime_cn ?? "—"}
                 </span>
               </div>
             </div>
 
             {data.sentiment?.cnn && (
-              <div className="rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2 text-right">
+              <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-right">
                 <div className="text-[11px] text-[var(--text-muted)]">CNN 恐惧贪婪对照</div>
                 <div className="mt-0.5 flex items-baseline justify-end gap-2 font-num">
                   <span className="text-base font-semibold">
@@ -510,7 +510,7 @@ export function DashboardPage() {
             {data.sentiment?.factors.map((f) => (
               <div
                 key={f.key}
-                className="rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 space-y-1.5"
+                className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1.5"
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-[var(--text-primary)]">
@@ -523,7 +523,7 @@ export function DashboardPage() {
                     {f.raw_display}
                   </span>
                 </div>
-                <div className="h-2 rounded-[var(--radius-pill)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] overflow-hidden">
+                <div className="h-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
                   <div
                     className="h-full transition-all"
                     style={{
@@ -565,7 +565,7 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="relative h-2.5 rounded-[var(--radius-pill)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] overflow-hidden">
+              <div className="relative h-2.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
                 <div
                   className="h-full bg-[var(--accent-brand)]"
                   style={{ width: `${Math.min(100, data.vix.percentile_5y)}%` }}

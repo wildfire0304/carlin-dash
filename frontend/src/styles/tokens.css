@@ -27,17 +27,17 @@
   --bg-elevated: #1c2230;
   --bg-hover: #212a3a;
 
-  /* Borders: hairline inside tables/cards, crisp outer frames without glare */
-  --border-subtle: #262f42;
-  --border-strong: #4b5a74;
-  --border-frame: #cbd5e1;
+  /* Borders: hairline inside tables/cards, restrained crisp outer frames */
+  --border-subtle: #232b3b;
+  --border-strong: #364156;
+  --border-frame: #94a3b8;
 
-  /* Hard Shadows (strictly zero blur, restrained to containers/controls) */
-  --shadow-color: #000000;
-  --shadow-card: 4px 4px 0 #000000;
-  --shadow-card-hover: 6px 6px 0 #000000;
-  --shadow-control: 2px 2px 0 #000000;
-  --shadow-pill-active: 2px 2px 0 #000000;
+  /* Hard Shadows (zero blur, quiet at rest, tactile on hover/active) */
+  --shadow-color: rgba(0, 0, 0, 0.5);
+  --shadow-card: 3px 3px 0 rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 4px 4px 0 rgba(0, 0, 0, 0.65);
+  --shadow-control: none;
+  --shadow-pill-active: 2px 2px 0 rgba(0, 0, 0, 0.55);
 
   /* Ink / Typography */
   --text-primary: #f1f5f9;
@@ -86,17 +86,17 @@
   --bg-elevated: #fffdf8;
   --bg-hover: #efeae0;
 
-  /* Borders */
-  --border-subtle: #d6d3cd;
-  --border-strong: #18181b;
-  --border-frame: #18181b;
+  /* Borders: quiet warm stone for containers, charcoal only for frame/active */
+  --border-subtle: #e3dfd7;
+  --border-strong: #c8c2b7;
+  --border-frame: #27272a;
 
-  /* Hard Shadows */
-  --shadow-color: #18181b;
-  --shadow-card: 4px 4px 0 #18181b;
-  --shadow-card-hover: 6px 6px 0 #18181b;
-  --shadow-control: 2px 2px 0 #18181b;
-  --shadow-pill-active: 2px 2px 0 #18181b;
+  /* Hard Shadows (zero blur, low-alpha so data stays the focal point) */
+  --shadow-color: rgba(24, 24, 27, 0.16);
+  --shadow-card: 3px 3px 0 rgba(24, 24, 27, 0.08);
+  --shadow-card-hover: 4px 4px 0 rgba(24, 24, 27, 0.16);
+  --shadow-control: none;
+  --shadow-pill-active: 2px 2px 0 rgba(24, 24, 27, 0.22);
 
   /* Ink / Typography */
   --text-primary: #18181b;
@@ -104,7 +104,7 @@
   --text-muted: #71717a;
 
   /* Inverse surface */
-  --inverse-bg: #18181b;
+  --inverse-bg: #27272a;
   --inverse-ink: #faf8f3;
 
   /* Primary Brand Accent (Option A: Deep Cobalt Sky for light canvas contrast) */
@@ -172,10 +172,10 @@
 :root {
   --glass-blur: 0px;
   --glass-bg: #faf8f3;
-  --glass-border: #18181b;
+  --glass-border: #27272a;
   --glass-highlight: transparent;
   --spotlight: transparent;
-  --shadow-float: 6px 6px 0 #18181b;
+  --shadow-float: 4px 4px 0 rgba(24, 24, 27, 0.16);
   --ambient-1: 56 189 248;
   --ambient-2: 16 185 129;
   --ambient-3: 129 140 248;
@@ -189,10 +189,10 @@
 :root[data-theme="dark"] {
   --glass-blur: 0px;
   --glass-bg: #0f1219;
-  --glass-border: #cbd5e1;
+  --glass-border: #94a3b8;
   --glass-highlight: transparent;
   --spotlight: transparent;
-  --shadow-float: 6px 6px 0 #000000;
+  --shadow-float: 4px 4px 0 rgba(0, 0, 0, 0.65);
   --ambient-opacity: 0;
   --session-pre: #818cf8;
   --session-regular: #34d399;

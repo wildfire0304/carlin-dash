@@ -12,7 +12,15 @@ import { useUrlParam } from "@/shared/lib/urlState";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { useWatchlistStore } from "@/shared/stores/watchlist";
 import { Button, SegmentedTabs } from "@/shared/ui";
-import { ChevronDown, ChevronRight, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Info,
+  RefreshCw,
+  Search,
+  Star,
+} from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -85,6 +93,23 @@ function formatShares(shares: number | null | undefined): string {
   if (shares >= 1_000_000) return `${(shares / 1_000_000).toFixed(2)}M`;
   if (shares >= 1_000) return `${(shares / 1_000).toFixed(1)}K`;
   return shares.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+
+/** FINRA short-interest settlement dates fall around the 15th and month-end; the next one
+ *  is the opposite half of the same / following month. Used only for the "下次结算" hint. */
+function nextFinraSettlement(settlement: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(settlement);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (day <= 20) {
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  }
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+  return `${nextYear}-${String(nextMonth).padStart(2, "0")}-15`;
 }
 
 export function ChipsPage() {
@@ -289,6 +314,15 @@ export function ChipsPage() {
     });
   }, [shortsData?.items, shortSort, shortBucket, onlyWatchlist, query, watchSymbols]);
 
+  const latestShortDate = useMemo(() => {
+    let max: string | null = null;
+    for (const it of shortsData?.items ?? []) {
+      if (it.short_date && (!max || it.short_date > max)) max = it.short_date;
+    }
+    return max;
+  }, [shortsData?.items]);
+  const nextSettlement = latestShortDate ? nextFinraSettlement(latestShortDate) : null;
+
   const comparableCount = ownerData?.comparable_count ?? 0;
 
   const filteredOwnership = useMemo(() => {
@@ -306,7 +340,9 @@ export function ChipsPage() {
     });
   }, [ownerData?.items, ownerSort, onlyWatchlist, query, watchSymbols]);
 
-  const isSyncing = tab === "insider" ? syncInsider.isPending : syncOwnership.isPending;
+  const bgSyncing = syncOwnership.backgroundSyncing;
+  const isSyncing =
+    tab === "insider" ? syncInsider.isPending : syncOwnership.isPending || bgSyncing;
   const lastSynced =
     tab === "insider"
       ? insiderData?.last_synced_at
@@ -338,11 +374,23 @@ export function ChipsPage() {
             size="sm"
             variant="secondary"
             disabled={isSyncing}
-            onClick={() => (tab === "insider" ? syncInsider.mutate() : syncOwnership.mutate())}
+            onClick={() => {
+              if (tab === "insider") syncInsider.mutate();
+              else if (tab === "shorts") syncOwnership.mutate("all");
+              else syncOwnership.mutate("core");
+            }}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
             <span>
-              {isSyncing ? "正在同步..." : tab === "insider" ? "同步内部人/政客" : "同步做空与机构"}
+              {isSyncing
+                ? bgSyncing && tab === "shorts"
+                  ? "后台同步中..."
+                  : "正在同步..."
+                : tab === "insider"
+                  ? "同步内部人/政客"
+                  : tab === "shorts"
+                    ? "同步全市场做空与机构"
+                    : "同步机构持股"}
             </span>
           </Button>
         </div>
@@ -635,6 +683,36 @@ export function ChipsPage() {
       {/* Tab 2: Short Interest */}
       {tab === "shorts" && (
         <div className="space-y-3">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)] flex items-start gap-2">
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <span>
+              做空数据来自 FINRA 半月报（每月 15 日与月末结算，通常滞后 7–10
+              天才公布），并非实时行情
+              {latestShortDate && (
+                <>
+                  {" "}
+                  · 当前结算日{" "}
+                  <span className="font-num text-[var(--text-secondary)]">{latestShortDate}</span>
+                </>
+              )}
+              {nextSettlement && (
+                <>
+                  {" "}
+                  · 下次结算约{" "}
+                  <span className="font-num text-[var(--text-secondary)]">{nextSettlement}</span>
+                  （随后 7–10 天公布）
+                </>
+              )}
+              ；后台每日 06:00 ET 自动同步，也可手动拉取全市场。
+            </span>
+          </div>
+
+          {bgSyncing && (
+            <div className="rounded-[var(--radius-control)] border border-[var(--accent-brand)]/30 bg-[var(--accent-brand)]/5 px-3.5 py-2 text-[11px] text-[var(--accent-brand)]">
+              正在后台同步全市场做空与机构数据（约 1–2 分钟），完成后自动刷新列表…
+            </div>
+          )}
+
           {/* 5-Bucket Short Distribution Panorama */}
           {shortDistribution.total > 0 && (
             <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2.5">
@@ -764,14 +842,14 @@ export function ChipsPage() {
                 <button
                   type="button"
                   disabled={syncOwnership.isPending}
-                  onClick={() => syncOwnership.mutate()}
+                  onClick={() => syncOwnership.mutate("all")}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${syncOwnership.isPending ? "animate-spin" : ""}`}
                   />
                   <span>
-                    {syncOwnership.isPending ? "正在同步..." : "立即同步核心龙头做空与机构"}
+                    {syncOwnership.isPending ? "正在同步..." : "立即同步全市场做空与机构"}
                   </span>
                 </button>
               </div>
@@ -950,7 +1028,7 @@ export function ChipsPage() {
                 <button
                   type="button"
                   disabled={syncOwnership.isPending}
-                  onClick={() => syncOwnership.mutate()}
+                  onClick={() => syncOwnership.mutate("core")}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] disabled:opacity-60"
                 >
                   <RefreshCw

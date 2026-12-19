@@ -21,6 +21,7 @@ logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/chips", tags=["chips"])
 _insider_sync_flight = Singleflight()
 _ownership_sync_flight = Singleflight()
+_ownership_bg_tasks: set[asyncio.Task[Any]] = set()
 _sec_provider = SecForm4Provider()
 _congress_provider = CongressTradesProvider()
 
@@ -386,6 +387,7 @@ class OwnershipSyncResponse(BaseModel):
     synced_symbols: int
     updated_count: int
     synced_at: datetime
+    background: bool = False
 
 
 def _pct_norm(val: Any) -> float | None:
@@ -642,6 +644,23 @@ async def run_ownership_sync(
         now = utc_now()
         period_date = now.strftime("%Y-%m-%d")
 
+        # Archive only when the 13F institution ratio actually changes, so the daily
+        # short-interest refresh does not append identical archive rows every day.
+        latest_arch: dict[str, float] = {}
+        if batch:
+            arch_cursor = (
+                mongo.db["institutional_archive"]
+                .find(
+                    {"symbol": {"$in": list(batch.keys())}, "inst_own_pct": {"$ne": None}},
+                    {"symbol": 1, "inst_own_pct": 1},
+                )
+                .sort([("symbol", 1), ("period_date", -1)])
+            )
+            async for a in arch_cursor:
+                sym_a = str(a["symbol"])
+                if sym_a not in latest_arch:
+                    latest_arch[sym_a] = float(a["inst_own_pct"])
+
         snap_ops: list[UpdateOne] = []
         arch_ops: list[UpdateOne] = []
         for sym, payload in batch.items():
@@ -649,22 +668,25 @@ async def run_ownership_sync(
             snap_ops.append(
                 UpdateOne({"symbol": sym}, {"$set": {"chips": chips_doc}}, upsert=False)
             )
-            if payload.get("inst_own_pct") is not None:
-                arch_ops.append(
-                    UpdateOne(
-                        {"symbol": sym, "period_date": period_date},
-                        {
-                            "$set": {
-                                "symbol": sym,
-                                "period_date": period_date,
-                                "inst_own_pct": payload["inst_own_pct"],
-                                "top3_pct": payload.get("top3_pct"),
-                                "updated_at": now,
-                            }
-                        },
-                        upsert=True,
+            new_pct = payload.get("inst_own_pct")
+            if new_pct is not None:
+                prev_pct = latest_arch.get(sym)
+                if prev_pct is None or abs(prev_pct - float(new_pct)) >= 0.005:
+                    arch_ops.append(
+                        UpdateOne(
+                            {"symbol": sym, "period_date": period_date},
+                            {
+                                "$set": {
+                                    "symbol": sym,
+                                    "period_date": period_date,
+                                    "inst_own_pct": new_pct,
+                                    "top3_pct": payload.get("top3_pct"),
+                                    "updated_at": now,
+                                }
+                            },
+                            upsert=True,
+                        )
                     )
-                )
 
         updated = 0
         if snap_ops:
@@ -692,10 +714,31 @@ async def sync_chips_ownership(
     symbols: str = Query(
         default="", description="Optional comma-separated symbols; defaults to core leaders"
     ),
+    scope: Literal["core", "all"] = Query(
+        default="core",
+        description="core: sync core leaders synchronously; all: queue full-universe sync",
+    ),
 ) -> OwnershipSyncResponse:
     mongo = getattr(request.app.state, "mongo", None)
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
+
+    if not symbols.strip() and scope == "all":
+        async def _run_bg() -> None:
+            try:
+                await run_ownership_sync(mongo)
+            except Exception as exc:
+                logger.warning("chips.ownership_bg_sync_failed", error=str(exc))
+
+        task = asyncio.create_task(_run_bg())
+        _ownership_bg_tasks.add(task)
+        task.add_done_callback(_ownership_bg_tasks.discard)
+        return OwnershipSyncResponse(
+            synced_symbols=0,
+            updated_count=0,
+            synced_at=utc_now(),
+            background=True,
+        )
 
     target_syms = (
         [s.strip().upper() for s in symbols.split(",") if s.strip()]

@@ -2044,6 +2044,8 @@ export interface components {
        * Format: date-time
        */
       synced_at: string;
+      /** Background */
+      background?: boolean;
     };
     /** PeerDTO */
     PeerDTO: {
@@ -3982,6 +3984,11 @@ export interface operations {
       query?: {
         /** @description Optional comma-separated symbols; defaults to core leaders */
         symbols?: string;
+        /**
+         * @description core: sync core leaders synchronously; all: queue full-universe sync
+         * @default core
+         */
+        scope?: "core" | "all";
       };
       header?: never;
       path?: never;

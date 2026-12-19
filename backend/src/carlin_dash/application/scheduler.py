@@ -108,9 +108,9 @@ JOB_SPECS: tuple[JobSpec, ...] = (
     JobSpec(
         job_id="ownership_sync",
         name_cn="全池做空与 13F 机构持仓",
-        schedule_desc="每周日 03:00 ET（每周一次）",
+        schedule_desc="每天 06:00 ET（FINRA 半月报公布后次日自动刷新）",
         category="筹码",
-        triggers=(("ownership_sync_weekly", {"day_of_week": "sun", "hour": "3", "minute": "0"}),),
+        triggers=(("ownership_sync_daily", {"hour": "6", "minute": "0"}),),
     ),
 )
 

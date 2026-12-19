@@ -1,6 +1,7 @@
 import { SupplyRelationsPanel, hasAnyRelations } from "@/features/chain/SupplyRelationsPanel";
 import { useSymbolSupplyRelations } from "@/features/chain/api";
 import { useStockChips } from "@/features/chips/api";
+import { PriceActionPanel } from "@/features/stock-detail/PriceActionPanel";
 import { PriceChart } from "@/features/stock-detail/PriceChart";
 import { StockFinancialsTab } from "@/features/stock-detail/StockFinancialsTab";
 import { useStockDetail } from "@/features/stock-detail/api";
@@ -493,6 +494,7 @@ export function StockDetailPage() {
                   barsPending={data.bars_pending}
                   targetBuy={plan.targetBuy}
                   stopLoss={plan.stopLoss}
+                  priceAction={data.price_action}
                   height={330}
                 />
               </Card>
@@ -507,23 +509,10 @@ export function StockDetailPage() {
                   rsi={data.rsi14}
                   rsiLabel={data.rsi14_label}
                 />
-                <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-3 gap-2 text-center">
-                  {[
-                    { label: "EMA20", point: data.ema20, dist: data.dist_ema20_pct },
-                    { label: "MA50", point: data.ma50, dist: data.dist_ma50_pct },
-                    { label: "MA200", point: data.ma200, dist: data.dist_ma200_pct },
-                  ].map((lv) => (
-                    <div key={lv.label}>
-                      <div className="text-[10px] text-[var(--text-muted)]">{lv.label}</div>
-                      <div className="font-num text-[13px] font-medium mt-0.5">
-                        {lv.point ? `${formatPrice(lv.point)}` : "—"}
-                      </div>
-                      <div className={`font-num text-[11px] ${pctTextClass(lv.dist)}`}>
-                        {formatSignedPct(lv.dist)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              </Card>
+
+              <Card title="价格行为与股性画像">
+                <PriceActionPanel priceAction={data.price_action} currentPrice={data.price} />
               </Card>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -798,9 +787,9 @@ export function StockDetailPage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[var(--text-muted)]">均线结构</span>
+                    <span className="text-[var(--text-muted)]">价格结构</span>
                     <span className="text-[11px] text-[var(--text-secondary)]">
-                      {data.ma_structure_cn}
+                      {data.price_action?.structure_cn ?? data.signal_label}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -894,7 +883,7 @@ export function StockDetailPage() {
                         <th className="text-right font-medium pb-1.5 px-1 w-[12%]">现价</th>
                         <th className="text-right font-medium pb-1.5 px-1 w-[11%]">今日</th>
                         <th className="text-right font-medium pb-1.5 px-1 w-[11%]">1 月</th>
-                        <th className="text-right font-medium pb-1.5 px-1 w-[13%]">距 MA50</th>
+                        <th className="text-right font-medium pb-1.5 px-1 w-[13%]">距 EMA20</th>
                         <th className="text-right font-medium pb-1.5 px-1 w-[14%]">距 52W 高</th>
                         <th className="text-right font-medium pb-1.5 px-1 w-[15%]">市值</th>
                       </tr>
@@ -934,9 +923,9 @@ export function StockDetailPage() {
                             {formatSignedPct(p.ret_1m_pct)}
                           </td>
                           <td
-                            className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.dist_ma50_pct)}`}
+                            className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.dist_ema20_pct)}`}
                           >
-                            {formatSignedPct(p.dist_ma50_pct)}
+                            {formatSignedPct(p.dist_ema20_pct)}
                           </td>
                           <td
                             className={`py-1.5 px-1 text-right font-num ${pctTextClass(p.drawdown_52w_pct)}`}

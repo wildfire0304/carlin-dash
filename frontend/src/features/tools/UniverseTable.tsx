@@ -1,8 +1,10 @@
 import type { ScreenerFilterOption, ScreenerItem } from "@/features/tools/api";
 import {
   CLOSE_COL_HINT,
-  MaPointCell,
   MobileStockCard,
+  PA_PRESETS,
+  PA_PRESET_KEYS,
+  type PaPresetKey,
   PrevCloseCell,
   PriceCell,
   Range52Cell,
@@ -12,6 +14,7 @@ import {
   SparkCell,
   WatchStar,
   formatCap,
+  matchesPaPreset,
   signalBadgeClass,
   volRatioLabel,
   volRatioTone,
@@ -28,8 +31,6 @@ import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { Check, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-
-type PresetKey = "all" | "pullback_e20" | "strong_trend" | "bear_trend" | "deep_oversold";
 
 type ScopeKey = "all" | "equity" | "etf";
 type LeaderKey = "all" | "only";
@@ -48,20 +49,16 @@ type SortKey =
   | "rs_vs_qqq_1m"
   | "drawdown_52w_pct"
   | "vol_ratio"
-  | "dist_ema20_pct"
-  | "dist_ma50_pct"
-  | "dist_ma200_pct";
+  | "dist_ema20_pct";
 
 interface FilterState {
-  preset: PresetKey;
+  preset: PaPresetKey;
   scope: ScopeKey;
   leader: LeaderKey;
   aiStage: string;
   sector: string;
   cap: CapKey;
   ema20: MaDir;
-  ma50: MaDir;
-  ma200: MaDir;
   dd: DdKey;
   vol: VolKey;
   range: RangeKey;
@@ -77,8 +74,6 @@ const INITIAL_FILTERS: FilterState = {
   sector: "all",
   cap: "all",
   ema20: "any",
-  ma50: "any",
-  ma200: "any",
   dd: "all",
   vol: "all",
   range: "all",
@@ -86,24 +81,7 @@ const INITIAL_FILTERS: FilterState = {
   chg: "all",
 };
 
-const PRESETS: { key: Exclude<PresetKey, "all">; label: string; hint: string }[] = [
-  {
-    key: "pullback_e20",
-    label: "回踩 E20",
-    hint: "RS > 0 且 E20 偏离 0~+5% 且 ADX ≥ 20 且 RSI 45~65",
-  },
-  {
-    key: "strong_trend",
-    label: "多头强趋势",
-    hint: "RS > +5% 且现价站上 EMA20 与 MA50 且 ADX ≥ 25",
-  },
-  {
-    key: "bear_trend",
-    label: "空头强趋势",
-    hint: "RS < -5% 且现价跌破 EMA20 与 MA50 且 ADX ≥ 25",
-  },
-  { key: "deep_oversold", label: "深跌超卖", hint: "52W 回撤 ≤ -30% 且 RSI < 35" },
-];
+
 
 const SCOPES: { key: ScopeKey; label: string }[] = [
   { key: "all", label: "全池" },
@@ -170,64 +148,13 @@ const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: "asc" | "desc" }[
   { key: "drawdown_52w_pct", label: "52W 回撤", defaultDir: "asc" },
   { key: "vol_ratio", label: "量能比", defaultDir: "desc" },
   { key: "dist_ema20_pct", label: "距 EMA20 偏离", defaultDir: "asc" },
-  { key: "dist_ma50_pct", label: "距 MA50 偏离", defaultDir: "asc" },
-  { key: "dist_ma200_pct", label: "距 MA200 偏离", defaultDir: "asc" },
 ];
 
 function num(val: number | null | undefined): number | null {
   return val === null || val === undefined ? null : Number(val);
 }
 
-function matchesPreset(item: ScreenerItem, preset: PresetKey): boolean {
-  const rs = num(item.rs_vs_qqq_1m);
-  const e20 = num(item.dist_ema20_pct);
-  const adx = num(item.adx14);
-  const rsi = num(item.rsi14);
-  const ma50 = num(item.ma50);
-  const ema20 = num(item.ema20);
 
-  switch (preset) {
-    case "pullback_e20":
-      return (
-        rs !== null &&
-        rs > 0 &&
-        e20 !== null &&
-        e20 >= 0 &&
-        e20 <= 5 &&
-        adx !== null &&
-        adx >= 20 &&
-        rsi !== null &&
-        rsi >= 45 &&
-        rsi <= 65
-      );
-    case "strong_trend":
-      return (
-        rs !== null &&
-        rs > 5 &&
-        ema20 !== null &&
-        item.price > ema20 &&
-        ma50 !== null &&
-        item.price > ma50 &&
-        adx !== null &&
-        adx >= 25
-      );
-    case "bear_trend":
-      return (
-        rs !== null &&
-        rs < -5 &&
-        ema20 !== null &&
-        item.price < ema20 &&
-        ma50 !== null &&
-        item.price < ma50 &&
-        adx !== null &&
-        adx >= 25
-      );
-    case "deep_oversold":
-      return item.drawdown_52w_pct <= -30 && rsi !== null && rsi < 35;
-    default:
-      return true;
-  }
-}
 
 function matchesScope(item: ScreenerItem, f: FilterState): boolean {
   if (f.scope === "etf" && !item.is_etf) return false;
@@ -262,16 +189,6 @@ function matchesMa(item: ScreenerItem, f: FilterState): boolean {
     const ema20 = num(item.ema20);
     if (ema20 === null) return false;
     if (f.ema20 === "above" ? item.price < ema20 : item.price >= ema20) return false;
-  }
-  if (f.ma50 !== "any") {
-    const ma50 = num(item.ma50);
-    if (ma50 === null) return false;
-    if (f.ma50 === "above" ? item.price < ma50 : item.price >= ma50) return false;
-  }
-  if (f.ma200 !== "any") {
-    const ma200 = num(item.ma200);
-    if (ma200 === null) return false;
-    if (f.ma200 === "above" ? item.price < ma200 : item.price >= ma200) return false;
   }
   return true;
 }
@@ -323,7 +240,7 @@ function matchesRs(item: ScreenerItem, key: RsKey): boolean {
 
 function matchesAll(item: ScreenerItem, f: FilterState): boolean {
   return (
-    matchesPreset(item, f.preset) &&
+    matchesPaPreset(item, f.preset) &&
     matchesScope(item, f) &&
     matchesCap(item, f.cap) &&
     matchesMa(item, f) &&
@@ -444,10 +361,8 @@ export function UniverseTable({
   const [searchParams, setSearchParams] = useSearchParams();
   const filters: FilterState = useMemo(
     () => ({
-      preset: ["all", "pullback_e20", "strong_trend", "bear_trend", "deep_oversold"].includes(
-        searchParams.get("preset") ?? "",
-      )
-        ? (searchParams.get("preset") as PresetKey)
+      preset: PA_PRESET_KEYS.includes((searchParams.get("preset") ?? "") as PaPresetKey)
+        ? (searchParams.get("preset") as PaPresetKey)
         : INITIAL_FILTERS.preset,
       scope: ["all", "equity", "etf"].includes(searchParams.get("scope") ?? "")
         ? (searchParams.get("scope") as ScopeKey)
@@ -457,8 +372,6 @@ export function UniverseTable({
       sector: searchParams.get("sector") ?? INITIAL_FILTERS.sector,
       cap: (searchParams.get("cap") as CapKey) ?? INITIAL_FILTERS.cap,
       ema20: (searchParams.get("ema20") as MaDir) ?? INITIAL_FILTERS.ema20,
-      ma50: (searchParams.get("ma50") as MaDir) ?? INITIAL_FILTERS.ma50,
-      ma200: (searchParams.get("ma200") as MaDir) ?? INITIAL_FILTERS.ma200,
       dd: (searchParams.get("dd") as DdKey) ?? INITIAL_FILTERS.dd,
       vol: (searchParams.get("vol") as VolKey) ?? INITIAL_FILTERS.vol,
       range: (searchParams.get("range") as RangeKey) ?? INITIAL_FILTERS.range,
@@ -556,7 +469,7 @@ export function UniverseTable({
       return out;
     };
     return {
-      preset: bucket(PRESETS, "preset"),
+      preset: bucket(PA_PRESETS, "preset"),
       scope: bucket(SCOPES, "scope"),
       leaderOnly: apply({ leader: "only" }),
       anyAi: apply({ aiStage: "any_ai" }),
@@ -620,13 +533,8 @@ export function UniverseTable({
 
   const sortProps = { current: sort, dir: sortDir, onSort: toggleSort };
 
-  const maSummary = [
-    filters.ema20 !== "any" ? `E20${filters.ema20 === "above" ? "↑" : "↓"}` : null,
-    filters.ma50 !== "any" ? `MA50${filters.ma50 === "above" ? "↑" : "↓"}` : null,
-    filters.ma200 !== "any" ? `MA200${filters.ma200 === "above" ? "↑" : "↓"}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const ema20ActiveLabel =
+    filters.ema20 === "any" ? undefined : filters.ema20 === "above" ? "站上" : "跌破";
 
   const capActiveLabel =
     filters.cap === "all" ? undefined : CAP_BUCKETS.find((b) => b.key === filters.cap)?.label;
@@ -686,7 +594,7 @@ export function UniverseTable({
             {/* Tactical Presets — quiet until toggled */}
             <div className="-mx-1 flex flex-nowrap items-center gap-1 overflow-x-auto px-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)] mr-0.5 hidden md:inline" />
-              {PRESETS.map((p) => {
+              {PA_PRESETS.map((p) => {
                 const active = filters.preset === p.key;
                 return (
                   <button
@@ -830,52 +738,29 @@ export function UniverseTable({
             </FilterDropdown>
 
             <FilterDropdown
-              label="均线"
-              activeLabel={maSummary || undefined}
+              label="EMA20"
+              activeLabel={ema20ActiveLabel}
               isOpen={openMenu === "ma"}
               onToggle={() => setOpenMenu((m) => (m === "ma" ? null : "ma"))}
-              onClear={() => patch({ ema20: "any", ma50: "any", ma200: "any" })}
+              onClear={() => patch({ ema20: "any" })}
             >
-              <div className="p-1.5 space-y-2 w-[220px]">
-                {(
-                  [
-                    { key: "ema20", label: "EMA20" },
-                    { key: "ma50", label: "MA50" },
-                    { key: "ma200", label: "MA200" },
-                  ] as const
-                ).map((ma) => (
-                  <div key={ma.key} className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-num text-[var(--text-secondary)] w-12">
-                      {ma.label}
-                    </span>
-                    <div className="inline-flex rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[10px]">
-                      {(
-                        [
-                          { dir: "any", text: "不限" },
-                          { dir: "above", text: "站上" },
-                          { dir: "below", text: "跌破" },
-                        ] as const
-                      ).map((opt) => {
-                        const active = filters[ma.key] === opt.dir;
-                        return (
-                          <button
-                            key={opt.dir}
-                            type="button"
-                            onClick={() => patch({ [ma.key]: opt.dir })}
-                            className={`px-2 py-0.5 rounded transition-colors ${
-                              active
-                                ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
-                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            }`}
-                          >
-                            {opt.text}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              {(
+                [
+                  { dir: "any", text: "不限" },
+                  { dir: "above", text: "站上 EMA20" },
+                  { dir: "below", text: "跌破 EMA20" },
+                ] as const
+              ).map((opt) => (
+                <DropdownOption
+                  key={opt.dir}
+                  label={opt.text}
+                  selected={filters.ema20 === opt.dir}
+                  onClick={() => {
+                    patch({ ema20: opt.dir });
+                    setOpenMenu(null);
+                  }}
+                />
+              ))}
             </FilterDropdown>
 
             <FilterDropdown
@@ -1018,7 +903,9 @@ export function UniverseTable({
               <table className="w-full text-xs table-fixed">
                 <thead className="bg-[var(--bg-elevated)]">
                   <tr className="border-b-2 border-[var(--border-frame)] text-[var(--text-primary)] text-left">
-                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[148px]">标的</th>
+                    <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[196px]">
+                      标的 / 价格结构
+                    </th>
                     <th className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[96px]">
                       现价
                     </th>
@@ -1065,18 +952,6 @@ export function UniverseTable({
                       {...sortProps}
                     />
                     <th
-                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[78px]"
-                      title="50 日均线与偏离度"
-                    >
-                      MA50
-                    </th>
-                    <th
-                      className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[78px]"
-                      title="200 日均线与偏离度"
-                    >
-                      MA200
-                    </th>
-                    <th
                       className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[144px]"
                       title="相对强弱 RS · EMA20 偏离 · ADX · RSI"
                     >
@@ -1120,7 +995,7 @@ export function UniverseTable({
                             </span>
                           )}
                           <span
-                            className={`px-1.5 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-bold truncate ${signalBadgeClass(item.signal_kind)}`}
+                            className={`px-1.5 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-bold whitespace-nowrap shrink-0 ${signalBadgeClass(item.signal_kind)}`}
                           >
                             {item.signal_label}
                           </span>
@@ -1151,9 +1026,6 @@ export function UniverseTable({
                       <td className="py-2.5 px-3">
                         <Range52Cell item={item} />
                       </td>
-
-                      <MaPointCell point={item.ma50} dist={item.dist_ma50_pct} />
-                      <MaPointCell point={item.ma200} dist={item.dist_ma200_pct} />
 
                       <td className="py-2.5 px-2 text-right">
                         <SignalQuad item={item} />
@@ -1188,7 +1060,6 @@ export function UniverseTable({
                   session={session}
                   onOpen={() => onPeek(item.symbol)}
                   leading={<WatchStar symbol={item.symbol} />}
-                  showMa
                 />
               ))}
             </div>

@@ -3,7 +3,14 @@ import type { components } from "@/api/schema";
 import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { useQuery } from "@tanstack/react-query";
 
-export type ScreenerItem = components["schemas"]["ScreenerItemDTO"];
+export type PaStructure = "bos_bull" | "choch_bull" | "bos_bear" | "choch_bear" | "ranging";
+
+export type ScreenerItem = components["schemas"]["ScreenerItemDTO"] & {
+  pa_structure?: PaStructure;
+  pa_dist_poc_pct?: number | null;
+  pa_near_bull_zone?: boolean;
+  pa_breakout_5d_rate?: number | null;
+};
 export type ScreenerUniverse = components["schemas"]["ScreenerUniverseResponse"];
 export type ScreenerFilterOption = components["schemas"]["FilterOptionDTO"];
 

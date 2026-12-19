@@ -1,13 +1,18 @@
 import {
   CLOSE_COL_HINT,
   HeaderHint,
-  MaPointCell,
   MobileStockCard,
+  PA_PRESETS,
+  PA_PRESET_KEYS,
+  type PaPresetKey,
   PrevCloseCell,
   PriceCell,
   Range52Cell,
   SessionChangeCell,
+  WatchStar,
   formatCap,
+  matchesPaPreset,
+  signalBadgeClass,
   volRatioLabel,
   volRatioTone,
 } from "@/features/tools/cells";
@@ -37,11 +42,7 @@ import { adxTone, ema20Tone, rsTone, rsiTone, tonePillClass } from "@/shared/lib
 import { useUrlParam } from "@/shared/lib/urlState";
 import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { usePreferencesStore } from "@/shared/stores/preferences";
-import {
-  WATCHLIST_GROUPS,
-  type WatchlistGroup,
-  useWatchlistStore,
-} from "@/shared/stores/watchlist";
+import { useWatchlistStore } from "@/shared/stores/watchlist";
 import {
   ArrowDown,
   ArrowUp,
@@ -49,19 +50,15 @@ import {
   Bell,
   ChevronDown,
   ChevronUp,
-  Cloud,
   CloudOff,
   HelpCircle,
   Plus,
   RefreshCw,
   Search,
-  Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-type FilterMode = "all" | "strong_trend" | "oversold" | "events";
-type GroupTab = "all" | WatchlistGroup;
 type SortField =
   | "change_pct"
   | "ext_change_pct"
@@ -71,47 +68,14 @@ type SortField =
   | "market_cap";
 type SortDir = "asc" | "desc";
 
-const GROUP_SHORT_LABEL: Record<WatchlistGroup, string> = {
-  holding: "持仓",
-  buy_dip: "抄底",
-  watch: "观察",
-};
+const WATCHLIST_FILTER_TABS: { key: PaPresetKey; label: string; hint?: string }[] = [
+  { key: "all", label: "全部" },
+  ...PA_PRESETS,
+];
 
 function pctTextClass(val: number | null | undefined): string {
   if (val === null || val === undefined) return "text-[var(--text-muted)]";
   return val >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
-}
-
-function windowBadgeClass(status: string | undefined): string {
-  if (status === "blackout") {
-    return "bg-rose-500/15 text-rose-500 border border-rose-500/30";
-  }
-  if (status === "approaching") {
-    return "bg-amber-500/15 text-amber-500 border border-amber-500/30";
-  }
-  if (status === "open") {
-    return "text-[var(--text-muted)]";
-  }
-  return "text-[var(--text-muted)]";
-}
-
-function signalBadgeClass(kind: string | undefined): string {
-  if (kind === "pullback_buy") {
-    return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
-  }
-  if (kind === "strong_trend") {
-    return "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] border border-[var(--accent-brand-border)]";
-  }
-  if (kind === "overextended") {
-    return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30";
-  }
-  if (kind === "oversold") {
-    return "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30";
-  }
-  if (kind === "bear_trend") {
-    return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30";
-  }
-  return "bg-[var(--bg-elevated)] text-[var(--text-muted)]";
 }
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -140,7 +104,7 @@ export function WatchlistPage() {
   const openStock = (sym: string, tab?: string) =>
     navigate(`/stock/${encodeURIComponent(sym)}${tab ? `?tab=${tab}` : ""}`);
   const timezone = usePreferencesStore((s) => s.timezone);
-  const { symbols, plans, toggleSymbol, syncStatus, lastSyncedAt, retrySync } = useWatchlistStore();
+  const { symbols, plans, toggleSymbol, syncStatus, retrySync } = useWatchlistStore();
   const { data, isLoading } = useWatchlistQuotes(symbols);
   const refreshEvents = useRefreshWatchlistEvents(symbols);
   const wireFeed = useWireFeed(undefined, { limit: 150 });
@@ -152,18 +116,7 @@ export function WatchlistPage() {
   const session = resolveBatchSession(data?.items ?? [], clientSession);
   const isExt = session !== "regular";
   const defaultSort: SortField = isExt ? "ext_change_pct" : "change_pct";
-  const [groupTab, setGroupTab] = useUrlParam<GroupTab>("group", "all", [
-    "all",
-    "holding",
-    "buy_dip",
-    "watch",
-  ]);
-  const [filter, setFilter] = useUrlParam<FilterMode>("filter", "all", [
-    "all",
-    "strong_trend",
-    "oversold",
-    "events",
-  ]);
+  const [filter, setFilter] = useUrlParam<PaPresetKey>("filter", "all", PA_PRESET_KEYS);
   const [, setSearchParams] = useSearchParams();
   const [sortField] = useUrlParam<SortField>("sort", defaultSort, [
     "change_pct",
@@ -212,26 +165,22 @@ export function WatchlistPage() {
   const { data: suggestions } = useSymbolSearch(query);
   const items = data?.items ?? [];
 
-  const getGroup = (sym: string): WatchlistGroup => plans?.[sym]?.group ?? "watch";
-
-  const groupCounts = useMemo(() => {
-    const counts: Record<GroupTab, number> = {
+  const filterCounts = useMemo(() => {
+    const counts: Record<PaPresetKey, number> = {
       all: items.length,
-      holding: 0,
-      buy_dip: 0,
-      watch: 0,
+      bull_momentum: 0,
+      pullback_zone: 0,
+      choch_bull: 0,
+      above_poc: 0,
+      bear_break: 0,
     };
     for (const item of items) {
-      const g = plans?.[item.symbol]?.group ?? "watch";
-      counts[g] += 1;
+      for (const p of PA_PRESETS) {
+        if (matchesPaPreset(item, p.key)) counts[p.key] += 1;
+      }
     }
     return counts;
-  }, [items, plans]);
-
-  const groupItems = useMemo(() => {
-    if (groupTab === "all") return items;
-    return items.filter((item) => (plans?.[item.symbol]?.group ?? "watch") === groupTab);
-  }, [items, groupTab, plans]);
+  }, [items]);
 
   // Aggregate actionable in-app alerts across entire watchlist
   const alerts = useMemo<AlertSignal[]>(() => {
@@ -253,9 +202,9 @@ export function WatchlistPage() {
         out.push({
           symbol: item.symbol,
           kind: "target_buy",
-          label: `${item.symbol} 已到目标买点 {formatPrice(p.targetBuy)}（现 ${formatPrice(effPrice)}）`,
+          label: `${item.symbol} 已到目标买点 ${formatPrice(p.targetBuy)}（现 ${formatPrice(effPrice)}）`,
           title: `${item.symbol} · 交易计划买点提醒`,
-          detail: `当前有效价 ${formatPrice(effPrice)} 已达到预设目标买点 {formatPrice(p.targetBuy)}。`,
+          detail: `当前有效价 ${formatPrice(effPrice)} 已达到预设目标买点 ${formatPrice(p.targetBuy)}。`,
         });
       }
       if (item.insider_window === "blackout") {
@@ -319,7 +268,7 @@ export function WatchlistPage() {
   }, [items, plans, symbols, wireFeed.data?.items, timezone, session]);
 
   const summary = useMemo(() => {
-    if (!groupItems.length) {
+    if (!items.length) {
       return {
         total: 0,
         up: 0,
@@ -327,52 +276,30 @@ export function WatchlistPage() {
         avgChange: 0,
         avgDrawdown: 0,
         aboveEma20: 0,
-        aboveMa50: 0,
+        bullStructure: 0,
       };
     }
-    const up = groupItems.filter((i) => (i.change_pct ?? 0) > 0).length;
-    const down = groupItems.filter((i) => (i.change_pct ?? 0) < 0).length;
-    const avgChange =
-      groupItems.reduce((acc, i) => acc + (i.change_pct ?? 0), 0) / groupItems.length;
-    const avgDrawdown =
-      groupItems.reduce((acc, i) => acc + i.drawdown_52w_pct, 0) / groupItems.length;
-    const aboveEma20 = groupItems.filter((i) => (i.dist_ema20_pct ?? -1) > 0).length;
-    const aboveMa50 = groupItems.filter((i) => (i.dist_ma50_pct ?? -1) > 0).length;
+    const up = items.filter((i) => (i.change_pct ?? 0) > 0).length;
+    const down = items.filter((i) => (i.change_pct ?? 0) < 0).length;
+    const avgChange = items.reduce((acc, i) => acc + (i.change_pct ?? 0), 0) / items.length;
+    const avgDrawdown = items.reduce((acc, i) => acc + i.drawdown_52w_pct, 0) / items.length;
+    const aboveEma20 = items.filter((i) => (i.dist_ema20_pct ?? -1) > 0).length;
+    const bullStructure = items.filter(
+      (i) => i.pa_structure === "bos_bull" || i.pa_structure === "choch_bull",
+    ).length;
     return {
-      total: groupItems.length,
+      total: items.length,
       up,
       down,
       avgChange,
       avgDrawdown,
       aboveEma20,
-      aboveMa50,
+      bullStructure,
     };
-  }, [groupItems]);
+  }, [items]);
 
   const filteredItems = useMemo(() => {
-    const list = groupItems.filter((item) => {
-      if (filter === "strong_trend") {
-        return (
-          item.ma_structure === "bull_stack" ||
-          item.ma_structure === "pullback" ||
-          (item.dist_ema20_pct ?? -999) > 0
-        );
-      }
-      if (filter === "oversold") {
-        return (item.dist_ma50_pct ?? 999) <= 0 || item.drawdown_52w_pct <= -20;
-      }
-      if (filter === "events") {
-        return (
-          item.insider_window === "blackout" ||
-          item.insider_window === "approaching" ||
-          (item.days_to_earnings !== null &&
-            item.days_to_earnings !== undefined &&
-            item.days_to_earnings >= 0 &&
-            item.days_to_earnings <= 21)
-        );
-      }
-      return true;
-    });
+    const list = items.filter((item) => matchesPaPreset(item, filter));
 
     return [...list].sort((a, b) => {
       let av: number | null;
@@ -386,7 +313,7 @@ export function WatchlistPage() {
       }
       return compareNullableNumbers(av, bv, sortDir, () => a.symbol.localeCompare(b.symbol));
     });
-  }, [groupItems, filter, sortField, sortDir, session]);
+  }, [items, filter, sortField, sortDir, session]);
 
   const handleAddSymbol = (sym: string) => {
     const clean = sym.trim().toUpperCase();
@@ -553,15 +480,11 @@ export function WatchlistPage() {
         )}
       </section>
 
-      {/* Top KPI Summary Strip (3-Column Single Row, Dynamic to Active Group) */}
+      {/* Top KPI Summary Strip (3-Column Single Row) */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-3.5">
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>
-              {groupTab === "all"
-                ? "自选池今日均涨跌"
-                : `${WATCHLIST_GROUPS.find((g) => g.key === groupTab)?.label ?? ""}今日均涨跌`}
-            </span>
+            <span>自选池今日均涨跌</span>
             <span className="font-num">共 {summary.total} 只</span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-2.5 font-num">
@@ -574,13 +497,13 @@ export function WatchlistPage() {
         </div>
 
         <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] px-4 py-3.5">
-          <div className="text-xs text-[var(--text-muted)]">站上 EMA20 / MA50</div>
+          <div className="text-xs text-[var(--text-muted)]">站上 EMA20 / 看涨结构</div>
           <div className="mt-1.5 flex items-baseline gap-2.5 font-num">
             <span className="text-2xl font-bold">
               {summary.aboveEma20}/{summary.total}
             </span>
             <span className="text-xs text-[var(--text-muted)]">
-              MA50 {summary.aboveMa50}/{summary.total}
+              看涨结构 {summary.bullStructure}/{summary.total}
             </span>
           </div>
         </div>
@@ -597,35 +520,28 @@ export function WatchlistPage() {
 
       {/* Main Watchlist Panel */}
       <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-4 lg:p-5 space-y-4">
-        {/* Row 1: Group Tabs + Search Add + Refresh Events */}
+        {/* Single-row toolbar: Price Action filter pills + Search Add + Refresh Quotes */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Group Tabs */}
-          <div className="flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs overflow-x-auto">
-            {(
-              [
-                ["all", "全部"],
-                ["holding", "核心持仓"],
-                ["buy_dip", "准备抄底"],
-                ["watch", "观察中"],
-              ] as const
-            ).map(([key, label]) => (
+          <div className="flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs overflow-x-auto">
+            {WATCHLIST_FILTER_TABS.map(({ key, label, hint }) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setGroupTab(key)}
+                title={hint}
+                onClick={() => setFilter(key)}
                 className={`px-2.5 py-1.5 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-                  groupTab === key
+                  filter === key
                     ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 }`}
               >
                 <span>{label}</span>
-                <span className="font-num text-[10px] opacity-75">{groupCounts[key]}</span>
+                <span className="font-num text-[10px] opacity-75">{filterCounts[key]}</span>
               </button>
             ))}
           </div>
 
-          {/* Search & Add + Refresh */}
+          {/* Search & Add + Refresh Quotes */}
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:w-64">
               <div className="flex items-center gap-2 px-3 h-9 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] focus-within:border-[var(--accent-brand)]">
@@ -697,7 +613,7 @@ export function WatchlistPage() {
               )}
             </div>
 
-            {syncStatus === "error" ? (
+            {syncStatus === "error" && (
               <button
                 type="button"
                 onClick={() => retrySync()}
@@ -705,80 +621,27 @@ export function WatchlistPage() {
                 className="inline-flex items-center gap-1 h-9 px-2 rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-600 dark:text-amber-300 hover:bg-amber-500/15 shrink-0 transition-colors cursor-pointer"
               >
                 <CloudOff className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">未入库 · 重试</span>
+                <span className="hidden sm:inline">同步重试</span>
               </button>
-            ) : (
-              <span
-                title={
-                  syncStatus === "synced" && lastSyncedAt
-                    ? `自选与交易计划已写入云端账号（${new Date(lastSyncedAt).toLocaleTimeString("zh-CN", { hour12: false })}）`
-                    : "正在将自选与交易计划写入云端账号"
-                }
-                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] shrink-0"
-              >
-                <Cloud
-                  className={`w-3.5 h-3.5 ${
-                    syncStatus === "syncing"
-                      ? "animate-pulse text-[var(--accent-brand)]"
-                      : syncStatus === "synced"
-                        ? "text-emerald-500"
-                        : "text-[var(--text-muted)]"
-                  }`}
-                />
-                <span className="hidden md:inline">
-                  {syncStatus === "syncing"
-                    ? "入库中…"
-                    : syncStatus === "synced"
-                      ? "已入云端"
-                      : "待入库"}
-                </span>
-              </span>
             )}
 
             <button
               type="button"
               onClick={() => refreshEvents.mutate()}
               disabled={refreshEvents.isPending}
-              title="强制刷新盘前/盘后/夜盘报价、财报日期与估值快照"
+              title="强制刷新盘前/盘后/夜盘最新报价"
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-secondary)] shrink-0 disabled:opacity-60 transition-colors"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${refreshEvents.isPending ? "animate-spin" : ""}`}
               />
-              <span className="hidden sm:inline">刷新报价与财报</span>
+              <span className="hidden sm:inline">刷新报价</span>
             </button>
           </div>
         </div>
 
-        {/* Row 2: Clean 4-Scenario Filter Pills (Desktop sorting moved into clickable table headers) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs overflow-x-auto">
-            {(
-              [
-                ["all", "全部"],
-                ["strong_trend", "趋势走强"],
-                ["oversold", "深跌 / 破位"],
-                ["events", "财报 / 静默"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                className={`px-3 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
-                  filter === key
-                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <span className="hidden lg:inline text-[11px] text-[var(--text-muted)]">
-            点击表头排序 · 点击任意行查看 RSI / 估值与交易计划
-          </span>
+        {/* Mobile-only sort dropdown */}
+        <div className="flex lg:hidden items-center justify-end">
 
           {/* Mobile-only compact custom sort dropdown */}
           <div className="lg:hidden relative">
@@ -851,7 +714,7 @@ export function WatchlistPage() {
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="py-12 text-center text-xs text-[var(--text-muted)]">
-            当前分组或筛选条件下暂无自选标的，可切换分组或在上方添加代码。
+            当前筛选条件下暂无自选标的，可切换筛选或在上方添加代码。
           </div>
         ) : (
           <>
@@ -860,7 +723,7 @@ export function WatchlistPage() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
-                    <th className="pb-2.5 font-medium">标的 / 趋势结构</th>
+                    <th className="pb-2.5 font-medium">标的 / 价格结构</th>
                     <th className="pb-2.5 font-medium text-right">现价</th>
                     {isExt ? (
                       <>
@@ -924,8 +787,6 @@ export function WatchlistPage() {
                         {renderSortIcon("drawdown_52w_pct")}
                       </button>
                     </th>
-                    <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">MA50</th>
-                    <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">MA200</th>
                     <th className="pb-2.5 px-2 font-medium text-right whitespace-nowrap">
                       RS → E20 → ADX → RSI
                     </th>
@@ -949,16 +810,11 @@ export function WatchlistPage() {
                         {renderSortIcon("market_cap")}
                       </button>
                     </th>
-                    <th className="pb-2.5 font-medium text-right whitespace-nowrap">
-                      下一次财报 / 窗口
-                    </th>
-                    <th className="pb-2.5 font-medium text-right pr-1">操作</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filteredItems.map((item) => {
                     const p = plans?.[item.symbol];
-                    const grp = getGroup(item.symbol);
                     const effPrice = resolveQuoteSession(item, session).displayPrice;
                     const hitStop = p?.stopLoss !== undefined && effPrice <= p.stopLoss;
                     const hitBuy = p?.targetBuy !== undefined && effPrice <= p.targetBuy;
@@ -973,23 +829,13 @@ export function WatchlistPage() {
                         }}
                         className="hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
                       >
-                        {/* Ticker + Group + Plan Snippet */}
+                        {/* WatchStar + Ticker + Price Action Badge + Plan Snippet */}
                         <td className="py-3 pr-2">
                           <div className="flex items-center gap-1.5">
+                            <WatchStar symbol={item.symbol} />
                             <span className="font-num font-semibold text-sm text-[var(--text-primary)]">
                               {item.symbol}
                             </span>
-                            {grp !== "watch" && (
-                              <span
-                                className={`shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                                  grp === "holding"
-                                    ? "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]"
-                                    : "bg-emerald-500/15 text-emerald-500"
-                                }`}
-                              >
-                                {GROUP_SHORT_LABEL[grp]}
-                              </span>
-                            )}
                             <span
                               className={`shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-medium ${signalBadgeClass(item.signal_kind)}`}
                             >
@@ -1059,10 +905,6 @@ export function WatchlistPage() {
                           </div>
                         </td>
 
-                        {/* MA50 & MA200 */}
-                        <MaPointCell point={item.ma50} dist={item.dist_ma50_pct} />
-                        <MaPointCell point={item.ma200} dist={item.dist_ma200_pct} />
-
                         {/* RS -> E20 -> ADX -> RSI (color-coded micro-badges) */}
                         <td className="py-3 text-right font-num">
                           <div className="flex items-center justify-end gap-1 whitespace-nowrap">
@@ -1114,49 +956,6 @@ export function WatchlistPage() {
                           {formatCap(item.market_cap)}
                         </td>
 
-                        {/* Next Earnings + Insider Window */}
-                        <td className="py-3 text-right font-num">
-                          <div className="text-[var(--text-secondary)]">
-                            {item.next_earnings_date ? (
-                              <>
-                                <span>{formatShortDate(item.next_earnings_date)}</span>
-                                {item.days_to_earnings !== null &&
-                                  item.days_to_earnings !== undefined && (
-                                    <span className="ml-1 text-[10px] text-[var(--text-muted)]">
-                                      {item.days_to_earnings}天
-                                    </span>
-                                  )}
-                              </>
-                            ) : (
-                              "—"
-                            )}
-                          </div>
-                          <div className="mt-1">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${windowBadgeClass(item.insider_window)}`}
-                            >
-                              {item.insider_window_cn}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Actions */}
-                        <td
-                          className="py-3 text-right pr-1"
-                          onClick={(e) => e.stopPropagation()}
-                          onKeyDown={(e) => e.stopPropagation()}
-                        >
-                          <div className="inline-flex items-center gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => toggleSymbol(item.symbol)}
-                              aria-label={`移出自选 ${item.symbol}`}
-                              className="p-1.5 rounded-[var(--radius-pill)] text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--bg-elevated)] transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
                       </tr>
                     );
                   })}
@@ -1166,36 +965,15 @@ export function WatchlistPage() {
 
             {/* Mobile / Tablet: shared quote card (same grammar as Tools screener) */}
             <div className="lg:hidden divide-y divide-[var(--border-subtle)]">
-              {filteredItems.map((item) => {
-                const grp = getGroup(item.symbol);
-                return (
-                  <MobileStockCard
-                    key={item.symbol}
-                    item={item}
-                    session={session}
-                    onOpen={() => openStock(item.symbol)}
-                    badges={
-                      <>
-                        {grp !== "watch" && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]">
-                            {GROUP_SHORT_LABEL[grp]}
-                          </span>
-                        )}
-                        {item.insider_window === "blackout" && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500">
-                            高管静默期
-                          </span>
-                        )}
-                      </>
-                    }
-                    metaExtra={
-                      item.next_earnings_date ? (
-                        <> · 财报 {formatShortDate(item.next_earnings_date)}</>
-                      ) : null
-                    }
-                  />
-                );
-              })}
+              {filteredItems.map((item) => (
+                <MobileStockCard
+                  key={item.symbol}
+                  item={item}
+                  session={session}
+                  onOpen={() => openStock(item.symbol)}
+                  leading={<WatchStar symbol={item.symbol} />}
+                />
+              ))}
             </div>
           </>
         )}

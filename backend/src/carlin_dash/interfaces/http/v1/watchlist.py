@@ -25,12 +25,16 @@ from carlin_dash.domain.metrics import (
     SignalBadgeKind,
     classify_adx,
     classify_ma_structure,
-    classify_quad_signal,
     classify_rsi,
     compute_adx,
     compute_adx_from_closes,
     compute_ema,
     compute_rsi,
+)
+from carlin_dash.domain.price_action import (
+    MarketStructureKind,
+    summarize_price_action,
+    summarize_price_action_from_closes,
 )
 
 logger = structlog.get_logger(__name__)
@@ -74,7 +78,11 @@ class WatchlistItemDTO(BaseModel):
     rsi14: float | None = None
     rsi14_label: str = "—"
     signal_kind: SignalBadgeKind = "neutral"
-    signal_label: str = "观察整理"
+    signal_label: str = "震荡"
+    pa_structure: MarketStructureKind = "ranging"
+    pa_dist_poc_pct: float | None = None
+    pa_near_bull_zone: bool = False
+    pa_breakout_5d_rate: float | None = None
     vol_ratio: float | None = None
     market_cap: float | None
     forward_pe: float | None = None
@@ -191,7 +199,12 @@ def _fetch_enrichments_sync(symbols: list[str]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> WatchlistItemDTO:
+def _doc_to_item(
+    d: dict[str, Any],
+    today: date,
+    qqq_ret_1m: float | None,
+    bars: list[dict[str, Any]] | None = None,
+) -> WatchlistItemDTO:
     lvls = d.get("levels") or {}
     rets = d.get("returns") or {}
     ext = current_ext_quote(d)
@@ -241,7 +254,16 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
     adx14_label = classify_adx(adx14)
     rsi14 = compute_rsi(sparkline, period=14)
     rsi14_label = classify_rsi(rsi14)
-    signal_kind, signal_label = classify_quad_signal(rs_vs_qqq_1m, dist_ema20_pct, adx14, rsi14)
+    if bars and len(bars) >= 20:
+        pa_summary = summarize_price_action(
+            opens=[float(b["o"]) for b in bars],
+            highs=[float(b["h"]) for b in bars],
+            lows=[float(b["l"]) for b in bars],
+            closes=[float(b["c"]) for b in bars],
+            volumes=[float(b.get("v") or 0.0) for b in bars],
+        )
+    else:
+        pa_summary = summarize_price_action_from_closes(sparkline)
 
     return WatchlistItemDTO(
         symbol=d["symbol"],
@@ -274,8 +296,12 @@ def _doc_to_item(d: dict[str, Any], today: date, qqq_ret_1m: float | None) -> Wa
         adx14_label=adx14_label,
         rsi14=rsi14,
         rsi14_label=rsi14_label,
-        signal_kind=signal_kind,
-        signal_label=signal_label,
+        signal_kind=pa_summary.badge_kind,
+        signal_label=pa_summary.badge_label,
+        pa_structure=pa_summary.structure,
+        pa_dist_poc_pct=pa_summary.dist_poc_pct,
+        pa_near_bull_zone=pa_summary.near_bull_zone,
+        pa_breakout_5d_rate=pa_summary.breakout_5d_rate,
         vol_ratio=float(lvls["vol_ratio_5_20"]) if lvls.get("vol_ratio_5_20") is not None else None,
         market_cap=d.get("market_cap"),
         forward_pe=val.get("forward_pe"),
@@ -400,7 +426,24 @@ async def get_watchlist_quotes(
         raw_m1_live = qqq_doc["returns"].get("m1")
         if raw_m1_live is not None:
             qqq_ret_1m = float(raw_m1_live)
-    items = [_doc_to_item(found[s], today, qqq_ret_1m) for s in unique_syms if s in found]
+    found_syms = [s for s in unique_syms if s in found]
+    bars_by_sym: dict[str, list[dict[str, Any]]] = {}
+    if found_syms:
+        bar_cursor = (
+            mongo.db["daily_bars"]
+            .find(
+                {"symbol": {"$in": found_syms}},
+                {"symbol": 1, "ts": 1, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1, "_id": 0},
+            )
+            .sort([("symbol", 1), ("ts", 1)])
+        )
+        async for b in bar_cursor:
+            bars_by_sym.setdefault(str(b["symbol"]), []).append(b)
+
+    items = [
+        _doc_to_item(found[s], today, qqq_ret_1m, bars=bars_by_sym.get(s))
+        for s in found_syms
+    ]
     return WatchlistQuotesResponse(items=items, missing_symbols=missing)
 
 

@@ -16,10 +16,14 @@ from carlin_dash.core.time import ensure_utc, utc_now
 from carlin_dash.domain.market_session import current_ext_quote
 from carlin_dash.domain.metrics import (
     SignalBadgeKind,
-    classify_quad_signal,
     compute_adx_from_closes,
     compute_ema,
     compute_rsi,
+)
+from carlin_dash.domain.price_action import (
+    MarketStructureKind,
+    summarize_price_action,
+    summarize_price_action_from_closes,
 )
 from carlin_dash.domain.taxonomy import UNCLASSIFIED_KEY
 
@@ -127,7 +131,11 @@ class ScreenerItemDTO(BaseModel):
     adx14: float | None = None
     rsi14: float | None = None
     signal_kind: SignalBadgeKind = "neutral"
-    signal_label: str = "观察整理"
+    signal_label: str = "震荡"
+    pa_structure: MarketStructureKind = "ranging"
+    pa_dist_poc_pct: float | None = None
+    pa_near_bull_zone: bool = False
+    pa_breakout_5d_rate: float | None = None
     vol_ratio: float | None = None
     market_cap: float | None = None
     forward_pe: float | None = None
@@ -151,6 +159,7 @@ def _build_item(
     doc: dict[str, Any],
     qqq_ret_1m: float | None,
     ai_lookup: dict[str, tuple[str, str, str]],
+    bars: list[dict[str, Any]] | None = None,
 ) -> ScreenerItemDTO:
     sym = str(doc["symbol"])
     quote = doc.get("quote") or {}
@@ -196,12 +205,16 @@ def _build_item(
     if rsi14 is None and len(sparkline) >= 15:
         rsi14 = compute_rsi(sparkline, 14)
 
-    signal_kind, signal_label = classify_quad_signal(
-        rs_vs_qqq_1m=rs_vs_qqq,
-        dist_ema20_pct=dist_ema20,
-        adx14=adx14,
-        rsi14=rsi14,
-    )
+    if bars and len(bars) >= 20:
+        pa_summary = summarize_price_action(
+            opens=[float(b["o"]) for b in bars],
+            highs=[float(b["h"]) for b in bars],
+            lows=[float(b["l"]) for b in bars],
+            closes=[float(b["c"]) for b in bars],
+            volumes=[float(b.get("v") or 0.0) for b in bars],
+        )
+    else:
+        pa_summary = summarize_price_action_from_closes(sparkline)
 
     ai_stage_key: str | None = None
     ai_stage_cn: str | None = None
@@ -252,8 +265,12 @@ def _build_item(
         dist_ma200_pct=float(dist_ma200) if dist_ma200 is not None else None,
         adx14=float(adx14) if adx14 is not None else None,
         rsi14=float(rsi14) if rsi14 is not None else None,
-        signal_kind=signal_kind,
-        signal_label=signal_label,
+        signal_kind=pa_summary.badge_kind,
+        signal_label=pa_summary.badge_label,
+        pa_structure=pa_summary.structure,
+        pa_dist_poc_pct=pa_summary.dist_poc_pct,
+        pa_near_bull_zone=pa_summary.near_bull_zone,
+        pa_breakout_5d_rate=pa_summary.breakout_5d_rate,
         vol_ratio=float(levels["vol_ratio_5_20"])
         if levels.get("vol_ratio_5_20") is not None
         else None,
@@ -330,6 +347,21 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     now = utc_now()
     await hydrate_quotes(mongo.db, docs_list, now, ext_timeout=4.0)
 
+    # Batch-load cached daily_bars (zero live upstream cost; fallback to sparkline_30d)
+    syms = [str(d["symbol"]) for d in docs_list]
+    bars_by_sym: dict[str, list[dict[str, Any]]] = {}
+    if syms:
+        bar_cursor = (
+            mongo.db["daily_bars"]
+            .find(
+                {"symbol": {"$in": syms}},
+                {"symbol": 1, "ts": 1, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1, "_id": 0},
+            )
+            .sort([("symbol", 1), ("ts", 1)])
+        )
+        async for b in bar_cursor:
+            bars_by_sym.setdefault(str(b["symbol"]), []).append(b)
+
     items: list[ScreenerItemDTO] = []
     sector_counts: dict[str, int] = {}
     stage_counts: dict[str, int] = {}
@@ -337,7 +369,7 @@ async def get_screener_universe(request: Request) -> ScreenerUniverseResponse:
     latest_updated_at: datetime | None = None
 
     for doc in docs_list:
-        item = _build_item(doc, qqq_ret_1m, ai_lookup)
+        item = _build_item(doc, qqq_ret_1m, ai_lookup, bars=bars_by_sym.get(str(doc["symbol"])))
         items.append(item)
         if not item.is_etf:
             if item.sector_key:

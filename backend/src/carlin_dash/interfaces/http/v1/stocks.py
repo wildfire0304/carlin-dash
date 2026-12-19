@@ -41,11 +41,20 @@ from carlin_dash.domain.metrics import (
     SignalBadgeKind,
     classify_adx,
     classify_ma_structure,
-    classify_quad_signal,
     classify_rsi,
     compute_adx,
     compute_rsi,
     compute_ticker_levels,
+)
+from carlin_dash.domain.price_action import (
+    IntradayBpaKind,
+    MarketStructureKind,
+    PriceActionProfile,
+    PriceZone,
+    compute_price_action_profile,
+    detect_intraday_bpa,
+    structure_badge,
+    summarize_price_action_from_closes,
 )
 from carlin_dash.interfaces.http.v1.screener import CORE_LEADER_SYMBOLS
 from carlin_dash.interfaces.http.v1.watchlist import _compute_insider_window
@@ -119,6 +128,7 @@ class PeerDTO(BaseModel):
     price: float
     change_pct: float | None = None
     ret_1m_pct: float | None = None
+    dist_ema20_pct: float | None = None
     dist_ma50_pct: float | None = None
     drawdown_52w_pct: float | None = None
     market_cap: float | None = None
@@ -168,7 +178,7 @@ class StockDetailResponse(BaseModel):
     ma_structure: MaStructure = "consolidation"
     ma_structure_cn: str = "震荡整理"
     signal_kind: SignalBadgeKind = "neutral"
-    signal_label: str = "观察整理"
+    signal_label: str = "震荡"
 
     next_earnings_date: str | None = None
     days_to_earnings: int | None = None
@@ -177,10 +187,82 @@ class StockDetailResponse(BaseModel):
 
     profile: ProfileDTO = ProfileDTO()
     analyst: AnalystDTO = AnalystDTO()
+    price_action: "PriceActionDTO | None" = None
     bars: list[BarDTO] = []
     bars_source: Literal["cache", "live", "none"] = "none"
     bars_pending: bool = False
     peers: list[PeerDTO] = []
+
+
+class PriceZoneDTO(BaseModel):
+    kind: Literal["bullish", "bearish"]
+    bottom: float
+    top: float
+    formed_date: str | None = None
+    dist_pct: float
+    strength: float | None = None
+
+
+class VolumeProfileDTO(BaseModel):
+    poc: float
+    vah: float
+    val: float
+    dist_poc_pct: float
+    lookback_days: int
+
+
+class RateStatDTO(BaseModel):
+    rate_pct: float | None = None
+    samples: int = 0
+
+
+class PriceActionStatsDTO(BaseModel):
+    breakout_5d: RateStatDTO
+    fakeout_reclaim: RateStatDTO
+    gap_fill_5d: RateStatDTO
+    ema20_bounce: RateStatDTO
+    avg_daily_range_pct: float | None = None
+
+
+class IntradayBpaSignalDTO(BaseModel):
+    t: str
+    bar_index: int
+    kind: IntradayBpaKind
+    label: str
+    direction: Literal["bullish", "bearish"]
+    price: float
+    stop_loss: float
+    target_2r: float
+    ema20: float | None = None
+    ref_level: float | None = None
+    quality: Literal["strong", "normal"] = "normal"
+    summary: str
+
+
+class PriceActionDTO(BaseModel):
+    structure: MarketStructureKind
+    structure_cn: str
+    last_break_level: float | None = None
+    last_break_date: str | None = None
+    volume_profile: VolumeProfileDTO | None = None
+    nearest_bullish_ob: PriceZoneDTO | None = None
+    nearest_bearish_ob: PriceZoneDTO | None = None
+    nearest_bullish_fvg: PriceZoneDTO | None = None
+    nearest_bearish_fvg: PriceZoneDTO | None = None
+    stats: PriceActionStatsDTO
+    dna_tags: list[str] = []
+    active_signals: list[str] = []
+    sample_bars: int = 0
+    pullback_signals: list[IntradayBpaSignalDTO] = []
+
+
+class StockPriceActionResponse(BaseModel):
+    symbol: str
+    price_action: PriceActionDTO | None = None
+    bars_source: Literal["cache", "live", "none"] = "none"
+
+
+StockDetailResponse.model_rebuild()
 
 
 class DailyBarsResponse(BaseModel):
@@ -366,6 +448,101 @@ def _levels_from_bars(bars: list[dict[str, Any]]) -> Any:
     return compute_ticker_levels(closes, volumes)
 
 
+def _zone_to_dto(z: PriceZone | None) -> PriceZoneDTO | None:
+    if z is None:
+        return None
+    return PriceZoneDTO(
+        kind=z.kind,
+        bottom=z.bottom,
+        top=z.top,
+        formed_date=z.formed_date,
+        dist_pct=z.dist_pct,
+        strength=z.strength,
+    )
+
+
+def _price_action_to_dto(pa: PriceActionProfile) -> PriceActionDTO:
+    vp = pa.volume_profile
+    return PriceActionDTO(
+        structure=pa.structure,
+        structure_cn=pa.structure_cn,
+        last_break_level=pa.last_break_level,
+        last_break_date=pa.last_break_date,
+        volume_profile=VolumeProfileDTO(
+            poc=vp.poc,
+            vah=vp.vah,
+            val=vp.val,
+            dist_poc_pct=vp.dist_poc_pct,
+            lookback_days=vp.lookback_days,
+        )
+        if vp is not None
+        else None,
+        nearest_bullish_ob=_zone_to_dto(pa.nearest_bullish_ob),
+        nearest_bearish_ob=_zone_to_dto(pa.nearest_bearish_ob),
+        nearest_bullish_fvg=_zone_to_dto(pa.nearest_bullish_fvg),
+        nearest_bearish_fvg=_zone_to_dto(pa.nearest_bearish_fvg),
+        stats=PriceActionStatsDTO(
+            breakout_5d=RateStatDTO(
+                rate_pct=pa.stats.breakout_5d.rate_pct,
+                samples=pa.stats.breakout_5d.samples,
+            ),
+            fakeout_reclaim=RateStatDTO(
+                rate_pct=pa.stats.fakeout_reclaim.rate_pct,
+                samples=pa.stats.fakeout_reclaim.samples,
+            ),
+            gap_fill_5d=RateStatDTO(
+                rate_pct=pa.stats.gap_fill_5d.rate_pct,
+                samples=pa.stats.gap_fill_5d.samples,
+            ),
+            ema20_bounce=RateStatDTO(
+                rate_pct=pa.stats.ema20_bounce.rate_pct,
+                samples=pa.stats.ema20_bounce.samples,
+            ),
+            avg_daily_range_pct=pa.stats.avg_daily_range_pct,
+        ),
+        dna_tags=pa.dna_tags,
+        active_signals=pa.active_signals,
+        sample_bars=pa.sample_bars,
+        pullback_signals=[
+            IntradayBpaSignalDTO(
+                t=s.t,
+                bar_index=s.bar_index,
+                kind=s.kind,
+                label=s.label,
+                direction=s.direction,
+                price=s.price,
+                stop_loss=s.stop_loss,
+                target_2r=s.target_2r,
+                ema20=s.ema20,
+                ref_level=s.ref_level,
+                quality=s.quality,
+                summary=s.summary,
+            )
+            for s in pa.pullback_signals
+        ],
+    )
+
+
+def _price_action_from_bars(bars: list[dict[str, Any]]) -> PriceActionDTO | None:
+    if len(bars) < 20:
+        return None
+    dates = [
+        b["ts"].strftime("%Y-%m-%d")
+        if isinstance(b.get("ts"), datetime)
+        else str(b.get("ts") or "")[:10]
+        for b in bars
+    ]
+    pa = compute_price_action_profile(
+        opens=[float(b["o"]) for b in bars],
+        highs=[float(b["h"]) for b in bars],
+        lows=[float(b["l"]) for b in bars],
+        closes=[float(b["c"]) for b in bars],
+        volumes=[float(b.get("v") or 0.0) for b in bars],
+        dates=dates,
+    )
+    return _price_action_to_dto(pa)
+
+
 def _bars_to_dto(bars: list[dict[str, Any]]) -> list[BarDTO]:
     out: list[BarDTO] = []
     for b in bars:
@@ -440,6 +617,7 @@ def _build_peer(d: dict[str, Any]) -> PeerDTO:
         price=float(quote.get("price") or 0.0),
         change_pct=_num(quote.get("change_pct")),
         ret_1m_pct=_num(returns.get("m1")),
+        dist_ema20_pct=_num(levels.get("dist_ema20_pct")),
         dist_ma50_pct=_num(levels.get("dist_ma50_pct")),
         drawdown_52w_pct=_num(levels.get("drawdown_52w_pct")),
         market_cap=_num(d.get("market_cap")),
@@ -595,7 +773,12 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     adx14_label = classify_adx(adx14)
     rsi14_label = classify_rsi(rsi14)
     ma_structure, ma_structure_cn = classify_ma_structure(price, ema20, ma50, ma200)
-    signal_kind, signal_label = classify_quad_signal(rs_vs_qqq, dist_ema20, adx14, rsi14)
+    price_action = _price_action_from_bars(bars)
+    if price_action is not None:
+        signal_kind, signal_label = structure_badge(price_action.structure)
+    else:
+        pa_fallback = summarize_price_action_from_closes(doc.get("sparkline_30d") or [])
+        signal_kind, signal_label = pa_fallback.badge_kind, pa_fallback.badge_label
 
     # --- Earnings / insider window
     next_ed = doc.get("next_earnings_date")
@@ -688,6 +871,7 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
         insider_window_cn=window_cn,
         profile=profile,
         analyst=analyst,
+        price_action=price_action,
         bars=_bars_to_dto(bars),
         bars_source=bars_source,
         bars_pending=(len(bars) == 0),
@@ -721,6 +905,35 @@ async def get_stock_daily_bars(symbol: str, request: Request) -> DailyBarsRespon
         symbol=sym,
         bars=_bars_to_dto(bars),
         source=source,
+    )
+
+
+@router.get(
+    "/{symbol}/price-action",
+    response_model=StockPriceActionResponse,
+    operation_id="getStockPriceAction",
+)
+async def get_stock_price_action(symbol: str, request: Request) -> StockPriceActionResponse:
+    """Return SMC structure, Volume Profile, and 1Y Price Action DNA for one ticker."""
+    sym = symbol.strip().upper()
+    if not _TICKER_RE.match(sym):
+        raise HTTPException(status_code=400, detail="Invalid ticker symbol")
+
+    mongo = getattr(request.app.state, "mongo", None)
+    if mongo is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    doc = await mongo.db["market_snapshots"].find_one({"symbol": sym}, {"as_of_date": 1})
+    bars, source = await _load_bars(
+        mongo.db,
+        sym,
+        min_as_of_date=(doc or {}).get("as_of_date"),
+        allow_live=True,
+    )
+    return StockPriceActionResponse(
+        symbol=sym,
+        price_action=_price_action_from_bars(bars),
+        bars_source=source,
     )
 
 
@@ -825,19 +1038,30 @@ class IntradayResponse(BaseModel):
     interval: str = "5m"
     as_of_date: str
     bars: list[BarDTO]
+    ema20: list[float | None] = []
+    bpa_signals: list[IntradayBpaSignalDTO] = []
     source: Literal["live", "cache", "none"]
 
 
-def _fetch_intraday_sync(symbol: str, interval: str = "5m") -> list[dict[str, Any]]:
-    """Fetch latest regular-session intraday bars (1m or 5m) via yfinance."""
+def _fetch_intraday_sync(
+    symbol: str,
+    interval: str = "5m",
+) -> tuple[list[dict[str, Any]], list[float]]:
+    """Fetch latest regular-session intraday bars (1m or 5m) via yfinance.
+
+    For 5m bars we request 5d so the prior trading day's closing bars can warm
+    up the 5m EMA20 continuously from 09:30 ET onward, then return only the
+    latest regular session alongside up to 30 warmup closes.
+    """
+    period = "5d" if interval == "5m" else "1d"
     try:
-        df = yf.Ticker(symbol).history(period="1d", interval=interval, auto_adjust=True)
+        df = yf.Ticker(symbol).history(period=period, interval=interval, auto_adjust=True)
     except Exception as exc:
         logger.warning("stocks.intraday_failed", symbol=symbol, interval=interval, error=str(exc))
-        return []
+        return [], []
     if df is None or df.empty:
-        return []
-    out: list[dict[str, Any]] = []
+        return [], []
+    all_bars: list[dict[str, Any]] = []
     for idx, row in df.iterrows():
         o = _num(row.get("Open"), digits=4)
         h = _num(row.get("High"), digits=4)
@@ -846,7 +1070,7 @@ def _fetch_intraday_sync(symbol: str, interval: str = "5m") -> list[dict[str, An
         if o is None or h is None or lo is None or c is None:
             continue
         ts_str = idx.isoformat() if hasattr(idx, "isoformat") else str(idx)
-        out.append(
+        all_bars.append(
             {
                 "t": ts_str,
                 "o": o,
@@ -856,7 +1080,62 @@ def _fetch_intraday_sync(symbol: str, interval: str = "5m") -> list[dict[str, An
                 "v": _num(row.get("Volume"), digits=0) or 0.0,
             }
         )
-    return out
+    if not all_bars:
+        return [], []
+    if interval != "5m":
+        return all_bars, []
+    last_day = str(all_bars[-1]["t"])[:10]
+    today_bars = [b for b in all_bars if str(b["t"])[:10] == last_day]
+    prior_bars = [b for b in all_bars if str(b["t"])[:10] < last_day]
+    warmup_closes = [float(b["c"]) for b in prior_bars[-30:]]
+    return today_bars, warmup_closes
+
+
+def _build_intraday_response(
+    sym: str,
+    interval: str,
+    bars_raw: list[dict[str, Any]],
+    warmup_closes: list[float],
+    source: Literal["live", "cache", "none"],
+) -> IntradayResponse:
+    bars_dto = [BarDTO(**b) for b in bars_raw]
+    ema20_series: list[float | None] = []
+    bpa_dtos: list[IntradayBpaSignalDTO] = []
+    if interval == "5m" and bars_raw:
+        ema20_series, bpa_signals = detect_intraday_bpa(
+            timestamps=[str(b["t"]) for b in bars_raw],
+            opens=[float(b["o"]) for b in bars_raw],
+            highs=[float(b["h"]) for b in bars_raw],
+            lows=[float(b["l"]) for b in bars_raw],
+            closes=[float(b["c"]) for b in bars_raw],
+            warmup_closes=warmup_closes,
+        )
+        bpa_dtos = [
+            IntradayBpaSignalDTO(
+                t=s.t,
+                bar_index=s.bar_index,
+                kind=s.kind,
+                label=s.label,
+                direction=s.direction,
+                price=s.price,
+                stop_loss=s.stop_loss,
+                target_2r=s.target_2r,
+                ema20=s.ema20,
+                ref_level=s.ref_level,
+                quality=s.quality,
+                summary=s.summary,
+            )
+            for s in bpa_signals
+        ]
+    return IntradayResponse(
+        symbol=sym,
+        interval=interval,
+        as_of_date=str(bars_raw[-1]["t"])[:10] if bars_raw else "",
+        bars=bars_dto,
+        ema20=ema20_series,
+        bpa_signals=bpa_dtos,
+        source=source,
+    )
 
 
 @router.get(
@@ -888,38 +1167,28 @@ async def get_stock_intraday(
         and cached.get("bars")
     ):
         bars_raw = cached["bars"]
-        return IntradayResponse(
-            symbol=sym,
-            interval=interval,
-            as_of_date=str(bars_raw[-1]["t"])[:10],
-            bars=[BarDTO(**b) for b in bars_raw],
-            source="cache",
-        )
+        warmup = [float(x) for x in (cached.get("warmup_closes") or [])]
+        return _build_intraday_response(sym, interval, bars_raw, warmup, "cache")
 
-    fresh = await _intraday_flight.do(
+    fresh_bars, fresh_warmup = await _intraday_flight.do(
         f"intra:{cache_id}",
         lambda: asyncio.to_thread(_fetch_intraday_sync, sym, interval),
     )
-    if fresh:
+    if fresh_bars:
         await mongo.db["intraday_bars"].update_one(
             {"_id": cache_id},
-            {"$set": {"bars": fresh, "fetched_at": now}},
+            {"$set": {"bars": fresh_bars, "warmup_closes": fresh_warmup, "fetched_at": now}},
             upsert=True,
         )
-        return IntradayResponse(
-            symbol=sym,
-            interval=interval,
-            as_of_date=str(fresh[-1]["t"])[:10],
-            bars=[BarDTO(**b) for b in fresh],
-            source="live",
-        )
+        return _build_intraday_response(sym, interval, fresh_bars, fresh_warmup, "live")
 
     fallback = (cached or {}).get("bars") or []
-    return IntradayResponse(
-        symbol=sym,
-        interval=interval,
-        as_of_date=str(fallback[-1]["t"])[:10] if fallback else "",
-        bars=[BarDTO(**b) for b in fallback],
-        source="cache" if fallback else "none",
+    fallback_warmup = [float(x) for x in ((cached or {}).get("warmup_closes") or [])]
+    return _build_intraday_response(
+        sym,
+        interval,
+        fallback,
+        fallback_warmup,
+        "cache" if fallback else "none",
     )
 

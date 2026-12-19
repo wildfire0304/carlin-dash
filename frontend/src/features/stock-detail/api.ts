@@ -3,13 +3,84 @@ import type { components } from "@/api/schema";
 import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { useQuery } from "@tanstack/react-query";
 
-export type StockDetail = components["schemas"]["StockDetailResponse"];
+export interface PriceZone {
+  kind: "bullish" | "bearish";
+  bottom: number;
+  top: number;
+  formed_date: string | null;
+  dist_pct: number;
+  strength: number | null;
+}
+
+export interface VolumeProfile {
+  poc: number;
+  vah: number;
+  val: number;
+  dist_poc_pct: number;
+  lookback_days: number;
+}
+
+export interface RateStat {
+  rate_pct: number | null;
+  samples: number;
+}
+
+export interface PriceActionStats {
+  breakout_5d: RateStat;
+  fakeout_reclaim: RateStat;
+  gap_fill_5d: RateStat;
+  ema20_bounce: RateStat;
+  avg_daily_range_pct: number | null;
+}
+
+export interface IntradayBpaSignal {
+  t: string;
+  bar_index: number;
+  kind: "or_bull" | "or_bear" | "h2" | "l2";
+  label: string;
+  direction: "bullish" | "bearish";
+  price: number;
+  stop_loss: number;
+  target_2r: number;
+  ema20: number | null;
+  ref_level: number | null;
+  quality: "strong" | "normal";
+  summary: string;
+}
+
+export interface StockPriceAction {
+  structure: "bos_bull" | "choch_bull" | "bos_bear" | "choch_bear" | "ranging";
+  structure_cn: string;
+  last_break_level: number | null;
+  last_break_date: string | null;
+  volume_profile: VolumeProfile | null;
+  nearest_bullish_ob: PriceZone | null;
+  nearest_bearish_ob: PriceZone | null;
+  nearest_bullish_fvg: PriceZone | null;
+  nearest_bearish_fvg: PriceZone | null;
+  stats: PriceActionStats;
+  dna_tags: string[];
+  active_signals: string[];
+  sample_bars: number;
+  pullback_signals?: IntradayBpaSignal[];
+}
+
+export type StockPeer = components["schemas"]["PeerDTO"] & {
+  dist_ema20_pct?: number | null;
+};
+export type StockDetail = Omit<components["schemas"]["StockDetailResponse"], "peers"> & {
+  price_action?: StockPriceAction | null;
+  peers: StockPeer[];
+};
 export type StockBar = components["schemas"]["BarDTO"];
 export type StockProfile = components["schemas"]["ProfileDTO"];
 export type StockAnalyst = components["schemas"]["AnalystDTO"];
-export type StockPeer = components["schemas"]["PeerDTO"];
 export type StockFinancials = components["schemas"]["StockFinancialsResponse"];
-export type StockIntraday = components["schemas"]["IntradayResponse"];
+
+export type StockIntraday = components["schemas"]["IntradayResponse"] & {
+  ema20?: (number | null)[];
+  bpa_signals?: IntradayBpaSignal[];
+};
 export type StockDailyBars = components["schemas"]["DailyBarsResponse"];
 
 export function useStockDailyBars(symbol: string, enabled = true) {
@@ -50,7 +121,7 @@ export function useStockIntraday(
       if (error || !data) {
         throw error ?? new Error(`Failed to load intraday for ${upper}`);
       }
-      return data;
+      return data as StockIntraday;
     },
     enabled: enabled && upper.length > 0,
     staleTime: 60_000,
@@ -99,7 +170,7 @@ export function useStockDetail(symbol: string) {
       if (error || !data) {
         throw error ?? new Error(`Failed to load ${upper}`);
       }
-      return data;
+      return data as StockDetail;
     },
     enabled: upper.length > 0,
     staleTime: isRegular ? 30_000 : 60_000,

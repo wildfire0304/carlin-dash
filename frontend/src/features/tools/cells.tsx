@@ -66,10 +66,6 @@ export type MetricItem = Pick<
   | "low_52w"
   | "high_52w"
   | "drawdown_52w_pct"
-  | "ma50"
-  | "ma200"
-  | "dist_ma50_pct"
-  | "dist_ma200_pct"
 >;
 
 /** 统一移动端个股卡片所需字段（点位与选股 / 自选监控共用同一张卡） */
@@ -372,55 +368,7 @@ export function SparkCell({
   );
 }
 
-/**
- * 结构均线点位（MA50 / MA200）。EMA20 不在这里：它的偏离已在四步块里，
- * 再列一遍就是同一个数字印两次。
- */
-export function MaStrip({ item }: { item: MetricItem }) {
-  const levels = [
-    { label: "MA50", point: item.ma50, dist: item.dist_ma50_pct },
-    { label: "MA200", point: item.ma200, dist: item.dist_ma200_pct },
-  ];
-  return (
-    <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] rounded-[var(--radius-card)] bg-[var(--bg-elevated)] py-2.5">
-      {levels.map((lv) => (
-        <div key={lv.label} className="px-2.5 space-y-0.5">
-          <div className="text-[10px] text-[var(--text-muted)] tracking-wide">{lv.label}</div>
-          <div className="font-num text-[12px] text-[var(--text-primary)] leading-tight">
-            {lv.point ? formatPrice(lv.point) : "—"}
-          </div>
-          <div className={`font-num text-[10px] leading-tight ${pctTextClass(lv.dist)}`}>
-            {formatSignedPct(lv.dist)}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
-/** 均线一格两行：点位在上、偏离在下，和「市场总览 · 点位表」同一语法 */
-export function MaPointCell({
-  point,
-  dist,
-}: {
-  point: number | null | undefined;
-  dist: number | null | undefined;
-}) {
-  return (
-    <td className="py-2.5 px-2 text-right whitespace-nowrap font-num">
-      <div className="leading-tight text-[var(--text-primary)]">
-        {point !== null && point !== undefined ? (
-          point.toFixed(2)
-        ) : (
-          <span className="text-[var(--text-muted)]">—</span>
-        )}
-      </div>
-      <div className={`text-[10px] leading-tight ${pctTextClass(dist)}`}>
-        {formatSignedPct(dist)}
-      </div>
-    </td>
-  );
-}
 
 /** 「收盘」列的表头说明文案（三张核心表共用） */
 export const CLOSE_COL_HINT = "最后一个交易日的收盘价与涨跌幅，供复盘参考；盘中不展示。";
@@ -572,8 +520,7 @@ export function SortTh<K extends string>({
 
 /**
  * 移动端个股卡片（点位与选股 / 自选监控共用）：
- * 同一套视觉语法 —— 头部（代码/徽章/信号/量能 + 现价/涨跌/昨收）→ 30日走势 + 52W 区间 → 可选均线带 → 四步指标胶囊。
- * 两个页面只通过 `leading` / `badges` / `metaExtra` / `showMa` 注入各自特有信息，避免各自排版。
+ * 同一套视觉语法 —— 头部（代码/徽章/结构/量能 + 现价/涨跌/昨收）→ 30日走势 + 52W 区间 → 四步指标胶囊。
  */
 export function MobileStockCard({
   item,
@@ -582,7 +529,6 @@ export function MobileStockCard({
   leading,
   badges,
   metaExtra,
-  showMa = false,
 }: {
   item: MobileCardItem;
   session: UsMarketSession;
@@ -593,8 +539,6 @@ export function MobileStockCard({
   badges?: ReactNode;
   /** 副标题尾部附加信息（如财报日期） */
   metaExtra?: ReactNode;
-  /** 是否展示 MA50 / MA200 结构带 */
-  showMa?: boolean;
 }) {
   const v = resolveQuoteSession(item, session);
   const isExt = session === "pre" || session === "post" || session === "overnight";
@@ -673,9 +617,108 @@ export function MobileStockCard({
         </div>
       </div>
 
-      {showMa && <MaStrip item={item} />}
-
       <SignalQuad item={item} align="start" cols={4} />
     </div>
   );
+}
+
+/** 价格行为 + 趋势共振战术预设（点位与选股 / 我的自选共用单一真相源） */
+export type PaPresetKey =
+  | "all"
+  | "bull_momentum"
+  | "pullback_zone"
+  | "choch_bull"
+  | "above_poc"
+  | "bear_break";
+
+export const PA_PRESET_KEYS: PaPresetKey[] = [
+  "all",
+  "bull_momentum",
+  "pullback_zone",
+  "choch_bull",
+  "above_poc",
+  "bear_break",
+];
+
+export const PA_PRESETS: { key: Exclude<PaPresetKey, "all">; label: string; hint: string }[] = [
+  {
+    key: "bull_momentum",
+    label: "强势突破",
+    hint: "看涨结构 (BOS多/CHoCH多) + 站上 EMA20 + RS > +3% + ADX ≥ 20",
+  },
+  {
+    key: "pullback_zone",
+    label: "结构回踩",
+    hint: "看涨结构中临近未回补看涨 OB/FVG (≤3%) 或回踩 EMA20 (0~+5% 且 RS > 0)",
+  },
+  {
+    key: "choch_bull",
+    label: "空转多反转",
+    hint: "价格行为出现 CHoCH 多头结构反转信号",
+  },
+  {
+    key: "above_poc",
+    label: "站上 POC",
+    hint: "现价位于 60 日筹码密集区主峰 (POC) 上方且结构偏多",
+  },
+  {
+    key: "bear_break",
+    label: "空头破位",
+    hint: "价格行为出现 BOS空 或 CHoCH空 结构破坏信号",
+  },
+];
+
+export interface PaPresetItem {
+  pa_structure?: "bos_bull" | "choch_bull" | "bos_bear" | "choch_bear" | "ranging";
+  pa_near_bull_zone?: boolean;
+  pa_dist_poc_pct?: number | null;
+  dist_ema20_pct?: number | null;
+  rs_vs_qqq_1m?: number | null;
+  adx14?: number | null;
+}
+
+export function matchesPaPreset(item: PaPresetItem, preset: PaPresetKey): boolean {
+  const isBull = item.pa_structure === "bos_bull" || item.pa_structure === "choch_bull";
+  const isBear = item.pa_structure === "bos_bear" || item.pa_structure === "choch_bear";
+  const rs =
+    item.rs_vs_qqq_1m === null || item.rs_vs_qqq_1m === undefined
+      ? null
+      : Number(item.rs_vs_qqq_1m);
+  const e20 =
+    item.dist_ema20_pct === null || item.dist_ema20_pct === undefined
+      ? null
+      : Number(item.dist_ema20_pct);
+  const adx = item.adx14 === null || item.adx14 === undefined ? null : Number(item.adx14);
+
+  switch (preset) {
+    case "bull_momentum":
+      return (
+        isBull &&
+        e20 !== null &&
+        e20 > 0 &&
+        rs !== null &&
+        rs > 3 &&
+        adx !== null &&
+        adx >= 20
+      );
+    case "pullback_zone":
+      return (
+        isBull &&
+        (item.pa_near_bull_zone === true ||
+          (e20 !== null && e20 >= 0 && e20 <= 5 && rs !== null && rs > 0))
+      );
+    case "choch_bull":
+      return item.pa_structure === "choch_bull";
+    case "above_poc":
+      return (
+        isBull &&
+        item.pa_dist_poc_pct !== null &&
+        item.pa_dist_poc_pct !== undefined &&
+        item.pa_dist_poc_pct <= 0
+      );
+    case "bear_break":
+      return isBear;
+    default:
+      return true;
+  }
 }

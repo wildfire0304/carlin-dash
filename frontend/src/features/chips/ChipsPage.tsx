@@ -377,7 +377,7 @@ export function ChipsPage() {
                     }}
                     className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                       active
-                        ? "bg-[var(--accent-brand)] text-white font-medium"
+                        ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -429,7 +429,7 @@ export function ChipsPage() {
                   type="button"
                   disabled={syncInsider.isPending}
                   onClick={() => syncInsider.mutate()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${syncInsider.isPending ? "animate-spin" : ""}`}
@@ -721,7 +721,7 @@ export function ChipsPage() {
                   onClick={() => setShortSort(s.key)}
                   className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors ${
                     shortSort === s.key
-                      ? "bg-[var(--accent-brand)] text-white font-medium"
+                      ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -765,7 +765,7 @@ export function ChipsPage() {
                   type="button"
                   disabled={syncOwnership.isPending}
                   onClick={() => syncOwnership.mutate()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${syncOwnership.isPending ? "animate-spin" : ""}`}
@@ -899,7 +899,7 @@ export function ChipsPage() {
                     onClick={() => setOwnerSort(s.key)}
                     className={`px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       ownerSort === s.key
-                        ? "bg-[var(--accent-brand)] text-white font-medium"
+                        ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -951,7 +951,7 @@ export function ChipsPage() {
                   type="button"
                   disabled={syncOwnership.isPending}
                   onClick={() => syncOwnership.mutate()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${syncOwnership.isPending ? "animate-spin" : ""}`}

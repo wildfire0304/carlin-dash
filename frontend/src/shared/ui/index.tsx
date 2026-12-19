@@ -42,14 +42,14 @@ export function Button({
   const sizeCls = size === "sm" ? "h-7 px-2.5 text-xs gap-1.5" : "h-8 px-3 text-xs gap-1.5";
   const varCls =
     variant === "primary"
-      ? "bg-[var(--accent-brand)] text-white border border-transparent hover:opacity-90"
+      ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] border-[1.5px] border-[var(--border-frame)] shadow-[var(--shadow-control)] font-bold hover:-translate-x-px hover:-translate-y-px active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
       : variant === "ghost"
         ? "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-        : "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]";
+        : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[1.5px] border-[var(--border-strong)] shadow-[var(--shadow-control)] hover:border-[var(--border-frame)] hover:bg-[var(--bg-hover)] hover:-translate-x-px hover:-translate-y-px active:translate-x-[1px] active:translate-y-[1px] active:shadow-none";
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-[var(--radius-control)] font-medium transition-colors disabled:opacity-50 cursor-pointer ${sizeCls} ${varCls} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold transition-all disabled:opacity-50 cursor-pointer ${sizeCls} ${varCls} ${className}`}
       {...props}
     />
   );
@@ -122,11 +122,11 @@ export function SegmentedTabs<T extends string>({
   return (
     <div
       ref={wrapRef}
-      className={`relative inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 p-0.5 ${className}`}
+      className={`relative inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] p-0.5 ${className}`}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-control)] transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="pointer-events-none absolute left-0 top-0 rounded-[var(--radius-pill)] border border-[var(--border-frame)] bg-[var(--inverse-bg)] shadow-[var(--shadow-pill-active)] transition-[transform,width,height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={
           pill
             ? {
@@ -149,10 +149,10 @@ export function SegmentedTabs<T extends string>({
             type="button"
             disabled={item.disabled}
             onClick={() => onChange(item.key)}
-            className={`relative z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-transparent font-medium transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
+            className={`relative z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-transparent font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${btnSize} ${
               active
-                ? "text-[var(--text-primary)]"
-                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                ? "text-[var(--inverse-ink)] font-bold"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             {item.icon}
@@ -186,16 +186,16 @@ export function FilterPill({
 }) {
   const activeCls =
     mode === "single"
-      ? "bg-[var(--accent-brand)] text-white border-[var(--accent-brand)]"
-      : "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] border-[var(--accent-brand-border)]";
+      ? "bg-[var(--inverse-bg)] text-[var(--inverse-ink)] border-[var(--border-frame)] shadow-[var(--shadow-pill-active)] font-bold"
+      : "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] border-[var(--border-frame)] shadow-[var(--shadow-pill-active)] font-bold";
   const idleCls =
-    "bg-[var(--bg-elevated)]/70 text-[var(--text-secondary)] border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]";
+    "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-[var(--border-frame)] hover:text-[var(--text-primary)]";
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+      className={`inline-flex h-7 items-center gap-1 rounded-[var(--radius-control)] border-[1.5px] px-2.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
         active ? activeCls : idleCls
       } ${className}`}
     >
@@ -218,14 +218,18 @@ export type BadgeTone =
   | "danger";
 
 const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
-  neutral: "bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
-  brand: "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)]",
-  secondary: "bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]",
-  warn: "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)]",
-  up: "bg-[var(--up-bg)] text-[var(--up)]",
-  down: "bg-[var(--down-bg)] text-[var(--down)]",
-  ok: "bg-[var(--status-ok-bg)] text-[var(--status-ok)]",
-  danger: "bg-[var(--status-danger-bg)] text-[var(--status-danger)]",
+  neutral:
+    "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]",
+  brand:
+    "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] border border-[var(--accent-brand-border)]",
+  secondary:
+    "bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)] border border-[var(--accent-secondary-border)]",
+  warn: "bg-[var(--accent-warn-soft)] text-[var(--accent-warn)] border border-[var(--accent-warn-border)]",
+  up: "bg-[var(--up-bg)] text-[var(--up)] border border-[var(--up)]/45",
+  down: "bg-[var(--down-bg)] text-[var(--down)] border border-[var(--down)]/45",
+  ok: "bg-[var(--status-ok-bg)] text-[var(--status-ok)] border border-[var(--status-ok)]/45",
+  danger:
+    "bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger)]/45",
 };
 
 export function Badge({
@@ -239,7 +243,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-1.5 py-0.5 text-[11px] font-medium leading-none ${BADGE_TONE_CLASS[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-1.5 py-0.5 font-num text-[11px] font-bold leading-none whitespace-nowrap shrink-0 ${BADGE_TONE_CLASS[tone]} ${className}`}
     >
       {children}
     </span>
@@ -267,7 +271,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors focus:border-[var(--accent-brand)]"
+        className="h-8 w-full rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors focus:border-[var(--accent-brand)]"
       />
       {value && (
         <button

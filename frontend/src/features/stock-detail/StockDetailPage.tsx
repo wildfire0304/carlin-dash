@@ -681,7 +681,7 @@ export function StockDetailPage() {
                   <button
                     type="button"
                     onClick={handleSavePlan}
-                    className="w-full h-8 rounded-lg bg-[var(--accent-brand)] hover:opacity-90 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-opacity"
+                    className="w-full h-8 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] bg-[var(--accent-brand)] hover:opacity-90 text-[var(--accent-brand-ink)] text-xs font-bold shadow-[var(--shadow-control)] inline-flex items-center justify-center gap-1.5 transition-opacity"
                   >
                     {saved ? (
                       <>

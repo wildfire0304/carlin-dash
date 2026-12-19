@@ -284,22 +284,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setMobileDrawerOpen(false)}
                 title={collapsed ? label : undefined}
                 className={({ isActive }) =>
-                  `relative group flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                  `relative group flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius-control)] border-[1.5px] text-[13px] transition-all ${
                     isActive
-                      ? "bg-[var(--accent-brand-soft)] text-[var(--accent-brand)] font-medium"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                      ? "bg-[var(--inverse-bg)] text-[var(--inverse-ink)] border-[var(--border-frame)] shadow-[var(--shadow-control)] font-bold"
+                      : "border-transparent text-[var(--text-secondary)] font-semibold hover:bg-[var(--bg-hover)] hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)]"
                   } ${collapsed ? "justify-center px-0" : ""}`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    {isActive && !collapsed && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-[var(--accent-brand)]"
-                      />
-                    )}
-                    <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2 : 1.5} />
+                    <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.25 : 1.75} />
                     {!collapsed && <span className="truncate">{label}</span>}
                   </>
                 )}
@@ -454,13 +448,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AmbientBackground />
       {/* Desktop PC-First Sidebar */}
       <aside
-        className={`relative z-10 hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)]/88 backdrop-blur-xl transition-[width] duration-200 ${
+        className={`relative z-10 hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh border-r-2 border-[var(--border-frame)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ${
           sidebarCollapsed ? "w-16" : "w-56"
         }`}
       >
         {/* Brand Header (consistent in both expanded & collapsed states) */}
         <div
-          className={`h-14 flex items-center border-b border-[var(--border-subtle)] ${
+          className={`h-14 flex items-center border-b-2 border-[var(--border-subtle)] ${
             sidebarCollapsed ? "justify-center px-2" : "px-3.5"
           }`}
         >
@@ -488,17 +482,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 text-xs text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)] transition-colors ${
+            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-control)] text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-frame)] hover:text-[var(--text-primary)] hover:-translate-x-px hover:-translate-y-px active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all ${
               sidebarCollapsed ? "justify-center" : "justify-between"
             }`}
             title="快速跳转 (Cmd+K)"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+              <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               {!sidebarCollapsed && <span>搜索标的 / 目录...</span>}
             </span>
             {!sidebarCollapsed && (
-              <kbd className="font-num text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+              <kbd className="font-num text-[10px] font-bold px-1.5 py-0.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                 ⌘K
               </kbd>
             )}
@@ -546,22 +540,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Unified Top Header Bar */}
-        <header className="app-header relative h-[calc(3rem_+_env(safe-area-inset-top))] lg:h-14 pt-[env(safe-area-inset-top)] lg:pt-0 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b border-[var(--border-subtle)] sticky top-0 z-20">
-          <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-0">
+        <header className="app-header relative h-[calc(3rem_+_env(safe-area-inset-top))] lg:h-14 pt-[env(safe-area-inset-top)] lg:pt-0 px-3 lg:px-6 flex items-center justify-between gap-2 lg:gap-4 border-b-2 border-[var(--border-frame)] sticky top-0 z-20">
+          <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden -ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
+              className="lg:hidden -ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] active:bg-[var(--bg-hover)]"
               aria-label="打开导航目录"
             >
-              <Menu className="w-5 h-5" strokeWidth={1.5} />
+              <Menu className="w-5 h-5" strokeWidth={1.75} />
             </button>
             <NavLink to="/" className="lg:hidden shrink-0" aria-label="Carlin Dash">
               <BrandLogo size={24} />
             </NavLink>
-            <div className="flex items-center gap-2 truncate">
-              <span className="font-medium text-sm truncate">{currentNav.label}</span>
-              <span className="hidden md:inline text-xs text-[var(--text-muted)] truncate">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-bold text-sm tracking-tight whitespace-nowrap shrink-0">
+                {currentNav.label}
+              </span>
+              <span className="hidden 2xl:inline text-xs text-[var(--text-muted)] truncate">
                 · {currentNav.shortDesc}
               </span>
             </div>
@@ -569,7 +565,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Right Controls: Ticker Strip + Custom Timezone Dropdown + Theme Toggle */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden xl:flex items-center gap-3.5 pr-2 text-[11px] font-num">
+            <div className="hidden xl:flex items-center gap-3 px-2.5 py-1 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[11px] font-num">
               {headerTickers.map((t) => {
                 const flash = priceFlashes[t.short];
                 const flashCls =
@@ -612,7 +608,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setTzMenuOpen((open) => !open)}
-                className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                className="h-8 px-2.5 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-frame)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 whitespace-nowrap"
                 aria-haspopup="menu"
                 aria-expanded={tzMenuOpen}
               >

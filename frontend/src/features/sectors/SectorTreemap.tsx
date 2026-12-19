@@ -267,7 +267,7 @@ export function SectorTreemap({
                     backgroundColor: bg,
                     color: text,
                   }}
-                  className="absolute rounded-xl p-3 flex flex-col items-center justify-center text-center transition-[filter,transform] duration-150 hover:brightness-110 focus:outline-none"
+                  className="absolute rounded-[var(--radius-pill)] p-3 flex flex-col items-center justify-center text-center transition-[filter,transform] duration-150 hover:brightness-110 focus:outline-none border border-[var(--bg-canvas)]"
                   title={`点击查看 ${sec.name_cn} 全部 ${sec.stock_count} 只成分股`}
                 >
                   <span

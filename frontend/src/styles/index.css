@@ -33,9 +33,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Terminal Neo-Brutalism core card & control primitives */
 .terminal-card {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
@@ -70,11 +71,11 @@
 @keyframes panel-enter {
   0% {
     opacity: 0;
-    transform: translateY(-3px) scale(0.985);
+    transform: translateY(-2px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -87,148 +88,52 @@
 }
 
 .animate-panel-enter {
-  animation: panel-enter 140ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-price-up,
-  .animate-price-down,
-  .animate-panel-enter {
-    animation: none;
-  }
+  animation: panel-enter 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ============================================================================
- * Ambient Glass Terminal — visual primitives (additive, pure CSS)
+ * Solid Terminal Chrome (zero backdrop blur, hard 2px structural dividers)
  * ============================================================================ */
 
 .glass-bar {
-  background: color-mix(in oklab, var(--bg-surface) 74%, transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  background-color: var(--glass-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-/* 顶栏：移动端用实色画布底（避免毛玻璃叠在氛围光晕上发灰），桌面端保留玻璃质感 */
+/* 顶栏：全端实色底 + 硬分割线，彻底消除滚动热力图时的透底干扰 */
 .app-header {
-  background: var(--bg-canvas);
+  background-color: var(--glass-bg);
+  border-bottom: 2px solid var(--border-frame);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-@media (min-width: 1024px) {
-  .app-header {
-    background: color-mix(in oklab, var(--bg-surface) 74%, transparent);
-    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-  }
-}
-
-/* Cursor-tracking spotlight border + restrained depth hover */
+/* Hard-edged mechanical hover feedback (replaces soft radial spotlight glow) */
 .spotlight-card {
   position: relative;
   isolation: isolate;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms
-    cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
+  transition: transform 110ms ease, box-shadow 110ms ease, border-color 110ms ease;
 }
 
 .spotlight-card::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: 2;
-  padding: 1px;
-  border-radius: inherit;
-  background: radial-gradient(
-    240px circle at var(--mx, 50%) var(--my, 0%),
-    var(--spotlight),
-    transparent 68%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 220ms ease;
-  pointer-events: none;
-}
-
-.spotlight-card:hover::before {
-  opacity: 1;
+  display: none;
 }
 
 .spotlight-card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-float);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border-frame);
 }
 
-/* Ambient mesh glow — driven by --ambient-1/2/3 (rgb triplets) + --ambient-opacity */
+.spotlight-card:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--shadow-control);
+}
+
+/* Ambient mesh glow disabled in Terminal Neo-Brutalism */
 .ambient-mesh {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.ambient-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(90px);
-  opacity: var(--ambient-opacity, 0.45);
-  transition: background 1400ms ease, opacity 1400ms ease;
-  will-change: transform;
-}
-
-.ambient-blob-a {
-  top: -18vw;
-  left: -10vw;
-  width: 52vw;
-  height: 44vw;
-  background: radial-gradient(closest-side, rgb(var(--ambient-1) / 0.55), transparent);
-  animation: ambient-drift-a 28s ease-in-out infinite alternate;
-}
-
-.ambient-blob-b {
-  top: 6vh;
-  right: -14vw;
-  width: 46vw;
-  height: 42vw;
-  background: radial-gradient(closest-side, rgb(var(--ambient-2) / 0.45), transparent);
-  animation: ambient-drift-b 34s ease-in-out infinite alternate;
-}
-
-.ambient-blob-c {
-  left: 28vw;
-  bottom: -26vw;
-  width: 50vw;
-  height: 40vw;
-  background: radial-gradient(closest-side, rgb(var(--ambient-3) / 0.4), transparent);
-  animation: ambient-drift-c 40s ease-in-out infinite alternate;
-}
-
-@keyframes ambient-drift-a {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(4vw, 3vw, 0) scale(1.08);
-  }
-}
-
-@keyframes ambient-drift-b {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1.04);
-  }
-  100% {
-    transform: translate3d(-3vw, 4vh, 0) scale(0.96);
-  }
-}
-
-@keyframes ambient-drift-c {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.98);
-  }
-  100% {
-    transform: translate3d(-4vw, -3vh, 0) scale(1.06);
-  }
+  display: none;
 }
 
 /* Rolling odometer digits */
@@ -283,7 +188,7 @@
   animation: session-pulse 2.2s ease-in-out infinite;
 }
 
-/* Hero login gate backdrop */
+/* Hero login gate backdrop (kept intact for auth screen) */
 @keyframes candle-drift {
   0% {
     transform: translate3d(0, 0, 0);
@@ -311,22 +216,6 @@
   animation: hero-orb 16s ease-in-out infinite alternate;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ambient-blob,
-  .session-pulse,
-  .login-candle-track,
-  .login-orb {
-    animation: none;
-  }
-  .spotlight-card,
-  .rolling-digit-col {
-    transition: none;
-  }
-  .spotlight-card:hover {
-    transform: none;
-  }
-}
-
 @keyframes tape-scroll {
   0% {
     transform: translate3d(0, 0, 0);
@@ -342,8 +231,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-price-up,
+  .animate-price-down,
+  .animate-panel-enter,
+  .session-pulse,
+  .login-candle-track,
+  .login-orb,
   .login-tape-track {
     animation: none;
+  }
+  .spotlight-card,
+  .rolling-digit-col {
+    transition: none;
+  }
+  .spotlight-card:hover,
+  .spotlight-card:active {
+    transform: none;
   }
 }
 

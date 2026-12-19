@@ -696,7 +696,7 @@ export function UniverseTable({
                     onClick={() => patch({ preset: active ? "all" : p.key })}
                     className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-[11px] transition-colors sm:py-1 ${
                       active
-                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-white font-medium"
+                        ? "border-[var(--border-frame)] bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold shadow-[var(--shadow-pill-active)]"
                         : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -864,7 +864,7 @@ export function UniverseTable({
                             onClick={() => patch({ [ma.key]: opt.dir })}
                             className={`px-2 py-0.5 rounded transition-colors ${
                               active
-                                ? "bg-[var(--accent-brand)] text-white font-medium"
+                                ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                             }`}
                           >
@@ -1007,7 +1007,7 @@ export function UniverseTable({
       </div>
 
       {/* 结果表 */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 lg:p-4">
+      <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-3 lg:p-4">
         {rows.length === 0 ? (
           <div className="py-14 text-center text-xs text-[var(--text-muted)]">
             没有同时满足全部条件的标的，放宽某个分桶或换一个预设试试。
@@ -1016,8 +1016,8 @@ export function UniverseTable({
           <>
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-xs table-fixed">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
+                <thead className="bg-[var(--bg-elevated)]">
+                  <tr className="border-b-2 border-[var(--border-frame)] text-[var(--text-primary)] text-left">
                     <th className="pb-2 pl-1 pr-2 font-medium whitespace-nowrap w-[148px]">标的</th>
                     <th className="pb-2 px-2 font-medium text-right whitespace-nowrap w-[96px]">
                       现价

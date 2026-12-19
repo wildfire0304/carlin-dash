@@ -399,11 +399,9 @@ export function WirePage() {
             <div className="space-y-4">
               {groupedTimeline.map((group) => (
                 <SurfaceCard key={group.label} padding="none" className="overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 px-4 py-2">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">
-                      {group.label}
-                    </span>
-                    <span className="font-num text-[11px] text-[var(--text-muted)]">
+                  <div className="flex items-center justify-between border-b-2 border-[var(--border-frame)] bg-[var(--inverse-bg)] px-4 py-2 text-[var(--inverse-ink)]">
+                    <span className="text-xs font-bold tracking-tight">{group.label}</span>
+                    <span className="font-num text-[11px] font-bold opacity-85">
                       {group.items.length} 条
                     </span>
                   </div>
@@ -831,7 +829,7 @@ function TweetsOverviewTab({
                             <span
                               className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${
                                 checked
-                                  ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-white"
+                                  ? "border-[var(--border-frame)] bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold shadow-[var(--shadow-pill-active)]"
                                   : "border-[var(--border-default)] bg-[var(--bg-canvas)]"
                               }`}
                             >

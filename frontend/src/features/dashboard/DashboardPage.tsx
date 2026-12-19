@@ -100,7 +100,7 @@ export function DashboardPage() {
         <button
           type="button"
           onClick={() => syncMutation.mutate()}
-          className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white"
+          className="px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)]"
         >
           立即触发同步
         </button>
@@ -119,7 +119,7 @@ export function DashboardPage() {
           type="button"
           disabled={syncMutation.isPending}
           onClick={() => syncMutation.mutate()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
           {syncMutation.isPending ? "正在同步全量数据..." : "立即初始化市场数据"}
@@ -565,9 +565,9 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="relative h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+              <div className="relative h-2.5 rounded-[var(--radius-pill)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[var(--accent-brand)]"
+                  className="h-full bg-[var(--accent-brand)]"
                   style={{ width: `${Math.min(100, data.vix.percentile_5y)}%` }}
                 />
               </div>

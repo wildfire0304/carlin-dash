@@ -652,7 +652,7 @@ export function WatchlistPage() {
                   <button
                     type="button"
                     onClick={() => handleAddSymbol(query)}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--accent-brand)] text-white text-[10px] font-medium shrink-0"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[var(--radius-pill)] border border-[var(--border-frame)] bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] text-[10px] font-bold shrink-0"
                   >
                     <Plus className="w-3 h-3" />
                     <span>添加</span>

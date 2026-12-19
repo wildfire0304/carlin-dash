@@ -1,8 +1,9 @@
 /* ============================================================================
  * Carlin-Dash Design System Tokens (Single Source of Truth)
  * ----------------------------------------------------------------------------
- * Edit values in this file to restyle the entire application theme,
- * typography, geometry, elevation, and color palette in one place.
+ * Terminal Neo-Brutalism — Dual Theme (Dark Terminal + Light Paper)
+ * Option A: Cool high-contrast sky-blue accent + inverse pills/headers,
+ * keeping amber/yellow strictly reserved for post-market & warning semantics.
  * ============================================================================ */
 
 :root {
@@ -10,162 +11,189 @@
   --font-sans: "Inter", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
 
-  /* Geometry (Swiss Precision) */
-  --radius-card: 10px;
-  --radius-control: 7px;
-  --radius-pill: 5px;
+  /* Geometry (Terminal Neo-Brutalism) */
+  --radius-card: 4px;
+  --radius-control: 4px;
+  --radius-pill: 2px;
 }
 
 :root[data-theme="dark"] {
-  /* Surfaces */
-  --bg-canvas: #090b10;
-  --bg-sidebar: #0c0f16;
-  --bg-surface: #10141d;
-  --bg-elevated: #161b26;
-  --bg-hover: rgba(255, 255, 255, 0.035);
+  color-scheme: dark;
 
-  /* Hairline Borders & Elevation */
-  --border-subtle: rgba(255, 255, 255, 0.075);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --shadow-card: none;
-  --shadow-control: none;
+  /* Surfaces (solid high-contrast hierarchy, zero blur bleed) */
+  --bg-canvas: #0b0d12;
+  --bg-sidebar: #0f1219;
+  --bg-surface: #141821;
+  --bg-elevated: #1c2230;
+  --bg-hover: #212a3a;
+
+  /* Borders: hairline inside tables/cards, crisp outer frames without glare */
+  --border-subtle: #262f42;
+  --border-strong: #4b5a74;
+  --border-frame: #cbd5e1;
+
+  /* Hard Shadows (strictly zero blur, restrained to containers/controls) */
+  --shadow-color: #000000;
+  --shadow-card: 4px 4px 0 #000000;
+  --shadow-card-hover: 6px 6px 0 #000000;
+  --shadow-control: 2px 2px 0 #000000;
+  --shadow-pill-active: 2px 2px 0 #000000;
 
   /* Ink / Typography */
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
-  /* Primary Brand Accent */
-  --accent-brand: #3b82f6;
-  --accent-brand-soft: rgba(59, 130, 246, 0.14);
-  --accent-brand-border: rgba(59, 130, 246, 0.34);
+  /* Inverse surface (active filters / section date banners) */
+  --inverse-bg: #f1f5f9;
+  --inverse-ink: #0b0d12;
+
+  /* Primary Brand Accent (Option A: Electric Sky, distinct from amber/yellow) */
+  --accent-brand: #38bdf8;
+  --accent-brand-ink: #0b0d12;
+  --accent-brand-soft: rgba(56, 189, 248, 0.14);
+  --accent-brand-border: rgba(56, 189, 248, 0.45);
 
   /* Secondary Accent (macro / auxiliary events) */
   --accent-secondary: #818cf8;
-  --accent-secondary-soft: rgba(129, 140, 248, 0.12);
-  --accent-secondary-border: rgba(129, 140, 248, 0.32);
+  --accent-secondary-soft: rgba(129, 140, 248, 0.14);
+  --accent-secondary-border: rgba(129, 140, 248, 0.42);
 
-  /* Watchlist / Warning / Pre-market Accent */
+  /* Watchlist / Warning / Post-market Accent (amber strictly reserved) */
   --accent-warn: #f59e0b;
-  --accent-warn-soft: rgba(245, 158, 11, 0.12);
-  --accent-warn-border: rgba(245, 158, 11, 0.32);
+  --accent-warn-soft: rgba(245, 158, 11, 0.14);
+  --accent-warn-border: rgba(245, 158, 11, 0.42);
 
   /* System Status (strictly independent of market up/down color scheme) */
   --status-ok: #10b981;
-  --status-ok-bg: rgba(16, 185, 129, 0.13);
+  --status-ok-bg: rgba(16, 185, 129, 0.14);
   --status-danger: #f43f5e;
-  --status-danger-bg: rgba(244, 63, 94, 0.13);
+  --status-danger-bg: rgba(244, 63, 94, 0.14);
 
-  /* Tooltip (dark inverse bubble, shadcn-style) */
-  --tooltip-bg: #2b3345;
+  /* Tooltip (crisp inverse bubble with hard border) */
+  --tooltip-bg: #1c2230;
   --tooltip-text: #f8fafc;
-  --tooltip-border: rgba(255, 255, 255, 0.14);
+  --tooltip-border: #cbd5e1;
 }
 
 :root[data-theme="light"] {
-  /* Surfaces (Swiss Precision Off-White Canvas + Pure White Hairline Cards) */
-  --bg-canvas: #f7f8fa;
-  --bg-sidebar: #fafafb;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f3f6;
-  --bg-hover: rgba(15, 23, 42, 0.03);
+  color-scheme: light;
 
-  /* Hairline Borders & Subtle Elevation */
-  --border-subtle: #e6e8ec;
-  --border-strong: #d0d5dd;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.025);
-  --shadow-control: 0 1px 1px rgba(15, 23, 42, 0.03);
+  /* Surfaces (Paper Neo-Brutalism) */
+  --bg-canvas: #f4f1ea;
+  --bg-sidebar: #eae5da;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fffdf8;
+  --bg-hover: #efeae0;
+
+  /* Borders */
+  --border-subtle: #d6d3cd;
+  --border-strong: #18181b;
+  --border-frame: #18181b;
+
+  /* Hard Shadows */
+  --shadow-color: #18181b;
+  --shadow-card: 4px 4px 0 #18181b;
+  --shadow-card-hover: 6px 6px 0 #18181b;
+  --shadow-control: 2px 2px 0 #18181b;
+  --shadow-pill-active: 2px 2px 0 #18181b;
 
   /* Ink / Typography */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #8a94a6;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
 
-  /* Primary Brand Accent */
-  --accent-brand: #2563eb;
-  --accent-brand-soft: rgba(37, 99, 235, 0.08);
-  --accent-brand-border: rgba(37, 99, 235, 0.26);
+  /* Inverse surface */
+  --inverse-bg: #18181b;
+  --inverse-ink: #faf8f3;
+
+  /* Primary Brand Accent (Option A: Deep Cobalt Sky for light canvas contrast) */
+  --accent-brand: #0284c7;
+  --accent-brand-ink: #ffffff;
+  --accent-brand-soft: rgba(2, 132, 199, 0.1);
+  --accent-brand-border: rgba(2, 132, 199, 0.42);
 
   /* Secondary Accent */
   --accent-secondary: #6366f1;
-  --accent-secondary-soft: rgba(99, 102, 241, 0.08);
-  --accent-secondary-border: rgba(99, 102, 241, 0.26);
+  --accent-secondary-soft: rgba(99, 102, 241, 0.1);
+  --accent-secondary-border: rgba(99, 102, 241, 0.36);
 
-  /* Watchlist / Warning / Pre-market Accent */
+  /* Watchlist / Warning */
   --accent-warn: #d97706;
-  --accent-warn-soft: rgba(217, 119, 6, 0.1);
-  --accent-warn-border: rgba(217, 119, 6, 0.28);
+  --accent-warn-soft: rgba(217, 119, 6, 0.12);
+  --accent-warn-border: rgba(217, 119, 6, 0.36);
 
   /* System Status (strictly independent of market up/down color scheme) */
   --status-ok: #059669;
-  --status-ok-bg: rgba(5, 150, 105, 0.1);
-  --status-danger: #e11d48;
-  --status-danger-bg: rgba(225, 29, 72, 0.1);
+  --status-ok-bg: rgba(5, 150, 105, 0.12);
+  --status-danger: #dc2626;
+  --status-danger-bg: rgba(220, 38, 38, 0.12);
 
-  /* Tooltip (dark inverse bubble, shadcn-style) */
-  --tooltip-bg: #1f2329;
-  --tooltip-text: #ffffff;
-  --tooltip-border: transparent;
+  /* Tooltip */
+  --tooltip-bg: #18181b;
+  --tooltip-text: #faf8f3;
+  --tooltip-border: #18181b;
 }
 
 /* Market Direction Scheme: CN (Red Up / Green Down) */
 :root[data-color-scheme="cn"] {
   --up: #e11d48;
-  --up-bg: rgba(225, 29, 72, 0.09);
+  --up-bg: rgba(225, 29, 72, 0.1);
   --down: #059669;
-  --down-bg: rgba(5, 150, 105, 0.09);
+  --down-bg: rgba(5, 150, 105, 0.1);
 }
 
 :root[data-theme="dark"][data-color-scheme="cn"] {
   --up: #f43f5e;
-  --up-bg: rgba(244, 63, 94, 0.13);
+  --up-bg: rgba(244, 63, 94, 0.14);
   --down: #10b981;
-  --down-bg: rgba(16, 185, 129, 0.13);
+  --down-bg: rgba(16, 185, 129, 0.14);
 }
 
 /* Market Direction Scheme: US (Green Up / Red Down) */
 :root[data-color-scheme="us"] {
   --up: #059669;
-  --up-bg: rgba(5, 150, 105, 0.09);
+  --up-bg: rgba(5, 150, 105, 0.1);
   --down: #e11d48;
-  --down-bg: rgba(225, 29, 72, 0.09);
+  --down-bg: rgba(225, 29, 72, 0.1);
 }
 
 :root[data-theme="dark"][data-color-scheme="us"] {
   --up: #10b981;
-  --up-bg: rgba(16, 185, 129, 0.13);
+  --up-bg: rgba(16, 185, 129, 0.14);
   --down: #f43f5e;
-  --down-bg: rgba(244, 63, 94, 0.13);
+  --down-bg: rgba(244, 63, 94, 0.14);
 }
 
 /* ============================================================================
- * Ambient Glass Terminal (visual layer, additive — never overrides core tokens)
+ * Visual Layer — Solid Terminal (no blur, no ambient blobs)
+ * Preserves legacy variable names so existing components keep working cleanly.
  * ============================================================================ */
 :root {
-  --glass-blur: 20px;
-  --glass-bg: rgba(255, 255, 255, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-highlight: rgba(255, 255, 255, 0.95);
-  --spotlight: rgba(37, 99, 235, 0.5);
-  --shadow-float: 0 14px 34px -16px rgba(15, 23, 42, 0.22), 0 2px 6px -2px rgba(15, 23, 42, 0.08);
-  --ambient-1: 59 130 246;
+  --glass-blur: 0px;
+  --glass-bg: #faf8f3;
+  --glass-border: #18181b;
+  --glass-highlight: transparent;
+  --spotlight: transparent;
+  --shadow-float: 6px 6px 0 #18181b;
+  --ambient-1: 56 189 248;
   --ambient-2: 16 185 129;
   --ambient-3: 129 140 248;
-  --ambient-opacity: 0.42;
+  --ambient-opacity: 0;
   --session-pre: #6366f1;
   --session-regular: #10b981;
-  --session-post: #f59e0b;
-  --session-overnight: #0ea5e9;
+  --session-post: #d97706;
+  --session-overnight: #0284c7;
 }
 
 :root[data-theme="dark"] {
-  --glass-blur: 22px;
-  --glass-bg: rgba(13, 17, 25, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.09);
-  --glass-highlight: rgba(255, 255, 255, 0.16);
-  --spotlight: rgba(125, 211, 252, 0.55);
-  --shadow-float: 0 18px 40px -18px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --ambient-opacity: 0.5;
+  --glass-blur: 0px;
+  --glass-bg: #0f1219;
+  --glass-border: #cbd5e1;
+  --glass-highlight: transparent;
+  --spotlight: transparent;
+  --shadow-float: 6px 6px 0 #000000;
+  --ambient-opacity: 0;
   --session-pre: #818cf8;
   --session-regular: #34d399;
   --session-post: #fbbf24;

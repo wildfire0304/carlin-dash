@@ -267,7 +267,7 @@ export function SectorsPage() {
         <button
           type="button"
           onClick={() => syncMutation.mutate()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-brand)] text-white"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] text-xs font-bold bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)]"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
           立即同步全市场数据
@@ -298,10 +298,10 @@ export function SectorsPage() {
               key={key}
               type="button"
               onClick={() => switchPerspective(key)}
-              className={`cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs transition-colors border ${
+              className={`cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[var(--radius-control)] text-xs transition-all border-[1.5px] ${
                 perspective === key
-                  ? "bg-[var(--accent-brand)]/15 border-[var(--accent-brand)]/40 text-[var(--accent-brand)] font-semibold"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  ? "bg-[var(--inverse-bg)] border-[var(--border-frame)] text-[var(--inverse-ink)] shadow-[var(--shadow-control)] font-bold"
+                  : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] font-semibold hover:text-[var(--text-primary)] hover:border-[var(--border-frame)]"
               }`}
             >
               <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -325,7 +325,7 @@ export function SectorsPage() {
       )}
 
       {/* Heatmap Card */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5 space-y-3.5">
+      <section className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-4 lg:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {(activeAiStageKey || activeGroupKey) && (

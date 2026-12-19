@@ -145,7 +145,9 @@ export function MonthCalendarView({
                       type="button"
                       onClick={() => onSelectDay(cell.dateStr)}
                       className={`inline-flex h-4 min-w-[18px] items-center justify-center rounded px-1 font-num text-[10px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer ${
-                        isToday ? "bg-[var(--accent-brand)] text-white" : "text-[var(--text-muted)]"
+                        isToday
+                          ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
+                          : "text-[var(--text-muted)]"
                       }`}
                     >
                       {cell.day}
@@ -501,7 +503,7 @@ export function AgendaCalendarView({
                   }}
                   className={`flex h-7 flex-col items-center justify-center rounded font-num text-[11px] transition-colors cursor-pointer ${
                     cell.dateStr === todayStr
-                      ? "bg-[var(--accent-brand)] text-white"
+                      ? "bg-[var(--accent-brand)] text-[var(--accent-brand-ink)] font-bold"
                       : count > 0
                         ? "bg-[var(--bg-elevated)] font-semibold hover:bg-[var(--bg-hover)]"
                         : "text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"

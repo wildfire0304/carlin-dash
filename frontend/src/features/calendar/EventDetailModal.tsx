@@ -283,7 +283,7 @@ export function EventDetailModal({
                     : ""
               }`}
               onClick={onClose}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 text-xs font-medium text-white hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border-[1.5px] border-[var(--border-frame)] bg-[var(--accent-brand)] px-3.5 text-xs font-bold text-[var(--accent-brand-ink)] shadow-[var(--shadow-control)] hover:opacity-90"
             >
               <span>
                 {item.kind === "sec_8k"

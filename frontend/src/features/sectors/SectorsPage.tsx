@@ -107,6 +107,9 @@ export function SectorsPage() {
   const [groupParam, setGroupParam] = useUrlParam<string>("group", "");
   const activeGroupKey = groupParam || null;
   const setActiveGroupKey = (next: string | null) => setGroupParam(next ?? "");
+  const [allGroupsSelected] = useUrlParam<string>("all", "");
+  const isAllGroups = allGroupsSelected === "1";
+
   const selectAiStage = (nextStage: string | null) => {
     setSearchParams(
       (prev) => {
@@ -114,6 +117,7 @@ export function SectorsPage() {
         if (nextStage) p.set("stage", nextStage);
         else p.delete("stage");
         p.delete("group");
+        p.delete("all");
         return p;
       },
       { replace: true },
@@ -127,6 +131,26 @@ export function SectorsPage() {
         else p.set("view", nextView);
         p.delete("stage");
         p.delete("group");
+        p.delete("all");
+        return p;
+      },
+      { replace: true },
+    );
+  };
+  const selectDetailGroup = (key: string | null) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (key === "__all__") {
+          p.delete("group");
+          p.set("all", "1");
+        } else if (key) {
+          p.set("group", key);
+          p.delete("all");
+        } else {
+          p.delete("group");
+          p.delete("all");
+        }
         return p;
       },
       { replace: true },
@@ -206,13 +230,55 @@ export function SectorsPage() {
     });
   }, [data, perspective, activeAiStage]);
 
+  // Deduplicated "全部" aggregate across all current treemapGroups (for right-side table)
+  const allCombinedGroup: SectorDetail | null = useMemo(() => {
+    if (!treemapGroups.length) return null;
+    const seen = new Map<string, SectorConstituent>();
+    for (const grp of treemapGroups) {
+      for (const c of grp.constituents) {
+        if (!seen.has(c.symbol)) seen.set(c.symbol, c);
+      }
+    }
+    const items = Array.from(seen.values());
+    const totalCap = items.reduce((acc, c) => acc + (c.market_cap ?? 0), 0);
+    const avgOf = (vals: Array<number | null | undefined>) => {
+      const valid = vals.filter((v): v is number => v !== null && v !== undefined);
+      return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+    };
+    const withShare = items.map((c) => ({
+      ...c,
+      cap_share_pct:
+        totalCap > 0 && c.market_cap
+          ? Number(((c.market_cap / totalCap) * 100).toFixed(1))
+          : c.cap_share_pct,
+    }));
+    const label = activeAiStage
+      ? `${activeAiStage.name_cn} · 全部`
+      : perspective === "ai_chain"
+        ? "AI 产业链全部"
+        : "12 赛道全部";
+    return {
+      key: "__all__",
+      name_cn: label,
+      name_en: "All",
+      stock_count: withShare.length,
+      avg_change_pct: avgOf(withShare.map((c) => c.change_pct)) ?? 0,
+      avg_ret_1w_pct: avgOf(withShare.map((c) => c.ret_1w_pct)),
+      avg_ret_1m_pct: avgOf(withShare.map((c) => c.ret_1m_pct)),
+      avg_drawdown_52w_pct: avgOf(withShare.map((c) => c.drawdown_52w_pct)) ?? 0,
+      constituents: withShare,
+    };
+  }, [treemapGroups, activeAiStage, perspective]);
+
   const selectedDetailGroup = useMemo(() => {
     if (!treemapGroups.length) return null;
-    if (activeGroupKey) {
-      return treemapGroups.find((g) => g.key === activeGroupKey) ?? treemapGroups[0];
+    if (isAllGroups || !activeGroupKey) {
+      return allCombinedGroup ?? treemapGroups[0];
     }
-    return treemapGroups[0];
-  }, [treemapGroups, activeGroupKey]);
+    return (
+      treemapGroups.find((g) => g.key === activeGroupKey) ?? allCombinedGroup ?? treemapGroups[0]
+    );
+  }, [treemapGroups, activeGroupKey, isAllGroups, allCombinedGroup]);
 
   const sortedConstituents = useMemo(() => {
     if (!selectedDetailGroup) return [];
@@ -238,13 +304,22 @@ export function SectorsPage() {
     return data.rotation_1m;
   }, [data, horizon]);
 
+  const aiStageRanking = useMemo(() => {
+    const stages = data?.ai_chain ?? [];
+    const pickRet = (s: (typeof stages)[number]) =>
+      horizon === "1w" ? s.avg_ret_1w_pct : horizon === "1m" ? s.avg_ret_1m_pct : s.avg_change_pct;
+    return [...stages].sort((a, b) => (pickRet(b) ?? -999) - (pickRet(a) ?? -999));
+  }, [data?.ai_chain, horizon]);
+
   const handleTreemapSelect = (key: string | null) => {
     if (perspective === "ai_chain" && !activeAiStage) {
       // Drill down from 8 primary stages -> secondary subsectors of that stage
       selectAiStage(key);
       return;
     }
-    setActiveGroupKey(key);
+    // Use selectDetailGroup so picking a tile clears the "all" flag; otherwise a
+    // previously selected 全部 aggregate would keep overriding the clicked group.
+    selectDetailGroup(key);
   };
 
   if (isLoading) {
@@ -437,92 +512,195 @@ export function SectorsPage() {
 
       {/* Bottom Split: Rotation Leaderboard (narrow fixed rail ≥1280px) + Constituents Table (remaining width) */}
       <section className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)] gap-4 items-start">
-        {/* Left: Sector Rotation Heat Score */}
+        {/* Left: Perspective-matched Leaderboard (AI 8 Stages vs 12 Theme Sectors) */}
         <div className="rounded-[var(--radius-card)] border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold">12 赛道资金轮动热度榜</h2>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                相对标普强弱 50% · 量能比 25% · MA50 宽度 25%
-              </p>
-            </div>
-            <div className="flex items-center shrink-0 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
-              {(
-                [
-                  ["1w", "1周"],
-                  ["1m", "1月"],
-                  ["3m", "3月"],
-                ] as const
-              ).map(([h, label]) => (
-                <button
-                  key={h}
-                  type="button"
-                  onClick={() => setHorizon(h)}
-                  className={`px-2 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
-                    horizon === h
-                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium"
-                      : "text-[var(--text-muted)]"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          {perspective === "ai_chain" ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold">AI 产业链 8 环节涨跌榜</h2>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    点击任意环节筛选右侧热力图与成分股
+                  </p>
+                </div>
+                <div className="flex items-center shrink-0 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
+                  {(
+                    [
+                      ["3m", "今日"],
+                      ["1w", "1周"],
+                      ["1m", "1月"],
+                    ] as const
+                  ).map(([h, label]) => (
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => setHorizon(h)}
+                      className={`px-2 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
+                        horizon === h
+                          ? "bg-[var(--inverse-bg)] text-[var(--inverse-ink)] font-bold"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            {rotationList.map((r) => (
-              <button
-                key={r.sector_key}
-                type="button"
-                onClick={() => {
-                  setSearchParams(
-                    (prev) => {
-                      const p = new URLSearchParams(prev);
-                      p.set("view", "themes");
-                      p.delete("stage");
-                      p.set("group", r.sector_key);
-                      return p;
-                    },
-                    { replace: true },
+              <div className="space-y-1.5">
+                {aiStageRanking.map((st, idx) => {
+                  const val =
+                    horizon === "1w"
+                      ? st.avg_ret_1w_pct
+                      : horizon === "1m"
+                        ? st.avg_ret_1m_pct
+                        : st.avg_change_pct;
+                  const maxAbs = Math.max(
+                    1,
+                    ...aiStageRanking.map((s) =>
+                      Math.abs(
+                        (horizon === "1w"
+                          ? s.avg_ret_1w_pct
+                          : horizon === "1m"
+                            ? s.avg_ret_1m_pct
+                            : s.avg_change_pct) ?? 0,
+                      ),
+                    ),
                   );
-                }}
-                className="w-full text-left p-2 rounded-[var(--radius-control)] border border-transparent hover:bg-[var(--bg-hover)] transition-colors space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-[var(--text-primary)] truncate">
-                    {r.name_cn}
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`font-num text-[11px] ${pctTextClass(r.rel_return_vs_spx_pct)}`}
+                  const barWidth = Math.max(6, Math.min(100, (Math.abs(val ?? 0) / maxAbs) * 100));
+                  const isActive = activeAiStageKey === st.key;
+                  return (
+                    <button
+                      key={st.key}
+                      type="button"
+                      onClick={() => selectAiStage(isActive ? null : st.key)}
+                      className={`w-full text-left p-2 rounded-[var(--radius-control)] border transition-colors space-y-1.5 cursor-pointer ${
+                        isActive
+                          ? "border-[var(--border-frame)] bg-[var(--accent-brand-soft)]"
+                          : "border-transparent hover:bg-[var(--bg-hover)]"
+                      }`}
                     >
-                      vs标普 {formatSignedPct(r.rel_return_vs_spx_pct)}
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${regimePillClass(r.regime_tag)}`}
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 font-medium text-[var(--text-primary)] truncate">
+                          <span className="font-num text-[10px] text-[var(--text-muted)] w-3.5 shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span className="truncate">{st.name_cn}</span>
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0 font-num">
+                          <span className="text-[10px] text-[var(--text-muted)]">
+                            {st.stock_count}股
+                          </span>
+                          <span className={`text-xs font-semibold ${pctTextClass(val)}`}>
+                            {formatSignedPct(val)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
+                          <div
+                            className="h-full transition-all"
+                            style={{
+                              width: `${barWidth}%`,
+                              backgroundColor: (val ?? 0) >= 0 ? "var(--up)" : "var(--down)",
+                            }}
+                          />
+                        </div>
+                        {st.leader_symbol && (
+                          <span className="w-12 text-right text-[10px] font-num text-[var(--text-muted)] truncate">
+                            {st.leader_symbol}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold">12 赛道资金轮动热度榜</h2>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    相对标普强弱 50% · 量能比 25% · MA50 宽度 25%
+                  </p>
+                </div>
+                <div className="flex items-center shrink-0 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
+                  {(
+                    [
+                      ["1w", "1周"],
+                      ["1m", "1月"],
+                      ["3m", "3月"],
+                    ] as const
+                  ).map(([h, label]) => (
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => setHorizon(h)}
+                      className={`px-2 py-1 rounded-[var(--radius-pill)] whitespace-nowrap transition-colors ${
+                        horizon === h
+                          ? "bg-[var(--inverse-bg)] text-[var(--inverse-ink)] font-bold"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      }`}
                     >
-                      {r.regime_tag}
-                    </span>
-                  </div>
+                      {label}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex-1 h-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
-                    <div
-                      className="h-full transition-all"
-                      style={{
-                        width: `${Math.max(4, r.heat_score)}%`,
-                        backgroundColor: r.heat_score >= 50 ? "var(--up)" : "var(--down)",
-                      }}
-                    />
-                  </div>
-                  <span className="w-8 text-right text-xs font-num font-semibold text-[var(--text-primary)]">
-                    {Math.round(r.heat_score)}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
+              </div>
+
+              <div className="space-y-2">
+                {rotationList.map((r) => {
+                  const isActive = activeGroupKey === r.sector_key;
+                  return (
+                    <button
+                      key={r.sector_key}
+                      type="button"
+                      onClick={() => selectDetailGroup(r.sector_key)}
+                      className={`w-full text-left p-2 rounded-[var(--radius-control)] border transition-colors space-y-1.5 cursor-pointer ${
+                        isActive
+                          ? "border-[var(--border-frame)] bg-[var(--accent-brand-soft)]"
+                          : "border-transparent hover:bg-[var(--bg-hover)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[var(--text-primary)] truncate">
+                          {r.name_cn}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`font-num text-[11px] ${pctTextClass(r.rel_return_vs_spx_pct)}`}
+                          >
+                            vs标普 {formatSignedPct(r.rel_return_vs_spx_pct)}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-medium ${regimePillClass(r.regime_tag)}`}
+                          >
+                            {r.regime_tag}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex-1 h-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
+                          <div
+                            className="h-full transition-all"
+                            style={{
+                              width: `${Math.max(4, r.heat_score)}%`,
+                              backgroundColor: r.heat_score >= 50 ? "var(--up)" : "var(--down)",
+                            }}
+                          />
+                        </div>
+                        <span className="w-8 text-right text-xs font-num font-semibold text-[var(--text-primary)]">
+                          {Math.round(r.heat_score)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Right: Constituents Table / Mobile Cards */}
@@ -577,14 +755,27 @@ export function SectorsPage() {
 
           {/* Group Quick Switch Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
+            {allCombinedGroup && (
+              <button
+                type="button"
+                onClick={() => selectDetailGroup("__all__")}
+                className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-xs whitespace-nowrap transition-colors border cursor-pointer ${
+                  selectedDetailGroup?.key === "__all__"
+                    ? "bg-[var(--inverse-bg)] border-[var(--border-frame)] text-[var(--inverse-ink)] font-bold"
+                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+                }`}
+              >
+                全部 ({allCombinedGroup.stock_count})
+              </button>
+            )}
             {treemapGroups.map((grp) => {
               const active = selectedDetailGroup?.key === grp.key;
               return (
                 <button
                   key={grp.key}
                   type="button"
-                  onClick={() => setActiveGroupKey(grp.key)}
-                  className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-xs whitespace-nowrap transition-colors border ${
+                  onClick={() => selectDetailGroup(grp.key)}
+                  className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-xs whitespace-nowrap transition-colors border cursor-pointer ${
                     active
                       ? "bg-[var(--inverse-bg)] border-[var(--border-frame)] text-[var(--inverse-ink)] font-bold"
                       : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"

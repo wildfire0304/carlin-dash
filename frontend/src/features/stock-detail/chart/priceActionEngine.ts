@@ -489,6 +489,21 @@ function detectDailyH2L2Causal(bars: StockBar[]): IntradayBpaSignal[] {
   const closes = bars.map((b) => b.c);
   const ema20 = computeEma(closes, 20);
   const signals: IntradayBpaSignal[] = [];
+  const atrAt = (idx: number) => {
+    const start = Math.max(1, idx - 13);
+    let sum = 0;
+    let cnt = 0;
+    for (let k = start; k <= idx; k += 1) {
+      const tr = Math.max(
+        bars[k].h - bars[k].l,
+        Math.abs(bars[k].h - bars[k - 1].c),
+        Math.abs(bars[k].l - bars[k - 1].c),
+      );
+      sum += tr;
+      cnt += 1;
+    }
+    return cnt > 0 ? Math.max(sum / cnt, bars[idx].c * 0.005) : bars[idx].c * 0.02;
+  };
 
   let lastSignalIdx = -10;
   for (let i = 24; i < n; i += 1) {
@@ -500,22 +515,23 @@ function detectDailyH2L2Causal(bars: StockBar[]): IntradayBpaSignal[] {
     const bar = bars[i];
     const prev = bars[i - 1];
     const range = Math.max(bar.h - bar.l, bar.c * 0.002);
+    const atr = atrAt(i);
 
     // Bullish H2: rising EMA20, pullback touched near EMA20 within 5 bars, strong bull close breaking prior high
     if (eNow > ePrev * 1.002 && bar.c > bar.o && bar.c > prev.h) {
-      let recentLow = Infinity;
       let touchedEma = false;
       for (let k = i - 4; k <= i; k += 1) {
-        if (bars[k].l < recentLow) recentLow = bars[k].l;
         const ek = ema20[k];
         if (ek !== null && bars[k].l <= ek * 1.02 && bars[k].c >= ek * 0.96) {
           touchedEma = true;
         }
       }
       if (touchedEma && bar.c - bar.o >= range * 0.45) {
-        const entry = round2(bar.h);
-        const stop = round2(Math.min(recentLow, bar.l) * 0.996);
-        const risk = Math.max(entry - stop, entry * 0.01);
+        const entry = round2(bar.c);
+        const localLow = Math.min(bar.l, prev.l);
+        let stop = round2(Math.max(localLow, entry - 2.0 * atr));
+        if (stop >= entry) stop = round2(entry - 0.5 * atr);
+        const risk = Math.max(entry - stop, atr * 0.5);
         signals.push({
           t: bar.t,
           bar_index: i,
@@ -534,19 +550,19 @@ function detectDailyH2L2Causal(bars: StockBar[]): IntradayBpaSignal[] {
       }
     } else if (eNow < ePrev * 0.998 && bar.c < bar.o && bar.c < prev.l) {
       // Bearish L2: falling EMA20, bounce touched near EMA20, strong bear close breaking prior low
-      let recentHigh = -Infinity;
       let touchedEma = false;
       for (let k = i - 4; k <= i; k += 1) {
-        if (bars[k].h > recentHigh) recentHigh = bars[k].h;
         const ek = ema20[k];
         if (ek !== null && bars[k].h >= ek * 0.98 && bars[k].c <= ek * 1.04) {
           touchedEma = true;
         }
       }
       if (touchedEma && bar.o - bar.c >= range * 0.45) {
-        const entry = round2(bar.l);
-        const stop = round2(Math.max(recentHigh, bar.h) * 1.004);
-        const risk = Math.max(stop - entry, entry * 0.01);
+        const entry = round2(bar.c);
+        const localHigh = Math.max(bar.h, prev.h);
+        let stop = round2(Math.min(localHigh, entry + 2.0 * atr));
+        if (stop <= entry) stop = round2(entry + 0.5 * atr);
+        const risk = Math.max(stop - entry, atr * 0.5);
         signals.push({
           t: bar.t,
           bar_index: i,
@@ -562,6 +578,181 @@ function detectDailyH2L2Causal(bars: StockBar[]): IntradayBpaSignal[] {
           summary: "下降趋势反抽 EMA20 后的二次下破信号",
         });
         lastSignalIdx = i;
+      }
+    }
+  }
+  return signals;
+}
+
+/** Causal daily Major Trend Reversal (HL/LL bull MTR & LH/HH bear MTR) for replay mode. */
+function detectDailyMtrCausal(bars: StockBar[]): IntradayBpaSignal[] {
+  const n = bars.length;
+  if (n < 35) return [];
+  const closes = bars.map((b) => b.c);
+  const ema20 = computeEma(closes, 20);
+  const atrAt = (idx: number) => {
+    const start = Math.max(1, idx - 13);
+    let sum = 0;
+    let cnt = 0;
+    for (let k = start; k <= idx; k += 1) {
+      const tr = Math.max(
+        bars[k].h - bars[k].l,
+        Math.abs(bars[k].h - bars[k - 1].c),
+        Math.abs(bars[k].l - bars[k - 1].c),
+      );
+      sum += tr;
+      cnt += 1;
+    }
+    return cnt > 0 ? Math.max(sum / cnt, bars[idx].c * 0.005) : bars[idx].c * 0.02;
+  };
+
+  const signals: IntradayBpaSignal[] = [];
+  let lastBullIdx = -20;
+  let lastBearIdx = -20;
+
+  for (let i = 28; i < n; i += 1) {
+    const e20 = ema20[i];
+    if (e20 === null) continue;
+    const atr = atrAt(i);
+    const bar = bars[i];
+    const prev = bars[i - 1];
+    const rng = Math.max(bar.h - bar.l, 1e-6);
+    const bodyRatio = Math.abs(bar.c - bar.o) / rng;
+    const closePos = (bar.c - bar.l) / rng;
+
+    if (
+      i - lastBullIdx >= 15 &&
+      bar.c > bar.o &&
+      bodyRatio >= 0.4 &&
+      closePos >= 0.62 &&
+      rng >= 0.65 * atr &&
+      bar.h > prev.h &&
+      bar.c >= e20 - 0.25 * atr
+    ) {
+      const winStart = Math.max(20, i - 26);
+      const winEnd = i - 5;
+      if (winEnd > winStart) {
+        let low1Idx = winStart;
+        for (let k = winStart + 1; k < winEnd; k += 1) {
+          if (bars[k].l < bars[low1Idx].l) low1Idx = k;
+        }
+        const eLow1 = ema20[low1Idx];
+        const low1 = bars[low1Idx].l;
+        if (eLow1 !== null && low1 < eLow1 - 0.5 * atr && low1Idx + 1 < i - 1) {
+          let midHighIdx = low1Idx + 1;
+          for (let k = low1Idx + 2; k < i - 1; k += 1) {
+            if (bars[k].h > bars[midHighIdx].h) midHighIdx = k;
+          }
+          const midHigh = bars[midHighIdx].h;
+          let brokeEma = false;
+          for (let k = low1Idx + 1; k <= midHighIdx; k += 1) {
+            const ek = ema20[k];
+            if (ek !== null && (bars[k].c >= ek || bars[k].h >= ek + 0.25 * atr)) {
+              brokeEma = true;
+              break;
+            }
+          }
+          if (brokeEma && midHigh - low1 >= 1.2 * atr && midHighIdx < i - 1) {
+            let low2Idx = midHighIdx + 1;
+            for (let k = midHighIdx + 2; k <= i; k += 1) {
+              if (bars[k].l < bars[low2Idx].l) low2Idx = k;
+            }
+            const low2 = bars[low2Idx].l;
+            const eLow2 = ema20[low2Idx] ?? e20;
+            const isHl = low2 > low1 && low2 <= low1 + 0.72 * (midHigh - low1);
+            const isLl = low2 >= low1 - 0.9 * atr && low2 <= low1;
+            if ((isHl || isLl) && low2 <= eLow2 + 0.35 * atr) {
+              const entry = round2(bar.c);
+              const localLow = Math.min(bar.l, prev.l);
+              let stop = round2(Math.max(localLow, entry - 2.0 * atr));
+              if (stop >= entry) stop = round2(entry - 0.5 * atr);
+              const risk = Math.max(entry - stop, atr * 0.5);
+              signals.push({
+                t: bar.t,
+                bar_index: i,
+                kind: "mtr_bull",
+                label: "MTR",
+                direction: "bullish",
+                price: entry,
+                stop_loss: stop,
+                target_2r: round2(entry + risk * 2),
+                ema20: round2(e20),
+                ref_level: round2(low1),
+                quality: bar.c > e20 && closePos >= 0.72 ? "strong" : "normal",
+                summary: `日线多头主要趋势反转（${isHl ? "HL 抬高底" : "LL 假破底"}，破均线后二次测底放量确认）`,
+              });
+              lastBullIdx = i;
+            }
+          }
+        }
+      }
+    }
+
+    if (
+      i - lastBearIdx >= 15 &&
+      bar.c < bar.o &&
+      bodyRatio >= 0.4 &&
+      closePos <= 0.38 &&
+      rng >= 0.65 * atr &&
+      bar.l < prev.l &&
+      bar.c <= e20 + 0.25 * atr
+    ) {
+      const winStart = Math.max(20, i - 26);
+      const winEnd = i - 5;
+      if (winEnd > winStart) {
+        let high1Idx = winStart;
+        for (let k = winStart + 1; k < winEnd; k += 1) {
+          if (bars[k].h > bars[high1Idx].h) high1Idx = k;
+        }
+        const eHigh1 = ema20[high1Idx];
+        const high1 = bars[high1Idx].h;
+        if (eHigh1 !== null && high1 > eHigh1 + 0.5 * atr && high1Idx + 1 < i - 1) {
+          let midLowIdx = high1Idx + 1;
+          for (let k = high1Idx + 2; k < i - 1; k += 1) {
+            if (bars[k].l < bars[midLowIdx].l) midLowIdx = k;
+          }
+          const midLow = bars[midLowIdx].l;
+          let brokeEma = false;
+          for (let k = high1Idx + 1; k <= midLowIdx; k += 1) {
+            const ek = ema20[k];
+            if (ek !== null && (bars[k].c <= ek || bars[k].l <= ek - 0.25 * atr)) {
+              brokeEma = true;
+              break;
+            }
+          }
+          if (brokeEma && high1 - midLow >= 1.2 * atr && midLowIdx < i - 1) {
+            let high2Idx = midLowIdx + 1;
+            for (let k = midLowIdx + 2; k <= i; k += 1) {
+              if (bars[k].h > bars[high2Idx].h) high2Idx = k;
+            }
+            const high2 = bars[high2Idx].h;
+            const eHigh2 = ema20[high2Idx] ?? e20;
+            const isLh = high2 < high1 && high2 >= high1 - 0.72 * (high1 - midLow);
+            const isHh = high2 >= high1 && high2 <= high1 + 0.9 * atr;
+            if ((isLh || isHh) && high2 >= eHigh2 - 0.35 * atr) {
+              const entry = round2(bar.c);
+              const localHigh = Math.max(bar.h, prev.h);
+              let stop = round2(Math.min(localHigh, entry + 2.0 * atr));
+              if (stop <= entry) stop = round2(entry + 0.5 * atr);
+              const risk = Math.max(stop - entry, atr * 0.5);
+              signals.push({
+                t: bar.t,
+                bar_index: i,
+                kind: "mtr_bear",
+                label: "MTR",
+                direction: "bearish",
+                price: entry,
+                stop_loss: stop,
+                target_2r: round2(entry - risk * 2),
+                ema20: round2(e20),
+                ref_level: round2(high1),
+                quality: bar.c < e20 && closePos <= 0.28 ? "strong" : "normal",
+                summary: `日线空头主要趋势反转（${isLh ? "LH 降低顶" : "HH 假破顶"}，跌破均线后二次测顶确认）`,
+              });
+              lastBearIdx = i;
+            }
+          }
+        }
       }
     }
   }
@@ -707,10 +898,8 @@ export function detectIntradayPaCausal(
     const rng = Math.max(bar.h - bar.l, 1e-6);
 
     if (eNow > ePrev + atr * 0.15 && bar.c > bar.o && bar.c > prev.h) {
-      let recentLow = Infinity;
       let touchedEma = false;
       for (let k = Math.max(0, i - 4); k <= i; k += 1) {
-        if (bars[k].l < recentLow) recentLow = bars[k].l;
         const ek = ema20[k];
         if (ek !== null && bars[k].l <= ek + atr * 0.4 && bars[k].c >= ek - atr * 0.9) {
           touchedEma = true;
@@ -718,7 +907,9 @@ export function detectIntradayPaCausal(
       }
       if (touchedEma && bar.c - bar.o >= rng * 0.45) {
         const entry = round2(bar.h);
-        const stop = round2(Math.min(recentLow, bar.l) - atr * 0.15);
+        const localLow = Math.min(bar.l, prev.l) - atr * 0.1;
+        let stop = round2(Math.max(localLow, entry - 2.0 * atr));
+        if (stop >= entry) stop = round2(entry - 0.4 * atr);
         const risk = Math.max(entry - stop, atr * 0.4);
         signals.push({
           t: bar.t,
@@ -737,10 +928,8 @@ export function detectIntradayPaCausal(
         lastPbIdx = i;
       }
     } else if (eNow < ePrev - atr * 0.15 && bar.c < bar.o && bar.c < prev.l) {
-      let recentHigh = -Infinity;
       let touchedEma = false;
       for (let k = Math.max(0, i - 4); k <= i; k += 1) {
-        if (bars[k].h > recentHigh) recentHigh = bars[k].h;
         const ek = ema20[k];
         if (ek !== null && bars[k].h >= ek - atr * 0.4 && bars[k].c <= ek + atr * 0.9) {
           touchedEma = true;
@@ -748,7 +937,9 @@ export function detectIntradayPaCausal(
       }
       if (touchedEma && bar.o - bar.c >= rng * 0.45) {
         const entry = round2(bar.l);
-        const stop = round2(Math.max(recentHigh, bar.h) + atr * 0.15);
+        const localHigh = Math.max(bar.h, prev.h) + atr * 0.1;
+        let stop = round2(Math.min(localHigh, entry + 2.0 * atr));
+        if (stop <= entry) stop = round2(entry + 0.4 * atr);
         const risk = Math.max(stop - entry, atr * 0.4);
         signals.push({
           t: bar.t,
@@ -818,7 +1009,10 @@ export function computeReplaySnapshot(
   );
   const { activeZones, mitigatedZones } = detectZonesLifecycle(slice, events);
   const volumeProfile = computeVolumeProfileCausal(slice, 120, 24);
-  const bpaSignals = detectDailyH2L2Causal(slice);
+  const h2L2 = detectDailyH2L2Causal(slice);
+  const occupied = new Set(h2L2.map((s) => s.bar_index));
+  const mtr = detectDailyMtrCausal(slice).filter((s) => !occupied.has(s.bar_index));
+  const bpaSignals = [...h2L2, ...mtr].sort((a, b) => a.bar_index - b.bar_index);
 
   return {
     structure: latestKind,

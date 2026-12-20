@@ -129,6 +129,8 @@ const BPA_KIND_META: Record<
   or_bear: { title: "开盘看跌反转", subtitle: "Opening Reversal", badge: "OR↓" },
   h2: { title: "日线 H2 二次回踩", subtitle: "Trend Pullback", badge: "H2" },
   l2: { title: "日线 L2 二次反抽", subtitle: "Trend Pullback", badge: "L2" },
+  mtr_bull: { title: "日线多头主要趋势反转", subtitle: "Major Trend Reversal", badge: "MTR↑" },
+  mtr_bear: { title: "日线空头主要趋势反转", subtitle: "Major Trend Reversal", badge: "MTR↓" },
 };
 
 /** Check if a 5m BPA signal touches or sits within ±1.5% of daily physical key levels. */
@@ -2231,28 +2233,28 @@ export function PriceChart({
           </svg>
         )}
 
-        {/* Compact OHLC + structural-zone frosted-glass tooltip (never covers candles with BPA card) */}
+        {/* Ultra-compact translucent OHLC + structural-zone tooltip */}
         {hover && ((!isHoverInRightMargin && hovered) || hoveredStructure) && (
           <div
-            className="pointer-events-none absolute z-10 rounded-[var(--radius-control)] border px-2.5 py-2 shadow-[var(--shadow-card)] font-num text-[11px] leading-relaxed whitespace-nowrap space-y-1.5"
+            className="pointer-events-none absolute z-10 rounded-[var(--radius-control)] border px-1.5 py-1 font-num text-[10px] leading-[1.35] whitespace-nowrap space-y-1"
             style={{
               left:
                 hover.x > width * 0.55
-                  ? Math.max(8, hover.x - 190)
-                  : Math.min(Math.max(hover.x + 14, 8), Math.max(8, width - 196)),
-              top: 8,
-              backgroundColor: "color-mix(in srgb, var(--bg-surface) 60%, transparent)",
-              borderColor: "color-mix(in srgb, var(--border-strong) 55%, transparent)",
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
+                  ? Math.max(8, hover.x - 126)
+                  : Math.min(Math.max(hover.x + 12, 8), Math.max(8, width - 132)),
+              top: 6,
+              backgroundColor: "color-mix(in srgb, var(--bg-surface) 34%, transparent)",
+              borderColor: "color-mix(in srgb, var(--border-strong) 32%, transparent)",
+              backdropFilter: "blur(2.5px)",
+              WebkitBackdropFilter: "blur(2.5px)",
             }}
           >
             {!isHoverInRightMargin && hovered && (
               <div>
-                <div className="text-[var(--text-muted)] mb-0.5">
+                <div className="text-[9.5px] text-[var(--text-muted)] mb-0.5">
                   {isIntraday ? formatTimestampInTz(hovered.t, timezone) : hovered.t}
                 </div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                <div className="grid grid-cols-[auto_auto] gap-x-2 gap-y-0">
                   <span className="text-[var(--text-muted)]">开</span>
                   <span className="text-right text-[var(--text-primary)]">
                     {hovered.o.toFixed(2)}
@@ -2299,30 +2301,30 @@ export function PriceChart({
               <div
                 className={
                   !isHoverInRightMargin && hovered
-                    ? "pt-1.5 border-t border-[var(--border-subtle)] space-y-0.5"
+                    ? "pt-1 border-t border-[var(--border-subtle)]/60 space-y-0.5"
                     : "space-y-0.5"
                 }
               >
-                <div className="flex items-center gap-1.5 font-semibold text-[11px]">
+                <div className="flex items-center gap-1 font-semibold text-[10px]">
                   <span
-                    className="inline-block w-2 h-2 rounded-full shrink-0"
+                    className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: hoveredStructure.color }}
                   />
                   <span style={{ color: hoveredStructure.color }}>{hoveredStructure.title}</span>
                 </div>
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[var(--text-muted)]">区间</span>
                   <span className="text-[var(--text-primary)] font-medium">
                     {hoveredStructure.rangeText}
                   </span>
                 </div>
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[var(--text-muted)]">距现价</span>
                   <span style={{ color: hoveredStructure.color }}>
                     {`${hoveredStructure.distPct >= 0 ? "+" : ""}${hoveredStructure.distPct.toFixed(1)}%`}
                   </span>
                 </div>
-                <div className="text-[10px] text-[var(--text-muted)]">
+                <div className="text-[9.5px] text-[var(--text-muted)]">
                   {hoveredStructure.meta}
                 </div>
               </div>

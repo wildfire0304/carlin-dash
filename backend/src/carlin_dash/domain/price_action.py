@@ -102,7 +102,7 @@ class PriceActionStats:
     avg_daily_range_pct: float | None
 
 
-IntradayBpaKind = Literal["or_bull", "or_bear", "h2", "l2"]
+IntradayBpaKind = Literal["or_bull", "or_bear", "h2", "l2", "mtr_bull", "mtr_bear"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -783,10 +783,23 @@ def compute_price_action_profile(
     active_signals = _synthesize_active_signals(
         n, lows, closes, structure, break_bar, bull_ob, bull_fvg, vp
     )
-    pullback_signals = detect_daily_h2_l2(opens, highs, lows, closes, dates=dates)
+    h2_l2_signals = detect_daily_h2_l2(opens, highs, lows, closes, dates=dates)
+    mtr_signals = detect_daily_mtr(opens, highs, lows, closes, dates=dates)
+    occupied_bars = {s.bar_index for s in h2_l2_signals}
+    pullback_signals = sorted(
+        [*h2_l2_signals, *(s for s in mtr_signals if s.bar_index not in occupied_bars)],
+        key=lambda s: s.bar_index,
+    )
     if pullback_signals and (n - 1 - pullback_signals[-1].bar_index) <= 3:
         last_pb = pullback_signals[-1]
-        active_signals.append("日线H2回踩" if last_pb.kind == "h2" else "日线L2反抽")
+        sig_name = {
+            "h2": "日线H2回踩",
+            "l2": "日线L2反抽",
+            "mtr_bull": "日线多头MTR反转",
+            "mtr_bear": "日线空头MTR反转",
+        }.get(last_pb.kind)
+        if sig_name:
+            active_signals.append(sig_name)
 
     return PriceActionProfile(
         structure=structure,
@@ -994,7 +1007,11 @@ def detect_daily_h2_l2(
                     and real_bull_bar
                     and (i - last_h2_idx) >= 10
                 ):
-                    stop = round(min(lo, bull_pb_low), 2)
+                    # Tight 2-bar signal stop capped at 2.0 ATR
+                    local_low = min(lo, t_lows[i - 1])
+                    stop = round(max(local_low, c - 2.0 * atr), 2)
+                    if stop >= c:
+                        stop = round(c - 0.5 * atr, 2)
                     risk = max(c - stop, atr * 0.5)
                     target = round(c + 2.0 * risk, 2)
                     quality: Literal["strong", "normal"] = (
@@ -1068,7 +1085,11 @@ def detect_daily_h2_l2(
                     and real_bear_bar
                     and (i - last_l2_idx) >= 10
                 ):
-                    stop = round(max(h, bear_pb_high), 2)
+                    # Tight 2-bar signal stop capped at 2.0 ATR
+                    local_high = max(h, t_highs[i - 1])
+                    stop = round(min(local_high, c + 2.0 * atr), 2)
+                    if stop <= c:
+                        stop = round(c + 0.5 * atr, 2)
                     risk = max(stop - c, atr * 0.5)
                     target = round(c - 2.0 * risk, 2)
                     quality = "strong" if (close_pos <= 0.28 and c < e20) else "normal"
@@ -1105,6 +1126,201 @@ def detect_daily_h2_l2(
                 bear_pb_active = False
                 bear_legs = 0
                 bear_in_up = False
+
+    signals.sort(key=lambda s: s.bar_index)
+    return signals
+
+
+def detect_daily_mtr(
+    opens: Sequence[float],
+    highs: Sequence[float],
+    lows: Sequence[float],
+    closes: Sequence[float],
+    dates: Sequence[str] | None = None,
+) -> list[IntradayBpaSignal]:
+    """Detect Brooks Major Trend Reversal (HL/LL bull MTR & LH/HH bear MTR) on daily bars.
+
+    Three-step structure:
+    1. Prior swing extreme clearly on the wrong side of EMA20
+    2. Counter-trend break across EMA20 (>= 1.2 ATR amplitude)
+    3. Second test of the extreme (HL/LL for bull, LH/HH for bear) + strong confirmation bar
+    """
+    n = len(closes)
+    if n < 35:
+        return []
+
+    t_opens = [float(x) for x in opens]
+    t_highs = [float(x) for x in highs]
+    t_lows = [float(x) for x in lows]
+    t_closes = [float(x) for x in closes]
+    ema20 = _ema_series(t_closes, 20)
+
+    trs = [t_highs[0] - t_lows[0]]
+    for i in range(1, n):
+        trs.append(
+            max(
+                t_highs[i] - t_lows[i],
+                abs(t_highs[i] - t_closes[i - 1]),
+                abs(t_lows[i] - t_closes[i - 1]),
+            )
+        )
+
+    def _atr_at(idx: int) -> float:
+        lo_i = max(0, idx - 13)
+        vals = trs[lo_i : idx + 1]
+        return max(sum(vals) / max(1, len(vals)), t_closes[idx] * 0.005)
+
+    signals: list[IntradayBpaSignal] = []
+    last_bull_idx = -20
+    last_bear_idx = -20
+
+    for i in range(28, n):
+        e20 = ema20[i]
+        if e20 is None:
+            continue
+        atr = _atr_at(i)
+        o, h, lo, c = t_opens[i], t_highs[i], t_lows[i], t_closes[i]
+        rng = max(h - lo, 1e-6)
+        body_ratio = abs(c - o) / rng
+        close_pos = (c - lo) / rng
+
+        # --- Bullish MTR (HL / LL bottom reversal) ---
+        if (
+            (i - last_bull_idx) >= 15
+            and c > o
+            and body_ratio >= 0.40
+            and close_pos >= 0.62
+            and rng >= 0.65 * atr
+            and h > t_highs[i - 1]
+            and c >= e20 - 0.25 * atr
+        ):
+            win_start = max(20, i - 26)
+            win_end = i - 5
+            if win_end > win_start:
+                low1_idx = min(range(win_start, win_end), key=lambda k: t_lows[k])
+                e_low1 = ema20[low1_idx]
+                low1 = t_lows[low1_idx]
+                if e_low1 is not None and low1 < e_low1 - 0.5 * atr:
+                    # Step 2: rally leg breaking EMA20
+                    mid_range = range(low1_idx + 1, i - 1)
+                    if mid_range:
+                        mid_high_idx = max(mid_range, key=lambda k: t_highs[k])
+                        mid_high = t_highs[mid_high_idx]
+                        e_mid = ema20[mid_high_idx]
+                        broke_ema = any(
+                            ema20[k] is not None
+                            and (t_closes[k] >= ema20[k] or t_highs[k] >= ema20[k] + 0.25 * atr)
+                            for k in range(low1_idx + 1, mid_high_idx + 1)
+                        )
+                        if (
+                            broke_ema
+                            and e_mid is not None
+                            and (mid_high - low1) >= 1.2 * atr
+                            and mid_high_idx < i - 1
+                        ):
+                            # Step 3: second test (HL or LL) pulling back near/below EMA20
+                            test_range = range(mid_high_idx + 1, i + 1)
+                            low2_idx = min(test_range, key=lambda k: t_lows[k])
+                            low2 = t_lows[low2_idx]
+                            e_low2 = ema20[low2_idx] or e20
+                            is_hl = low2 > low1 and low2 <= low1 + 0.72 * (mid_high - low1)
+                            is_ll = (low1 - 0.9 * atr) <= low2 <= low1
+                            if (is_hl or is_ll) and low2 <= e_low2 + 0.35 * atr:
+                                local_low = min(lo, t_lows[i - 1])
+                                stop = round(max(local_low, c - 2.0 * atr), 2)
+                                if stop >= c:
+                                    stop = round(c - 0.5 * atr, 2)
+                                risk = max(c - stop, atr * 0.5)
+                                target = round(c + 2.0 * risk, 2)
+                                sub = "HL 抬高底" if is_hl else "LL 假破底"
+                                quality: Literal["strong", "normal"] = (
+                                    "strong" if (c > e20 and close_pos >= 0.72) else "normal"
+                                )
+                                signals.append(
+                                    IntradayBpaSignal(
+                                        t=_date_at(dates, i) or str(i),
+                                        bar_index=i,
+                                        kind="mtr_bull",
+                                        label="MTR",
+                                        direction="bullish",
+                                        price=round(c, 2),
+                                        stop_loss=stop,
+                                        target_2r=target,
+                                        ema20=round(e20, 2),
+                                        ref_level=round(low1, 2),
+                                        quality=quality,
+                                        summary=f"日线多头主要趋势反转（{sub}，破均线后二次测底放量确认）",
+                                    )
+                                )
+                                last_bull_idx = i
+
+        # --- Bearish MTR (LH / HH top reversal) ---
+        if (
+            (i - last_bear_idx) >= 15
+            and c < o
+            and body_ratio >= 0.40
+            and close_pos <= 0.38
+            and rng >= 0.65 * atr
+            and lo < t_lows[i - 1]
+            and c <= e20 + 0.25 * atr
+        ):
+            win_start = max(20, i - 26)
+            win_end = i - 5
+            if win_end > win_start:
+                high1_idx = max(range(win_start, win_end), key=lambda k: t_highs[k])
+                e_high1 = ema20[high1_idx]
+                high1 = t_highs[high1_idx]
+                if e_high1 is not None and high1 > e_high1 + 0.5 * atr:
+                    mid_range = range(high1_idx + 1, i - 1)
+                    if mid_range:
+                        mid_low_idx = min(mid_range, key=lambda k: t_lows[k])
+                        mid_low = t_lows[mid_low_idx]
+                        e_mid = ema20[mid_low_idx]
+                        broke_ema = any(
+                            ema20[k] is not None
+                            and (t_closes[k] <= ema20[k] or t_lows[k] <= ema20[k] - 0.25 * atr)
+                            for k in range(high1_idx + 1, mid_low_idx + 1)
+                        )
+                        if (
+                            broke_ema
+                            and e_mid is not None
+                            and (high1 - mid_low) >= 1.2 * atr
+                            and mid_low_idx < i - 1
+                        ):
+                            test_range = range(mid_low_idx + 1, i + 1)
+                            high2_idx = max(test_range, key=lambda k: t_highs[k])
+                            high2 = t_highs[high2_idx]
+                            e_high2 = ema20[high2_idx] or e20
+                            is_lh = high2 < high1 and high2 >= high1 - 0.72 * (high1 - mid_low)
+                            is_hh = high1 <= high2 <= (high1 + 0.9 * atr)
+                            if (is_lh or is_hh) and high2 >= e_high2 - 0.35 * atr:
+                                local_high = max(h, t_highs[i - 1])
+                                stop = round(min(local_high, c + 2.0 * atr), 2)
+                                if stop <= c:
+                                    stop = round(c + 0.5 * atr, 2)
+                                risk = max(stop - c, atr * 0.5)
+                                target = round(c - 2.0 * risk, 2)
+                                sub = "LH 降低顶" if is_lh else "HH 假破顶"
+                                quality = (
+                                    "strong" if (c < e20 and close_pos <= 0.28) else "normal"
+                                )
+                                signals.append(
+                                    IntradayBpaSignal(
+                                        t=_date_at(dates, i) or str(i),
+                                        bar_index=i,
+                                        kind="mtr_bear",
+                                        label="MTR",
+                                        direction="bearish",
+                                        price=round(c, 2),
+                                        stop_loss=stop,
+                                        target_2r=target,
+                                        ema20=round(e20, 2),
+                                        ref_level=round(high1, 2),
+                                        quality=quality,
+                                        summary=f"日线空头主要趋势反转（{sub}，跌破均线后二次测顶确认）",
+                                    )
+                                )
+                                last_bear_idx = i
 
     signals.sort(key=lambda s: s.bar_index)
     return signals

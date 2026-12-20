@@ -36,7 +36,7 @@ export interface PriceActionStats {
 export interface IntradayBpaSignal {
   t: string;
   bar_index: number;
-  kind: "or_bull" | "or_bear" | "h2" | "l2";
+  kind: "or_bull" | "or_bear" | "h2" | "l2" | "mtr_bull" | "mtr_bear";
   label: string;
   direction: "bullish" | "bearish";
   price: number;

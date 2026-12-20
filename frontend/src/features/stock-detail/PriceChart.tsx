@@ -237,9 +237,12 @@ export function PriceChart({
   const [replaySpeedMs, setReplaySpeedMs] = useState(450);
   const [simTrade, setSimTrade] = useState<ReplaySimTrade | null>(null);
 
-  // Interactive pan / zoom viewport (null = default range preset)
-  const [viewport, setViewport] = useState<{ start: number; count: number } | null>(null);
+  // Interactive pan / zoom viewport (null = default range preset; start === null = follow latest bar at custom zoom count)
+  const [viewport, setViewport] = useState<{ start: number | null; count: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const resumeFollowLatest = useCallback(() => {
+    setViewport((vp) => (vp && vp.start !== null ? { ...vp, start: null } : vp));
+  }, []);
   const dragRef = useRef<{
     startX: number;
     origStart: number;
@@ -287,9 +290,10 @@ export function PriceChart({
     setViewport(null);
   }, []);
 
-  // Playback timer
+  // Playback timer (always follow latest bar while playing)
   useEffect(() => {
     if (!replayMode || !replayPlaying) return;
+    resumeFollowLatest();
     const id = window.setInterval(() => {
       setReplayIndex((prev) => {
         if (prev >= replayMaxIndex) {
@@ -300,7 +304,7 @@ export function PriceChart({
       });
     }, replaySpeedMs);
     return () => window.clearInterval(id);
-  }, [replayMode, replayPlaying, replaySpeedMs, replayMaxIndex]);
+  }, [replayMode, replayPlaying, replaySpeedMs, replayMaxIndex, resumeFollowLatest]);
 
   // Keyboard shortcuts during replay (Space play/pause, Left/Right step, Esc exit)
   useEffect(() => {
@@ -314,10 +318,12 @@ export function PriceChart({
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         setReplayPlaying(false);
+        resumeFollowLatest();
         setReplayIndex((p) => Math.min(replayMaxIndex, p + 1));
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         setReplayPlaying(false);
+        resumeFollowLatest();
         setReplayIndex((p) => Math.max(replayMinIndex, p - 1));
       } else if (e.key === "Escape") {
         exitReplay();
@@ -325,7 +331,7 @@ export function PriceChart({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [replayMode, replayMinIndex, replayMaxIndex, exitReplay]);
+  }, [replayMode, replayMinIndex, replayMaxIndex, exitReplay, resumeFollowLatest]);
 
   const activeBars = useMemo(
     () => (replayMode ? rawBars.slice(0, Math.max(1, Math.min(rawBars.length, replayIndex + 1))) : rawBars),
@@ -460,10 +466,15 @@ export function PriceChart({
     const total = activeBars.length;
     if (total === 0) return { start: 0, end: 0, slotCap: 54 };
     if (viewport) {
-      const count = Math.max(20, Math.min(total, viewport.count));
+      const cap = Math.max(20, viewport.count);
+      if (viewport.start === null) {
+        const s = Math.max(0, total - cap);
+        return { start: s, end: total, slotCap: cap };
+      }
+      const count = Math.min(total, cap);
       const maxStart = Math.max(0, total - count);
       const clampedStart = Math.max(0, Math.min(maxStart, viewport.start));
-      return { start: clampedStart, end: Math.min(total, clampedStart + count), slotCap: viewport.count };
+      return { start: clampedStart, end: Math.min(total, clampedStart + count), slotCap: cap };
     }
     if (replayMode) {
       const cap = Number.isFinite(fixedWindowCap) ? fixedWindowCap : 64;
@@ -616,16 +627,21 @@ export function PriceChart({
           label: formatIntradayAxis(`${datePrefix}T${m.et}${tzOffset}`, timezone),
         }));
       }
-      const dateTickCount = Math.max(2, Math.min(5, Math.floor(plotW / 90)));
-      return Array.from({ length: dateTickCount }, (_, k) => {
-        const i = Math.round((k * (n - 1)) / Math.max(1, dateTickCount - 1));
+      const dateTickCount = Math.min(n, Math.max(2, Math.min(5, Math.floor(plotW / 90))));
+      const seen = new Set<number>();
+      const out: { i: number; x: number; label: string }[] = [];
+      for (let k = 0; k < dateTickCount; k++) {
+        const i = dateTickCount <= 1 ? 0 : Math.round((k * (n - 1)) / (dateTickCount - 1));
+        if (seen.has(i)) continue;
+        seen.add(i);
         const rawT = view[i]?.t ?? "";
-        return {
+        out.push({
           i,
           x: xOf(i),
           label: isIntraday ? formatIntradayAxis(rawT, timezone) : rawT.slice(5),
-        };
-      });
+        });
+      }
+      return out;
     })();
 
     const linePath = (series: (number | null)[]) => {
@@ -1506,11 +1522,11 @@ export function PriceChart({
             role="img"
             aria-label={`${activeBars.length} 根价格蜡烛图`}
             onPointerDown={(e) => {
-              if (e.button !== 0 || activeBars.length <= 20) return;
+              if (e.button !== 0 || activeBars.length <= slotCap) return;
               dragRef.current = {
                 startX: e.clientX,
                 origStart: start,
-                count: n,
+                count: slotCap,
                 step: geo.step,
                 moved: false,
               };
@@ -1526,7 +1542,10 @@ export function PriceChart({
                   const deltaBars = Math.round(-dx / Math.max(2, dragRef.current.step));
                   const maxStart = Math.max(0, activeBars.length - dragRef.current.count);
                   const nextStart = Math.max(0, Math.min(maxStart, dragRef.current.origStart + deltaBars));
-                  setViewport({ start: nextStart, count: dragRef.current.count });
+                  setViewport({
+                    start: replayMode && nextStart >= maxStart ? null : nextStart,
+                    count: dragRef.current.count,
+                  });
                 }
                 return;
               }
@@ -2312,15 +2331,17 @@ export function PriceChart({
         )}
 
         {/* Hover-only subtle zoom controls tucked in bottom-left */}
-        {activeBars.length > 24 && geo && (
+        {(activeBars.length > 24 || replayMode) && geo && (
           <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-2 bottom-7 z-10 inline-flex items-center gap-0.5 p-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)]/80 bg-[var(--bg-surface)]/85 backdrop-blur-sm shadow-sm">
             <button
               type="button"
               title="放大视野（可按住拖动）"
               onClick={(e) => {
                 e.stopPropagation();
-                const nextCount = Math.max(20, Math.round(n * 0.72));
-                const nextStart = Math.max(0, end - nextCount);
+                const baseCap = Number.isFinite(slotCap) ? slotCap : n;
+                const nextCount = Math.max(20, Math.round(baseCap * 0.72));
+                const followEdge = viewport?.start === null || end >= activeBars.length;
+                const nextStart = followEdge ? null : Math.max(0, end - nextCount);
                 setViewport({ start: nextStart, count: nextCount });
               }}
               className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
@@ -2332,11 +2353,14 @@ export function PriceChart({
               title="缩小视野"
               onClick={(e) => {
                 e.stopPropagation();
-                const nextCount = Math.min(activeBars.length, Math.round(n * 1.38));
-                if (nextCount >= activeBars.length) {
+                const baseCap = Number.isFinite(slotCap) ? slotCap : n;
+                const maxCap = replayMode ? Math.max(120, activeBars.length) : activeBars.length;
+                const nextCount = Math.min(maxCap, Math.round(baseCap * 1.38));
+                if (!replayMode && nextCount >= activeBars.length) {
                   setViewport(null);
                 } else {
-                  const nextStart = Math.max(0, end - nextCount);
+                  const followEdge = viewport?.start === null || end >= activeBars.length;
+                  const nextStart = followEdge ? null : Math.max(0, end - nextCount);
                   setViewport({ start: nextStart, count: nextCount });
                 }
               }}
@@ -2366,18 +2390,26 @@ export function PriceChart({
           structure={replaySnapshot.structure}
           structureCn={replaySnapshot.structureCn}
           simTrade={simTrade}
-          onTogglePlay={() => setReplayPlaying((p) => !p)}
+          onTogglePlay={() => {
+            setReplayPlaying((p) => {
+              if (!p) resumeFollowLatest();
+              return !p;
+            });
+          }}
           onStep={(delta) => {
             setReplayPlaying(false);
+            resumeFollowLatest();
             setReplayIndex((p) => Math.max(replayMinIndex, Math.min(replayMaxIndex, p + delta)));
           }}
           onSeek={(idx) => {
             setReplayPlaying(false);
+            resumeFollowLatest();
             setReplayIndex(Math.max(replayMinIndex, Math.min(replayMaxIndex, idx)));
           }}
           onChangeSpeed={setReplaySpeedMs}
           onReset={() => {
             setReplayPlaying(false);
+            setViewport(null);
             setReplayIndex(
               isIntraday ? Math.min(regularStartIdx, rawBars.length - 1) : replayMinIndex,
             );

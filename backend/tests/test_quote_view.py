@@ -94,7 +94,7 @@ def test_overnight_accepts_overnight_or_same_day_post():
     assert q_post.display_change_pct == 0.16
 
 
-def test_weekend_closed_uses_close_fallback():
+def test_weekend_closed_shows_last_regular_close():
     now = datetime(2026, 12, 19, 12, 0, tzinfo=ET)  # Sat 12:00 ET
     doc = _sample_doc(
         ext_session="post",
@@ -105,10 +105,12 @@ def test_weekend_closed_uses_close_fallback():
     q = resolve_quote_dto(doc, now)
     assert q.session == "closed"
     assert q.is_regular is False
+    assert q.ext_session is None
+    assert q.ext_label is None
     assert q.has_ext is False
-    assert q.is_close_fallback is True
+    assert q.is_close_fallback is False
     assert q.display_price == 326.57
-    assert q.display_change_pct is None
+    assert q.display_change_pct == -0.34
     assert q.prev_close_price == 326.57
     assert q.prev_close_change_pct == -0.34
 

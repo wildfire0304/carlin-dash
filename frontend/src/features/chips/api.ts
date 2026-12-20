@@ -24,7 +24,6 @@ export function useStockChips(symbol: string | undefined) {
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    meta: { persist: true },
   });
 }
 
@@ -42,7 +41,6 @@ export function useInsiderTrades(symbol?: string) {
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    meta: { persist: !symbol },
   });
 }
 
@@ -76,7 +74,6 @@ export function useShortInterest() {
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    meta: { persist: true },
   });
 }
 
@@ -92,7 +89,6 @@ export function useInstitutionalOwnership() {
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    meta: { persist: true },
   });
 }
 

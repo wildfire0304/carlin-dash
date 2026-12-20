@@ -57,7 +57,7 @@ def _ext_label_for(session: UsSession) -> ExtLabel | None:
         return "盘前"
     if session == "overnight":
         return "夜盘"
-    if session in ("post", "closed"):
+    if session == "post":
         return "盘后"
     return None
 
@@ -90,6 +90,20 @@ def resolve_quote_dto(
         return QuoteDTO(
             session="regular",
             is_regular=True,
+            ext_session=None,
+            ext_label=None,
+            has_ext=False,
+            is_close_fallback=False,
+            display_price=reg_price,
+            display_change_pct=reg_change_pct,
+            prev_close_price=reg_price,
+            prev_close_change_pct=reg_change_pct,
+        )
+
+    if session == "closed":
+        return QuoteDTO(
+            session="closed",
+            is_regular=False,
             ext_session=None,
             ext_label=None,
             has_ext=False,

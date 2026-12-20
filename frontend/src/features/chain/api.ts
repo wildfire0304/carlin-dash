@@ -27,7 +27,6 @@ export function useChainOverview() {
     },
     staleTime: isRegular ? 30_000 : 60_000,
     refetchInterval: isRegular ? 60_000 : false,
-    meta: { persist: true },
   });
 }
 

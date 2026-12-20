@@ -718,6 +718,35 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
             prev_close = lvl.prev_close
             change_pct = lvl.change_pct
             as_of_date = bars_as_of
+            if bars_as_of and bars_as_of > doc_as_of:
+                with contextlib.suppress(Exception):
+                    await mongo.db["market_snapshots"].update_one(
+                        {"symbol": sym},
+                        {
+                            "$set": {
+                                "as_of_date": bars_as_of,
+                                "quote.price": lvl.latest_close,
+                                "quote.prev_close": lvl.prev_close,
+                                "quote.change_pct": lvl.change_pct,
+                                "quote.fetched_at": now_q,
+                                "returns.w1": lvl.ret_1w_pct,
+                                "returns.m1": lvl.ret_1m_pct,
+                                "returns.m3": lvl.ret_3m_pct,
+                                "levels.high_52w": lvl.high_52w,
+                                "levels.low_52w": lvl.low_52w,
+                                "levels.drawdown_52w_pct": lvl.drawdown_52w_pct,
+                                "levels.ema20": lvl.ema20,
+                                "levels.ma50": lvl.ma50,
+                                "levels.ma200": lvl.ma200,
+                                "levels.dist_ema20_pct": lvl.dist_ema20_pct,
+                                "levels.dist_ma50_pct": lvl.dist_ma50_pct,
+                                "levels.dist_ma200_pct": lvl.dist_ma200_pct,
+                                "levels.vol_ratio_5_20": lvl.vol_ratio_5_20,
+                                "sparkline_30d": lvl.sparkline_30d,
+                                "updated_at": now_q,
+                            }
+                        },
+                    )
         high_52w, low_52w = lvl.high_52w, lvl.low_52w
         drawdown_52w = lvl.drawdown_52w_pct
         ema20, ma50, ma200 = lvl.ema20, lvl.ma50, lvl.ma200
@@ -1033,34 +1062,58 @@ INTRADAY_TTL = timedelta(minutes=2)
 _intraday_flight = Singleflight()
 
 
+class PrevDaySummaryDTO(BaseModel):
+    date: str
+    o: float
+    h: float
+    l: float  # noqa: E741
+    c: float
+
+
 class IntradayResponse(BaseModel):
     symbol: str
     interval: str = "5m"
     as_of_date: str
     bars: list[BarDTO]
+    premarket_bars: list[BarDTO] = []
+    prev_day: PrevDaySummaryDTO | None = None
     ema20: list[float | None] = []
     bpa_signals: list[IntradayBpaSignalDTO] = []
     source: Literal["live", "cache", "none"]
 
 
+def _et_minutes(ts_str: str) -> int | None:
+    """Extract minutes since midnight from an ET ISO timestamp (YYYY-MM-DDTHH:MM...)."""
+    if len(ts_str) < 16:
+        return None
+    try:
+        return int(ts_str[11:13]) * 60 + int(ts_str[14:16])
+    except ValueError:
+        return None
+
+
 def _fetch_intraday_sync(
     symbol: str,
     interval: str = "5m",
-) -> tuple[list[dict[str, Any]], list[float]]:
-    """Fetch latest regular-session intraday bars (1m or 5m) via yfinance.
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[float], dict[str, Any] | None]:
+    """Fetch latest regular-session intraday bars + 60m pre-market context & prior day OHLC.
 
-    For 5m bars we request 5d so the prior trading day's closing bars can warm
-    up the 5m EMA20 continuously from 09:30 ET onward, then return only the
-    latest regular session alongside up to 30 warmup closes.
+    Returns ``(regular_bars, premarket_60m_bars, warmup_closes, prev_day)``.
     """
-    period = "5d" if interval == "5m" else "1d"
+    period = "5d" if interval == "5m" else "2d"
     try:
-        df = yf.Ticker(symbol).history(period=period, interval=interval, auto_adjust=True)
+        df = yf.Ticker(symbol).history(
+            period=period,
+            interval=interval,
+            auto_adjust=True,
+            prepost=True,
+        )
     except Exception as exc:
         logger.warning("stocks.intraday_failed", symbol=symbol, interval=interval, error=str(exc))
-        return [], []
+        return [], [], [], None
     if df is None or df.empty:
-        return [], []
+        return [], [], [], None
+
     all_bars: list[dict[str, Any]] = []
     for idx, row in df.iterrows():
         o = _num(row.get("Open"), digits=4)
@@ -1081,24 +1134,67 @@ def _fetch_intraday_sync(
             }
         )
     if not all_bars:
-        return [], []
-    if interval != "5m":
-        return all_bars, []
-    last_day = str(all_bars[-1]["t"])[:10]
-    today_bars = [b for b in all_bars if str(b["t"])[:10] == last_day]
-    prior_bars = [b for b in all_bars if str(b["t"])[:10] < last_day]
-    warmup_closes = [float(b["c"]) for b in prior_bars[-30:]]
-    return today_bars, warmup_closes
+        return [], [], [], None
+
+    # Anchor to the latest trading day that has regular-session bars (09:30–16:00 ET)
+    regular_days = [
+        str(b["t"])[:10]
+        for b in all_bars
+        if (m := _et_minutes(str(b["t"]))) is not None and 570 <= m < 960
+    ]
+    last_day = regular_days[-1] if regular_days else str(all_bars[-1]["t"])[:10]
+
+    today_bars = [
+        b
+        for b in all_bars
+        if str(b["t"])[:10] == last_day
+        and (m := _et_minutes(str(b["t"]))) is not None
+        and 570 <= m < 960
+    ]
+    premarket_bars = [
+        b
+        for b in all_bars
+        if str(b["t"])[:10] == last_day
+        and (m := _et_minutes(str(b["t"]))) is not None
+        and 510 <= m < 570
+    ]
+    prior_regular = [
+        b
+        for b in all_bars
+        if str(b["t"])[:10] < last_day
+        and (m := _et_minutes(str(b["t"]))) is not None
+        and 570 <= m < 960
+    ]
+
+    warmup_closes = [float(b["c"]) for b in prior_regular[-30:]]
+    prev_day: dict[str, Any] | None = None
+    if prior_regular:
+        prev_date = str(prior_regular[-1]["t"])[:10]
+        prev_day_bars = [b for b in prior_regular if str(b["t"])[:10] == prev_date]
+        if prev_day_bars:
+            prev_day = {
+                "date": prev_date,
+                "o": float(prev_day_bars[0]["o"]),
+                "h": max(float(b["h"]) for b in prev_day_bars),
+                "l": min(float(b["l"]) for b in prev_day_bars),
+                "c": float(prev_day_bars[-1]["c"]),
+            }
+
+    return today_bars, premarket_bars, warmup_closes, prev_day
 
 
 def _build_intraday_response(
     sym: str,
     interval: str,
     bars_raw: list[dict[str, Any]],
+    premarket_raw: list[dict[str, Any]],
     warmup_closes: list[float],
+    prev_day_raw: dict[str, Any] | None,
     source: Literal["live", "cache", "none"],
 ) -> IntradayResponse:
     bars_dto = [BarDTO(**b) for b in bars_raw]
+    premarket_dto = [BarDTO(**b) for b in premarket_raw]
+    prev_day_dto = PrevDaySummaryDTO(**prev_day_raw) if prev_day_raw else None
     ema20_series: list[float | None] = []
     bpa_dtos: list[IntradayBpaSignalDTO] = []
     if interval == "5m" and bars_raw:
@@ -1132,6 +1228,8 @@ def _build_intraday_response(
         interval=interval,
         as_of_date=str(bars_raw[-1]["t"])[:10] if bars_raw else "",
         bars=bars_dto,
+        premarket_bars=premarket_dto,
+        prev_day=prev_day_dto,
         ema20=ema20_series,
         bpa_signals=bpa_dtos,
         source=source,
@@ -1148,7 +1246,7 @@ async def get_stock_intraday(
     request: Request,
     interval: Literal["1m", "5m"] = "5m",
 ) -> IntradayResponse:
-    """Return latest regular-session intraday OHLCV bars (1m or 5m, 2m cache)."""
+    """Return latest regular-session intraday OHLCV bars + 60m pre-market & prior day OHLC."""
     sym = symbol.strip().upper()
     if not _TICKER_RE.match(sym):
         raise HTTPException(status_code=400, detail="Invalid ticker symbol")
@@ -1162,33 +1260,52 @@ async def get_stock_intraday(
     now = utc_now()
     if (
         cached
+        and "premarket_bars" in cached
         and isinstance(cached.get("fetched_at"), datetime)
         and (now - ensure_utc(cached["fetched_at"])) < INTRADAY_TTL
         and cached.get("bars")
     ):
         bars_raw = cached["bars"]
+        premarket_raw = cached.get("premarket_bars") or []
         warmup = [float(x) for x in (cached.get("warmup_closes") or [])]
-        return _build_intraday_response(sym, interval, bars_raw, warmup, "cache")
+        prev_day_raw = cached.get("prev_day")
+        return _build_intraday_response(
+            sym, interval, bars_raw, premarket_raw, warmup, prev_day_raw, "cache"
+        )
 
-    fresh_bars, fresh_warmup = await _intraday_flight.do(
+    fresh_bars, fresh_premarket, fresh_warmup, fresh_prev_day = await _intraday_flight.do(
         f"intra:{cache_id}",
         lambda: asyncio.to_thread(_fetch_intraday_sync, sym, interval),
     )
     if fresh_bars:
         await mongo.db["intraday_bars"].update_one(
             {"_id": cache_id},
-            {"$set": {"bars": fresh_bars, "warmup_closes": fresh_warmup, "fetched_at": now}},
+            {
+                "$set": {
+                    "bars": fresh_bars,
+                    "premarket_bars": fresh_premarket,
+                    "warmup_closes": fresh_warmup,
+                    "prev_day": fresh_prev_day,
+                    "fetched_at": now,
+                }
+            },
             upsert=True,
         )
-        return _build_intraday_response(sym, interval, fresh_bars, fresh_warmup, "live")
+        return _build_intraday_response(
+            sym, interval, fresh_bars, fresh_premarket, fresh_warmup, fresh_prev_day, "live"
+        )
 
     fallback = (cached or {}).get("bars") or []
+    fallback_premarket = (cached or {}).get("premarket_bars") or []
     fallback_warmup = [float(x) for x in ((cached or {}).get("warmup_closes") or [])]
+    fallback_prev_day = (cached or {}).get("prev_day")
     return _build_intraday_response(
         sym,
         interval,
         fallback,
+        fallback_premarket,
         fallback_warmup,
+        fallback_prev_day,
         "cache" if fallback else "none",
     )
 

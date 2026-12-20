@@ -2,7 +2,6 @@ import { AppShell } from "@/app/layout/AppShell";
 import { AuthGatePage } from "@/features/auth/AuthGatePage";
 import { useAuthMe } from "@/features/auth/api";
 import { WatchlistSyncBridge } from "@/shared/components/WatchlistSyncBridge";
-import { hydrateQueryCache, persistQueryCache } from "@/shared/lib/queryPersist";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Suspense, lazy } from "react";
@@ -52,10 +51,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// Warm the cache before the first render so a hard refresh paints instantly,
-// then let React Query revalidate in the background.
-hydrateQueryCache(queryClient);
-persistQueryCache(queryClient);
 
 function PageFallback() {
   return (

@@ -63,8 +63,8 @@ function computeSession(): MarketSessionState {
       ...meta,
       nowPct,
       isOpen: false,
-      hint: "美股周末休市 · 下个交易日恢复",
-      detail: "周末休市",
+      hint: "美股交易所周末休市（仅部分券商 24/7 ATS 可限价交易）",
+      detail: "交易所休市",
     };
   }
 

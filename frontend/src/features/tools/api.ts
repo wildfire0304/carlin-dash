@@ -37,6 +37,5 @@ export function useScreenerUniverse() {
     staleTime: isRegular ? 30_000 : 5 * 60_000,
     refetchInterval: isRegular ? 60_000 : false,
     refetchOnWindowFocus: false,
-    meta: { persist: true },
   });
 }

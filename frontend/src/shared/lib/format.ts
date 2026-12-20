@@ -37,7 +37,7 @@ export function formatTimestampInTz(
   return new Intl.DateTimeFormat("zh-CN", options).format(date);
 }
 
-export type UsMarketSession = "pre" | "regular" | "post" | "overnight";
+export type UsMarketSession = "pre" | "regular" | "post" | "overnight" | "closed";
 
 export function getUsMarketSession(now: Date = new Date()): UsMarketSession {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -53,11 +53,10 @@ export function getUsMarketSession(now: Date = new Date()): UsMarketSession {
   const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
   const mins = hour * 60 + minute;
 
-  // Weekend / Friday night: closed, keep the legacy "post" display so tables still show
-  // the 昨日收盘 column with the C{close} fallback instead of live extended quotes.
-  if (weekday === "Sat") return "post";
-  if (weekday === "Sun") return mins >= 20 * 60 ? "overnight" : "post";
-  if (weekday === "Fri" && mins >= 20 * 60) return "post";
+  // Weekend / Friday night (after 20:00 ET) until Sunday 20:00 ET: US exchanges/SIP are closed.
+  if (weekday === "Sat") return "closed";
+  if (weekday === "Sun") return mins >= 20 * 60 ? "overnight" : "closed";
+  if (weekday === "Fri" && mins >= 20 * 60) return "closed";
 
   // Overnight (Blue Ocean ATS) runs 20:00-04:00 ET on trading nights.
   if (mins < 4 * 60) return "overnight";
@@ -87,7 +86,7 @@ export function shouldShowExtSession(
 ): boolean {
   if (!extSession) return false;
   const current = getUsMarketSession(now);
-  if (current === "regular") return false;
+  if (current === "regular" || current === "closed") return false;
   if (current === "overnight") return extSession === "post" || extSession === "overnight";
   return extSession === current;
 }
@@ -156,7 +155,8 @@ export function resolveBatchSession(
   if (backendSession === "regular") return "regular";
   if (backendSession === "pre") return "pre";
   if (backendSession === "overnight") return "overnight";
-  if (backendSession === "post" || backendSession === "closed") return "post";
+  if (backendSession === "post") return "post";
+  if (backendSession === "closed") return "closed";
   return fallback ?? getUsMarketSession();
 }
 
@@ -172,7 +172,7 @@ export function resolveQuoteSession(
 ): QuoteSessionView {
   if (q.quote) {
     const bq = q.quote;
-    const mappedSession: UsMarketSession = bq.session === "closed" ? "post" : bq.session;
+    const mappedSession: UsMarketSession = bq.session;
     const extPrice = bq.has_ext ? bq.display_price : null;
     const extChangePct =
       bq.has_ext && bq.display_change_pct !== null && bq.display_change_pct !== undefined
@@ -204,13 +204,15 @@ export function resolveQuoteSession(
   }
 
   const isRegular = session === "regular";
-  const extSession: ExtSession | null = isRegular
-    ? null
-    : session === "pre"
-      ? "pre"
-      : session === "overnight"
-        ? "overnight"
-        : "post";
+  const isClosed = session === "closed";
+  const extSession: ExtSession | null =
+    isRegular || isClosed
+      ? null
+      : session === "pre"
+        ? "pre"
+        : session === "overnight"
+          ? "overnight"
+          : "post";
   const quoteMatches =
     extSession !== null &&
     (q.ext_session === extSession || (session === "overnight" && q.ext_session === "post"));
@@ -224,7 +226,8 @@ export function resolveQuoteSession(
   const prevCloseChangePct =
     q.change_pct === null || q.change_pct === undefined ? null : Number(q.change_pct);
   const displayPrice = hasExt ? (extPrice as number) : prevClosePrice;
-  const displayChangePct = isRegular ? prevCloseChangePct : hasExt ? extChangePct : null;
+  const displayChangePct =
+    isRegular || isClosed ? prevCloseChangePct : hasExt ? extChangePct : null;
 
   return {
     session,
@@ -234,7 +237,7 @@ export function resolveQuoteSession(
     hasExt,
     extPrice,
     extChangePct,
-    isCloseFallback: !isRegular && !hasExt,
+    isCloseFallback: !isRegular && !isClosed && !hasExt,
     displayPrice,
     displayChangePct,
     prevClosePrice,
@@ -248,7 +251,7 @@ export function sessionChangeSortValue(
   session: UsMarketSession = getUsMarketSession(),
 ): number | null {
   const v = resolveQuoteSession(q, session);
-  if (v.isRegular) return v.prevCloseChangePct;
+  if (v.isRegular || v.session === "closed") return v.prevCloseChangePct;
   return v.hasExt ? v.extChangePct : null;
 }
 

@@ -5,13 +5,23 @@ import {
   useStockDailyBars,
   useStockIntraday,
 } from "@/features/stock-detail/api";
+import { ReplayControls, type ReplaySimTrade } from "@/features/stock-detail/chart/ReplayControls";
+import {
+  type SelectedStructureDetail,
+  StructureDetailPanel,
+} from "@/features/stock-detail/chart/StructureDetailPanel";
+import {
+  type ZoneStatus,
+  computeReplaySnapshot,
+  detectIntradayPaCausal,
+} from "@/features/stock-detail/chart/priceActionEngine";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
 import { useChartDrawingsStore } from "@/shared/stores/chartDrawings";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { Skeleton } from "@/shared/ui";
-import { Layers } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Layers, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 const EMPTY_MAS: string[] = [];
 
@@ -195,7 +205,20 @@ export function PriceChart({
     !isIntraday && bars.length === 0 && barsPending && symbol.length > 0,
   );
   const resolvedDailyBars = bars.length > 0 ? bars : (dailyBarsQuery.data?.bars ?? []);
-  const activeBars = isIntraday ? (intradayQuery.data?.bars ?? []) : resolvedDailyBars;
+  const premarketBars = useMemo(
+    () => (isIntraday ? (intradayQuery.data?.premarket_bars ?? []) : []),
+    [isIntraday, intradayQuery.data?.premarket_bars],
+  );
+  const regularIntradayBars = useMemo(
+    () => (isIntraday ? (intradayQuery.data?.bars ?? []) : []),
+    [isIntraday, intradayQuery.data?.bars],
+  );
+  const prevDay = isIntraday ? (intradayQuery.data?.prev_day ?? null) : null;
+  const regularStartIdx = isIntraday ? premarketBars.length : 0;
+  const rawBars = useMemo(
+    () => (isIntraday ? [...premarketBars, ...regularIntradayBars] : resolvedDailyBars),
+    [isIntraday, premarketBars, regularIntradayBars, resolvedDailyBars],
+  );
   const [hover, setHover] = useState<{
     i: number;
     x: number;
@@ -203,27 +226,196 @@ export function PriceChart({
   } | null>(null);
   const [wrapRef, width] = useContainerWidth<HTMLDivElement>();
   const [showStructure, setShowStructure] = useState(true);
+  const [showHtfIct, setShowHtfIct] = useState(true);
   const [pinnedBpaKey, setPinnedBpaKey] = useState<string | null>(null);
+  const [pinnedStructureKey, setPinnedStructureKey] = useState<string | null>(null);
+
+  // Bar Replay state
+  const [replayMode, setReplayMode] = useState(false);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeedMs, setReplaySpeedMs] = useState(450);
+  const [simTrade, setSimTrade] = useState<ReplaySimTrade | null>(null);
+
+  // Interactive pan / zoom viewport (null = default range preset)
+  const [viewport, setViewport] = useState<{ start: number; count: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<{
+    startX: number;
+    origStart: number;
+    count: number;
+    step: number;
+    moved: boolean;
+  } | null>(null);
+
   const clipId = useId();
 
   useEffect(() => {
     setPinnedBpaKey(null);
+    setPinnedStructureKey(null);
   }, [symbol, range, showStructure]);
-  const hasStructureLevels = Boolean(
-    !isIntraday &&
-      priceAction &&
+
+  useEffect(() => {
+    setReplayMode(false);
+    setReplayPlaying(false);
+    setSimTrade(null);
+    setViewport(null);
+  }, [symbol, range]);
+
+  // Intraday replay starts right at Bar 1 of the regular session (09:30 ET) with 60m premarket context already visible on the left.
+  const replayMinIndex = isIntraday
+    ? 0
+    : Math.min(Math.max(15, Math.floor(rawBars.length * 0.15)), Math.max(0, rawBars.length - 1));
+  const replayMaxIndex = Math.max(0, rawBars.length - 1);
+
+  const enterReplay = useCallback(() => {
+    if (rawBars.length < 10) return;
+    const initIdx = isIntraday
+      ? Math.min(regularStartIdx, rawBars.length - 1)
+      : Math.max(replayMinIndex, Math.floor(rawBars.length * 0.45));
+    setReplayIndex(Math.min(initIdx, rawBars.length - 1));
+    setReplayPlaying(false);
+    setSimTrade(null);
+    setViewport(null);
+    setReplayMode(true);
+  }, [rawBars.length, isIntraday, regularStartIdx, replayMinIndex]);
+
+  const exitReplay = useCallback(() => {
+    setReplayMode(false);
+    setReplayPlaying(false);
+    setSimTrade(null);
+    setViewport(null);
+  }, []);
+
+  // Playback timer
+  useEffect(() => {
+    if (!replayMode || !replayPlaying) return;
+    const id = window.setInterval(() => {
+      setReplayIndex((prev) => {
+        if (prev >= replayMaxIndex) {
+          setReplayPlaying(false);
+          return replayMaxIndex;
+        }
+        return prev + 1;
+      });
+    }, replaySpeedMs);
+    return () => window.clearInterval(id);
+  }, [replayMode, replayPlaying, replaySpeedMs, replayMaxIndex]);
+
+  // Keyboard shortcuts during replay (Space play/pause, Left/Right step, Esc exit)
+  useEffect(() => {
+    if (!replayMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setReplayPlaying((p) => !p);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setReplayPlaying(false);
+        setReplayIndex((p) => Math.min(replayMaxIndex, p + 1));
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setReplayPlaying(false);
+        setReplayIndex((p) => Math.max(replayMinIndex, p - 1));
+      } else if (e.key === "Escape") {
+        exitReplay();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [replayMode, replayMinIndex, replayMaxIndex, exitReplay]);
+
+  const activeBars = useMemo(
+    () => (replayMode ? rawBars.slice(0, Math.max(1, Math.min(rawBars.length, replayIndex + 1))) : rawBars),
+    [replayMode, rawBars, replayIndex],
+  );
+  const activeRegularBars = useMemo(
+    () => (isIntraday ? activeBars.slice(regularStartIdx) : activeBars),
+    [isIntraday, activeBars, regularStartIdx],
+  );
+
+  const rawBackendEma20 = isFullSession ? intradayQuery.data?.ema20 : undefined;
+  const regularEma20 = useMemo(
+    () => (rawBackendEma20 ? rawBackendEma20.slice(0, activeRegularBars.length) : undefined),
+    [rawBackendEma20, activeRegularBars.length],
+  );
+  // Pad pre-market bars with null so the warmed-up 5m EMA20 begins cleanly at 09:30 ET
+  const alignedBackendEma20 = useMemo(() => {
+    if (!regularEma20) return undefined;
+    const pad = new Array<number | null>(Math.min(regularStartIdx, activeBars.length)).fill(null);
+    return [...pad, ...regularEma20].slice(0, activeBars.length);
+  }, [regularEma20, regularStartIdx, activeBars.length]);
+
+  // Replay engine runs strictly on regular-session bars for intraday (OR/H2/L2 start at 09:30 ET)
+  const replaySnapshot = useMemo(() => {
+    if (!replayMode || activeBars.length === 0) return null;
+    if (isIntraday) {
+      if (activeRegularBars.length === 0) {
+        return {
+          structure: "ranging" as const,
+          structureCn: "盘前观察",
+          lastBreakLevel: null,
+          lastBreakDate: null,
+          volumeProfile: null,
+          activeZones: [],
+          mitigatedZones: [],
+          bpaSignals: [],
+          events: [],
+        };
+      }
+      const snap = computeReplaySnapshot(
+        activeRegularBars,
+        activeRegularBars.length - 1,
+        true,
+        regularEma20,
+      );
+      return {
+        ...snap,
+        bpaSignals: snap.bpaSignals.map((s) => ({ ...s, bar_index: s.bar_index + regularStartIdx })),
+      };
+    }
+    return computeReplaySnapshot(activeBars, activeBars.length - 1, false);
+  }, [replayMode, activeBars, activeRegularBars, isIntraday, regularEma20, regularStartIdx]);
+
+  const hasDailyIctLevels = Boolean(
+    priceAction &&
       (priceAction.volume_profile ||
         priceAction.nearest_bullish_ob ||
         priceAction.nearest_bearish_ob ||
         priceAction.nearest_bullish_fvg ||
-        priceAction.nearest_bearish_fvg ||
-        (priceAction.pullback_signals?.length ?? 0) > 0),
+        priceAction.nearest_bearish_fvg),
   );
-  const bpaSignals = isFullSession
-    ? (intradayQuery.data?.bpa_signals ?? [])
-    : !isIntraday
-      ? (priceAction?.pullback_signals ?? [])
-      : [];
+  const hasStructureLevels = Boolean(
+    hasDailyIctLevels || (priceAction?.pullback_signals?.length ?? 0) > 0 || replayMode,
+  );
+
+  // Intraday primary signals: Al Brooks PA (OR + H2/L2) strictly on regular-session bars (shifted by regularStartIdx)
+  const liveIntradayPa = useMemo(() => {
+    if (replayMode || !isIntraday || activeRegularBars.length < 5) return [];
+    return detectIntradayPaCausal(activeRegularBars, regularEma20).map((s) => ({
+      ...s,
+      bar_index: s.bar_index + regularStartIdx,
+    }));
+  }, [replayMode, isIntraday, activeRegularBars, regularEma20, regularStartIdx]);
+
+  const bpaSignals = useMemo(() => {
+    if (replayMode) return replaySnapshot?.bpaSignals ?? [];
+    if (isIntraday) {
+      if (isFullSession && (intradayQuery.data?.bpa_signals?.length ?? 0) > 0) {
+        const backendOrs = (intradayQuery.data?.bpa_signals ?? []).map((s) => ({
+          ...s,
+          bar_index: s.bar_index + regularStartIdx,
+        }));
+        const pullbacks = liveIntradayPa.filter((s) => s.kind === "h2" || s.kind === "l2");
+        return [...backendOrs, ...pullbacks].sort((a, b) => a.bar_index - b.bar_index);
+      }
+      return liveIntradayPa;
+    }
+    return priceAction?.pullback_signals ?? [];
+  }, [replayMode, replaySnapshot, isIntraday, isFullSession, intradayQuery.data?.bpa_signals, liveIntradayPa, priceAction?.pullback_signals, regularStartIdx]);
+
   const hasOverlayToggle = hasStructureLevels || bpaSignals.length > 0;
   const obHatchUpId = useId();
   const obHatchDownId = useId();
@@ -232,33 +424,67 @@ export function PriceChart({
   const toggleMA = useChartDrawingsStore((s) => s.toggleMA);
 
   const closes = useMemo(() => activeBars.map((b) => b.c), [activeBars]);
-  const backendEma20 = isFullSession ? intradayQuery.data?.ema20 : undefined;
 
   // Averages are computed over the FULL series then sliced, so a 1M view still
   // shows a properly warmed-up MA200 instead of a truncated one. On 5m intraday,
-  // prefer the backend's prior-session-warmed EMA20 so 09:30 ET is continuous.
+  // prefer the backend's prior-session-warmed EMA20 starting cleanly at 09:30 ET.
   const allOverlays = useMemo(
     () =>
       EMA_SPECS.map((spec) => {
-        if (spec.span === 20 && backendEma20 && backendEma20.length === activeBars.length) {
-          return { ...spec, series: backendEma20 };
+        if (spec.span === 20 && alignedBackendEma20 && alignedBackendEma20.length === activeBars.length) {
+          return { ...spec, series: alignedBackendEma20 };
         }
         return {
           ...spec,
           series: spec.span === 50 ? smaSeries(closes, 50) : emaSeries(closes, spec.span),
         };
       }),
-    [closes, backendEma20, activeBars.length],
+    [closes, alignedBackendEma20, activeBars.length],
   );
   const overlays = useMemo(
     () => allOverlays.filter((ov) => !hiddenMAs.includes(ov.label)),
     [allOverlays, hiddenMAs],
   );
 
-  const visibleCount = RANGES.find((r) => r.key === range)?.count ?? Number.POSITIVE_INFINITY;
-  const start = Math.max(0, activeBars.length - visibleCount);
-  const view = useMemo(() => activeBars.slice(start), [activeBars, start]);
+  const defaultVisibleCount = RANGES.find((r) => r.key === range)?.count ?? Number.POSITIVE_INFINITY;
+  // Fixed visible bar capacity so candle width stays constant during replay and scrolls left 1 bar at a time once full
+  const fixedWindowCap = isIntraday
+    ? range === "1m"
+      ? 72
+      : 54
+    : replayMode
+      ? 64
+      : defaultVisibleCount;
+
+  const resolvedWindow = useMemo(() => {
+    const total = activeBars.length;
+    if (total === 0) return { start: 0, end: 0, slotCap: 54 };
+    if (viewport) {
+      const count = Math.max(20, Math.min(total, viewport.count));
+      const maxStart = Math.max(0, total - count);
+      const clampedStart = Math.max(0, Math.min(maxStart, viewport.start));
+      return { start: clampedStart, end: Math.min(total, clampedStart + count), slotCap: viewport.count };
+    }
+    if (replayMode) {
+      const cap = Number.isFinite(fixedWindowCap) ? fixedWindowCap : 64;
+      const s = Math.max(0, total - cap);
+      return { start: s, end: total, slotCap: cap };
+    }
+    if (isIntraday && premarketBars.length > 0) {
+      const cap = Math.max(fixedWindowCap, Math.min(total, range === "1m" ? 90 : 90));
+      const s = Math.max(0, total - cap);
+      return { start: s, end: total, slotCap: cap };
+    }
+    const count = Math.min(total, defaultVisibleCount);
+    const s = Math.max(0, total - count);
+    return { start: s, end: total, slotCap: count };
+  }, [activeBars.length, viewport, replayMode, isIntraday, premarketBars.length, fixedWindowCap, defaultVisibleCount, range]);
+  const start = resolvedWindow.start;
+  const end = resolvedWindow.end;
+  const slotCap = resolvedWindow.slotCap;
+  const view = useMemo(() => activeBars.slice(start, end), [activeBars, start, end]);
   const n = view.length;
+  const useFixedIntradaySlots = isFullSession && premarketBars.length === 0 && !viewport && !replayMode;
 
   const geo = useMemo(() => {
     if (width <= 0 || n === 0) return null;
@@ -278,11 +504,19 @@ export function PriceChart({
       if (b.l < lo) lo = b.l;
     }
     for (const ov of overlays) {
-      for (let i = start; i < activeBars.length; i++) {
+      for (let i = start; i < end; i++) {
         const v = ov.series[i];
         if (v === null) continue;
         if (v > hi) hi = v;
         if (v < lo) lo = v;
+      }
+    }
+    // Anchor Y-axis gently with yesterday's close on intraday so opening bars don't jump vertically
+    if (isIntraday && prevDay && prevDay.c > 0 && view[n - 1]) {
+      const refC = view[n - 1].c;
+      if (Math.abs(prevDay.c - refC) / Math.max(refC, 1e-6) <= 0.06) {
+        if (prevDay.c > hi) hi = prevDay.c;
+        if (prevDay.c < lo) lo = prevDay.c;
       }
     }
 
@@ -306,23 +540,23 @@ export function PriceChart({
     lo -= pad;
     const span = hi - lo || 1;
 
-    const rightPadSlots = !isIntraday ? Math.max(6, Math.round(n * 0.14)) : 0;
-    const totalSlots = isFullSession
+    const rightPadSlots = !useFixedIntradaySlots ? Math.max(6, Math.round(slotCap * 0.14)) : 0;
+    const totalSlots = useFixedIntradaySlots
       ? 78
-      : range === "1m"
+      : range === "1m" && !viewport && !replayMode && premarketBars.length === 0
         ? Math.max(n, 100) + 20
-        : n + rightPadSlots;
+        : Math.max(n, slotCap) + rightPadSlots;
     const step = plotW / Math.max(1, totalSlots);
     const bodyW = Math.max(1.2, Math.min(11, step * 0.62));
     const xOf = (i: number) => {
-      if (!isFullSession) return PAD_LEFT + (i + 0.5) * step;
+      if (!useFixedIntradaySlots) return PAD_LEFT + (i + 0.5) * step;
       const bar = view[i];
       if (!bar) return PAD_LEFT + (i + 0.5) * step;
       const slot = Math.min(totalSlots - 1, Math.max(0, Math.round(etMinutesFromOpen(bar.t) / 5)));
       return PAD_LEFT + (slot + 0.5) * step;
     };
     const indexFromX = (x: number) => {
-      if (!isFullSession) {
+      if (!useFixedIntradaySlots) {
         return Math.max(0, Math.min(n - 1, Math.floor((x - PAD_LEFT) / step)));
       }
       let best = 0;
@@ -366,7 +600,7 @@ export function PriceChart({
       .filter((tick) => planYs.every((py) => Math.abs(py - tick.y) > 9));
 
     const dateTicks = (() => {
-      if (isFullSession && view[0]?.t.length >= 19) {
+      if (useFixedIntradaySlots && view[0]?.t.length >= 19) {
         const datePrefix = view[0].t.slice(0, 10);
         const tzOffset = view[0].t.slice(19) || "-05:00";
         const sessionMarks = [
@@ -397,7 +631,7 @@ export function PriceChart({
     const linePath = (series: (number | null)[]) => {
       let d = "";
       let open = false;
-      for (let i = start; i < activeBars.length; i++) {
+      for (let i = start; i < end; i++) {
         const v = series[i];
         if (v === null) {
           open = false;
@@ -439,13 +673,18 @@ export function PriceChart({
     height,
     n,
     view,
-    activeBars.length,
     start,
+    end,
     overlays,
     targetBuy,
     stopLoss,
     isIntraday,
-    isFullSession,
+    useFixedIntradaySlots,
+    slotCap,
+    prevDay,
+    premarketBars.length,
+    viewport,
+    replayMode,
     range,
     timezone,
   ]);
@@ -492,16 +731,28 @@ export function PriceChart({
 
 
   const structureOverlay = (() => {
-    if (!showStructure || isIntraday || !priceAction || !geo) return null;
-    const xEnd = PAD_LEFT + geo.plotW;
-    const bands: {
+    if (!geo) return null;
+    // On intraday (live & replay), daily ICT is an independent quiet HTF reference layer
+    const isHtfProjection = isIntraday;
+    const isDailyReplay = replayMode && !isIntraday;
+    if (isHtfProjection && (!showHtfIct || !priceAction)) return null;
+    if (!isHtfProjection && (!showStructure || (!isDailyReplay && !priceAction))) return null;
+
+    const plotRight = PAD_LEFT + geo.plotW;
+    const latestPrice = view[n - 1]?.c ?? 0;
+
+    interface BandItem {
       key: string;
       shortTag: string;
       title: string;
+      timeframeLabel: string;
       color: string;
       isFvg: boolean;
+      isHtf: boolean;
+      status: ZoneStatus;
       inWindow: boolean;
       xStart: number;
+      xEnd: number;
       bandW: number;
       rectY: number;
       rectH: number;
@@ -512,85 +763,252 @@ export function PriceChart({
       top: number;
       distPct: number;
       formedDate: string | null;
-    }[] = [];
-
-    for (const { zone, key, shortTag, title, color, isFvg } of [
-      {
-        zone: priceAction.nearest_bearish_ob,
-        key: "bear-ob",
-        shortTag: "OB",
-        title: "看跌订单块 (OB)",
-        color: "var(--down)",
-        isFvg: false,
-      },
-      {
-        zone: priceAction.nearest_bullish_ob,
-        key: "bull-ob",
-        shortTag: "OB",
-        title: "看涨订单块 (OB)",
-        color: "var(--up)",
-        isFvg: false,
-      },
-      {
-        zone: priceAction.nearest_bearish_fvg,
-        key: "bear-fvg",
-        shortTag: "FVG",
-        title: "看跌缺口 (FVG)",
-        color: "var(--down)",
-        isFvg: true,
-      },
-      {
-        zone: priceAction.nearest_bullish_fvg,
-        key: "bull-fvg",
-        shortTag: "FVG",
-        title: "看涨缺口 (FVG)",
-        color: "var(--up)",
-        isFvg: true,
-      },
-    ] as const) {
-      if (!zone || zone.top < geo.lo || zone.bottom > geo.hi) continue;
-      const yTop = geo.yOf(zone.top);
-      const yBot = geo.yOf(zone.bottom);
-      const rectY = Math.min(yTop, yBot);
-      const rectH = Math.max(4, Math.abs(yBot - yTop));
-      const rawIdx = zone.formed_date ? resolveBarIndex(zone.formed_date) : null;
-      const inWindow = rawIdx !== null && rawIdx >= start;
-      const xStart = inWindow
-        ? Math.max(PAD_LEFT, geo.xOf(rawIdx - start) - geo.bodyW / 2)
-        : PAD_LEFT;
-      const bandW = Math.max(8, xEnd - xStart);
-      bands.push({
-        key,
-        shortTag,
-        title,
-        color,
-        isFvg,
-        inWindow,
-        xStart,
-        bandW,
-        rectY,
-        rectH,
-        fillOpacity: isFvg ? (inWindow ? 0.055 : 0.035) : inWindow ? 0.075 : 0.045,
-        strokeOpacity: isFvg ? (inWindow ? 0.28 : 0.18) : inWindow ? 0.34 : 0.22,
-        anchorY: rectY + rectH / 2,
-        bottom: zone.bottom,
-        top: zone.top,
-        distPct: zone.dist_pct,
-        formedDate: zone.formed_date,
-      });
+      ageBars: number | null;
+      touchCount: number | null;
+      strength: number | null;
+      mitigatedDate: string | null;
+      invalidationRule: string;
     }
 
+    const bands: BandItem[] = [];
+    const edgeHints: { side: "top" | "bottom"; label: string; color: string }[] = [];
+
+    if (isDailyReplay && replaySnapshot) {
+      const tfLabel = "回放日线";
+      const allReplayZones = [...replaySnapshot.activeZones, ...replaySnapshot.mitigatedZones];
+      for (const z of allReplayZones) {
+        if (z.top < geo.lo || z.bottom > geo.hi) continue;
+        const yTop = geo.yOf(z.top);
+        const yBot = geo.yOf(z.bottom);
+        const rectY = Math.min(yTop, yBot);
+        const rectH = Math.max(4, Math.abs(yBot - yTop));
+        const inWindow = z.formedIndex >= start && z.formedIndex < end;
+        const xStart =
+          z.formedIndex >= start
+            ? Math.max(PAD_LEFT, geo.xOf(z.formedIndex - start) - geo.bodyW / 2)
+            : PAD_LEFT;
+
+        let xEnd = plotRight;
+        if (z.status === "mitigated" && z.mitigatedIndex !== null) {
+          if (z.mitigatedIndex < start) continue;
+          const clampedMit = Math.min(end - 1, z.mitigatedIndex);
+          xEnd = Math.max(xStart + 6, geo.xOf(clampedMit - start) + geo.bodyW / 2);
+        }
+        const bandW = Math.max(6, xEnd - xStart);
+        const isFvg = z.zoneType === "fvg";
+        const isMit = z.status === "mitigated";
+        const isTest = z.status === "testing";
+        const color = z.kind === "bullish" ? "var(--up)" : "var(--down)";
+
+        bands.push({
+          key: z.id,
+          shortTag: isMit ? (isFvg ? "FVG×" : "OB×") : isFvg ? "FVG" : "OB",
+          title: `${z.kind === "bullish" ? "看涨" : "看跌"}${isFvg ? "缺口 (FVG)" : "订单块 (OB)"}`,
+          timeframeLabel: tfLabel,
+          color,
+          isFvg,
+          isHtf: false,
+          status: z.status,
+          inWindow,
+          xStart,
+          xEnd,
+          bandW,
+          rectY,
+          rectH,
+          fillOpacity: isMit ? 0.018 : isTest ? 0.085 : isFvg ? 0.05 : 0.065,
+          strokeOpacity: isMit ? 0.14 : isTest ? 0.48 : isFvg ? 0.26 : 0.32,
+          anchorY: rectY + rectH / 2,
+          bottom: z.bottom,
+          top: z.top,
+          distPct: z.distPct,
+          formedDate: z.formedDate,
+          ageBars: Math.max(0, activeBars.length - 1 - z.formedIndex),
+          touchCount: z.touchCount,
+          strength: z.strength,
+          mitigatedDate: z.mitigatedDate,
+          invalidationRule: isFvg
+            ? z.kind === "bullish"
+              ? "下破缺口下沿即回补失效"
+              : "上破缺口上沿即回补失效"
+            : z.kind === "bullish"
+              ? "实体收盘跌破 OB 下沿失效"
+              : "实体收盘站上 OB 上沿失效",
+        });
+      }
+    } else if (priceAction) {
+      const specs = [
+        {
+          zone: priceAction.nearest_bearish_ob,
+          key: "bear-ob",
+          shortTag: isHtfProjection ? "1D OB" : "OB",
+          title: isHtfProjection ? "日线看跌订单块 (1D OB)" : "看跌订单块 (OB)",
+          color: "var(--down)",
+          isFvg: false,
+          isBull: false,
+        },
+        {
+          zone: priceAction.nearest_bullish_ob,
+          key: "bull-ob",
+          shortTag: isHtfProjection ? "1D OB" : "OB",
+          title: isHtfProjection ? "日线看涨订单块 (1D OB)" : "看涨订单块 (OB)",
+          color: "var(--up)",
+          isFvg: false,
+          isBull: true,
+        },
+        {
+          zone: priceAction.nearest_bearish_fvg,
+          key: "bear-fvg",
+          shortTag: isHtfProjection ? "1D FVG" : "FVG",
+          title: isHtfProjection ? "日线看跌缺口 (1D FVG)" : "看跌缺口 (FVG)",
+          color: "var(--down)",
+          isFvg: true,
+          isBull: false,
+        },
+        {
+          zone: priceAction.nearest_bullish_fvg,
+          key: "bull-fvg",
+          shortTag: isHtfProjection ? "1D FVG" : "FVG",
+          title: isHtfProjection ? "日线看涨缺口 (1D FVG)" : "看涨缺口 (FVG)",
+          color: "var(--up)",
+          isFvg: true,
+          isBull: true,
+        },
+      ] as const;
+
+      for (const { zone, key, shortTag, title, color, isFvg, isBull } of specs) {
+        if (!zone) continue;
+        // Outside visible price range: on intraday, emit a subtle edge hint if within 8%
+        if (zone.top < geo.lo || zone.bottom > geo.hi) {
+          if (isHtfProjection && latestPrice > 0) {
+            const mid = (zone.bottom + zone.top) * 0.5;
+            const dist = Math.abs((mid - latestPrice) / latestPrice);
+            if (dist <= 0.08) {
+              const side = zone.bottom > geo.hi ? "top" : "bottom";
+              if (!edgeHints.some((h) => h.side === side)) {
+                edgeHints.push({
+                  side,
+                  label: `${side === "top" ? "↑" : "↓"} ${shortTag} ${fmtPrice(mid)}`,
+                  color,
+                });
+              }
+            }
+          }
+          continue;
+        }
+
+        const yTop = geo.yOf(Math.min(geo.hi, zone.top));
+        const yBot = geo.yOf(Math.max(geo.lo, zone.bottom));
+        const rectY = Math.min(yTop, yBot);
+        const rectH = Math.max(4, Math.abs(yBot - yTop));
+
+        const rawIdx = !isHtfProjection && zone.formed_date ? resolveBarIndex(zone.formed_date) : null;
+        const inWindow = !isHtfProjection && rawIdx !== null && rawIdx >= start && rawIdx < end;
+        // Intraday HTF projection: faint right-side anchor strip (22% width, never spans full screen)
+        const xStart = isHtfProjection
+          ? PAD_LEFT + geo.plotW * 0.78
+          : inWindow
+            ? Math.max(PAD_LEFT, geo.xOf(rawIdx - start) - geo.bodyW / 2)
+            : PAD_LEFT;
+        const bandW = Math.max(8, plotRight - xStart);
+
+        // Count touches & testing status on current bars
+        let touchCount: number | null = null;
+        let ageBars: number | null = null;
+        let status: ZoneStatus = "active";
+        if (!isHtfProjection && rawIdx !== null) {
+          ageBars = Math.max(0, activeBars.length - 1 - rawIdx);
+          let touches = 0;
+          for (let j = rawIdx + 1; j < activeBars.length; j += 1) {
+            if (activeBars[j].l <= zone.top && activeBars[j].h >= zone.bottom) touches += 1;
+          }
+          touchCount = touches;
+        }
+        const lastBar = view[n - 1];
+        if (lastBar && lastBar.l <= zone.top && lastBar.h >= zone.bottom) {
+          status = "testing";
+        }
+
+        bands.push({
+          key,
+          shortTag,
+          title,
+          timeframeLabel: "日线 1D",
+          color,
+          isFvg,
+          isHtf: isHtfProjection,
+          status,
+          inWindow,
+          xStart,
+          xEnd: plotRight,
+          bandW,
+          rectY,
+          rectH,
+          fillOpacity: isHtfProjection
+            ? 0.032
+            : isFvg
+              ? inWindow
+                ? 0.055
+                : 0.035
+              : inWindow
+                ? 0.075
+                : 0.045,
+          strokeOpacity: isHtfProjection
+            ? 0.2
+            : isFvg
+              ? inWindow
+                ? 0.28
+                : 0.18
+              : inWindow
+                ? 0.34
+                : 0.22,
+          anchorY: rectY + rectH / 2,
+          bottom: zone.bottom,
+          top: zone.top,
+          distPct: zone.dist_pct,
+          formedDate: zone.formed_date,
+          ageBars,
+          touchCount,
+          strength: zone.strength ?? null,
+          mitigatedDate: null,
+          invalidationRule: isFvg
+            ? isBull
+              ? "下破缺口下沿即回补失效"
+              : "上破缺口上沿即回补失效"
+            : isBull
+              ? "实体收盘跌破 OB 下沿失效"
+              : "实体收盘站上 OB 上沿失效",
+        });
+      }
+    }
+
+    const activeVp = isDailyReplay ? replaySnapshot?.volumeProfile ?? null : priceAction?.volume_profile ?? null;
     const poc =
-      priceAction.volume_profile &&
-      priceAction.volume_profile.poc >= geo.lo &&
-      priceAction.volume_profile.poc <= geo.hi
+      activeVp && activeVp.poc >= geo.lo && activeVp.poc <= geo.hi
         ? {
-            value: priceAction.volume_profile.poc,
-            y: geo.yOf(priceAction.volume_profile.poc),
-            distPct: priceAction.volume_profile.dist_poc_pct,
-            lookbackDays: priceAction.volume_profile.lookback_days,
+            value: activeVp.poc,
+            vah: activeVp.vah,
+            val: activeVp.val,
+            y: geo.yOf(activeVp.poc),
+            xStart: isHtfProjection ? PAD_LEFT + geo.plotW * 0.72 : PAD_LEFT,
+            distPct: activeVp.dist_poc_pct,
+            lookbackDays: activeVp.lookback_days,
+            isHtf: isHtfProjection,
           }
         : null;
+
+    if (!poc && activeVp && isHtfProjection && latestPrice > 0) {
+      const dist = Math.abs((activeVp.poc - latestPrice) / latestPrice);
+      if (dist <= 0.08) {
+        const side = activeVp.poc > geo.hi ? "top" : "bottom";
+        if (!edgeHints.some((h) => h.side === side)) {
+          edgeHints.push({
+            side,
+            label: `${side === "top" ? "↑" : "↓"} 1D POC ${fmtPrice(activeVp.poc)}`,
+            color: "#d97706",
+          });
+        }
+      }
+    }
 
     // Minimal frosted-glass tags tucked inside the right-side breathing room
     const PILL_H = 14;
@@ -601,20 +1019,25 @@ export function PriceChart({
       color: string;
       width: number;
       y: number;
-    }[] = bands.map((b) => ({
-      key: b.key,
-      text: b.shortTag,
-      color: b.color,
-      width: b.isFvg ? 28 : 24,
-      y: Math.min(geo.priceBottom - PILL_H / 2 - 2, Math.max(PAD_TOP + PILL_H / 2 + 2, b.anchorY)),
-    }));
+      muted: boolean;
+    }[] = bands
+      .filter((b) => b.status !== "mitigated")
+      .map((b) => ({
+        key: b.key,
+        text: b.shortTag,
+        color: b.color,
+        width: b.isHtf ? (b.isFvg ? 42 : 36) : b.isFvg ? 28 : 24,
+        y: Math.min(geo.priceBottom - PILL_H / 2 - 2, Math.max(PAD_TOP + PILL_H / 2 + 2, b.anchorY)),
+        muted: b.isHtf,
+      }));
     if (poc) {
       pills.push({
         key: "poc",
-        text: "POC",
+        text: isHtfProjection ? "1D POC" : "POC",
         color: "#d97706",
-        width: 28,
+        width: isHtfProjection ? 42 : 28,
         y: Math.min(geo.priceBottom - PILL_H / 2 - 2, Math.max(PAD_TOP + PILL_H / 2 + 2, poc.y)),
+        muted: isHtfProjection,
       });
     }
     pills.sort((a, b) => a.y - b.y);
@@ -628,11 +1051,11 @@ export function PriceChart({
       if (pills[i].y > cap) pills[i].y = Math.max(PAD_TOP + PILL_H / 2 + 2, cap);
     }
 
-    return { bands, poc, pills, xEnd, pillH: PILL_H };
+    return { bands, poc, pills, edgeHints, xEnd: plotRight, pillH: PILL_H };
   })();
 
   const hoveredStructure = (() => {
-    if (!hover || !structureOverlay) return null;
+    if (!hover || !structureOverlay || isDragging) return null;
     // Priority 1: hovering a right-margin pill
     for (const p of structureOverlay.pills) {
       if (
@@ -643,11 +1066,11 @@ export function PriceChart({
         if (p.key === "poc" && structureOverlay.poc) {
           return {
             key: "poc",
-            title: `POC 筹码峰 (${structureOverlay.poc.lookbackDays}D)`,
+            title: `${structureOverlay.poc.isHtf ? "日线 " : ""}POC 筹码峰 (${structureOverlay.poc.lookbackDays}D)`,
             color: "#d97706",
             rangeText: fmtPrice(structureOverlay.poc.value),
             distPct: structureOverlay.poc.distPct,
-            meta: "近阶段成交最密集的均衡价位",
+            meta: "点击展开详情 · 成交最密集均衡价位",
           };
         }
         const b = structureOverlay.bands.find((band) => band.key === p.key);
@@ -658,7 +1081,7 @@ export function PriceChart({
             color: b.color,
             rangeText: `${fmtPrice(b.bottom)} – ${fmtPrice(b.top)}`,
             distPct: b.distPct,
-            meta: b.formedDate ? `形成于 ${b.formedDate}` : "未回补结构区",
+            meta: `点击展开详情 · ${b.formedDate ? `形成于 ${b.formedDate}` : "结构区"}`,
           };
         }
       }
@@ -667,7 +1090,7 @@ export function PriceChart({
     const hitBand = structureOverlay.bands.find(
       (b) =>
         hover.x >= b.xStart &&
-        hover.x <= structureOverlay.xEnd &&
+        hover.x <= b.xEnd &&
         hover.y >= b.rectY - 3 &&
         hover.y <= b.rectY + b.rectH + 3,
     );
@@ -678,26 +1101,76 @@ export function PriceChart({
         color: hitBand.color,
         rangeText: `${fmtPrice(hitBand.bottom)} – ${fmtPrice(hitBand.top)}`,
         distPct: hitBand.distPct,
-        meta: hitBand.formedDate ? `形成于 ${hitBand.formedDate}` : "未回补结构区",
+        meta:
+          hitBand.status === "mitigated"
+            ? `已失效${hitBand.mitigatedDate ? ` (${hitBand.mitigatedDate})` : ""} · 点击展开详情`
+            : `点击展开详情 · ${hitBand.formedDate ? `形成于 ${hitBand.formedDate}` : "未回补结构区"}`,
       };
     }
     // Priority 3: hovering near the POC dashed line
-    if (structureOverlay.poc && Math.abs(hover.y - structureOverlay.poc.y) <= 5) {
+    if (
+      structureOverlay.poc &&
+      hover.x >= structureOverlay.poc.xStart &&
+      Math.abs(hover.y - structureOverlay.poc.y) <= 5
+    ) {
       return {
         key: "poc",
-        title: `POC 筹码峰 (${structureOverlay.poc.lookbackDays}D)`,
+        title: `${structureOverlay.poc.isHtf ? "日线 " : ""}POC 筹码峰 (${structureOverlay.poc.lookbackDays}D)`,
         color: "#d97706",
         rangeText: fmtPrice(structureOverlay.poc.value),
         distPct: structureOverlay.poc.distPct,
-        meta: "近阶段成交最密集的均衡价位",
+        meta: "点击展开详情 · 成交最密集均衡价位",
       };
     }
     return null;
   })();
 
+  const selectedStructureDetail = ((): SelectedStructureDetail | null => {
+    if (!pinnedStructureKey || !structureOverlay) return null;
+    if (pinnedStructureKey === "poc" && structureOverlay.poc) {
+      const p = structureOverlay.poc;
+      return {
+        key: "poc",
+        title: `${p.isHtf ? "日线 " : ""}POC 筹码密集峰`,
+        timeframeLabel: p.isHtf ? "日线 1D 投射" : replayMode ? "回放实时" : "日线 1D",
+        color: "#d97706",
+        status: "active",
+        bottom: p.value,
+        top: p.value,
+        mid: p.value,
+        distPct: p.distPct,
+        formedDate: null,
+        ageBars: p.lookbackDays,
+        touchCount: null,
+        strength: null,
+        mitigatedDate: null,
+        invalidationRule: "70% 价值区转移时动态漂移",
+        extraNote: `VAH ${fmtPrice(p.vah)} / VAL ${fmtPrice(p.val)}`,
+      };
+    }
+    const b = structureOverlay.bands.find((band) => band.key === pinnedStructureKey);
+    if (!b) return null;
+    return {
+      key: b.key,
+      title: b.title,
+      timeframeLabel: b.isHtf ? "日线 1D 投射" : b.timeframeLabel,
+      color: b.color,
+      status: b.status,
+      bottom: b.bottom,
+      top: b.top,
+      mid: (b.bottom + b.top) * 0.5,
+      distPct: b.distPct,
+      formedDate: b.formedDate,
+      ageBars: b.ageBars,
+      touchCount: b.touchCount,
+      strength: b.strength,
+      mitigatedDate: b.mitigatedDate,
+      invalidationRule: b.invalidationRule,
+    };
+  })();
+
   const bpaOverlay = (() => {
-    if (!showStructure || (!isFullSession && isIntraday) || bpaSignals.length === 0 || !geo)
-      return null;
+    if (!showStructure || bpaSignals.length === 0 || !geo) return null;
     const PILL_H = 14;
     const items: {
       sig: IntradayBpaSignal;
@@ -895,10 +1368,10 @@ export function PriceChart({
               type="button"
               onClick={() => setShowStructure((v) => !v)}
               title={
-                isFullSession
+                isIntraday
                   ? showStructure
-                    ? "隐藏日内开盘反转信号（OR多 / OR空）"
-                    : "在 5m K 线上叠加开盘反转信号（OR多 / OR空）"
+                    ? "隐藏日内 PA 信号（OR 反转 + H2/L2 顺势回踩）"
+                    : "在分钟线上显示日内 PA 信号（OR 反转 + H2/L2）"
                   : showStructure
                     ? "隐藏结构位与 H2/L2 叠加（POC / OB / FVG / H2·L2）"
                     : "在日线上叠加 POC / OB / FVG 与 H2/L2 回踩信号"
@@ -910,7 +1383,54 @@ export function PriceChart({
               }`}
             >
               <Layers className="w-3 h-3" />
-              <span>{isFullSession ? "OR 反转" : "结构位"}</span>
+              <span>{isIntraday ? "PA 信号" : "结构位"}</span>
+            </button>
+          )}
+
+          {isIntraday && hasDailyIctLevels && (
+            <button
+              type="button"
+              onClick={() => setShowHtfIct((v) => !v)}
+              title={
+                showHtfIct
+                  ? "隐藏日线大周期 ICT 参考位（右侧淡色 OB / FVG / POC）"
+                  : "在分钟线右侧淡显日线大周期 ICT 参考位"
+              }
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-control)] border text-[11px] transition-colors cursor-pointer ${
+                showHtfIct
+                  ? "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-strong)]/60"
+                  : "border-transparent bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+              }`}
+            >
+              <span>1D ICT参考</span>
+            </button>
+          )}
+
+          {rawBars.length >= 10 && (
+            <button
+              type="button"
+              onClick={() => (replayMode ? exitReplay() : enterReplay())}
+              title={replayMode ? "退出 K 线回放" : "开启 K 线回放（所有指标实时重算）"}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-control)] border text-[11px] transition-colors cursor-pointer ${
+                replayMode
+                  ? "bg-[var(--accent-brand)]/15 text-[var(--accent-brand)] border-[var(--accent-brand)]/60 font-medium"
+                  : "border-transparent bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+              }`}
+            >
+              <Play className="w-3 h-3" />
+              <span>{replayMode ? "回放中" : "回放"}</span>
+            </button>
+          )}
+
+          {viewport && (
+            <button
+              type="button"
+              title="重置左右拖动与缩放"
+              onClick={() => setViewport(null)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-control)] bg-[var(--bg-elevated)] text-[11px] text-[var(--accent-brand)] hover:bg-[var(--bg-surface)] cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>重置视野</span>
             </button>
           )}
 
@@ -919,7 +1439,10 @@ export function PriceChart({
               <button
                 key={r.key}
                 type="button"
-                onClick={() => setRange(r.key)}
+                onClick={() => {
+                  setViewport(null);
+                  setRange(r.key);
+                }}
                 className={`px-2 py-1 rounded-[var(--radius-pill)] border text-[11px] font-num transition-colors cursor-pointer ${
                   range === r.key
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]"
@@ -933,7 +1456,32 @@ export function PriceChart({
         </div>
       </div>
 
-      <div ref={wrapRef} className="relative select-none">
+      {isIntraday && prevDay && (
+        <div className="flex items-center justify-between gap-2 flex-wrap px-1 font-num text-[10px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-[var(--text-secondary)]">前日 {prevDay.date.slice(5)}</span>
+            <span>开 {fmtPrice(prevDay.o)}</span>
+            <span>高 {fmtPrice(prevDay.h)}</span>
+            <span>低 {fmtPrice(prevDay.l)}</span>
+            <span>收 {fmtPrice(prevDay.c)}</span>
+          </div>
+          {regularIntradayBars[0] && prevDay.c > 0 && (
+            <span>
+              跳空{" "}
+              <strong
+                className="font-medium"
+                style={{
+                  color: regularIntradayBars[0].o >= prevDay.c ? "var(--up)" : "var(--down)",
+                }}
+              >
+                {`${regularIntradayBars[0].o >= prevDay.c ? "+" : ""}${(((regularIntradayBars[0].o - prevDay.c) / prevDay.c) * 100).toFixed(2)}%`}
+              </strong>
+            </span>
+          )}
+        </div>
+      )}
+
+      <div ref={wrapRef} className="group relative select-none">
         {(isIntraday && intradayQuery.isLoading) || dailyLoading ? (
           <Skeleton className="h-[320px] w-full rounded-[var(--radius-control)]" />
         ) : isIntraday && activeBars.length === 0 ? (
@@ -948,23 +1496,77 @@ export function PriceChart({
           <svg
             width={width}
             height={height}
-            className={`font-num block ${hoveredBpa ? "cursor-pointer" : ""}`}
+            className={`font-num block ${
+              isDragging
+                ? "cursor-grabbing"
+                : hoveredBpa || hoveredStructure
+                  ? "cursor-pointer"
+                  : "cursor-grab"
+            }`}
             role="img"
             aria-label={`${activeBars.length} 根价格蜡烛图`}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || activeBars.length <= 20) return;
+              dragRef.current = {
+                startX: e.clientX,
+                origStart: start,
+                count: n,
+                step: geo.step,
+                moved: false,
+              };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
             onPointerMove={(e) => {
+              if (dragRef.current) {
+                const dx = e.clientX - dragRef.current.startX;
+                if (Math.abs(dx) > 4) {
+                  dragRef.current.moved = true;
+                  setIsDragging(true);
+                  setHover(null);
+                  const deltaBars = Math.round(-dx / Math.max(2, dragRef.current.step));
+                  const maxStart = Math.max(0, activeBars.length - dragRef.current.count);
+                  const nextStart = Math.max(0, Math.min(maxStart, dragRef.current.origStart + deltaBars));
+                  setViewport({ start: nextStart, count: dragRef.current.count });
+                }
+                return;
+              }
               const rect = e.currentTarget.getBoundingClientRect();
               const x = e.clientX - rect.left;
               const y = e.clientY - rect.top;
               const i = geo.indexFromX(x);
               setHover({ i, x, y });
             }}
-            onPointerLeave={() => setHover(null)}
+            onPointerUp={(e) => {
+              if (dragRef.current) {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+                const wasMoved = dragRef.current.moved;
+                dragRef.current = null;
+                setIsDragging(false);
+                if (wasMoved) return;
+              }
+            }}
+            onPointerCancel={() => {
+              dragRef.current = null;
+              setIsDragging(false);
+            }}
+            onPointerLeave={() => {
+              if (!dragRef.current) setHover(null);
+            }}
             onClick={() => {
+              if (isDragging) return;
               if (hoveredBpa) {
                 const k = bpaKeyOf(hoveredBpa.sig);
                 setPinnedBpaKey((prev) => (prev === k ? null : k));
-              } else if (pinnedBpaKey) {
+                setPinnedStructureKey(null);
+              } else if (hoveredStructure) {
+                const k = hoveredStructure.key;
+                setPinnedStructureKey((prev) => (prev === k ? null : k));
                 setPinnedBpaKey(null);
+              } else {
+                if (pinnedBpaKey) setPinnedBpaKey(null);
+                if (pinnedStructureKey) setPinnedStructureKey(null);
               }
             }}
           >
@@ -991,27 +1593,163 @@ export function PriceChart({
                 <line x1="0" y1="0" x2="0" y2="6" stroke="var(--down)" strokeWidth="0.85" />
               </pattern>
             </defs>
-            {/* Horizontal grid + right-hand price axis */}
-            {geo.ticks.map((t) => (
-              <g key={t.value}>
-                <line
-                  x1={PAD_LEFT}
-                  x2={PAD_LEFT + geo.plotW}
-                  y1={t.y}
-                  y2={t.y}
-                  stroke="var(--border-subtle)"
-                  strokeWidth={1}
-                />
-                <text
-                  x={PAD_LEFT + geo.plotW + 6}
-                  y={t.y + 3}
-                  fontSize={10}
-                  fill="var(--text-muted)"
-                >
-                  {fmtPrice(t.value)}
-                </text>
+            {/* Pre-market 60m shaded context zone + 09:30 open vertical divider */}
+            {isIntraday && regularStartIdx > start && regularStartIdx <= end && (() => {
+              const pmEndIdx = Math.min(n, regularStartIdx - start);
+              const dividerX =
+                pmEndIdx < n
+                  ? (geo.xOf(pmEndIdx - 1) + geo.xOf(pmEndIdx)) / 2
+                  : geo.xOf(pmEndIdx - 1) + geo.step / 2;
+              const shadeW = Math.max(0, dividerX - PAD_LEFT);
+              return (
+                <g clipPath={`url(#${clipId})`} pointerEvents="none">
+                  <rect
+                    x={PAD_LEFT}
+                    y={PAD_TOP}
+                    width={shadeW}
+                    height={geo.priceH}
+                    fill="var(--text-muted)"
+                    fillOpacity={0.045}
+                  />
+                  <line
+                    x1={dividerX}
+                    x2={dividerX}
+                    y1={PAD_TOP}
+                    y2={geo.volTop + geo.volH}
+                    stroke="var(--border-strong)"
+                    strokeWidth={0.9}
+                    strokeDasharray="3 3"
+                    opacity={0.65}
+                  />
+                  {shadeW >= 34 && (
+                    <text
+                      x={PAD_LEFT + 6}
+                      y={PAD_TOP + 11}
+                      fontSize={8.5}
+                      fill="var(--text-muted)"
+                      opacity={0.75}
+                    >
+                      盘前 60m
+                    </text>
+                  )}
+                  <text
+                    x={dividerX + 4}
+                    y={PAD_TOP + 11}
+                    fontSize={8.5}
+                    fill="var(--text-muted)"
+                    opacity={0.8}
+                  >
+                    开盘
+                  </text>
+                </g>
+              );
+            })()}
+
+            {/* Yesterday's Close (YC) & High/Low (YH/YL) faint reference lines on intraday */}
+            {isIntraday && prevDay && (
+              <g clipPath={`url(#${clipId})`} pointerEvents="none">
+                {prevDay.c >= geo.lo && prevDay.c <= geo.hi && (
+                  <g>
+                    <line
+                      x1={PAD_LEFT}
+                      x2={PAD_LEFT + geo.plotW}
+                      y1={geo.yOf(prevDay.c)}
+                      y2={geo.yOf(prevDay.c)}
+                      stroke="var(--text-muted)"
+                      strokeWidth={0.9}
+                      strokeDasharray="3 4"
+                      opacity={0.45}
+                    />
+                    <text
+                      x={PAD_LEFT + 4}
+                      y={geo.yOf(prevDay.c) - 3}
+                      fontSize={8.5}
+                      fill="var(--text-muted)"
+                      opacity={0.78}
+                    >
+                      {`昨收 ${fmtPrice(prevDay.c)}`}
+                    </text>
+                  </g>
+                )}
+                {prevDay.h >= geo.lo && prevDay.h <= geo.hi && (
+                  <g>
+                    <line
+                      x1={PAD_LEFT}
+                      x2={PAD_LEFT + geo.plotW * 0.22}
+                      y1={geo.yOf(prevDay.h)}
+                      y2={geo.yOf(prevDay.h)}
+                      stroke="var(--up)"
+                      strokeWidth={0.75}
+                      strokeDasharray="2 3"
+                      opacity={0.35}
+                    />
+                    <text
+                      x={PAD_LEFT + 4}
+                      y={geo.yOf(prevDay.h) - 2}
+                      fontSize={8}
+                      fill="var(--up)"
+                      opacity={0.62}
+                    >
+                      {`昨高 ${fmtPrice(prevDay.h)}`}
+                    </text>
+                  </g>
+                )}
+                {prevDay.l >= geo.lo && prevDay.l <= geo.hi && (
+                  <g>
+                    <line
+                      x1={PAD_LEFT}
+                      x2={PAD_LEFT + geo.plotW * 0.22}
+                      y1={geo.yOf(prevDay.l)}
+                      y2={geo.yOf(prevDay.l)}
+                      stroke="var(--down)"
+                      strokeWidth={0.75}
+                      strokeDasharray="2 3"
+                      opacity={0.35}
+                    />
+                    <text
+                      x={PAD_LEFT + 4}
+                      y={geo.yOf(prevDay.l) + 9}
+                      fontSize={8}
+                      fill="var(--down)"
+                      opacity={0.62}
+                    >
+                      {`昨低 ${fmtPrice(prevDay.l)}`}
+                    </text>
+                  </g>
+                )}
               </g>
-            ))}
+            )}
+
+            {/* Horizontal grid + right-hand price axis (auto-suppresses labels colliding with POC/BPA) */}
+            {geo.ticks.map((t) => {
+              const collidesPoc =
+                structureOverlay?.poc && Math.abs(t.y - structureOverlay.poc.y) < 13;
+              const collidesBpa = activeBpaDetail?.levels.some(
+                (lv) => Math.abs(t.y - lv.pillY) < 13,
+              );
+              return (
+                <g key={t.value}>
+                  <line
+                    x1={PAD_LEFT}
+                    x2={PAD_LEFT + geo.plotW}
+                    y1={t.y}
+                    y2={t.y}
+                    stroke="var(--border-subtle)"
+                    strokeWidth={1}
+                  />
+                  {!collidesPoc && !collidesBpa && (
+                    <text
+                      x={PAD_LEFT + geo.plotW + 6}
+                      y={t.y + 3}
+                      fontSize={10}
+                      fill="var(--text-muted)"
+                    >
+                      {fmtPrice(t.value)}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
 
             {/* Volume histogram */}
             {view.map((b, i) => {
@@ -1050,20 +1788,22 @@ export function PriceChart({
             {structureOverlay && (
               <g clipPath={`url(#${clipId})`} pointerEvents="none">
                 {structureOverlay.bands.map((b) => {
-                  const active = hoveredStructure?.key === b.key;
-                  const baseOp = b.isFvg
-                    ? active
-                      ? 0.11
-                      : b.inWindow
-                        ? 0.045
-                        : 0.03
-                    : active
-                      ? 0.095
-                      : b.inWindow
-                        ? 0.04
-                        : 0.025;
-                  const edgeOp = active ? 0.45 : b.inWindow ? 0.18 : 0.12;
+                  const active = hoveredStructure?.key === b.key || pinnedStructureKey === b.key;
+                  const isMit = b.status === "mitigated";
+                  const baseOp = active
+                    ? b.isHtf
+                      ? 0.08
+                      : 0.11
+                    : b.fillOpacity;
+                  const edgeOp = active ? 0.52 : b.strokeOpacity;
                   const hatchId = b.color === "var(--up)" ? obHatchUpId : obHatchDownId;
+                  const dash = isMit
+                    ? "2 3"
+                    : b.isHtf
+                      ? "4 3"
+                      : b.isFvg
+                        ? "3 3"
+                        : undefined;
                   return (
                     <g key={b.key}>
                       <rect
@@ -1075,7 +1815,7 @@ export function PriceChart({
                         fill={b.color}
                         fillOpacity={baseOp}
                       />
-                      {!b.isFvg && (
+                      {!b.isFvg && !isMit && (
                         <rect
                           x={b.xStart}
                           y={b.rectY}
@@ -1083,50 +1823,114 @@ export function PriceChart({
                           height={b.rectH}
                           rx={2}
                           fill={`url(#${hatchId})`}
-                          fillOpacity={active ? 0.34 : b.inWindow ? 0.17 : 0.11}
+                          fillOpacity={active ? 0.3 : b.isHtf ? 0.09 : b.inWindow ? 0.16 : 0.1}
                         />
                       )}
                       <line
                         x1={b.xStart}
-                        x2={structureOverlay.xEnd}
+                        x2={b.xEnd}
                         y1={b.rectY}
                         y2={b.rectY}
                         stroke={b.color}
                         strokeOpacity={edgeOp}
-                        strokeWidth={active ? 0.9 : 0.65}
-                        strokeDasharray={b.isFvg ? "3 3" : undefined}
+                        strokeWidth={active ? 1 : 0.65}
+                        strokeDasharray={dash}
                       />
                       <line
                         x1={b.xStart}
-                        x2={structureOverlay.xEnd}
+                        x2={b.xEnd}
                         y1={b.rectY + b.rectH}
                         y2={b.rectY + b.rectH}
                         stroke={b.color}
                         strokeOpacity={edgeOp}
-                        strokeWidth={active ? 0.9 : 0.65}
-                        strokeDasharray={b.isFvg ? "3 3" : undefined}
+                        strokeWidth={active ? 1 : 0.65}
+                        strokeDasharray={dash}
                       />
+                      {isMit && (
+                        <line
+                          x1={b.xEnd}
+                          x2={b.xEnd}
+                          y1={b.rectY}
+                          y2={b.rectY + b.rectH}
+                          stroke={b.color}
+                          strokeOpacity={0.35}
+                          strokeWidth={1}
+                          strokeDasharray="2 2"
+                        />
+                      )}
                     </g>
                   );
                 })}
 
                 {structureOverlay.poc && (
                   <line
-                    x1={PAD_LEFT}
+                    x1={structureOverlay.poc.xStart}
                     x2={structureOverlay.xEnd}
                     y1={structureOverlay.poc.y}
                     y2={structureOverlay.poc.y}
                     stroke="#f59e0b"
-                    strokeWidth={hoveredStructure?.key === "poc" ? 1.5 : 1.05}
+                    strokeWidth={
+                      hoveredStructure?.key === "poc" || pinnedStructureKey === "poc" ? 1.4 : 0.95
+                    }
                     strokeDasharray="5 4"
-                    opacity={hoveredStructure?.key === "poc" ? 0.92 : 0.58}
+                    opacity={
+                      hoveredStructure?.key === "poc" || pinnedStructureKey === "poc"
+                        ? 0.9
+                        : structureOverlay.poc.isHtf
+                          ? 0.38
+                          : 0.58
+                    }
                   />
+                )}
+
+                {/* Off-screen HTF daily ICT directional hints on intraday charts */}
+                {structureOverlay.edgeHints.map((hint) => (
+                  <text
+                    key={`${hint.side}-${hint.label}`}
+                    x={structureOverlay.xEnd - 4}
+                    y={hint.side === "top" ? PAD_TOP + 10 : geo.priceBottom - 4}
+                    textAnchor="end"
+                    fontSize={8.5}
+                    fill={hint.color}
+                    opacity={0.62}
+                  >
+                    {hint.label}
+                  </text>
+                ))}
+
+                {/* Replay blind simulation entry/stop marker lines */}
+                {replayMode && simTrade && simTrade.entryPrice >= geo.lo && simTrade.entryPrice <= geo.hi && (
+                  <g>
+                    <line
+                      x1={PAD_LEFT}
+                      x2={structureOverlay.xEnd}
+                      y1={geo.yOf(simTrade.entryPrice)}
+                      y2={geo.yOf(simTrade.entryPrice)}
+                      stroke="var(--accent-brand)"
+                      strokeWidth={1.1}
+                      strokeDasharray="4 3"
+                      opacity={0.85}
+                    />
+                    {simTrade.stopPrice >= geo.lo && simTrade.stopPrice <= geo.hi && (
+                      <line
+                        x1={PAD_LEFT}
+                        x2={structureOverlay.xEnd}
+                        y1={geo.yOf(simTrade.stopPrice)}
+                        y2={geo.yOf(simTrade.stopPrice)}
+                        stroke="var(--down)"
+                        strokeWidth={0.9}
+                        strokeDasharray="2 3"
+                        opacity={0.6}
+                      />
+                    )}
+                  </g>
                 )}
               </g>
             )}
 
-            {/* Candles */}
+            {/* Candles (pre-market bars rendered muted so regular session stands out) */}
             {view.map((b, i) => {
+              const isPremarket = isIntraday && start + i < regularStartIdx;
               const up = b.c >= b.o;
               const color = up ? "var(--up)" : "var(--down)";
               const x = geo.xOf(i);
@@ -1143,7 +1947,7 @@ export function PriceChart({
                     y2={geo.yOf(b.l)}
                     stroke={color}
                     strokeWidth={1}
-                    opacity={0.75}
+                    opacity={isPremarket ? 0.42 : 0.75}
                   />
                   <rect
                     x={x - geo.bodyW / 2}
@@ -1151,7 +1955,7 @@ export function PriceChart({
                     width={geo.bodyW}
                     height={bodyH}
                     fill={color}
-                    opacity={up ? 0.92 : 0.92}
+                    opacity={isPremarket ? 0.48 : 0.92}
                     rx={geo.bodyW > 3 ? 0.5 : 0}
                   />
                 </g>
@@ -1240,8 +2044,9 @@ export function PriceChart({
                 x={PAD_LEFT + geo.plotW + 6}
                 y={structureOverlay.poc.y + 3}
                 fontSize={9}
-                fontWeight={700}
+                fontWeight={structureOverlay.poc.isHtf ? 600 : 700}
                 fill="#d97706"
+                opacity={structureOverlay.poc.isHtf ? 0.72 : 1}
               >
                 {fmtPrice(structureOverlay.poc.value)}
               </text>
@@ -1505,10 +2310,105 @@ export function PriceChart({
             )}
           </div>
         )}
+
+        {/* Hover-only subtle zoom controls tucked in bottom-left */}
+        {activeBars.length > 24 && geo && (
+          <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-2 bottom-7 z-10 inline-flex items-center gap-0.5 p-0.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)]/80 bg-[var(--bg-surface)]/85 backdrop-blur-sm shadow-sm">
+            <button
+              type="button"
+              title="放大视野（可按住拖动）"
+              onClick={(e) => {
+                e.stopPropagation();
+                const nextCount = Math.max(20, Math.round(n * 0.72));
+                const nextStart = Math.max(0, end - nextCount);
+                setViewport({ start: nextStart, count: nextCount });
+              }}
+              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <ZoomIn className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              title="缩小视野"
+              onClick={(e) => {
+                e.stopPropagation();
+                const nextCount = Math.min(activeBars.length, Math.round(n * 1.38));
+                if (nextCount >= activeBars.length) {
+                  setViewport(null);
+                } else {
+                  const nextStart = Math.max(0, end - nextCount);
+                  setViewport({ start: nextStart, count: nextCount });
+                }
+              }}
+              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <ZoomOut className="w-3 h-3" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Below-chart horizontal BPA HUD strip (zero candle occlusion + click-to-lock) */}
-      {bpaOverlay && bpaOverlay.length > 0 && (
+      {/* Compact single-row Bar Replay scrubber below chart */}
+      {replayMode && replaySnapshot && activeBars.length > 0 && (
+        <ReplayControls
+          isIntraday={isIntraday}
+          currentIndex={replayIndex}
+          minIndex={replayMinIndex}
+          maxIndex={replayMaxIndex}
+          currentLabel={
+            isIntraday
+              ? formatTimestampInTz(activeBars[activeBars.length - 1].t, timezone)
+              : activeBars[activeBars.length - 1].t
+          }
+          currentClose={activeBars[activeBars.length - 1].c}
+          isPlaying={replayPlaying}
+          speedMs={replaySpeedMs}
+          structure={replaySnapshot.structure}
+          structureCn={replaySnapshot.structureCn}
+          simTrade={simTrade}
+          onTogglePlay={() => setReplayPlaying((p) => !p)}
+          onStep={(delta) => {
+            setReplayPlaying(false);
+            setReplayIndex((p) => Math.max(replayMinIndex, Math.min(replayMaxIndex, p + delta)));
+          }}
+          onSeek={(idx) => {
+            setReplayPlaying(false);
+            setReplayIndex(Math.max(replayMinIndex, Math.min(replayMaxIndex, idx)));
+          }}
+          onChangeSpeed={setReplaySpeedMs}
+          onReset={() => {
+            setReplayPlaying(false);
+            setReplayIndex(
+              isIntraday ? Math.min(regularStartIdx, rawBars.length - 1) : replayMinIndex,
+            );
+            setSimTrade(null);
+          }}
+          onExit={exitReplay}
+          onMarkSimTrade={(direction) => {
+            const cur = activeBars[activeBars.length - 1];
+            const stopPct = isIntraday ? 0.008 : 0.03;
+            const stopPrice =
+              direction === "long" ? cur.c * (1 - stopPct) : cur.c * (1 + stopPct);
+            setSimTrade({
+              direction,
+              entryIndex: activeBars.length - 1,
+              entryPrice: cur.c,
+              stopPrice,
+            });
+          }}
+          onClearSimTrade={() => setSimTrade(null)}
+        />
+      )}
+
+      {/* Unified single bottom inspector slot: structure detail OR BPA HUD (never stacked) */}
+      {selectedStructureDetail && (
+        <StructureDetailPanel
+          detail={selectedStructureDetail}
+          onClose={() => setPinnedStructureKey(null)}
+        />
+      )}
+
+      {!selectedStructureDetail && bpaOverlay && bpaOverlay.length > 0 && (
         <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-3 py-2 font-num text-[11px]">
           {activeBpa && activeBpaDetail ? (
             <div className="space-y-1.5">

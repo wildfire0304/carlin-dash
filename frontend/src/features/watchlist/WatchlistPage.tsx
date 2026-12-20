@@ -114,7 +114,7 @@ export function WatchlistPage() {
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const clientSession = useUsMarketSession();
   const session = resolveBatchSession(data?.items ?? [], clientSession);
-  const isExt = session !== "regular";
+  const isExt = session !== "regular" && session !== "closed";
   const defaultSort: SortField = isExt ? "ext_change_pct" : "change_pct";
   const [filter, setFilter] = useUrlParam<PaPresetKey>("filter", "all", PA_PRESET_KEYS);
   const [, setSearchParams] = useSearchParams();
@@ -656,7 +656,7 @@ export function WatchlistPage() {
                 {(
                   {
                     ext_change_pct: "按涨跌",
-                    change_pct: isExt ? "按收盘" : "按今日涨跌",
+                    change_pct: isExt ? "按收盘" : "按涨跌",
                     ret_1m_pct: "按 30 日走势",
                     drawdown_52w_pct: "按回撤幅度",
                     vol_ratio: "按量能比",
@@ -674,7 +674,7 @@ export function WatchlistPage() {
                           ["ext_change_pct", "按涨跌"],
                           ["change_pct", "按收盘"],
                         ] as const)
-                      : ([["change_pct", "按今日涨跌"]] as const)),
+                      : ([["change_pct", "按涨跌"]] as const)),
                     ["ret_1m_pct", "按 30 日走势"],
                     ["drawdown_52w_pct", "按回撤幅度"],
                     ["vol_ratio", "按量能比"],
@@ -761,7 +761,7 @@ export function WatchlistPage() {
                           onClick={() => toggleSort("change_pct", "desc")}
                           className="group inline-flex items-center justify-end gap-1 whitespace-nowrap hover:text-[var(--text-primary)] transition-colors"
                         >
-                          <span>今日涨跌</span>
+                          <span>涨跌</span>
                           {renderSortIcon("change_pct")}
                         </button>
                       </th>

@@ -82,7 +82,7 @@ export function SectorsPage() {
   const clientSession = useUsMarketSession();
   const sampleConstituents = data?.sectors?.[0]?.constituents ?? [];
   const session = resolveBatchSession(sampleConstituents, clientSession);
-  const isExt = session !== "regular";
+  const isExt = session !== "regular" && session !== "closed";
 
   const [perspective] = useUrlParam<ViewPerspective>("view", "ai_chain", ["ai_chain", "themes"]);
   const [metric, setMetric] = useUrlParam<HeatmapMetric>("metric", "change_pct", [
@@ -434,7 +434,7 @@ export function SectorsPage() {
             <div className="flex items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-canvas)] text-xs">
               {(
                 [
-                  ["change_pct", isExt ? "昨收涨跌" : "今日涨跌"],
+                  ["change_pct", isExt ? "昨收涨跌" : "涨跌"],
                   ...(isExt ? ([["ext_change_pct", "涨跌"]] as const) : []),
                   ["ret_1w_pct", "近 1 周"],
                   ["ret_1m_pct", "近 1 月"],
@@ -794,7 +794,7 @@ export function SectorsPage() {
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
                   <th className="pb-2 font-medium">代码</th>
                   <th className="pb-2 font-medium text-right">现价</th>
-                  <th className="pb-2 font-medium text-right">{isExt ? "涨跌" : "今日涨跌"}</th>
+                  <th className="pb-2 font-medium text-right">涨跌</th>
                   {isExt && (
                     <th className="pb-2 font-medium text-right">
                       <span className="inline-flex items-center justify-end gap-1">

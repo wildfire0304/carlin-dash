@@ -141,7 +141,7 @@ const CHG_BUCKETS: { key: ChgKey; label: string }[] = [
 
 const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: "asc" | "desc" }[] = [
   { key: "market_cap", label: "总市值", defaultDir: "desc" },
-  { key: "change_pct", label: "今日涨跌", defaultDir: "desc" },
+  { key: "change_pct", label: "涨跌", defaultDir: "desc" },
   { key: "ext_change_pct", label: "涨跌", defaultDir: "desc" },
   { key: "ret_1m_pct", label: "近 1 月收益", defaultDir: "desc" },
   { key: "rs_vs_qqq_1m", label: "相对强弱 RS", defaultDir: "desc" },
@@ -403,7 +403,7 @@ export function UniverseTable({
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const clientSession = useUsMarketSession();
   const session = resolveBatchSession(items, clientSession);
-  const isExt = session !== "regular";
+  const isExt = session !== "regular" && session !== "closed";
   const [query, setQuery] = useUrlParam<string>("q", "");
   const [sort, setSort] = useUrlParam<SortKey>("sort", "market_cap");
   const [sortDir, setSortDir] = useUrlParam<"asc" | "desc">("dir", "desc", ["asc", "desc"]);
@@ -930,8 +930,8 @@ export function UniverseTable({
                     ) : (
                       <SortTh
                         field="change_pct"
-                        label="今日涨跌"
-                        title="按今日涨跌排序"
+                        label="涨跌"
+                        title="按涨跌排序"
                         className="w-[88px]"
                         {...sortProps}
                       />

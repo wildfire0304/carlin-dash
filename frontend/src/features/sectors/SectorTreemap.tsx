@@ -460,9 +460,11 @@ export function SectorTreemap({
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 border-t border-[var(--border-subtle)] text-[11px] font-num">
-                <span className="text-[var(--text-muted)]">{hv.isRegular ? "今日" : "昨收"}</span>
+                <span className="text-[var(--text-muted)]">
+                  {hv.isRegular ? "今日" : hv.session === "closed" ? "收盘" : "昨收"}
+                </span>
                 <span className="text-right">{formatSignedPct(hovered.item.change_pct)}</span>
-                {!hv.isRegular && (
+                {!hv.isRegular && hv.session !== "closed" && (
                   <>
                     <span className="text-[var(--text-muted)]">涨跌</span>
                     <span className="text-right">{formatSignedPct(hv.extChangePct)}</span>

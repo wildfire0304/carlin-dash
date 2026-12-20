@@ -24,7 +24,6 @@ export function useCalendarEarnings(month: string) {
     },
     staleTime: 60_000,
     refetchOnWindowFocus: false,
-    meta: { persist: true },
   });
 }
 

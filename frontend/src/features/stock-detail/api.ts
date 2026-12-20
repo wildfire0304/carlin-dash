@@ -77,7 +77,17 @@ export type StockProfile = components["schemas"]["ProfileDTO"];
 export type StockAnalyst = components["schemas"]["AnalystDTO"];
 export type StockFinancials = components["schemas"]["StockFinancialsResponse"];
 
+export interface PrevDaySummary {
+  date: string;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+}
+
 export type StockIntraday = components["schemas"]["IntradayResponse"] & {
+  premarket_bars?: StockBar[];
+  prev_day?: PrevDaySummary | null;
   ema20?: (number | null)[];
   bpa_signals?: IntradayBpaSignal[];
 };
@@ -100,7 +110,6 @@ export function useStockDailyBars(symbol: string, enabled = true) {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     retry: 0,
-    meta: { persist: true },
   });
 }
 
@@ -148,7 +157,6 @@ export function useStockFinancials(symbol: string, enabled = true) {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     retry: 0,
-    meta: { persist: true },
   });
 }
 
@@ -177,6 +185,5 @@ export function useStockDetail(symbol: string) {
     refetchInterval: isRegular && upper.length > 0 ? 60_000 : false,
     refetchOnWindowFocus: false,
     retry: 0,
-    meta: { persist: true },
   });
 }

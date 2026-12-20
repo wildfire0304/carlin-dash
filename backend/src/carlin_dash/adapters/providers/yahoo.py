@@ -1,4 +1,5 @@
 import asyncio
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
@@ -7,6 +8,9 @@ import structlog
 import yfinance as yf
 
 logger = structlog.get_logger(__name__)
+
+_BENCHMARK_ANCHORS: tuple[str, ...] = ("SPY", "^GSPC", "QQQ")
+_MAX_STALE_RETRIES = 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +129,43 @@ def _download_chunk_sync(symbols: list[str], period: str) -> YahooHistoryBatch:
     )
 
 
+def _fetch_single_history_sync(
+    symbol: str, period: str
+) -> tuple[str, list[float], list[float], str | None, list[dict[str, float]]]:
+    """Single-ticker fallback for symbols whose latest bar was missing/NaN in batch download."""
+    try:
+        hist = yf.Ticker(symbol).history(period=period, interval="1d", auto_adjust=False)
+        if hist is None or hist.empty:
+            return symbol, [], [], None, []
+        vals, vols, dt, candles = _extract_ohlcv(hist, symbol, multi=False)
+        return symbol, vals, vols, dt, candles
+    except Exception:
+        return symbol, [], [], None, []
+
+
+def _resolve_target_date(dates_by_symbol: dict[str, str]) -> str | None:
+    if len(dates_by_symbol) < 5:
+        return None
+    for anchor in _BENCHMARK_ANCHORS:
+        if anchor in dates_by_symbol:
+            return dates_by_symbol[anchor]
+    most_common = Counter(dates_by_symbol.values()).most_common(1)
+    return most_common[0][0] if most_common else None
+
+
+def _heal_stale_symbols_sync(
+    symbols: list[str], period: str
+) -> dict[str, tuple[list[float], list[float], str, list[dict[str, float]]]]:
+    healed: dict[str, tuple[list[float], list[float], str, list[dict[str, float]]]] = {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for sym, vals, vols, dt, candles in pool.map(
+            lambda s: _fetch_single_history_sync(s, period), symbols
+        ):
+            if vals and dt:
+                healed[sym] = (vals, vols, dt, candles)
+    return healed
+
+
 def _fetch_single_mcap(symbol: str) -> tuple[str, float | None]:
     try:
         ticker = yf.Ticker(symbol)
@@ -173,6 +214,35 @@ class YahooMarketProvider:
             all_failed.extend(batch.failed_symbols)
             if idx + self._chunk_size < len(unique_syms):
                 await asyncio.sleep(self._chunk_delay_sec)
+
+        # Write-path quality gate: Yahoo batch download occasionally drops the latest bar
+        # for a few ETFs/equities. Retry those stale tickers individually so market_snapshots
+        # stays aligned to a single trade date across the entire universe.
+        target_date = _resolve_target_date(all_dates)
+        if target_date:
+            stale_syms = [
+                sym
+                for sym, dt in all_dates.items()
+                if dt < target_date and not sym.startswith("^") and "=" not in sym
+            ]
+            if 0 < len(stale_syms) <= _MAX_STALE_RETRIES:
+                healed = await asyncio.to_thread(_heal_stale_symbols_sync, stale_syms, period)
+                healed_count = 0
+                for sym, (vals, vols, dt, candles) in healed.items():
+                    if dt > all_dates[sym]:
+                        all_closes[sym] = vals
+                        all_volumes[sym] = vols
+                        all_dates[sym] = dt
+                        if candles:
+                            all_candles[sym] = candles
+                        healed_count += 1
+                if healed_count:
+                    logger.info(
+                        "yahoo.stale_dates_healed",
+                        target_date=target_date,
+                        checked=len(stale_syms),
+                        healed=healed_count,
+                    )
 
         logger.info(
             "yahoo.batch_fetched",

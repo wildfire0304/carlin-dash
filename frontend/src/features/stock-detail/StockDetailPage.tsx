@@ -395,12 +395,12 @@ export function StockDetailPage() {
                             {formatSignedPct(q.displayChangePct)}
                           </span>
                           <span className="text-[10px] text-[var(--text-muted)]">
-                            {q.isRegular ? "今日" : (q.extLabel ?? "盘后")}
+                            {q.isRegular ? "今日" : q.session === "closed" ? "收盘" : (q.extLabel ?? "盘后")}
                           </span>
                         </div>
                       </>
                     )}
-                    {!q.isRegular && (
+                    {!q.isRegular && q.session !== "closed" && (
                       <div className="mt-1 text-[10px] font-num text-[var(--text-muted)]">
                         昨收 {formatPrice(q.prevClosePrice)}{" "}
                         <span className={pctTextClass(q.prevCloseChangePct)}>

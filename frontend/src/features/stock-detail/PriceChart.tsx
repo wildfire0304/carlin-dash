@@ -524,10 +524,15 @@ export function PriceChart({
         if (v < lo) lo = v;
       }
     }
-    // Anchor Y-axis gently with yesterday's close on intraday so opening bars don't jump vertically
+    // Only include yesterday's close in Y-axis if it sits close to the current intraday band (never squash gap days)
     if (isIntraday && prevDay && prevDay.c > 0 && view[n - 1]) {
       const refC = view[n - 1].c;
-      if (Math.abs(prevDay.c - refC) / Math.max(refC, 1e-6) <= 0.06) {
+      const visBand = Math.max(hi - lo, refC * 0.004);
+      if (
+        Math.abs(prevDay.c - refC) / Math.max(refC, 1e-6) <= 0.012 &&
+        prevDay.c >= lo - visBand * 0.8 &&
+        prevDay.c <= hi + visBand * 0.8
+      ) {
         if (prevDay.c > hi) hi = prevDay.c;
         if (prevDay.c < lo) lo = prevDay.c;
       }
@@ -2457,7 +2462,11 @@ export function PriceChart({
                     {(activeBpa.resonance || activeBpa.sig.quality === "strong") && <span>★</span>}
                   </span>
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {BPA_KIND_META[activeBpa.sig.kind].title}
+                    {isIntraday && activeBpa.sig.kind === "h2"
+                      ? "日内 H2 顺势回踩"
+                      : isIntraday && activeBpa.sig.kind === "l2"
+                        ? "日内 L2 顺势反抽"
+                        : BPA_KIND_META[activeBpa.sig.kind].title}
                   </span>
                   <span className="text-[10px] text-[var(--text-muted)]">
                     {activeBpaDetail.timeLabel}

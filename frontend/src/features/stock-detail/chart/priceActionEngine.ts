@@ -884,78 +884,143 @@ export function detectIntradayPaCausal(
     }
   }
 
-  // 2. Intraday H2 / L2 EMA20 trend pullback signals
-  let lastPbIdx = -12;
-  for (let i = 10; i < n; i += 1) {
-    if (i - lastPbIdx < 10) continue;
+  // 2. Intraday H2 / L2 EMA20 trend pullback signals (strictly filtered against flat TTR / barbwire chop)
+  let lastPbIdx = -20;
+  for (let i = 14; i < n; i += 1) {
+    if (i - lastPbIdx < 18) continue;
     const eNow = ema20[i];
-    const ePrev = ema20[Math.max(0, i - 5)];
-    if (eNow === null || ePrev === null) continue;
+    const ePrev8 = ema20[Math.max(0, i - 8)];
+    if (eNow === null || ePrev8 === null) continue;
 
     const atr = atrAt(i);
     const bar = bars[i];
     const prev = bars[i - 1];
     const rng = Math.max(bar.h - bar.l, 1e-6);
+    const closePos = (bar.c - bar.l) / rng;
 
-    if (eNow > ePrev + atr * 0.15 && bar.c > bar.o && bar.c > prev.h) {
+    // Anti-chop / Tight Trading Range (TTR) gate over last 10 bars
+    let winHi = -Infinity;
+    let winLo = Infinity;
+    let aboveEma = 0;
+    let belowEma = 0;
+    const winStart = Math.max(0, i - 9);
+    for (let k = winStart; k <= i; k += 1) {
+      if (bars[k].h > winHi) winHi = bars[k].h;
+      if (bars[k].l < winLo) winLo = bars[k].l;
+      const ek = ema20[k];
+      if (ek !== null) {
+        if (bars[k].c >= ek) aboveEma += 1;
+        if (bars[k].c <= ek) belowEma += 1;
+      }
+    }
+    const ttrSpan = winHi - winLo;
+    if (ttrSpan < atr * 2.2 || ttrSpan / Math.max(bar.c, 1e-6) < 0.004) continue;
+    // Require a meaningful signal bar (skip tiny micro-bars / dojis)
+    if (rng < atr * 0.85) continue;
+
+    if (
+      aboveEma >= 7 &&
+      eNow > ePrev8 + atr * 0.55 &&
+      bar.c > bar.o &&
+      bar.c > eNow &&
+      bar.c > prev.h &&
+      closePos >= 0.68 &&
+      bar.c - bar.o >= rng * 0.5
+    ) {
       let touchedEma = false;
-      for (let k = Math.max(0, i - 4); k <= i; k += 1) {
+      let pbLow = Infinity;
+      let priorPeak = -Infinity;
+      for (let k = Math.max(0, i - 12); k < i - 1; k += 1) {
+        if (bars[k].h > priorPeak) priorPeak = bars[k].h;
+      }
+      for (let k = Math.max(0, i - 5); k <= i; k += 1) {
+        if (bars[k].l < pbLow) pbLow = bars[k].l;
         const ek = ema20[k];
-        if (ek !== null && bars[k].l <= ek + atr * 0.4 && bars[k].c >= ek - atr * 0.9) {
+        if (ek !== null && bars[k].l <= ek + atr * 0.35 && bars[k].c >= ek - atr * 0.7) {
           touchedEma = true;
         }
       }
-      if (touchedEma && bar.c - bar.o >= rng * 0.45) {
+      const pbDepth = priorPeak - pbLow;
+      if (
+        touchedEma &&
+        pbDepth >= atr * 1.2 &&
+        pbDepth / Math.max(bar.c, 1e-6) >= 0.0025
+      ) {
         const entry = round2(bar.h);
         const localLow = Math.min(bar.l, prev.l) - atr * 0.1;
         let stop = round2(Math.max(localLow, entry - 2.0 * atr));
-        if (stop >= entry) stop = round2(entry - 0.4 * atr);
-        const risk = Math.max(entry - stop, atr * 0.4);
-        signals.push({
-          t: bar.t,
-          bar_index: i,
-          kind: "h2",
-          label: "H2",
-          direction: "bullish",
-          price: entry,
-          stop_loss: stop,
-          target_2r: round2(entry + risk * 2),
-          ema20: round2(eNow),
-          ref_level: round2(prev.h),
-          quality: bar.c >= bar.h - rng * 0.22 ? "strong" : "normal",
-          summary: "日内多头趋势回踩 EMA20 后的顺势二次上破 (H2)",
-        });
-        lastPbIdx = i;
+        if (stop >= entry) stop = round2(entry - 0.5 * atr);
+        const risk = Math.max(entry - stop, atr * 0.5);
+        // Skip micro-noise setups whose 1R risk is < 0.45% of price
+        if (entry > 0 && risk / entry >= 0.0045) {
+          signals.push({
+            t: bar.t,
+            bar_index: i,
+            kind: "h2",
+            label: "H2",
+            direction: "bullish",
+            price: entry,
+            stop_loss: stop,
+            target_2r: round2(entry + risk * 2),
+            ema20: round2(eNow),
+            ref_level: round2(prev.h),
+            quality: bar.c >= bar.h - rng * 0.2 ? "strong" : "normal",
+            summary: "日内多头趋势回踩 EMA20 后的顺势二次上破 (H2)",
+          });
+          lastPbIdx = i;
+        }
       }
-    } else if (eNow < ePrev - atr * 0.15 && bar.c < bar.o && bar.c < prev.l) {
+    } else if (
+      belowEma >= 7 &&
+      eNow < ePrev8 - atr * 0.55 &&
+      bar.c < bar.o &&
+      bar.c < eNow &&
+      bar.c < prev.l &&
+      closePos <= 0.32 &&
+      bar.o - bar.c >= rng * 0.5
+    ) {
       let touchedEma = false;
-      for (let k = Math.max(0, i - 4); k <= i; k += 1) {
+      let pbHigh = -Infinity;
+      let priorTrough = Infinity;
+      for (let k = Math.max(0, i - 12); k < i - 1; k += 1) {
+        if (bars[k].l < priorTrough) priorTrough = bars[k].l;
+      }
+      for (let k = Math.max(0, i - 5); k <= i; k += 1) {
+        if (bars[k].h > pbHigh) pbHigh = bars[k].h;
         const ek = ema20[k];
-        if (ek !== null && bars[k].h >= ek - atr * 0.4 && bars[k].c <= ek + atr * 0.9) {
+        if (ek !== null && bars[k].h >= ek - atr * 0.35 && bars[k].c <= ek + atr * 0.7) {
           touchedEma = true;
         }
       }
-      if (touchedEma && bar.o - bar.c >= rng * 0.45) {
+      const pbDepth = pbHigh - priorTrough;
+      if (
+        touchedEma &&
+        pbDepth >= atr * 1.2 &&
+        pbDepth / Math.max(bar.c, 1e-6) >= 0.0025
+      ) {
         const entry = round2(bar.l);
         const localHigh = Math.max(bar.h, prev.h) + atr * 0.1;
         let stop = round2(Math.min(localHigh, entry + 2.0 * atr));
-        if (stop <= entry) stop = round2(entry + 0.4 * atr);
-        const risk = Math.max(stop - entry, atr * 0.4);
-        signals.push({
-          t: bar.t,
-          bar_index: i,
-          kind: "l2",
-          label: "L2",
-          direction: "bearish",
-          price: entry,
-          stop_loss: stop,
-          target_2r: round2(entry - risk * 2),
-          ema20: round2(eNow),
-          ref_level: round2(prev.l),
-          quality: bar.c <= bar.l + rng * 0.22 ? "strong" : "normal",
-          summary: "日内空头趋势反抽 EMA20 后的顺势二次下破 (L2)",
-        });
-        lastPbIdx = i;
+        if (stop <= entry) stop = round2(entry + 0.5 * atr);
+        const risk = Math.max(stop - entry, atr * 0.5);
+        // Skip micro-noise setups whose 1R risk is < 0.45% of price
+        if (entry > 0 && risk / entry >= 0.0045) {
+          signals.push({
+            t: bar.t,
+            bar_index: i,
+            kind: "l2",
+            label: "L2",
+            direction: "bearish",
+            price: entry,
+            stop_loss: stop,
+            target_2r: round2(entry - risk * 2),
+            ema20: round2(eNow),
+            ref_level: round2(prev.l),
+            quality: bar.c <= bar.l + rng * 0.2 ? "strong" : "normal",
+            summary: "日内空头趋势反抽 EMA20 后的顺势二次下破 (L2)",
+          });
+          lastPbIdx = i;
+        }
       }
     }
   }

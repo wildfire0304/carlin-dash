@@ -196,13 +196,18 @@ def detect_swings(
 def detect_bos_choch(
     closes: Sequence[float],
     swings: Sequence[SwingPoint],
+    swing_length: int = 0,
 ) -> tuple[
     MarketStructureKind,
     float | None,
     int | None,
     list[tuple[int, MarketStructureKind, int]],
 ]:
-    """Detect BOS / CHoCH structure breaks on close (adapted from ``smc.bos_choch``).
+    """Detect BOS / CHoCH structure breaks on close with causal swing confirmation.
+
+    When ``swing_length > 0``, each swing pivot at ``sp.index`` only becomes active
+    at ``sp.index + swing_length`` (the bar on which the pivot is causally confirmed),
+    matching the Bar Replay engine with zero look-ahead bias.
 
     Returns ``(latest_kind, broken_level, broken_bar_index, events)`` where each
     event is ``(broken_bar_index, kind, swing_index)``.
@@ -216,7 +221,10 @@ def detect_bos_choch(
     broken_high_idx: int | None = None
     broken_low_idx: int | None = None
 
-    swing_by_idx = {sp.index: sp for sp in swings}
+    confirm_map: dict[int, list[SwingPoint]] = {}
+    for sp in swings:
+        confirm_idx = sp.index + max(0, swing_length)
+        confirm_map.setdefault(confirm_idx, []).append(sp)
     events: list[tuple[int, MarketStructureKind, int]] = []
     latest_kind: MarketStructureKind = "ranging"
     latest_level: float | None = None
@@ -224,8 +232,7 @@ def detect_bos_choch(
 
     for i, c_raw in enumerate(closes):
         c = float(c_raw)
-        if i in swing_by_idx:
-            sp = swing_by_idx[i]
+        for sp in confirm_map.get(i, ()):
             if sp.kind == "high":
                 last_high = sp
             else:
@@ -770,7 +777,9 @@ def compute_price_action_profile(
 
     eff_swing = _effective_swing_length(n, swing_length)
     swings = detect_swings(highs, lows, swing_length=eff_swing)
-    structure, break_level, break_bar, events = detect_bos_choch(closes, swings)
+    structure, break_level, break_bar, events = detect_bos_choch(
+        closes, swings, swing_length=eff_swing
+    )
     if structure == "ranging":
         structure, break_level, break_bar = _fallback_directional_structure(highs, lows, closes)
     bull_fvg, bear_fvg = detect_active_fvgs(opens, highs, lows, closes, dates=dates)
@@ -866,7 +875,7 @@ def summarize_price_action_from_closes(closes: Sequence[float]) -> PriceActionSu
         )
     eff_swing = _effective_swing_length(len(closes), 3)
     swings = detect_swings(closes, closes, swing_length=eff_swing)
-    structure, _, _, _ = detect_bos_choch(closes, swings)
+    structure, _, _, _ = detect_bos_choch(closes, swings, swing_length=eff_swing)
     if structure == "ranging":
         structure, _, _ = _fallback_directional_structure(closes, closes, closes)
     kind, label = structure_badge(structure)

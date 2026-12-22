@@ -87,6 +87,7 @@ export interface PrevDaySummary {
 
 export type StockIntraday = components["schemas"]["IntradayResponse"] & {
   premarket_bars?: StockBar[];
+  postmarket_bars?: StockBar[];
   prev_day?: PrevDaySummary | null;
   ema20?: (number | null)[];
   bpa_signals?: IntradayBpaSignal[];
@@ -142,7 +143,7 @@ export function useStockIntraday(
       ? interval === "1m"
         ? 15_000
         : 30_000
-      : session === "pre"
+      : session === "pre" || session === "post"
         ? 30_000
         : false;
   return useQuery({

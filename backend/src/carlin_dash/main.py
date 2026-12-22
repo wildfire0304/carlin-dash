@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from carlin_dash import __version__
 from carlin_dash.adapters.mongo.client import MongoManager
+from carlin_dash.adapters.providers.moomoo_ws import MoomooWsHub
 from carlin_dash.application.scheduler import SchedulerManager
 from carlin_dash.core.config import Settings, get_settings
 from carlin_dash.core.logging import configure_logging
@@ -106,8 +107,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         mongo = MongoManager(uri=cfg.mongo_uri, db_name=cfg.mongo_db_name)
         scheduler = SchedulerManager()
+        moomoo_ws = MoomooWsHub(
+            api_key=cfg.moomoo_api_key,
+            private_key_inline=cfg.moomoo_private_key,
+            private_key_path=cfg.moomoo_private_key_path,
+        )
         app.state.mongo = mongo
         app.state.scheduler = scheduler
+        app.state.moomoo_ws = moomoo_ws
 
         if cfg.app_env != "test":
             try:
@@ -121,6 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         yield
 
+        await moomoo_ws.close()
         scheduler.shutdown()
         await mongo.close()
 

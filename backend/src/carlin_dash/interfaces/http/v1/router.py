@@ -15,6 +15,7 @@ from carlin_dash.interfaces.http.v1.stocks import router as stocks_router
 from carlin_dash.interfaces.http.v1.watchlist import router as watchlist_router
 from carlin_dash.interfaces.http.v1.wire import public_router as wire_public_router
 from carlin_dash.interfaces.http.v1.wire import router as wire_router
+from carlin_dash.interfaces.http.v1.ws_quotes import router as ws_quotes_router
 
 _auth_deps = [Depends(require_authenticated_user)]
 
@@ -33,3 +34,4 @@ api_v1_router.include_router(wire_router, dependencies=_auth_deps)
 api_v1_router.include_router(calendar_public_router)
 api_v1_router.include_router(calendar_router, dependencies=_auth_deps)
 api_v1_router.include_router(admin_router, dependencies=_auth_deps)
+api_v1_router.include_router(ws_quotes_router)

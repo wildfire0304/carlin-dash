@@ -32,3 +32,5 @@ logs/
 .idea/
 .vscode/
 *.swp
+
+*.pem

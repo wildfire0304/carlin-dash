@@ -25,6 +25,11 @@ import yfinance as yf
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from carlin_dash.adapters.providers.moomoo_rest import (
+    fetch_moomoo_daily_bars,
+    fetch_moomoo_intraday,
+    is_moomoo_configured,
+)
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config
 from carlin_dash.adapters.providers.yfinance_financials import fetch_yfinance_financials
 from carlin_dash.application.services.quote_view import (
@@ -406,9 +411,14 @@ async def _load_bars(
         .sort("ts", 1)
         .to_list(length=400)
     )
+    use_moomoo = is_moomoo_configured()
+    now_dt = utc_now()
+    session_now, _ = current_us_session(now_dt)
+    bars_ttl = timedelta(minutes=5) if (use_moomoo and session_now == "regular") else BARS_TTL
     if cached:
         fetched_at = cached[-1].get("fetched_at")
         ts_val = cached[-1].get("ts")
+        cached_provider = cached[-1].get("provider")
         last_bar_date = (
             ts_val.strftime("%Y-%m-%d")
             if isinstance(ts_val, datetime)
@@ -416,10 +426,12 @@ async def _load_bars(
         )
         target_date = str(min_as_of_date or "")[:10]
         is_date_fresh = not target_date or last_bar_date >= target_date
+        provider_ok = (not use_moomoo) or (cached_provider == "moomoo")
         if (
-            is_date_fresh
+            provider_ok
+            and is_date_fresh
             and isinstance(fetched_at, datetime)
-            and (utc_now() - ensure_utc(fetched_at)) < BARS_TTL
+            and (now_dt - ensure_utc(fetched_at)) < bars_ttl
         ):
             return cached, "cache"
         if not allow_live:
@@ -428,12 +440,19 @@ async def _load_bars(
     if not allow_live:
         return [], "none"
 
-    fresh = await asyncio.to_thread(_fetch_bars_sync, symbol)
+    fresh: list[dict[str, Any]] = []
+    provider_tag = "yahoo"
+    if use_moomoo:
+        fresh = await fetch_moomoo_daily_bars(symbol, num=260)
+        if fresh:
+            provider_tag = "moomoo"
+    if not fresh:
+        fresh = await asyncio.to_thread(_fetch_bars_sync, symbol)
     if not fresh:
         return cached, "cache" if cached else "none"
 
     now = utc_now()
-    docs = [{**bar, "symbol": symbol, "fetched_at": now} for bar in fresh]
+    docs = [{**bar, "symbol": symbol, "provider": provider_tag, "fetched_at": now} for bar in fresh]
     try:
         await db["daily_bars"].delete_many({"symbol": symbol})
         await db["daily_bars"].insert_many(docs)
@@ -702,7 +721,15 @@ async def get_stock_detail(request: Request, symbol: str) -> StockDetailResponse
     # --- Price & levels: prefer fresher quote from market_snapshots (e.g. intraday full_sync),
     #     while using daily bars for technical levels when available.
     doc_as_of = str(doc.get("as_of_date") or "")[:10]
-    bars_as_of = bars[-1]["ts"].strftime("%Y-%m-%d") if bars else ""
+    bars_as_of = (
+        (
+            bars[-1]["ts"].strftime("%Y-%m-%d")
+            if isinstance(bars[-1].get("ts"), datetime)
+            else str(bars[-1].get("ts") or "")[:10]
+        )
+        if bars
+        else ""
+    )
     quote_price = _num(quote.get("price"))
 
     if lvl is not None:
@@ -1067,7 +1094,7 @@ def _intraday_ttl(interval: str, now: datetime) -> timedelta:
     session, _ = current_us_session(now)
     if session == "regular":
         return timedelta(seconds=15) if interval == "1m" else timedelta(seconds=30)
-    if session == "pre":
+    if session in ("pre", "post"):
         return timedelta(seconds=30)
     return timedelta(minutes=5)
 
@@ -1086,6 +1113,7 @@ class IntradayResponse(BaseModel):
     as_of_date: str
     bars: list[BarDTO]
     premarket_bars: list[BarDTO] = []
+    postmarket_bars: list[BarDTO] = []
     prev_day: PrevDaySummaryDTO | None = None
     ema20: list[float | None] = []
     bpa_signals: list[IntradayBpaSignalDTO] = []
@@ -1201,9 +1229,11 @@ def _build_intraday_response(
     warmup_closes: list[float],
     prev_day_raw: dict[str, Any] | None,
     source: Literal["live", "cache", "none"],
+    postmarket_raw: list[dict[str, Any]] | None = None,
 ) -> IntradayResponse:
     bars_dto = [BarDTO(**b) for b in bars_raw]
     premarket_dto = [BarDTO(**b) for b in premarket_raw]
+    postmarket_dto = [BarDTO(**b) for b in (postmarket_raw or [])]
     prev_day_dto = PrevDaySummaryDTO(**prev_day_raw) if prev_day_raw else None
     ema20_series: list[float | None] = []
     bpa_dtos: list[IntradayBpaSignalDTO] = []
@@ -1239,6 +1269,7 @@ def _build_intraday_response(
         as_of_date=str(bars_raw[-1]["t"])[:10] if bars_raw else "",
         bars=bars_dto,
         premarket_bars=premarket_dto,
+        postmarket_bars=postmarket_dto,
         prev_day=prev_day_dto,
         ema20=ema20_series,
         bpa_signals=bpa_dtos,
@@ -1266,7 +1297,8 @@ async def get_stock_intraday(
     if mongo is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    cache_id = f"{sym}:{interval}"
+    use_moomoo = is_moomoo_configured()
+    cache_id = f"moomoo:{sym}:{interval}" if use_moomoo else f"{sym}:{interval}"
     cached = await mongo.db["intraday_bars"].find_one({"_id": cache_id})
     now = utc_now()
     ttl = _intraday_ttl(interval, now)
@@ -1280,15 +1312,39 @@ async def get_stock_intraday(
     ):
         bars_raw = cached["bars"]
         premarket_raw = cached.get("premarket_bars") or []
+        postmarket_raw = cached.get("postmarket_bars") or []
         warmup = [float(x) for x in (cached.get("warmup_closes") or [])]
         prev_day_raw = cached.get("prev_day")
         return _build_intraday_response(
-            sym, interval, bars_raw, premarket_raw, warmup, prev_day_raw, "cache"
+            sym,
+            interval,
+            bars_raw,
+            premarket_raw,
+            warmup,
+            prev_day_raw,
+            "cache",
+            postmarket_raw=postmarket_raw,
         )
 
-    fresh_bars, fresh_premarket, fresh_warmup, fresh_prev_day = await _intraday_flight.do(
-        f"intra:{cache_id}",
-        lambda: asyncio.to_thread(_fetch_intraday_sync, sym, interval),
+    async def _fetch_intraday() -> tuple[
+        list[dict[str, Any]],
+        list[dict[str, Any]],
+        list[dict[str, Any]],
+        list[float],
+        dict[str, Any] | None,
+    ]:
+        if use_moomoo:
+            res = await fetch_moomoo_intraday(sym, interval)
+            if res[0]:
+                return res
+        reg, pre, warm, pday = await asyncio.to_thread(_fetch_intraday_sync, sym, interval)
+        return reg, pre, [], warm, pday
+
+    fresh_bars, fresh_premarket, fresh_postmarket, fresh_warmup, fresh_prev_day = (
+        await _intraday_flight.do(
+            f"intra:{cache_id}",
+            _fetch_intraday,
+        )
     )
     if fresh_bars:
         await mongo.db["intraday_bars"].update_one(
@@ -1297,6 +1353,7 @@ async def get_stock_intraday(
                 "$set": {
                     "bars": fresh_bars,
                     "premarket_bars": fresh_premarket,
+                    "postmarket_bars": fresh_postmarket,
                     "warmup_closes": fresh_warmup,
                     "prev_day": fresh_prev_day,
                     "fetched_at": now,
@@ -1305,11 +1362,19 @@ async def get_stock_intraday(
             upsert=True,
         )
         return _build_intraday_response(
-            sym, interval, fresh_bars, fresh_premarket, fresh_warmup, fresh_prev_day, "live"
+            sym,
+            interval,
+            fresh_bars,
+            fresh_premarket,
+            fresh_warmup,
+            fresh_prev_day,
+            "live",
+            postmarket_raw=fresh_postmarket,
         )
 
     fallback = (cached or {}).get("bars") or []
     fallback_premarket = (cached or {}).get("premarket_bars") or []
+    fallback_postmarket = (cached or {}).get("postmarket_bars") or []
     fallback_warmup = [float(x) for x in ((cached or {}).get("warmup_closes") or [])]
     fallback_prev_day = (cached or {}).get("prev_day")
     return _build_intraday_response(
@@ -1320,5 +1385,6 @@ async def get_stock_intraday(
         fallback_warmup,
         fallback_prev_day,
         "cache" if fallback else "none",
+        postmarket_raw=fallback_postmarket,
     )
 

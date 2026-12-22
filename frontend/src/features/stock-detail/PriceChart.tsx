@@ -2,10 +2,10 @@ import {
   type IntradayBpaSignal,
   type StockBar,
   type StockPriceAction,
-  fetchStockIntradayFresh,
   useStockDailyBars,
   useStockIntraday,
 } from "@/features/stock-detail/api";
+import type { LiveStreamQuote } from "@/features/stock-detail/useStockLiveStream";
 import { ReplayControls, type ReplaySimTrade } from "@/features/stock-detail/chart/ReplayControls";
 import {
   type SelectedStructureDetail,
@@ -22,8 +22,7 @@ import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { useChartDrawingsStore } from "@/shared/stores/chartDrawings";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { Skeleton } from "@/shared/ui";
-import { useQueryClient } from "@tanstack/react-query";
-import { Layers, Play, RefreshCw, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Layers, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 const EMPTY_MAS: string[] = [];
@@ -185,8 +184,11 @@ interface PriceChartProps {
   bars: StockBar[];
   barsPending?: boolean;
   livePrice?: number | null;
+  liveQuote?: LiveStreamQuote | null;
+  wsConnected?: boolean;
+  wsBars?: StockBar[];
+  wsUpdatedAt?: number;
   detailUpdatedAt?: number;
-  onRefreshDetail?: () => Promise<unknown> | void;
   targetBuy?: number;
   stopLoss?: number;
   priceAction?: StockPriceAction | null;
@@ -198,8 +200,11 @@ export function PriceChart({
   bars,
   barsPending = false,
   livePrice,
+  liveQuote = null,
+  wsConnected = false,
+  wsBars = [],
+  wsUpdatedAt = 0,
   detailUpdatedAt,
-  onRefreshDetail,
   targetBuy,
   stopLoss,
   priceAction,
@@ -207,8 +212,6 @@ export function PriceChart({
 }: PriceChartProps) {
   const timezone = usePreferencesStore((s) => s.timezone);
   const marketSession = useUsMarketSession();
-  const queryClient = useQueryClient();
-  const [manualRefreshing, setManualRefreshing] = useState(false);
   const [range, setRange] = useUrlParam<RangeKey>("range", "3M", ["1m", "1D", "3M", "6M", "1Y"]);
   const isIntraday = range === "1D" || range === "1m";
   const isFullSession = range === "1D";
@@ -219,75 +222,199 @@ export function PriceChart({
     !isIntraday && bars.length === 0 && barsPending && symbol.length > 0,
   );
   const resolvedDailyBars = bars.length > 0 ? bars : (dailyBarsQuery.data?.bars ?? []);
-  const premarketBars = useMemo(
-    () => (isIntraday ? (intradayQuery.data?.premarket_bars ?? []) : []),
-    [isIntraday, intradayQuery.data?.premarket_bars],
-  );
-  const regularIntradayBars = useMemo(
-    () => (isIntraday ? (intradayQuery.data?.bars ?? []) : []),
-    [isIntraday, intradayQuery.data?.bars],
-  );
+  const premarketBars = useMemo(() => {
+    if (!isIntraday) return [];
+    const base = intradayQuery.data?.premarket_bars ?? [];
+    if (!wsBars.length) return base;
+    const preWs = wsBars.filter((wb) => {
+      const hh = Number(wb.t.slice(11, 13));
+      const mm = Number(wb.t.slice(14, 16));
+      const mins = hh * 60 + mm;
+      return mins >= 510 && mins < 570;
+    });
+    if (!preWs.length) return base;
+    const merged = [...base];
+    const refDate =
+      merged[merged.length - 1]?.t.slice(0, 10) ??
+      intradayQuery.data?.bars?.[0]?.t.slice(0, 10) ??
+      preWs[preWs.length - 1].t.slice(0, 10);
+    for (const wb of preWs) {
+      if (wb.t.slice(0, 10) !== refDate) continue;
+      const idx = merged.findIndex((b) => b.t === wb.t);
+      if (idx >= 0) merged[idx] = wb;
+      else merged.push(wb);
+    }
+    return merged.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  }, [isIntraday, intradayQuery.data?.premarket_bars, intradayQuery.data?.bars, wsBars]);
+
+  const regularIntradayBars = useMemo(() => {
+    if (!isIntraday) return [];
+    const base = intradayQuery.data?.bars ?? [];
+    const regWs = wsBars.filter((wb) => {
+      const hh = Number(wb.t.slice(11, 13));
+      const mm = Number(wb.t.slice(14, 16));
+      const mins = hh * 60 + mm;
+      return mins >= 570 && mins < 960;
+    });
+    if (!regWs.length) return base;
+    if (!base.length) return regWs;
+    const merged = [...base];
+    const lastBaseDate = merged[merged.length - 1].t.slice(0, 10);
+    for (const wb of regWs) {
+      if (wb.t.slice(0, 10) !== lastBaseDate) continue;
+      const last = merged[merged.length - 1];
+      if (wb.t === last.t) {
+        merged[merged.length - 1] = wb;
+      } else if (wb.t > last.t) {
+        merged.push(wb);
+      } else {
+        const idx = merged.findIndex((b) => b.t === wb.t);
+        if (idx >= 0) merged[idx] = wb;
+      }
+    }
+    return merged;
+  }, [isIntraday, intradayQuery.data?.bars, wsBars]);
+
+  const postmarketBars = useMemo(() => {
+    if (!isIntraday) return [];
+    const base = intradayQuery.data?.postmarket_bars ?? [];
+    const postWs = wsBars.filter((wb) => {
+      const hh = Number(wb.t.slice(11, 13));
+      const mm = Number(wb.t.slice(14, 16));
+      const mins = hh * 60 + mm;
+      return mins >= 960 && mins < 1200;
+    });
+    if (!postWs.length) return base;
+    const merged = [...base];
+    const refDate =
+      merged[merged.length - 1]?.t.slice(0, 10) ??
+      intradayQuery.data?.bars?.[0]?.t.slice(0, 10) ??
+      postWs[postWs.length - 1].t.slice(0, 10);
+    for (const wb of postWs) {
+      if (wb.t.slice(0, 10) !== refDate) continue;
+      const idx = merged.findIndex((b) => b.t === wb.t);
+      if (idx >= 0) merged[idx] = wb;
+      else merged.push(wb);
+    }
+    return merged.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  }, [isIntraday, intradayQuery.data?.postmarket_bars, intradayQuery.data?.bars, wsBars]);
+
   const prevDay = isIntraday ? (intradayQuery.data?.prev_day ?? null) : null;
   const regularStartIdx = isIntraday ? premarketBars.length : 0;
   const rawBars = useMemo(() => {
-    const base = isIntraday ? [...premarketBars, ...regularIntradayBars] : resolvedDailyBars;
+    if (isIntraday) {
+      const base = [...premarketBars, ...regularIntradayBars, ...postmarketBars];
+      const activePrice =
+        marketSession === "regular"
+          ? livePrice
+          : marketSession === "pre"
+            ? liveQuote?.pre_price
+            : marketSession === "post"
+              ? liveQuote?.post_price
+              : null;
+      if (
+        activePrice === null ||
+        activePrice === undefined ||
+        !Number.isFinite(activePrice) ||
+        activePrice <= 0 ||
+        base.length === 0
+      ) {
+        return base;
+      }
+      const last = base[base.length - 1];
+      if (last.c === activePrice && activePrice <= last.h && activePrice >= last.l) return base;
+      return [
+        ...base.slice(0, -1),
+        {
+          ...last,
+          c: activePrice,
+          h: Math.max(last.h, activePrice),
+          l: Math.min(last.l, activePrice),
+        },
+      ];
+    }
+
+    // Daily chart (3M / 6M / 1Y): synthesize or live-update today's OHLCV candle from WS quote
+    const base = resolvedDailyBars;
+    if (base.length === 0) return base;
+    if (marketSession === "regular" && liveQuote && liveQuote.price > 0) {
+      const todayEt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/New_York",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(liveQuote.ts || Date.now()));
+      const last = base[base.length - 1];
+      const liveO = liveQuote.open && liveQuote.open > 0 ? liveQuote.open : liveQuote.price;
+      const liveH = Math.max(liveQuote.high ?? liveQuote.price, liveQuote.price, liveO);
+      const liveL = Math.min(liveQuote.low ?? liveQuote.price, liveQuote.price, liveO);
+      const liveV = liveQuote.volume && liveQuote.volume > 0 ? liveQuote.volume : last.v;
+      if (last.t.slice(0, 10) === todayEt) {
+        return [
+          ...base.slice(0, -1),
+          {
+            ...last,
+            o: liveO,
+            h: Math.max(last.h, liveH),
+            l: Math.min(last.l, liveL),
+            c: liveQuote.price,
+            v: liveV,
+          },
+        ];
+      }
+      if (last.t.slice(0, 10) < todayEt) {
+        return [
+          ...base,
+          {
+            t: todayEt,
+            o: liveO,
+            h: liveH,
+            l: liveL,
+            c: liveQuote.price,
+            v: liveQuote.volume ?? 0,
+          },
+        ];
+      }
+    }
     if (
       marketSession !== "regular" ||
       livePrice === null ||
       livePrice === undefined ||
       !Number.isFinite(livePrice) ||
-      livePrice <= 0 ||
-      base.length === 0
+      livePrice <= 0
     ) {
       return base;
     }
     const last = base[base.length - 1];
-    // For intraday charts, patch the active candle when we have regular-session bars.
-    // For daily charts, patch the latest candle if it's already today's bar (or keep last bar synced).
-    if (isIntraday && regularIntradayBars.length === 0) return base;
     if (last.c === livePrice && livePrice <= last.h && livePrice >= last.l) return base;
-    const patched: StockBar = {
-      ...last,
-      c: livePrice,
-      h: Math.max(last.h, livePrice),
-      l: Math.min(last.l, livePrice),
-    };
-    return [...base.slice(0, -1), patched];
-  }, [isIntraday, premarketBars, regularIntradayBars, resolvedDailyBars, marketSession, livePrice]);
+    return [
+      ...base.slice(0, -1),
+      {
+        ...last,
+        c: livePrice,
+        h: Math.max(last.h, livePrice),
+        l: Math.min(last.l, livePrice),
+      },
+    ];
+  }, [
+    isIntraday,
+    premarketBars,
+    regularIntradayBars,
+    postmarketBars,
+    resolvedDailyBars,
+    marketSession,
+    livePrice,
+    liveQuote,
+  ]);
 
   const lastUpdatedTs = isIntraday
-    ? Math.max(intradayQuery.dataUpdatedAt || 0, detailUpdatedAt || 0)
-    : detailUpdatedAt || dailyBarsQuery.dataUpdatedAt || 0;
+    ? Math.max(wsUpdatedAt || 0, intradayQuery.dataUpdatedAt || 0, detailUpdatedAt || 0)
+    : Math.max(wsUpdatedAt || 0, detailUpdatedAt || 0, dailyBarsQuery.dataUpdatedAt || 0);
   const lastUpdatedText = useMemo(() => {
     if (!lastUpdatedTs) return "";
     const d = new Date(lastUpdatedTs);
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   }, [lastUpdatedTs]);
-
-  const handleManualRefresh = useCallback(async () => {
-    if (!symbol || manualRefreshing) return;
-    setManualRefreshing(true);
-    try {
-      const upper = symbol.trim().toUpperCase();
-      const tasks: Promise<unknown>[] = [];
-      if (isIntraday) {
-        tasks.push(
-          fetchStockIntradayFresh(upper, intradayInterval).then((fresh) => {
-            queryClient.setQueryData(["stock-intraday", upper, intradayInterval], fresh);
-          }),
-        );
-      }
-      if (onRefreshDetail) {
-        const res = onRefreshDetail();
-        if (res && typeof (res as Promise<unknown>).then === "function") {
-          tasks.push(res as Promise<unknown>);
-        }
-      }
-      await Promise.allSettled(tasks);
-    } finally {
-      setManualRefreshing(false);
-    }
-  }, [symbol, manualRefreshing, isIntraday, intradayInterval, queryClient, onRefreshDetail]);
   const [hover, setHover] = useState<{
     i: number;
     x: number;
@@ -1549,46 +1676,39 @@ export function PriceChart({
               <span
                 className="inline-flex items-center gap-1 text-[10px] font-num text-[var(--text-muted)]"
                 title={
-                  marketSession === "regular"
-                    ? `常规盘中自动刷新（${range === "1m" ? "15s" : "30s"}）`
-                    : marketSession === "pre"
-                      ? "盘前自动刷新（30s）"
-                      : "当前非常规交易时段"
+                  wsConnected
+                    ? "Moomoo WebSocket 实时推送中（毫秒级行情 + 实时 K 线）"
+                    : marketSession === "regular"
+                      ? `常规盘中自动刷新（${range === "1m" ? "15s" : "30s"}）`
+                      : marketSession === "pre"
+                        ? "盘前自动刷新（30s）"
+                        : "当前非常规交易时段"
                 }
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    marketSession === "regular"
+                    wsConnected
                       ? "bg-[var(--status-ok)] animate-pulse"
-                      : marketSession === "pre" || marketSession === "post"
-                        ? "bg-[var(--accent-warn)]"
-                        : "bg-[var(--text-muted)]/50"
+                      : marketSession === "regular"
+                        ? "bg-[var(--status-ok)] animate-pulse"
+                        : marketSession === "pre" || marketSession === "post"
+                          ? "bg-[var(--accent-warn)]"
+                          : "bg-[var(--text-muted)]/50"
                   }`}
                 />
-                <span>
-                  {marketSession === "regular"
-                    ? "LIVE"
-                    : marketSession === "pre"
-                      ? "盘前"
-                      : marketSession === "post"
-                        ? "盘后"
-                        : "休市"}
+                <span className={wsConnected ? "text-[var(--status-ok)] font-medium" : ""}>
+                  {wsConnected
+                    ? "WS LIVE"
+                    : marketSession === "regular"
+                      ? "LIVE"
+                      : marketSession === "pre"
+                        ? "盘前"
+                        : marketSession === "post"
+                          ? "盘后"
+                          : "休市"}
                 </span>
                 {lastUpdatedText && <span className="hidden sm:inline">· {lastUpdatedText}</span>}
               </span>
-              <button
-                type="button"
-                onClick={handleManualRefresh}
-                disabled={manualRefreshing || intradayQuery.isFetching}
-                title="立即强制刷新最新 K 线与实时报价"
-                className="inline-flex items-center justify-center p-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                <RefreshCw
-                  className={`w-3 h-3 ${
-                    manualRefreshing || intradayQuery.isFetching ? "animate-spin text-[var(--accent-brand)]" : ""
-                  }`}
-                />
-              </button>
             </div>
           )}
         </div>

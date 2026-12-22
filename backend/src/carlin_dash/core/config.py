@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
 
+    # Moomoo Cloud WebSocket Quote API (Ed25519 API Key auth)
+    moomoo_api_key: str = ""
+    moomoo_private_key: str = ""
+    moomoo_private_key_path: str = ""
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

@@ -5,6 +5,7 @@ import { PriceActionPanel } from "@/features/stock-detail/PriceActionPanel";
 import { PriceChart } from "@/features/stock-detail/PriceChart";
 import { StockFinancialsTab } from "@/features/stock-detail/StockFinancialsTab";
 import { useStockDetail } from "@/features/stock-detail/api";
+import { useStockLiveStream } from "@/features/stock-detail/useStockLiveStream";
 import {
   ClosePriceFallback,
   formatCap,
@@ -181,8 +182,11 @@ export function StockDetailPage() {
   const { symbols, toggleSymbol, plans, setPlan } = useWatchlistStore();
   const clientSession = useUsMarketSession();
 
-  const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useStockDetail(symbol);
+  const { data, isLoading, isError, error, dataUpdatedAt } = useStockDetail(symbol);
   const session = data ? resolveBatchSession([data], clientSession) : clientSession;
+  const [chartRange] = useUrlParam<string>("range", "3M", ["1m", "1D", "3M", "6M", "1Y"]);
+  const wsInterval = chartRange === "1m" ? "1m" : "5m";
+  const liveStream = useStockLiveStream(symbol, wsInterval, Boolean(symbol) && session !== "closed");
   const { data: supplyRelations } = useSymbolSupplyRelations(symbol);
   const upper = symbol.toUpperCase();
   const inWatchlist = symbols.includes(upper);
@@ -197,11 +201,17 @@ export function StockDetailPage() {
   const [note, setNote] = useState<string>(plan.note ?? "");
   const [saved, setSaved] = useState(false);
 
+  const effectivePrice = liveStream.quote?.price ?? data?.price ?? 0;
+  const effectiveDistEma20 =
+    data?.ema20 && data.ema20 > 0 && effectivePrice > 0
+      ? ((effectivePrice - data.ema20) / data.ema20) * 100
+      : data?.dist_ema20_pct;
+
   const distToBuyPct = useMemo(() => {
     const t = Number(targetBuy);
-    if (!data || !Number.isFinite(t) || t <= 0) return null;
-    return ((t - data.price) / data.price) * 100;
-  }, [targetBuy, data]);
+    if (!effectivePrice || !Number.isFinite(t) || t <= 0) return null;
+    return ((t - effectivePrice) / effectivePrice) * 100;
+  }, [targetBuy, effectivePrice]);
 
   const handleSavePlan = () => {
     setPlan(upper, {
@@ -367,9 +377,42 @@ export function StockDetailPage() {
             <div className="text-right">
               {(() => {
                 const q = resolveQuoteSession(data, session);
+                let liveDisplayPrice = q.displayPrice;
+                let liveDisplayChangePct = q.displayChangePct;
+                let liveIsCloseFallback = q.isCloseFallback;
+                if (liveStream.quote) {
+                  if (q.isRegular && liveStream.quote.price > 0) {
+                    liveDisplayPrice = liveStream.quote.price;
+                    if (liveStream.quote.change_pct !== null) {
+                      liveDisplayChangePct = liveStream.quote.change_pct;
+                    }
+                    liveIsCloseFallback = false;
+                  } else if (q.session === "pre" && liveStream.quote.pre_price) {
+                    liveDisplayPrice = liveStream.quote.pre_price;
+                    const basePrev = liveStream.quote.prev_close ?? q.prevClosePrice;
+                    if (basePrev && basePrev > 0) {
+                      liveDisplayChangePct = ((liveDisplayPrice - basePrev) / basePrev) * 100;
+                    }
+                    liveIsCloseFallback = false;
+                  } else if (q.session === "post" && liveStream.quote.post_price) {
+                    liveDisplayPrice = liveStream.quote.post_price;
+                    const baseClose = liveStream.quote.price || q.prevClosePrice;
+                    if (baseClose && baseClose > 0) {
+                      liveDisplayChangePct = ((liveDisplayPrice - baseClose) / baseClose) * 100;
+                    }
+                    liveIsCloseFallback = false;
+                  } else if (q.session === "overnight" && liveStream.quote.overnight_price) {
+                    liveDisplayPrice = liveStream.quote.overnight_price;
+                    const baseClose = liveStream.quote.price || q.prevClosePrice;
+                    if (baseClose && baseClose > 0) {
+                      liveDisplayChangePct = ((liveDisplayPrice - baseClose) / baseClose) * 100;
+                    }
+                    liveIsCloseFallback = false;
+                  }
+                }
                 return (
                   <>
-                    {q.isCloseFallback ? (
+                    {liveIsCloseFallback ? (
                       <>
                         <ClosePriceFallback price={q.prevClosePrice} className="text-[22px]" />
                         <div className="mt-1.5 flex items-center justify-end gap-1.5">
@@ -381,7 +424,7 @@ export function StockDetailPage() {
                     ) : (
                       <>
                         <div className="font-num text-[26px] leading-none font-bold">
-                          {formatPrice(q.displayPrice)}
+                          {formatPrice(liveDisplayPrice)}
                           {q.hasExt && q.extSession && (
                             <span className="ml-1 align-middle text-[11px] font-normal text-[var(--text-muted)]">
                               {q.extLabel}
@@ -390,9 +433,9 @@ export function StockDetailPage() {
                         </div>
                         <div className="mt-1.5 flex items-center justify-end gap-1.5">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-num font-medium ${pctBadgeClass(q.displayChangePct)}`}
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-num font-medium ${pctBadgeClass(liveDisplayChangePct)}`}
                           >
-                            {formatSignedPct(q.displayChangePct)}
+                            {formatSignedPct(liveDisplayChangePct)}
                           </span>
                           <span className="text-[10px] text-[var(--text-muted)]">
                             {q.isRegular ? "今日" : q.session === "closed" ? "收盘" : (q.extLabel ?? "盘后")}
@@ -439,6 +482,125 @@ export function StockDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* ── All-Session Relay Strip (Overnight → Pre → Regular → Post) ── */}
+        {liveStream.quote &&
+          (liveStream.quote.overnight || liveStream.quote.pre_market || liveStream.quote.after_market) && (() => {
+            const lq = liveStream.quote;
+            const prevClose = lq.prev_close ?? data.price;
+            const regPrice = lq.price;
+            const calcPct = (p: number, base: number | null | undefined) =>
+              base && base > 0 ? ((p - base) / base) * 100 : null;
+            const fmtVol = (v: number | null | undefined) => {
+              if (!v || v <= 0) return "";
+              if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+              if (v >= 1e3) return `${(v / 1e3).toFixed(0)}K`;
+              return String(Math.round(v));
+            };
+            const pills: {
+              key: string;
+              label: string;
+              active: boolean;
+              price: number;
+              pct: number | null;
+              vol: string;
+              hiLo?: string;
+            }[] = [];
+            if (lq.overnight) {
+              pills.push({
+                key: "overnight",
+                label: "夜盘",
+                active: session === "overnight",
+                price: lq.overnight.price,
+                pct: calcPct(lq.overnight.price, prevClose),
+                vol: fmtVol(lq.overnight.volume),
+                hiLo:
+                  lq.overnight.high && lq.overnight.low
+                    ? `高 ${formatPrice(lq.overnight.high)} / 低 ${formatPrice(lq.overnight.low)}`
+                    : undefined,
+              });
+            }
+            if (lq.pre_market) {
+              pills.push({
+                key: "pre",
+                label: "盘前",
+                active: session === "pre",
+                price: lq.pre_market.price,
+                pct: calcPct(lq.pre_market.price, prevClose),
+                vol: fmtVol(lq.pre_market.volume),
+                hiLo:
+                  lq.pre_market.high && lq.pre_market.low
+                    ? `高 ${formatPrice(lq.pre_market.high)} / 低 ${formatPrice(lq.pre_market.low)}`
+                    : undefined,
+              });
+            }
+            pills.push({
+              key: "regular",
+              label: "正盘",
+              active: session === "regular",
+              price: regPrice,
+              pct: lq.change_pct ?? calcPct(regPrice, prevClose),
+              vol: fmtVol(lq.volume),
+              hiLo:
+                lq.high && lq.low
+                  ? `高 ${formatPrice(lq.high)} / 低 ${formatPrice(lq.low)}`
+                  : undefined,
+            });
+            if (lq.after_market) {
+              pills.push({
+                key: "post",
+                label: "盘后",
+                active: session === "post",
+                price: lq.after_market.price,
+                pct: calcPct(lq.after_market.price, regPrice),
+                vol: fmtVol(lq.after_market.volume),
+                hiLo:
+                  lq.after_market.high && lq.after_market.low
+                    ? `高 ${formatPrice(lq.after_market.high)} / 低 ${formatPrice(lq.after_market.low)}`
+                    : undefined,
+              });
+            }
+            return (
+              <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-medium text-[var(--text-muted)] shrink-0">
+                  全时段
+                </span>
+                {pills.map((p) => (
+                  <div
+                    key={p.key}
+                    title={p.hiLo ? `${p.label} ${p.hiLo}` : p.label}
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-num ${
+                      p.active
+                        ? "bg-[var(--bg-elevated)] border-[var(--accent-brand-border)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-elevated)]/50 border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    {p.active && (
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                          p.key === "regular" ? "bg-[var(--status-ok)]" : "bg-[var(--accent-warn)]"
+                        }`}
+                      />
+                    )}
+                    <span className="text-[10px] text-[var(--text-muted)]">{p.label}</span>
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {formatPrice(p.price)}
+                    </span>
+                    {p.pct !== null && (
+                      <span className={`text-[10px] ${pctTextClass(p.pct)}`}>
+                        {formatSignedPct(p.pct)}
+                      </span>
+                    )}
+                    {p.vol && (
+                      <span className="text-[10px] text-[var(--text-muted)] hidden sm:inline">
+                        · {p.vol}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
       </div>
 
       {/* ── Tabs ───────────────────────────────────────────────── */}
@@ -480,21 +642,38 @@ export function StockDetailPage() {
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-3 items-start">
             <div className="space-y-3 min-w-0">
               <Card
-                title="日线 K 线与均线结构"
+                title="K 线与均线结构"
                 action={
-                  <span className="text-[10px] font-num text-[var(--text-muted)]">
-                    {data.bars.length} 根日线 ·{" "}
-                    {data.bars_source === "cache" ? "本地缓存" : "上游实时"}
-                  </span>
+                  <div className="flex items-center gap-2 text-[10px] font-num text-[var(--text-muted)]">
+                    {liveStream.quote?.volume ? (
+                      <span>
+                        今日量 {(liveStream.quote.volume / 1e6).toFixed(2)}M
+                      </span>
+                    ) : null}
+                    {liveStream.connected ? (
+                      <span className="inline-flex items-center gap-1 text-[var(--status-ok)] font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-ok)] animate-pulse" />
+                        Moomoo WS 实时
+                      </span>
+                    ) : (
+                      <span>
+                        {data.bars.length} 根日线 ·{" "}
+                        {data.bars_source === "cache" ? "本地缓存" : "上游实时"}
+                      </span>
+                    )}
+                  </div>
                 }
               >
                 <PriceChart
                   symbol={data.symbol}
                   bars={data.bars}
                   barsPending={data.bars_pending}
-                  livePrice={data.price}
+                  livePrice={effectivePrice}
+                  liveQuote={liveStream.quote}
+                  wsConnected={liveStream.connected}
+                  wsBars={liveStream.bars}
+                  wsUpdatedAt={liveStream.lastMessageAt}
                   detailUpdatedAt={dataUpdatedAt}
-                  onRefreshDetail={() => refetch()}
                   targetBuy={plan.targetBuy}
                   stopLoss={plan.stopLoss}
                   priceAction={data.price_action}
@@ -506,7 +685,7 @@ export function StockDetailPage() {
                 <QuadStrip
                   rs={data.rs_vs_qqq_1m}
                   ema20={data.ema20}
-                  distEma20={data.dist_ema20_pct}
+                  distEma20={effectiveDistEma20}
                   adx={data.adx14}
                   adxLabel={data.adx14_label}
                   rsi={data.rsi14}
@@ -515,7 +694,7 @@ export function StockDetailPage() {
               </Card>
 
               <Card title="价格行为与股性画像">
-                <PriceActionPanel priceAction={data.price_action} currentPrice={data.price} />
+                <PriceActionPanel priceAction={data.price_action} currentPrice={effectivePrice} />
               </Card>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -714,15 +893,15 @@ export function StockDetailPage() {
                             title={`中位 ${formatPrice(analyst.target_median ?? 0)}`}
                           />
                         )}
-                        {posOf(data.price) !== null && (
+                        {posOf(effectivePrice) !== null && (
                           <div
                             className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[var(--accent-brand)] ring-2 ring-[var(--bg-surface)]"
-                            style={{ left: `${posOf(data.price)}%` }}
-                            title={`现价 ${formatPrice(data.price)}`}
+                            style={{ left: `${posOf(effectivePrice)}%` }}
+                            title={`现价 ${formatPrice(effectivePrice)}`}
                           />
                         )}
                       </div>
-                      {data.price < (analyst.target_low ?? 0) && (
+                      {effectivePrice < (analyst.target_low ?? 0) && (
                         <div className="text-[10px] text-[var(--accent-brand)]">
                           现价已低于最低目标价，蓝点为现价（超出区间左端）
                         </div>

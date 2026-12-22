@@ -39,8 +39,10 @@ const EMPTY_MAS: string[] = [];
  */
 
 const RANGES = [
-  { key: "1m", label: "当日 1m", count: 100 },
-  { key: "1D", label: "当日 5m", count: Number.POSITIVE_INFINITY },
+  { key: "1m", label: "1m", count: 100 },
+  { key: "1D", label: "5m", count: Number.POSITIVE_INFINITY },
+  { key: "15m", label: "15m", count: 96 },
+  { key: "1H", label: "1H", count: 80 },
   { key: "3M", label: "3M", count: 64 },
   { key: "6M", label: "6M", count: 127 },
   { key: "1Y", label: "1Y", count: Number.POSITIVE_INFINITY },
@@ -48,9 +50,12 @@ const RANGES = [
 
 type RangeKey = (typeof RANGES)[number]["key"];
 
-function formatIntradayAxis(iso: string, tz: TimezoneMode): string {
+function formatIntradayAxis(iso: string, tz: TimezoneMode, includeDate = false): string {
   if (iso.length <= 10) return iso.slice(5);
   const full = formatTimestampInTz(iso, tz);
+  if (includeDate) {
+    return full.replace(/^\d{4}[-/]/, "");
+  }
   return full.slice(-5);
 }
 
@@ -212,10 +217,21 @@ export function PriceChart({
 }: PriceChartProps) {
   const timezone = usePreferencesStore((s) => s.timezone);
   const marketSession = useUsMarketSession();
-  const [range, setRange] = useUrlParam<RangeKey>("range", "3M", ["1m", "1D", "3M", "6M", "1Y"]);
-  const isIntraday = range === "1D" || range === "1m";
+  const [range, setRange] = useUrlParam<RangeKey>("range", "3M", [
+    "1m",
+    "1D",
+    "15m",
+    "1H",
+    "3M",
+    "6M",
+    "1Y",
+  ]);
+  const isSingleDayIntraday = range === "1D" || range === "1m";
+  const isMultiDayIntraday = range === "15m" || range === "1H";
+  const isIntraday = isSingleDayIntraday || isMultiDayIntraday;
   const isFullSession = range === "1D";
-  const intradayInterval = range === "1m" ? "1m" : "5m";
+  const intradayInterval =
+    range === "1m" ? "1m" : range === "15m" ? "15m" : range === "1H" ? "60m" : "5m";
   const intradayQuery = useStockIntraday(symbol, intradayInterval, isIntraday && symbol.length > 0);
   const dailyBarsQuery = useStockDailyBars(
     symbol,
@@ -223,7 +239,7 @@ export function PriceChart({
   );
   const resolvedDailyBars = bars.length > 0 ? bars : (dailyBarsQuery.data?.bars ?? []);
   const premarketBars = useMemo(() => {
-    if (!isIntraday) return [];
+    if (!isSingleDayIntraday) return [];
     const base = intradayQuery.data?.premarket_bars ?? [];
     if (!wsBars.length) return base;
     const preWs = wsBars.filter((wb) => {
@@ -245,7 +261,7 @@ export function PriceChart({
       else merged.push(wb);
     }
     return merged.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  }, [isIntraday, intradayQuery.data?.premarket_bars, intradayQuery.data?.bars, wsBars]);
+  }, [isSingleDayIntraday, intradayQuery.data?.premarket_bars, intradayQuery.data?.bars, wsBars]);
 
   const regularIntradayBars = useMemo(() => {
     if (!isIntraday) return [];
@@ -261,7 +277,7 @@ export function PriceChart({
     const merged = [...base];
     const lastBaseDate = merged[merged.length - 1].t.slice(0, 10);
     for (const wb of regWs) {
-      if (wb.t.slice(0, 10) !== lastBaseDate) continue;
+      if (isSingleDayIntraday && wb.t.slice(0, 10) !== lastBaseDate) continue;
       const last = merged[merged.length - 1];
       if (wb.t === last.t) {
         merged[merged.length - 1] = wb;
@@ -273,10 +289,10 @@ export function PriceChart({
       }
     }
     return merged;
-  }, [isIntraday, intradayQuery.data?.bars, wsBars]);
+  }, [isIntraday, isSingleDayIntraday, intradayQuery.data?.bars, wsBars]);
 
   const postmarketBars = useMemo(() => {
-    if (!isIntraday) return [];
+    if (!isSingleDayIntraday) return [];
     const base = intradayQuery.data?.postmarket_bars ?? [];
     const postWs = wsBars.filter((wb) => {
       const hh = Number(wb.t.slice(11, 13));
@@ -297,7 +313,7 @@ export function PriceChart({
       else merged.push(wb);
     }
     return merged.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  }, [isIntraday, intradayQuery.data?.postmarket_bars, intradayQuery.data?.bars, wsBars]);
+  }, [isSingleDayIntraday, intradayQuery.data?.postmarket_bars, intradayQuery.data?.bars, wsBars]);
 
   const prevDay = isIntraday ? (intradayQuery.data?.prev_day ?? null) : null;
   const regularStartIdx = isIntraday ? premarketBars.length : 0;
@@ -829,17 +845,22 @@ export function PriceChart({
         }));
       }
       const dateTickCount = Math.min(n, Math.max(2, Math.min(5, Math.floor(plotW / 90))));
+      const minGapPx = isMultiDayIntraday ? 88 : 56;
       const seen = new Set<number>();
       const out: { i: number; x: number; label: string }[] = [];
+      let lastX = Number.NEGATIVE_INFINITY;
       for (let k = 0; k < dateTickCount; k++) {
         const i = dateTickCount <= 1 ? 0 : Math.round((k * (n - 1)) / (dateTickCount - 1));
         if (seen.has(i)) continue;
+        const x = xOf(i);
+        if (out.length > 0 && x - lastX < minGapPx) continue;
         seen.add(i);
+        lastX = x;
         const rawT = view[i]?.t ?? "";
         out.push({
           i,
-          x: xOf(i),
-          label: isIntraday ? formatIntradayAxis(rawT, timezone) : rawT.slice(5),
+          x,
+          label: isIntraday ? formatIntradayAxis(rawT, timezone, isMultiDayIntraday) : rawT.slice(5),
         });
       }
       return out;
@@ -1651,7 +1672,7 @@ export function PriceChart({
             </button>
           )}
 
-          <div className="flex items-center gap-0.5 p-0.5 rounded-[var(--radius-control)] bg-[var(--bg-elevated)]">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-[var(--radius-control)] bg-[var(--bg-elevated)] overflow-x-auto max-w-full">
             {RANGES.map((r) => (
               <button
                 key={r.key}
@@ -1660,7 +1681,7 @@ export function PriceChart({
                   setViewport(null);
                   setRange(r.key);
                 }}
-                className={`px-2 py-1 rounded-[var(--radius-pill)] border text-[11px] font-num transition-colors cursor-pointer ${
+                className={`shrink-0 px-2 py-1 rounded-[var(--radius-pill)] border text-[11px] font-num transition-colors cursor-pointer ${
                   range === r.key
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]"
                     : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -2783,7 +2804,7 @@ export function PriceChart({
                 {bpaOverlay.map((item) => {
                   const key = bpaKeyOf(item.sig);
                   const tLabel = isIntraday
-                    ? formatIntradayAxis(item.sig.t, timezone)
+                    ? formatIntradayAxis(item.sig.t, timezone, isMultiDayIntraday)
                     : item.sig.t.slice(5);
                   return (
                     <button

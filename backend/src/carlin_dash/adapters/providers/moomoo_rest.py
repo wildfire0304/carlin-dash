@@ -26,8 +26,8 @@ logger = structlog.get_logger(__name__)
 
 MOOMOO_REST_BASE = "https://webapi.moomoo.com"
 _ET_TZ = ZoneInfo("America/New_York")
-_KTYPE_MAP: dict[str, int] = {"1m": 1, "5m": 6, "1d": 2}
-_PERIOD_SEC: dict[str, int] = {"1m": 60, "5m": 300}
+_KTYPE_MAP: dict[str, int] = {"1m": 1, "5m": 6, "15m": 7, "60m": 9, "1d": 2}
+_PERIOD_SEC: dict[str, int] = {"1m": 60, "5m": 300, "15m": 900, "60m": 3600}
 
 
 def is_moomoo_configured(settings: Settings | None = None) -> bool:
@@ -269,3 +269,46 @@ async def fetch_moomoo_intraday(
             }
 
     return today_bars, premarket_bars, postmarket_bars, warmup_closes, prev_day
+
+
+async def fetch_moomoo_multi_session_bars(
+    symbol: str,
+    interval: str = "15m",
+    num: int = 160,
+    settings: Settings | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch multi-day regular-session 15m or 60m bars from Moomoo (for swing & MTF analysis)."""
+    ktype = _KTYPE_MAP.get(interval, 7)
+    period_sec = _PERIOD_SEC.get(interval, 900)
+    msym = _to_moomoo_symbol(symbol)
+    path = f"/api/v1.0/quote/{msym}/cur-kline"
+    qs = f"num={max(20, min(num, 370))}&ktype={ktype}&autype=1&extended_time=0"
+
+    payload = await _moomoo_get(path, qs, settings=settings)
+    if not payload:
+        return []
+    kl_list = (payload.get("data") or {}).get("kline_list") or []
+    bars: list[dict[str, Any]] = []
+    for item in kl_list:
+        if not isinstance(item, dict):
+            continue
+        tk = item.get("time_key")
+        o = item.get("open_price")
+        h = item.get("high_price")
+        lo = item.get("low_price")
+        c = item.get("close_price")
+        if tk is None or o is None or h is None or lo is None or c is None:
+            continue
+        start_sec = (int(tk) / 1000.0) - period_sec
+        et_dt = datetime.fromtimestamp(start_sec, tz=UTC).astimezone(_ET_TZ)
+        bars.append(
+            {
+                "t": et_dt.isoformat(),
+                "o": round(float(o), 4),
+                "h": round(float(h), 4),
+                "l": round(float(lo), 4),
+                "c": round(float(c), 4),
+                "v": round(float(item.get("volume") or 0.0), 0),
+            }
+        )
+    return bars

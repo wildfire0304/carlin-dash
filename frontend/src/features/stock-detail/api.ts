@@ -114,7 +114,43 @@ export function useStockDailyBars(symbol: string, enabled = true) {
   });
 }
 
-export type IntradayInterval = "1m" | "5m";
+export type IntradayInterval = "1m" | "5m" | "15m" | "60m";
+
+export interface MtfTimeframeItem {
+  tf: "1D" | "1H" | "15m" | "5m";
+  bias: "bull" | "bear" | "neutral";
+  label: string;
+  dist_ema20_pct: number | null;
+}
+
+export interface StockMtfSummary {
+  symbol: string;
+  items: MtfTimeframeItem[];
+  alignment: "bull" | "bear" | "mixed";
+  summary: string;
+}
+
+export function useStockMtf(symbol: string, enabled = true) {
+  const upper = symbol.trim().toUpperCase();
+  const session = useUsMarketSession();
+  return useQuery({
+    queryKey: ["stock-mtf", upper],
+    queryFn: async () => {
+      const res = await fetch(`/api/v1/stocks/${encodeURIComponent(upper)}/mtf`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to load MTF for ${upper} (HTTP ${res.status})`);
+      }
+      return (await res.json()) as StockMtfSummary;
+    },
+    enabled: enabled && upper.length > 0,
+    staleTime: 60_000,
+    refetchInterval: session === "regular" && upper.length > 0 ? 90_000 : false,
+    refetchOnWindowFocus: false,
+    retry: 0,
+  });
+}
 
 export async function fetchStockIntradayFresh(
   symbol: string,
@@ -142,20 +178,23 @@ export function useStockIntraday(
     session === "regular"
       ? interval === "1m"
         ? 15_000
-        : 30_000
+        : interval === "5m"
+          ? 30_000
+          : 60_000
       : session === "pre" || session === "post"
         ? 30_000
         : false;
   return useQuery({
     queryKey: ["stock-intraday", upper, interval],
     queryFn: async () => {
-      const { data, error } = await apiClient.GET("/api/v1/stocks/{symbol}/intraday", {
-        params: { path: { symbol: upper }, query: { interval } },
-      });
-      if (error || !data) {
-        throw error ?? new Error(`Failed to load intraday for ${upper}`);
+      const res = await fetch(
+        `/api/v1/stocks/${encodeURIComponent(upper)}/intraday?interval=${interval}`,
+        { credentials: "include" },
+      );
+      if (!res.ok) {
+        throw new Error(`Failed to load intraday for ${upper} (HTTP ${res.status})`);
       }
-      return data as StockIntraday;
+      return (await res.json()) as StockIntraday;
     },
     enabled: enabled && upper.length > 0,
     staleTime: pollMs ? Math.max(10_000, pollMs - 5_000) : 60_000,

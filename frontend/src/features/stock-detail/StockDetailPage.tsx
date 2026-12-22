@@ -1,10 +1,11 @@
 import { SupplyRelationsPanel, hasAnyRelations } from "@/features/chain/SupplyRelationsPanel";
 import { useSymbolSupplyRelations } from "@/features/chain/api";
 import { useStockChips } from "@/features/chips/api";
+import { OrderFlowPanel } from "@/features/stock-detail/OrderFlowPanel";
 import { PriceActionPanel } from "@/features/stock-detail/PriceActionPanel";
 import { PriceChart } from "@/features/stock-detail/PriceChart";
 import { StockFinancialsTab } from "@/features/stock-detail/StockFinancialsTab";
-import { useStockDetail } from "@/features/stock-detail/api";
+import { type StockDetail, useStockDetail, useStockMtf } from "@/features/stock-detail/api";
 import { useStockLiveStream } from "@/features/stock-detail/useStockLiveStream";
 import {
   ClosePriceFallback,
@@ -48,6 +49,31 @@ const TABS: { key: TabKey; label: string; ready: boolean }[] = [
   { key: "chips", label: "筹码与内部人", ready: true },
   { key: "news", label: "相关快讯", ready: true },
 ];
+
+const KNOWN_ETFS = new Set([
+  "SPY", "QQQ", "QQQM", "IWM", "DIA", "VOO", "VTI", "IVV",
+  "SOXL", "SOXS", "TQQQ", "SQQQ", "SPXL", "SPXS", "UPRO", "UVXY", "VXX",
+  "LABU", "LABD", "TSLL", "NVDL", "CONL", "MSTU", "MSTX", "SMH", "SOXX",
+  "XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB", "XLRE", "XLC",
+  "GLD", "SLV", "GDX", "USO", "UNG", "TLT", "TMF", "SHY", "IEF", "HYG", "LQD",
+  "ARKK", "IBIT", "FBTC", "ETHA", "KWEB", "FXI", "YINN", "YANG", "EEM", "EWJ",
+]);
+
+function isEtfSecurity(data: StockDetail | undefined): boolean {
+  if (!data) return false;
+  if (KNOWN_ETFS.has(data.symbol.toUpperCase())) return true;
+  const sectorBlob = `${data.sector_cn ?? ""} ${data.gics_sector_cn ?? ""} ${data.profile?.industry ?? ""}`;
+  if (/etf|指数基金|杠杆|反向/i.test(sectorBlob)) return true;
+  const nameBlob = data.name ?? "";
+  if (
+    /\b(etf|proshares|direxion|ishares|spdr|invesco qqq|vanguard .* fund|wisdomtree|ark .* etf)\b/i.test(
+      nameBlob,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
 
 function Metric({
   label,
@@ -184,9 +210,25 @@ export function StockDetailPage() {
 
   const { data, isLoading, isError, error, dataUpdatedAt } = useStockDetail(symbol);
   const session = data ? resolveBatchSession([data], clientSession) : clientSession;
-  const [chartRange] = useUrlParam<string>("range", "3M", ["1m", "1D", "3M", "6M", "1Y"]);
-  const wsInterval = chartRange === "1m" ? "1m" : "5m";
+  const [chartRange, setChartRange] = useUrlParam<string>("range", "3M", [
+    "1m",
+    "1D",
+    "15m",
+    "1H",
+    "3M",
+    "6M",
+    "1Y",
+  ]);
+  const wsInterval =
+    chartRange === "1m"
+      ? "1m"
+      : chartRange === "15m"
+        ? "15m"
+        : chartRange === "1H"
+          ? "60m"
+          : "5m";
   const liveStream = useStockLiveStream(symbol, wsInterval, Boolean(symbol) && session !== "closed");
+  const { data: mtfData } = useStockMtf(symbol, Boolean(symbol));
   const { data: supplyRelations } = useSymbolSupplyRelations(symbol);
   const upper = symbol.toUpperCase();
   const inWatchlist = symbols.includes(upper);
@@ -314,6 +356,12 @@ export function StockDetailPage() {
 
   const profile = data.profile;
   const analyst = data.analyst;
+  const isEtf = isEtfSecurity(data);
+  const visibleTabs = isEtf
+    ? TABS.filter((t) => t.key !== "financials" && t.key !== "chips")
+    : TABS;
+  const activeTab: TabKey =
+    isEtf && (tab === "financials" || tab === "chips") ? "overview" : tab;
   const targetSpan =
     analyst.target_high && analyst.target_low ? analyst.target_high - analyst.target_low : 0;
   const posOf = (v: number | null | undefined) =>
@@ -322,10 +370,10 @@ export function StockDetailPage() {
       : null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 min-w-0">
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 sm:px-4 py-3 sm:py-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
               <Link to="/tools" className="hover:text-[var(--text-secondary)] transition-colors">
@@ -373,8 +421,8 @@ export function StockDetailPage() {
             </div>
           </div>
 
-          <div className="flex items-end gap-6">
-            <div className="text-right">
+          <div className="flex items-end justify-between sm:justify-end gap-4 sm:gap-6 w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-[var(--border-subtle)]/60">
+            <div className="text-left sm:text-right">
               {(() => {
                 const q = resolveQuoteSession(data, session);
                 let liveDisplayPrice = q.displayPrice;
@@ -423,7 +471,7 @@ export function StockDetailPage() {
                       </>
                     ) : (
                       <>
-                        <div className="font-num text-[26px] leading-none font-bold">
+                        <div className="font-num text-[22px] sm:text-[26px] leading-none font-bold">
                           {formatPrice(liveDisplayPrice)}
                           {q.hasExt && q.extSession && (
                             <span className="ml-1 align-middle text-[11px] font-normal text-[var(--text-muted)]">
@@ -431,7 +479,7 @@ export function StockDetailPage() {
                             </span>
                           )}
                         </div>
-                        <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                        <div className="mt-1.5 flex items-center justify-start sm:justify-end gap-1.5">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[11px] font-num font-medium ${pctBadgeClass(liveDisplayChangePct)}`}
                           >
@@ -455,7 +503,7 @@ export function StockDetailPage() {
                 );
               })()}
             </div>
-            <div className="w-[150px] space-y-1.5">
+            <div className="w-[132px] sm:w-[150px] shrink-0 space-y-1.5">
               <div className="flex items-baseline justify-between text-[10px] font-num text-[var(--text-muted)]">
                 <span>52W 分位</span>
                 <span className="text-[var(--text-primary)]">
@@ -483,7 +531,7 @@ export function StockDetailPage() {
           </div>
         </div>
 
-        {/* ── All-Session Relay Strip (Overnight → Pre → Regular → Post) ── */}
+        {/* ── All-Session Relay Strip (strictly ordered by real timeline) ── */}
         {liveStream.quote &&
           (liveStream.quote.overnight || liveStream.quote.pre_market || liveStream.quote.after_market) && (() => {
             const lq = liveStream.quote;
@@ -497,6 +545,7 @@ export function StockDetailPage() {
               if (v >= 1e3) return `${(v / 1e3).toFixed(0)}K`;
               return String(Math.round(v));
             };
+            const isPriorPost = session === "pre" || session === "regular";
             const pills: {
               key: string;
               label: string;
@@ -504,16 +553,34 @@ export function StockDetailPage() {
               price: number;
               pct: number | null;
               vol: string;
+              sortTs: number;
               hiLo?: string;
             }[] = [];
+            if (lq.after_market) {
+              pills.push({
+                key: "post",
+                label: isPriorPost ? "昨盘后" : "盘后",
+                active: session === "post",
+                price: lq.after_market.price,
+                pct: calcPct(lq.after_market.price, isPriorPost ? prevClose : regPrice),
+                vol: fmtVol(lq.after_market.volume),
+                sortTs: lq.after_market.data_time_ms ?? (isPriorPost ? 1 : 4),
+                hiLo:
+                  lq.after_market.high && lq.after_market.low
+                    ? `高 ${formatPrice(lq.after_market.high)} / 低 ${formatPrice(lq.after_market.low)}`
+                    : undefined,
+              });
+            }
             if (lq.overnight) {
+              const isNewOvernight = session === "overnight";
               pills.push({
                 key: "overnight",
                 label: "夜盘",
-                active: session === "overnight",
+                active: isNewOvernight,
                 price: lq.overnight.price,
-                pct: calcPct(lq.overnight.price, prevClose),
+                pct: calcPct(lq.overnight.price, isNewOvernight ? regPrice : prevClose),
                 vol: fmtVol(lq.overnight.volume),
+                sortTs: lq.overnight.data_time_ms ?? (isNewOvernight ? 5 : 2),
                 hiLo:
                   lq.overnight.high && lq.overnight.low
                     ? `高 ${formatPrice(lq.overnight.high)} / 低 ${formatPrice(lq.overnight.low)}`
@@ -528,6 +595,7 @@ export function StockDetailPage() {
                 price: lq.pre_market.price,
                 pct: calcPct(lq.pre_market.price, prevClose),
                 vol: fmtVol(lq.pre_market.volume),
+                sortTs: lq.pre_market.data_time_ms ?? 3,
                 hiLo:
                   lq.pre_market.high && lq.pre_market.low
                     ? `高 ${formatPrice(lq.pre_market.high)} / 低 ${formatPrice(lq.pre_market.low)}`
@@ -541,27 +609,15 @@ export function StockDetailPage() {
               price: regPrice,
               pct: lq.change_pct ?? calcPct(regPrice, prevClose),
               vol: fmtVol(lq.volume),
+              sortTs: lq.ts || 4,
               hiLo:
                 lq.high && lq.low
                   ? `高 ${formatPrice(lq.high)} / 低 ${formatPrice(lq.low)}`
                   : undefined,
             });
-            if (lq.after_market) {
-              pills.push({
-                key: "post",
-                label: "盘后",
-                active: session === "post",
-                price: lq.after_market.price,
-                pct: calcPct(lq.after_market.price, regPrice),
-                vol: fmtVol(lq.after_market.volume),
-                hiLo:
-                  lq.after_market.high && lq.after_market.low
-                    ? `高 ${formatPrice(lq.after_market.high)} / 低 ${formatPrice(lq.after_market.low)}`
-                    : undefined,
-              });
-            }
+            pills.sort((a, b) => a.sortTs - b.sortTs);
             return (
-              <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center gap-2 flex-wrap">
+              <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center gap-1.5 sm:gap-2 overflow-x-auto flex-nowrap sm:flex-wrap pb-0.5">
                 <span className="text-[10px] font-medium text-[var(--text-muted)] shrink-0">
                   全时段
                 </span>
@@ -569,7 +625,7 @@ export function StockDetailPage() {
                   <div
                     key={p.key}
                     title={p.hiLo ? `${p.label} ${p.hiLo}` : p.label}
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-num ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-num ${
                       p.active
                         ? "bg-[var(--bg-elevated)] border-[var(--accent-brand-border)] text-[var(--text-primary)]"
                         : "bg-[var(--bg-elevated)]/50 border-[var(--border-subtle)] text-[var(--text-secondary)]"
@@ -605,8 +661,8 @@ export function StockDetailPage() {
 
       {/* ── Tabs ───────────────────────────────────────────────── */}
       <div className="flex items-center gap-1 border-b border-[var(--border-subtle)] overflow-x-auto">
-        {TABS.map((t) => {
-          const active = tab === t.key;
+        {visibleTabs.map((t) => {
+          const active = activeTab === t.key;
           return (
             <button
               key={t.key}
@@ -637,7 +693,7 @@ export function StockDetailPage() {
       </div>
 
       {/* ── Tab 1 ──────────────────────────────────────────────── */}
-      {tab === "overview" && (
+      {activeTab === "overview" && (
         <>
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-3 items-start">
             <div className="space-y-3 min-w-0">
@@ -664,6 +720,65 @@ export function StockDetailPage() {
                   </div>
                 }
               >
+                {/* MTF Multi-Timeframe Resonance Bar */}
+                {mtfData && mtfData.items.length > 0 && (
+                  <div className="mb-2.5 pb-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 overflow-x-auto flex-nowrap sm:flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-nowrap sm:flex-wrap shrink-0">
+                      <span className="text-[10px] font-medium text-[var(--text-muted)] shrink-0">
+                        多周期共振
+                      </span>
+                      {mtfData.items.map((item) => {
+                        const targetRange =
+                          item.tf === "1D" ? "3M" : item.tf === "5m" ? "1D" : item.tf;
+                        const isSelected =
+                          (item.tf === "1D" &&
+                            (chartRange === "3M" || chartRange === "6M" || chartRange === "1Y")) ||
+                          (item.tf === "5m" && chartRange === "1D") ||
+                          chartRange === item.tf;
+                        const dotCls =
+                          item.bias === "bull"
+                            ? "bg-[var(--up)]"
+                            : item.bias === "bear"
+                              ? "bg-[var(--down)]"
+                              : "bg-[var(--accent-warn)]";
+                        return (
+                          <button
+                            key={item.tf}
+                            type="button"
+                            onClick={() => setChartRange(targetRange)}
+                            title={`点击切换到 ${item.tf} 周期 · 距 EMA20 ${formatSignedPct(item.dist_ema20_pct)}`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[10px] font-num transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-[var(--bg-elevated)] border-[var(--accent-brand-border)] text-[var(--text-primary)]"
+                                : "bg-[var(--bg-elevated)]/40 border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
+                            <span className="font-semibold">{item.tf}</span>
+                            <span>{item.label}</span>
+                            {item.dist_ema20_pct !== null && (
+                              <span className={pctTextClass(item.dist_ema20_pct)}>
+                                {formatSignedPct(item.dist_ema20_pct)}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-medium ${
+                        mtfData.alignment === "bull"
+                          ? "bg-[var(--up)]/15 text-[var(--up)]"
+                          : mtfData.alignment === "bear"
+                            ? "bg-[var(--down)]/15 text-[var(--down)]"
+                            : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {mtfData.summary}
+                    </span>
+                  </div>
+                )}
+
                 <PriceChart
                   symbol={data.symbol}
                   bars={data.bars}
@@ -697,8 +812,9 @@ export function StockDetailPage() {
                 <PriceActionPanel priceAction={data.price_action} currentPrice={effectivePrice} />
               </Card>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <Card title="估值">
+              {!isEtf && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <Card title="估值">
                   <div className="divide-y divide-[var(--border-subtle)]">
                     <Metric
                       label="Fwd PE"
@@ -776,6 +892,7 @@ export function StockDetailPage() {
                   </div>
                 </Card>
               </div>
+              )}
 
               {hasAnyRelations(supplyRelations) && (
                 <Card title="产业关联与竞品">
@@ -786,6 +903,24 @@ export function StockDetailPage() {
 
             {/* ── Right rail ───────────────────────────────────────── */}
             <div className="space-y-3">
+              {(liveStream.connected || liveStream.orderbook || liveStream.trades.length > 0) && (
+                <Card
+                  title="实时盘口与逐笔大单"
+                  action={
+                    <span className="inline-flex items-center gap-1 text-[10px] font-num text-[var(--status-ok)]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-ok)] animate-pulse" />
+                      LV2
+                    </span>
+                  }
+                >
+                  <OrderFlowPanel
+                    orderbook={liveStream.orderbook}
+                    trades={liveStream.trades}
+                    wsConnected={liveStream.connected}
+                  />
+                </Card>
+              )}
+
               <Card
                 title="个人交易计划"
                 action={
@@ -1129,13 +1264,13 @@ export function StockDetailPage() {
       )}
 
       {/* ── Tab 2: 财报与三表 ────────────────────────────────── */}
-      {tab === "financials" && <StockFinancialsTab symbol={data.symbol} />}
+      {activeTab === "financials" && <StockFinancialsTab symbol={data.symbol} />}
 
       {/* ── Tab 3: 筹码与内部人 ────────────────────────────────── */}
-      {tab === "chips" && <StockChipsTab symbol={data.symbol} />}
+      {activeTab === "chips" && <StockChipsTab symbol={data.symbol} />}
 
       {/* ── Tab 4: 相关快讯 ────────────────────────────────────── */}
-      {tab === "news" && <StockNewsTab symbol={data.symbol} />}
+      {activeTab === "news" && <StockNewsTab symbol={data.symbol} />}
     </div>
   );
 }

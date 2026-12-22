@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from carlin_dash.adapters.providers.moomoo_rest import (
     fetch_moomoo_daily_bars,
     fetch_moomoo_intraday,
+    fetch_moomoo_multi_session_bars,
     is_moomoo_configured,
 )
 from carlin_dash.adapters.providers.seed_loader import load_ai_chain_config
@@ -1093,7 +1094,11 @@ def _intraday_ttl(interval: str, now: datetime) -> timedelta:
     """Dynamic intraday bar cache TTL: fast during live sessions, relaxed when closed."""
     session, _ = current_us_session(now)
     if session == "regular":
-        return timedelta(seconds=15) if interval == "1m" else timedelta(seconds=30)
+        if interval == "1m":
+            return timedelta(seconds=15)
+        if interval == "5m":
+            return timedelta(seconds=30)
+        return timedelta(seconds=60)
     if session in ("pre", "post"):
         return timedelta(seconds=30)
     return timedelta(minutes=5)
@@ -1277,6 +1282,28 @@ def _build_intraday_response(
     )
 
 
+def _fetch_multi_session_yahoo_sync(symbol: str, interval: str) -> list[dict[str, Any]]:
+    period = "1mo" if interval == "15m" else "3mo"
+    try:
+        df = yf.Ticker(symbol).history(period=period, interval=interval, auto_adjust=True)
+    except Exception as exc:
+        logger.warning("stocks.multi_tf_yahoo_failed", symbol=symbol, interval=interval, error=str(exc))
+        return []
+    if df is None or df.empty:
+        return []
+    bars: list[dict[str, Any]] = []
+    for idx, row in df.tail(160).iterrows():
+        o = _num(row.get("Open"), digits=4)
+        h = _num(row.get("High"), digits=4)
+        lo = _num(row.get("Low"), digits=4)
+        c = _num(row.get("Close"), digits=4)
+        if o is None or h is None or lo is None or c is None:
+            continue
+        ts_str = idx.isoformat() if hasattr(idx, "isoformat") else str(idx)
+        bars.append({"t": ts_str, "o": o, "h": h, "l": lo, "c": c, "v": _num(row.get("Volume"), digits=0) or 0.0})
+    return bars
+
+
 @router.get(
     "/{symbol}/intraday",
     response_model=IntradayResponse,
@@ -1285,10 +1312,10 @@ def _build_intraday_response(
 async def get_stock_intraday(
     symbol: str,
     request: Request,
-    interval: Literal["1m", "5m"] = "5m",
+    interval: Literal["1m", "5m", "15m", "60m"] = "5m",
     refresh: bool = False,
 ) -> IntradayResponse:
-    """Return latest regular-session intraday OHLCV bars + 60m pre-market & prior day OHLC."""
+    """Return intraday OHLCV bars (1m/5m single-day + ext, or 15m/60m multi-day)."""
     sym = symbol.strip().upper()
     if not _TICKER_RE.match(sym):
         raise HTTPException(status_code=400, detail="Invalid ticker symbol")
@@ -1333,6 +1360,13 @@ async def get_stock_intraday(
         list[float],
         dict[str, Any] | None,
     ]:
+        if interval in ("15m", "60m"):
+            multi: list[dict[str, Any]] = []
+            if use_moomoo:
+                multi = await fetch_moomoo_multi_session_bars(sym, interval=interval, num=160)
+            if not multi:
+                multi = await asyncio.to_thread(_fetch_multi_session_yahoo_sync, sym, interval)
+            return multi, [], [], [], None
         if use_moomoo:
             res = await fetch_moomoo_intraday(sym, interval)
             if res[0]:
@@ -1387,4 +1421,119 @@ async def get_stock_intraday(
         "cache" if fallback else "none",
         postmarket_raw=fallback_postmarket,
     )
+
+
+class MtfTimeframeDTO(BaseModel):
+    tf: Literal["1D", "1H", "15m", "5m"]
+    bias: Literal["bull", "bear", "neutral"]
+    label: str
+    dist_ema20_pct: float | None = None
+
+
+class StockMtfResponse(BaseModel):
+    symbol: str
+    items: list[MtfTimeframeDTO]
+    alignment: Literal["bull", "bear", "mixed"]
+    summary: str
+
+
+_mtf_flight = Singleflight()
+_mtf_cache: dict[str, tuple[datetime, StockMtfResponse]] = {}
+_MTF_TTL = timedelta(seconds=90)
+
+
+def _eval_tf_bias(
+    tf: Literal["1D", "1H", "15m", "5m"],
+    closes: list[float],
+) -> MtfTimeframeDTO:
+    if len(closes) < 22:
+        return MtfTimeframeDTO(tf=tf, bias="neutral", label="数据不足", dist_ema20_pct=None)
+    k = 2.0 / 21.0
+    ema = sum(closes[:20]) / 20.0
+    prev_ema = ema
+    for idx in range(20, len(closes)):
+        prev_ema = ema
+        ema = closes[idx] * k + ema * (1.0 - k)
+    last = closes[-1]
+    dist = round(((last - ema) / ema) * 100.0, 2) if ema > 0 else 0.0
+    slope_up = ema >= prev_ema
+    if last >= ema and slope_up:
+        label = "强多" if dist > 0.8 else "线上多"
+        return MtfTimeframeDTO(tf=tf, bias="bull", label=label, dist_ema20_pct=dist)
+    if last < ema and not slope_up:
+        label = "强空" if dist < -0.8 else "线下空"
+        return MtfTimeframeDTO(tf=tf, bias="bear", label=label, dist_ema20_pct=dist)
+    if last < ema and slope_up:
+        return MtfTimeframeDTO(tf=tf, bias="neutral", label="多头回调", dist_ema20_pct=dist)
+    return MtfTimeframeDTO(tf=tf, bias="neutral", label="空头反抽", dist_ema20_pct=dist)
+
+
+@router.get(
+    "/{symbol}/mtf",
+    response_model=StockMtfResponse,
+    operation_id="getStockMtf",
+)
+async def get_stock_mtf(symbol: str, request: Request) -> StockMtfResponse:
+    """Multi-timeframe (1D / 1H / 15m / 5m) EMA20 structure resonance summary."""
+    sym = symbol.strip().upper()
+    if not _TICKER_RE.match(sym):
+        raise HTTPException(status_code=400, detail="Invalid ticker symbol")
+
+    now = utc_now()
+    cached = _mtf_cache.get(sym)
+    if cached and (now - cached[0]) < _MTF_TTL:
+        return cached[1]
+
+    mongo = getattr(request.app.state, "mongo", None)
+    use_moomoo = is_moomoo_configured()
+
+    async def _compute() -> StockMtfResponse:
+        async def _get_1d() -> list[float]:
+            if mongo is not None:
+                bars, _ = await _load_daily_bars(mongo.db, sym, allow_live=True)
+                return [float(b["c"]) for b in bars]
+            return []
+
+        async def _get_multi(iv: str) -> list[float]:
+            if use_moomoo:
+                bars = await fetch_moomoo_multi_session_bars(sym, interval=iv, num=60)
+                if bars:
+                    return [float(b["c"]) for b in bars]
+            bars = await asyncio.to_thread(_fetch_multi_session_yahoo_sync, sym, iv)
+            return [float(b["c"]) for b in bars]
+
+        async def _get_5m() -> list[float]:
+            if use_moomoo:
+                reg, _, _, warm, _ = await fetch_moomoo_intraday(sym, "5m")
+                if reg:
+                    return [*warm, *[float(b["c"]) for b in reg]]
+            reg, _, warm, _ = await asyncio.to_thread(_fetch_intraday_sync, sym, "5m")
+            return [*warm, *[float(b["c"]) for b in reg]]
+
+        c_1d, c_1h, c_15m, c_5m = await asyncio.gather(
+            _get_1d(), _get_multi("60m"), _get_multi("15m"), _get_5m()
+        )
+        items = [
+            _eval_tf_bias("1D", c_1d),
+            _eval_tf_bias("1H", c_1h),
+            _eval_tf_bias("15m", c_15m),
+            _eval_tf_bias("5m", c_5m),
+        ]
+        bulls = sum(1 for x in items if x.bias == "bull")
+        bears = sum(1 for x in items if x.bias == "bear")
+        if bulls >= 3:
+            alignment: Literal["bull", "bear", "mixed"] = "bull"
+            summary = f"{bulls}/4 多头共振"
+        elif bears >= 3:
+            alignment = "bear"
+            summary = f"{bears}/4 空头共振"
+        else:
+            alignment = "mixed"
+            summary = "多空分歧"
+        res = StockMtfResponse(symbol=sym, items=items, alignment=alignment, summary=summary)
+        _mtf_cache[sym] = (utc_now(), res)
+        return res
+
+    return await _mtf_flight.do(f"mtf:{sym}", _compute)
+
 

@@ -35,7 +35,7 @@ async def ws_stock_stream(
         await websocket.close(code=4400, reason="Invalid symbol")
         return
 
-    norm_interval = interval if interval in ("1m", "5m") else "5m"
+    norm_interval = interval if interval in ("1m", "5m", "15m", "60m") else "5m"
     await websocket.accept()
 
     hub: MoomooWsHub | None = getattr(websocket.app.state, "moomoo_ws", None)

@@ -26,11 +26,35 @@ export interface LiveStreamQuote {
   ts: number;
 }
 
+export interface OrderBookLevel {
+  price: number;
+  volume: number;
+  orders: number;
+}
+
+export interface LiveOrderBook {
+  asks: OrderBookLevel[];
+  bids: OrderBookLevel[];
+  ts: number;
+}
+
+export interface LiveTrade {
+  id: string;
+  ts: number;
+  price: number;
+  volume: number;
+  turnover: number;
+  side: "buy" | "sell" | "neutral";
+  is_block: boolean;
+}
+
 export interface StockLiveStreamState {
   connected: boolean;
   provider: string | null;
   quote: LiveStreamQuote | null;
   bars: StockBar[];
+  orderbook: LiveOrderBook | null;
+  trades: LiveTrade[];
   lastMessageAt: number;
 }
 
@@ -39,6 +63,8 @@ const INITIAL_STATE: StockLiveStreamState = {
   provider: null,
   quote: null,
   bars: [],
+  orderbook: null,
+  trades: [],
   lastMessageAt: 0,
 };
 
@@ -157,6 +183,31 @@ export function useStockLiveStream(
               ...prev,
               connected: true,
               bars: nextBars.slice(-60),
+              lastMessageAt: now,
+            };
+          });
+        } else if (msg.type === "orderbook") {
+          const asks = Array.isArray(msg.asks) ? (msg.asks as OrderBookLevel[]) : [];
+          const bids = Array.isArray(msg.bids) ? (msg.bids as OrderBookLevel[]) : [];
+          setState((prev) => ({
+            ...prev,
+            connected: true,
+            orderbook: { asks, bids, ts: typeof msg.ts === "number" ? msg.ts : now },
+            lastMessageAt: now,
+          }));
+        } else if (msg.type === "ticker" && Array.isArray(msg.trades)) {
+          const incoming = msg.trades as LiveTrade[];
+          if (!incoming.length) return;
+          setState((prev) => {
+            const seen = new Set(prev.trades.map((t) => t.id));
+            const fresh = incoming.filter((t) => !seen.has(t.id));
+            if (!fresh.length) return prev;
+            // Newest first, keep latest 80 trades in memory
+            const merged = [...fresh.reverse(), ...prev.trades].slice(0, 80);
+            return {
+              ...prev,
+              connected: true,
+              trades: merged,
               lastMessageAt: now,
             };
           });

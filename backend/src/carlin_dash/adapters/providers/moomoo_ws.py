@@ -31,9 +31,10 @@ logger = structlog.get_logger(__name__)
 
 MOOMOO_WS_URL = "wss://webapi-quote.moomoo.com/ws"
 _ET_TZ = ZoneInfo("America/New_York")
-_PERIOD_SECONDS: dict[str, int] = {"1m": 60, "5m": 300}
+_PERIOD_SECONDS: dict[str, int] = {"1m": 60, "5m": 300, "15m": 900, "60m": 3600}
 _UNSUBSCRIBE_GRACE_SEC = 20.0
 _QUOTE_MIN_INTERVAL_SEC = 0.30
+_ORDERBOOK_MIN_INTERVAL_SEC = 0.40
 
 
 def _load_private_key(pem_inline: str, pem_path: str) -> Ed25519PrivateKey | None:
@@ -165,6 +166,7 @@ class MoomooWsHub:
         self._active_kline_keys: set[tuple[str, str]] = set()
         self._unsub_timers: dict[str, asyncio.Task[None]] = {}
         self._last_quote_sent: dict[str, float] = {}
+        self._last_ob_sent: dict[str, float] = {}
 
         self._ws: ClientConnection | None = None
         self._connected = False
@@ -295,7 +297,10 @@ class MoomooWsHub:
     ) -> None:
         payload: dict[str, Any] = {"id": f"sub-{uuid.uuid4().hex[:8]}", "action": "subscribe"}
         if quote_syms:
-            payload["quote"] = [_to_moomoo_symbol(s) for s in quote_syms]
+            msyms = [_to_moomoo_symbol(s) for s in quote_syms]
+            payload["quote"] = msyms
+            payload["order_book"] = msyms
+            payload["ticker"] = msyms
         if kline_pairs:
             payload["kline"] = [
                 {"symbol": _to_moomoo_symbol(s), "period": p, "adjust": "forward"}
@@ -312,7 +317,10 @@ class MoomooWsHub:
     ) -> None:
         payload: dict[str, Any] = {"id": f"unsub-{uuid.uuid4().hex[:8]}", "action": "unsubscribe"}
         if quote_syms:
-            payload["quote"] = [_to_moomoo_symbol(s) for s in quote_syms]
+            msyms = [_to_moomoo_symbol(s) for s in quote_syms]
+            payload["quote"] = msyms
+            payload["order_book"] = msyms
+            payload["ticker"] = msyms
         if kline_pairs:
             payload["kline"] = [
                 {"symbol": _to_moomoo_symbol(s), "period": p, "adjust": "forward"}
@@ -432,3 +440,74 @@ class MoomooWsHub:
                         {"type": "kline", "symbol": sym, "interval": period, "bar": bar},
                         period=period,
                     )
+        elif msg_type == "ORDER_BOOK":
+            sym = _from_moomoo_symbol(str(msg.get("symbol") or ""))
+            data = msg.get("data")
+            if not sym or not isinstance(data, dict):
+                return
+            now_mono = time.monotonic()
+            if now_mono - self._last_ob_sent.get(sym, 0.0) < _ORDERBOOK_MIN_INTERVAL_SEC:
+                return
+            asks_raw = data.get("ask_list") if isinstance(data.get("ask_list"), list) else []
+            bids_raw = data.get("bid_list") if isinstance(data.get("bid_list"), list) else []
+            asks = [
+                {
+                    "price": round(float(a["price"]), 4),
+                    "volume": round(float(a.get("volume") or 0), 0),
+                    "orders": int(a.get("order_count") or 0),
+                }
+                for a in asks_raw[:10]
+                if isinstance(a, dict) and a.get("price") is not None
+            ]
+            bids = [
+                {
+                    "price": round(float(b["price"]), 4),
+                    "volume": round(float(b.get("volume") or 0), 0),
+                    "orders": int(b.get("order_count") or 0),
+                }
+                for b in bids_raw[:10]
+                if isinstance(b, dict) and b.get("price") is not None
+            ]
+            if not asks and not bids:
+                return
+            self._last_ob_sent[sym] = now_mono
+            ts_ms = int(data.get("data_time_ms") or msg.get("timestamp") or int(time.time() * 1000))
+            self._broadcast(
+                sym,
+                {
+                    "type": "orderbook",
+                    "symbol": sym,
+                    "asks": asks,
+                    "bids": bids,
+                    "ts": ts_ms,
+                },
+            )
+        elif msg_type == "TICKER":
+            sym = _from_moomoo_symbol(str(msg.get("symbol") or ""))
+            data = msg.get("data")
+            if not sym or not isinstance(data, dict):
+                return
+            t_list = data.get("ticker_list")
+            if not isinstance(t_list, list) or not t_list:
+                return
+            trades: list[dict[str, Any]] = []
+            for item in t_list[-20:]:
+                if not isinstance(item, dict) or item.get("price") is None:
+                    continue
+                price = round(float(item["price"]), 4)
+                vol = round(float(item.get("volume") or 0), 0)
+                turnover = round(float(item.get("turnover") or (price * vol)), 2)
+                direction = str(item.get("direction") or "NEUTRAL").upper()
+                trades.append(
+                    {
+                        "id": str(item.get("sequence") or f"{item.get('time_ms')}-{price}-{vol}"),
+                        "ts": int(item.get("time_ms") or msg.get("timestamp") or int(time.time() * 1000)),
+                        "price": price,
+                        "volume": vol,
+                        "turnover": turnover,
+                        "side": "buy" if direction == "BUY" else "sell" if direction == "SELL" else "neutral",
+                        "is_block": turnover >= 50_000.0,
+                    }
+                )
+            if trades:
+                self._broadcast(sym, {"type": "ticker", "symbol": sym, "trades": trades})

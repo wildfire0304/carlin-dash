@@ -20,6 +20,8 @@ jobs:
           LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST || '3.106.25.61' }}
           LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
           DAVI_WEBHOOK_SECRET: ${{ secrets.DAVI_WEBHOOK_SECRET }}
+          MOOMOO_API_KEY: ${{ secrets.MOOMOO_API_KEY }}
+          MOOMOO_PRIVATE_KEY: ${{ secrets.MOOMOO_PRIVATE_KEY }}
         run: |
           if [ -z "$LIGHTSAIL_SSH_KEY" ]; then
             echo "LIGHTSAIL_SSH_KEY secret is not configured; skipping auto-deploy."
@@ -40,6 +42,28 @@ jobs:
               touch .env
               grep -v "^DAVI_WEBHOOK_SECRET=" .env > .env.tmp || true
               printf "DAVI_WEBHOOK_SECRET=%s\n" "$SECRET_VAL" >> .env.tmp
+              mv .env.tmp .env
+            '
+          fi
+          if [ -n "$MOOMOO_API_KEY" ]; then
+            printf '%s' "$MOOMOO_API_KEY" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$LIGHTSAIL_USER@$LIGHTSAIL_HOST" '
+              set -e
+              VAL="$(cat)"
+              cd ~/carlin-dash
+              touch .env
+              grep -v "^MOOMOO_API_KEY=" .env > .env.tmp || true
+              printf "MOOMOO_API_KEY=%s\n" "$VAL" >> .env.tmp
+              mv .env.tmp .env
+            '
+          fi
+          if [ -n "$MOOMOO_PRIVATE_KEY" ]; then
+            printf '%s' "$MOOMOO_PRIVATE_KEY" | awk 'BEGIN{ORS=""} NR>1{printf "\\n"} {gsub(/\r/, ""); printf "%s", $0}' | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$LIGHTSAIL_USER@$LIGHTSAIL_HOST" '
+              set -e
+              VAL="$(cat)"
+              cd ~/carlin-dash
+              touch .env
+              grep -v "^MOOMOO_PRIVATE_KEY=" .env > .env.tmp || true
+              printf "MOOMOO_PRIVATE_KEY=%s\n" "$VAL" >> .env.tmp
               mv .env.tmp .env
             '
           fi

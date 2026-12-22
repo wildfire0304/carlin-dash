@@ -35,7 +35,7 @@ from carlin_dash.application.services.quote_view import (
 from carlin_dash.application.services.symbol_sync import fetch_tier3_symbol, tier3_flight
 from carlin_dash.application.singleflight import Singleflight
 from carlin_dash.core.time import ensure_utc, utc_now
-from carlin_dash.domain.market_session import current_ext_quote
+from carlin_dash.domain.market_session import current_ext_quote, current_us_session
 from carlin_dash.domain.metrics import (
     MaStructure,
     SignalBadgeKind,
@@ -1062,6 +1062,16 @@ INTRADAY_TTL = timedelta(minutes=2)
 _intraday_flight = Singleflight()
 
 
+def _intraday_ttl(interval: str, now: datetime) -> timedelta:
+    """Dynamic intraday bar cache TTL: fast during live sessions, relaxed when closed."""
+    session, _ = current_us_session(now)
+    if session == "regular":
+        return timedelta(seconds=15) if interval == "1m" else timedelta(seconds=30)
+    if session == "pre":
+        return timedelta(seconds=30)
+    return timedelta(minutes=5)
+
+
 class PrevDaySummaryDTO(BaseModel):
     date: str
     o: float
@@ -1245,6 +1255,7 @@ async def get_stock_intraday(
     symbol: str,
     request: Request,
     interval: Literal["1m", "5m"] = "5m",
+    refresh: bool = False,
 ) -> IntradayResponse:
     """Return latest regular-session intraday OHLCV bars + 60m pre-market & prior day OHLC."""
     sym = symbol.strip().upper()
@@ -1258,11 +1269,13 @@ async def get_stock_intraday(
     cache_id = f"{sym}:{interval}"
     cached = await mongo.db["intraday_bars"].find_one({"_id": cache_id})
     now = utc_now()
+    ttl = _intraday_ttl(interval, now)
     if (
-        cached
+        not refresh
+        and cached
         and "premarket_bars" in cached
         and isinstance(cached.get("fetched_at"), datetime)
-        and (now - ensure_utc(cached["fetched_at"])) < INTRADAY_TTL
+        and (now - ensure_utc(cached["fetched_at"])) < ttl
         and cached.get("bars")
     ):
         bars_raw = cached["bars"]

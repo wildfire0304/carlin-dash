@@ -181,7 +181,7 @@ export function StockDetailPage() {
   const { symbols, toggleSymbol, plans, setPlan } = useWatchlistStore();
   const clientSession = useUsMarketSession();
 
-  const { data, isLoading, isError, error } = useStockDetail(symbol);
+  const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useStockDetail(symbol);
   const session = data ? resolveBatchSession([data], clientSession) : clientSession;
   const { data: supplyRelations } = useSymbolSupplyRelations(symbol);
   const upper = symbol.toUpperCase();
@@ -492,6 +492,9 @@ export function StockDetailPage() {
                   symbol={data.symbol}
                   bars={data.bars}
                   barsPending={data.bars_pending}
+                  livePrice={data.price}
+                  detailUpdatedAt={dataUpdatedAt}
+                  onRefreshDetail={() => refetch()}
                   targetBuy={plan.targetBuy}
                   stopLoss={plan.stopLoss}
                   priceAction={data.price_action}

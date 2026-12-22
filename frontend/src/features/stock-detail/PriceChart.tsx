@@ -2,6 +2,7 @@ import {
   type IntradayBpaSignal,
   type StockBar,
   type StockPriceAction,
+  fetchStockIntradayFresh,
   useStockDailyBars,
   useStockIntraday,
 } from "@/features/stock-detail/api";
@@ -17,10 +18,12 @@ import {
 } from "@/features/stock-detail/chart/priceActionEngine";
 import { formatTimestampInTz } from "@/shared/lib/format";
 import { useUrlParam } from "@/shared/lib/urlState";
+import { useUsMarketSession } from "@/shared/lib/useUsMarketSession";
 import { useChartDrawingsStore } from "@/shared/stores/chartDrawings";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import { Skeleton } from "@/shared/ui";
-import { Layers, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Layers, Play, RefreshCw, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 const EMPTY_MAS: string[] = [];
@@ -181,6 +184,9 @@ interface PriceChartProps {
   symbol?: string;
   bars: StockBar[];
   barsPending?: boolean;
+  livePrice?: number | null;
+  detailUpdatedAt?: number;
+  onRefreshDetail?: () => Promise<unknown> | void;
   targetBuy?: number;
   stopLoss?: number;
   priceAction?: StockPriceAction | null;
@@ -191,12 +197,18 @@ export function PriceChart({
   symbol = "",
   bars,
   barsPending = false,
+  livePrice,
+  detailUpdatedAt,
+  onRefreshDetail,
   targetBuy,
   stopLoss,
   priceAction,
   height = 320,
 }: PriceChartProps) {
   const timezone = usePreferencesStore((s) => s.timezone);
+  const marketSession = useUsMarketSession();
+  const queryClient = useQueryClient();
+  const [manualRefreshing, setManualRefreshing] = useState(false);
   const [range, setRange] = useUrlParam<RangeKey>("range", "3M", ["1m", "1D", "3M", "6M", "1Y"]);
   const isIntraday = range === "1D" || range === "1m";
   const isFullSession = range === "1D";
@@ -217,10 +229,65 @@ export function PriceChart({
   );
   const prevDay = isIntraday ? (intradayQuery.data?.prev_day ?? null) : null;
   const regularStartIdx = isIntraday ? premarketBars.length : 0;
-  const rawBars = useMemo(
-    () => (isIntraday ? [...premarketBars, ...regularIntradayBars] : resolvedDailyBars),
-    [isIntraday, premarketBars, regularIntradayBars, resolvedDailyBars],
-  );
+  const rawBars = useMemo(() => {
+    const base = isIntraday ? [...premarketBars, ...regularIntradayBars] : resolvedDailyBars;
+    if (
+      marketSession !== "regular" ||
+      livePrice === null ||
+      livePrice === undefined ||
+      !Number.isFinite(livePrice) ||
+      livePrice <= 0 ||
+      base.length === 0
+    ) {
+      return base;
+    }
+    const last = base[base.length - 1];
+    // For intraday charts, patch the active candle when we have regular-session bars.
+    // For daily charts, patch the latest candle if it's already today's bar (or keep last bar synced).
+    if (isIntraday && regularIntradayBars.length === 0) return base;
+    if (last.c === livePrice && livePrice <= last.h && livePrice >= last.l) return base;
+    const patched: StockBar = {
+      ...last,
+      c: livePrice,
+      h: Math.max(last.h, livePrice),
+      l: Math.min(last.l, livePrice),
+    };
+    return [...base.slice(0, -1), patched];
+  }, [isIntraday, premarketBars, regularIntradayBars, resolvedDailyBars, marketSession, livePrice]);
+
+  const lastUpdatedTs = isIntraday
+    ? Math.max(intradayQuery.dataUpdatedAt || 0, detailUpdatedAt || 0)
+    : detailUpdatedAt || dailyBarsQuery.dataUpdatedAt || 0;
+  const lastUpdatedText = useMemo(() => {
+    if (!lastUpdatedTs) return "";
+    const d = new Date(lastUpdatedTs);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  }, [lastUpdatedTs]);
+
+  const handleManualRefresh = useCallback(async () => {
+    if (!symbol || manualRefreshing) return;
+    setManualRefreshing(true);
+    try {
+      const upper = symbol.trim().toUpperCase();
+      const tasks: Promise<unknown>[] = [];
+      if (isIntraday) {
+        tasks.push(
+          fetchStockIntradayFresh(upper, intradayInterval).then((fresh) => {
+            queryClient.setQueryData(["stock-intraday", upper, intradayInterval], fresh);
+          }),
+        );
+      }
+      if (onRefreshDetail) {
+        const res = onRefreshDetail();
+        if (res && typeof (res as Promise<unknown>).then === "function") {
+          tasks.push(res as Promise<unknown>);
+        }
+      }
+      await Promise.allSettled(tasks);
+    } finally {
+      setManualRefreshing(false);
+    }
+  }, [symbol, manualRefreshing, isIntraday, intradayInterval, queryClient, onRefreshDetail]);
   const [hover, setHover] = useState<{
     i: number;
     x: number;
@@ -1476,6 +1543,54 @@ export function PriceChart({
               </button>
             ))}
           </div>
+
+          {symbol && (
+            <div className="inline-flex items-center gap-1.5 pl-1">
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-num text-[var(--text-muted)]"
+                title={
+                  marketSession === "regular"
+                    ? `常规盘中自动刷新（${range === "1m" ? "15s" : "30s"}）`
+                    : marketSession === "pre"
+                      ? "盘前自动刷新（30s）"
+                      : "当前非常规交易时段"
+                }
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    marketSession === "regular"
+                      ? "bg-[var(--status-ok)] animate-pulse"
+                      : marketSession === "pre" || marketSession === "post"
+                        ? "bg-[var(--accent-warn)]"
+                        : "bg-[var(--text-muted)]/50"
+                  }`}
+                />
+                <span>
+                  {marketSession === "regular"
+                    ? "LIVE"
+                    : marketSession === "pre"
+                      ? "盘前"
+                      : marketSession === "post"
+                        ? "盘后"
+                        : "休市"}
+                </span>
+                {lastUpdatedText && <span className="hidden sm:inline">· {lastUpdatedText}</span>}
+              </span>
+              <button
+                type="button"
+                onClick={handleManualRefresh}
+                disabled={manualRefreshing || intradayQuery.isFetching}
+                title="立即强制刷新最新 K 线与实时报价"
+                className="inline-flex items-center justify-center p-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3 h-3 ${
+                    manualRefreshing || intradayQuery.isFetching ? "animate-spin text-[var(--accent-brand)]" : ""
+                  }`}
+                />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

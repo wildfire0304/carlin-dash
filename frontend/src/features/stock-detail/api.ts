@@ -115,12 +115,36 @@ export function useStockDailyBars(symbol: string, enabled = true) {
 
 export type IntradayInterval = "1m" | "5m";
 
+export async function fetchStockIntradayFresh(
+  symbol: string,
+  interval: IntradayInterval = "5m",
+): Promise<StockIntraday> {
+  const upper = symbol.trim().toUpperCase();
+  const res = await fetch(
+    `/api/v1/stocks/${encodeURIComponent(upper)}/intraday?interval=${interval}&refresh=true`,
+    { credentials: "include" },
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to refresh intraday for ${upper} (HTTP ${res.status})`);
+  }
+  return (await res.json()) as StockIntraday;
+}
+
 export function useStockIntraday(
   symbol: string,
   interval: IntradayInterval = "5m",
   enabled = true,
 ) {
   const upper = symbol.trim().toUpperCase();
+  const session = useUsMarketSession();
+  const pollMs =
+    session === "regular"
+      ? interval === "1m"
+        ? 15_000
+        : 30_000
+      : session === "pre"
+        ? 30_000
+        : false;
   return useQuery({
     queryKey: ["stock-intraday", upper, interval],
     queryFn: async () => {
@@ -133,9 +157,9 @@ export function useStockIntraday(
       return data as StockIntraday;
     },
     enabled: enabled && upper.length > 0,
-    staleTime: 60_000,
-    refetchInterval: enabled && upper.length > 0 ? 60_000 : false,
-    refetchOnWindowFocus: false,
+    staleTime: pollMs ? Math.max(10_000, pollMs - 5_000) : 60_000,
+    refetchInterval: enabled && upper.length > 0 ? pollMs : false,
+    refetchOnWindowFocus: true,
     retry: 0,
   });
 }
@@ -168,7 +192,12 @@ export function useStockFinancials(symbol: string, enabled = true) {
 export function useStockDetail(symbol: string) {
   const upper = symbol.trim().toUpperCase();
   const session = useUsMarketSession();
-  const isRegular = session === "regular";
+  const pollMs =
+    session === "regular"
+      ? 15_000
+      : session === "pre" || session === "post" || session === "overnight"
+        ? 30_000
+        : false;
   return useQuery({
     queryKey: ["stock-detail", upper],
     queryFn: async () => {
@@ -181,9 +210,9 @@ export function useStockDetail(symbol: string) {
       return data as StockDetail;
     },
     enabled: upper.length > 0,
-    staleTime: isRegular ? 30_000 : 60_000,
-    refetchInterval: isRegular && upper.length > 0 ? 60_000 : false,
-    refetchOnWindowFocus: false,
+    staleTime: pollMs ? Math.max(10_000, pollMs - 5_000) : 60_000,
+    refetchInterval: upper.length > 0 ? pollMs : false,
+    refetchOnWindowFocus: true,
     retry: 0,
   });
 }

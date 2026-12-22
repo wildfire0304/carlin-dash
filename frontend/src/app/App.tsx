@@ -34,6 +34,9 @@ const StockDetailPage = lazy(() =>
 const WirePage = lazy(() =>
   import("@/features/wire/WirePage").then((m) => ({ default: m.WirePage })),
 );
+const GlossaryPage = lazy(() =>
+  import("@/features/glossary/GlossaryPage").then((m) => ({ default: m.GlossaryPage })),
+);
 const AdminPage = lazy(() =>
   import("@/features/admin/AdminPage").then((m) => ({ default: m.AdminPage })),
 );
@@ -94,6 +97,7 @@ function AuthenticatedApp() {
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/stock/:symbol" element={<StockDetailPage />} />
             <Route path="/wire" element={<WirePage />} />
+            <Route path="/glossary" element={<GlossaryPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route
               path="/admin/users"

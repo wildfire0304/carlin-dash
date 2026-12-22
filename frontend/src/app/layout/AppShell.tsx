@@ -8,6 +8,7 @@ import { RollingNumber } from "@/shared/components/RollingNumber";
 import { formatPrice, formatSignedPct } from "@/shared/lib/format";
 import { type TimezoneMode, usePreferencesStore } from "@/shared/stores/preferences";
 import {
+  BookOpen,
   Calendar,
   Check,
   ChevronDown,
@@ -85,6 +86,12 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "我的自选",
         shortDesc: "个人盯盘 · 财报静默期 · 均线位置",
         icon: Star,
+      },
+      {
+        to: "/glossary",
+        label: "术语学习",
+        shortDesc: "1374 条大白话 · 闪卡 · 分类词典",
+        icon: BookOpen,
       },
       {
         to: "/admin",

@@ -162,7 +162,7 @@ export function GlossaryPage() {
     return (
       <div className="min-h-[45vh] flex items-center justify-center gap-2 text-xs text-[var(--text-secondary)]">
         <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-brand)]" />
-        <span>正在加载 1,374 条金融术语知识库...</span>
+        <span>正在加载金融术语与 PA/ICT 知识库...</span>
       </div>
     );
   }
@@ -349,7 +349,7 @@ export function GlossaryPage() {
               setQuery(val);
               updateParam({ q: val.trim() ? val : null });
             }}
-            placeholder="搜索中英文术语、别名或大白话解释（按 / 快捷聚焦，例如：市盈率、DCF、Delta、缩表）..."
+            placeholder="搜索中英文术语、别名或大白话解释（按 / 快捷聚焦，例如：FVG、BOS、H2、POC、市盈率）..."
             className="w-full pl-9 pr-9 py-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-brand)]"
           />
           {query && (

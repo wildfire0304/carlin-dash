@@ -1,0 +1,848 @@
+{
+  "category": {
+    "id": "pa-ict",
+    "name": "PA 与 ICT",
+    "descZh": "裸K价格行为与聪明钱订单流：Al Brooks 价格行为、ICT 结构与流动性、成交量分布一网打尽。",
+    "descEn": "Pure price action, Smart Money Concepts (ICT/SMC), and Volume Profile essentials."
+  },
+  "terms": [
+    {
+      "zh": "聪明钱概念",
+      "en": "Smart Money Concepts (SMC)",
+      "aliases": [
+        "SMC",
+        "ICT",
+        "机构订单流",
+        "聪明钱"
+      ],
+      "descZh": "把市场看作大机构（银行、对冲基金）和散户的博弈：大资金体量太大，没法悄悄买完，必须在图表上留下流动性扫荡、订单块、缺口等脚印，SMC 就是顺着这些脚印跟车的方法。",
+      "descEn": "A trading framework that reads charts through institutional footprints—liquidity sweeps, order blocks, and imbalances—assuming large players move price to fill huge orders.",
+      "exZh": "就像大象走进菜市场，就算想低调，地上也一定会留下大脚印；SMC 不猜大象想什么，只看脚印往哪走。",
+      "exEn": "Like an elephant walking through a market—it cannot hide its footprints, and SMC simply follows the tracks.",
+      "related": {
+        "label": "去点位与选股看实盘结构",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "结构突破",
+      "en": "Break of Structure (BOS)",
+      "aliases": [
+        "BOS",
+        "顺势破结构",
+        "结构延续"
+      ],
+      "descZh": "顺着原趋势方向，K线实体有效收盘突破前一个重要波段高点（上涨趋势）或波段低点（下跌趋势），用来确认“老趋势还在继续发力”。",
+      "descEn": "A continuation signal where price closes beyond a prior swing high in an uptrend (or swing low in a downtrend), confirming the prevailing trend remains intact.",
+      "exZh": "爬楼梯时每一步都稳稳迈过上一级台阶的边缘，说明你还在继续往上走，而不是原地踏步。",
+      "exEn": "Stepping firmly above the previous stair confirms you are still climbing upward rather than stalling.",
+      "related": {
+        "label": "去点位与选股看 BOS 结构",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "市场结构转变",
+      "en": "Market Structure Shift (MSS / CHoCH)",
+      "aliases": [
+        "MSS",
+        "CHoCH",
+        "Change of Character",
+        "性质改变",
+        "破结构反转"
+      ],
+      "descZh": "逆着原趋势方向，价格强势跌破上涨趋势中最后一个关键低点（或突破下跌趋势最后一个关键高点），发出“风向可能要变了”的第一个明确警报。",
+      "descEn": "The first structural break against the prevailing trend—breaking the last higher low in an uptrend or lower high in a downtrend—signaling a potential reversal.",
+      "exZh": "一直高点越来越高的爬坡车，突然一脚倒车退过了上一次停车的平台，说明司机很可能掉头了。",
+      "exEn": "A car climbing higher plateaus suddenly reversing below its last stop signals the driver may be turning around.",
+      "related": {
+        "label": "去点位与选股看 CHoCH 信号",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "强势位移",
+      "en": "Displacement",
+      "aliases": [
+        "位移",
+        "机构位移",
+        "动能位移",
+        "Energetic Move"
+      ],
+      "descZh": "价格带着极大决心、连续走出大实体K线并留下缺口（FVG）的干脆拉升或砸盘。在 ICT 体系里，没有位移的突破往往是假的，有位移才说明大资金真下场了。",
+      "descEn": "An aggressive, energetic price move printed with large-bodied candles and Fair Value Gaps, proving genuine institutional commitment behind a break.",
+      "exZh": "推门时如果只是轻轻蹭开一条缝可能是风吹的；一脚踹开还带响声，才确定是真有人冲进来了。",
+      "exEn": "A door nudged slightly open could be the wind; kicking it wide open proves someone is actually charging through."
+    },
+    {
+      "zh": "看涨/看跌公允价值缺口",
+      "en": "BISI & SIBI (Bullish / Bearish FVG)",
+      "aliases": [
+        "BISI",
+        "SIBI",
+        "失衡区",
+        "Imbalance",
+        "FVG 方向"
+      ],
+      "descZh": "FVG 的细分叫法：急涨留下的三根K线缺口叫 BISI（买方失衡、卖方低效，看涨支撑区）；急跌留下的叫 SIBI（卖方失衡、买方低效，看跌阻力区）。价格常会回头把这块空白“补一补”。",
+      "descEn": "Directional names for Fair Value Gaps: BISI (Buy-side Imbalance Sell-side Inefficiency) is a bullish gap acting as support; SIBI is a bearish gap acting as resistance.",
+      "exZh": "抢购太猛导致货架中间空出一排没来得及摆货的格子，过一会儿补货员（价格）往往会走回来把这排空格子重新填上。",
+      "exEn": "Frenzied buying leaves an empty shelf gap that the restocker (price) frequently comes back to revisit."
+    },
+    {
+      "zh": "反转公允价值缺口",
+      "en": "Inversion Fair Value Gap (iFVG)",
+      "aliases": [
+        "iFVG",
+        "反转FVG",
+        "失衡反转区"
+      ],
+      "descZh": "原本该起支撑作用的看涨 FVG，如果被价格用大实体直接干穿收盘，它就会“叛变”成阻力区（反之亦然），常用来确认原有支撑失效、顺势反手。",
+      "descEn": "A Fair Value Gap that fails to hold and is decisively closed through, flipping its role from support to resistance (or vice versa).",
+      "exZh": "原本守门的一道铁门被攻破后，进攻方反手把门从里面插上，这道门立刻变成了防守方的障碍。",
+      "exEn": "Once attackers smash through a defensive gate and lock it from the other side, that same gate becomes a barrier against the original defenders."
+    },
+    {
+      "zh": "平衡价格区间",
+      "en": "Balanced Price Range (BPR)",
+      "aliases": [
+        "BPR",
+        "双向失衡重叠区"
+      ],
+      "descZh": "价格先急跌留下一个看跌 FVG，紧接着又V型急涨在同一个价位区间留下一个看涨 FVG，两块缺口重叠的区域就是 BPR，代表多空刚刚在这里剧烈换手，回踩时反应极强。",
+      "descEn": "An overlap zone where a bearish FVG and a subsequent bullish FVG intersect at the same prices, marking a high-reaction institutional magnet.",
+      "exZh": "同一条窄巷子先被红队冲过去、又立刻被蓝队冲回来，两队交锋最激烈的那段路口，下次再经过一定会再起争执。",
+      "exEn": "A narrow alley charged through by one side and immediately charged back by the other becomes a fiercely contested checkpoint."
+    },
+    {
+      "zh": "中点侵蚀",
+      "en": "Consequent Encroachment (CE)",
+      "aliases": [
+        "CE",
+        "缺口50%中轴",
+        "FVG中点"
+      ],
+      "descZh": "指一个公允价值缺口（FVG）或长影线正中间的 50% 位置。ICT 认为价格回补缺口时，如果只碰到 CE 中点就迅速弹开，说明当前趋势极其强劲。",
+      "descEn": "The exact 50% midpoint of a Fair Value Gap or wick; respecting this midpoint without closing beyond it signals strong directional order flow.",
+      "exZh": "一碗汤泼出去一半，对方只踩到水渍正中间就立刻转身冲锋，说明根本不想多做停留。",
+      "exEn": "Tagging only the exact halfway mark of a gap before launching away shows buyers or sellers are in a hurry."
+    },
+    {
+      "zh": "破坏块",
+      "en": "Breaker Block (BB)",
+      "aliases": [
+        "BB",
+        "Breaker",
+        "失效订单块"
+      ],
+      "descZh": "原本被寄予厚望的订单块（Order Block）没能守住，被价格带着强势位移直接击穿，之后它就会“黑化”反转角色——原支撑变成强阻力，原阻力变成强支撑。",
+      "descEn": "A failed Order Block that price slices straight through with displacement, flipping its role to act as strong opposing support or resistance on a retest.",
+      "exZh": "原本大部队埋伏守城的高地被敌人正面端掉后，敌人架起炮台占领这里，这里就成了原守军最难打回去的堡垒。",
+      "exEn": "A stronghold overrun by the opposing side turns into the hardest fortress to retake when you return to it."
+    },
+    {
+      "zh": "缓解块",
+      "en": "Mitigation Block (MB)",
+      "aliases": [
+        "MB",
+        "Mitigation",
+        "解套块"
+      ],
+      "descZh": "和破坏块类似，区别在于破坏块前先扫了前高/前低流动性，而缓解块没有扫流动性就直接反转跌破结构；价格回抽这里，相当于大资金回来把之前亏钱的逆势单“平本解套”离场。",
+      "descEn": "A failed order block formed without an initial liquidity sweep before structure breaks; price revisits it to let institutions mitigate (close at breakeven) trapped orders.",
+      "exZh": "大户在半山腰买错了货被套住，顺势反手砸盘后，等价格弹回半山腰刚好不亏钱时把那批错单全部甩掉。",
+      "exEn": "A big buyer caught on the wrong side pushes price down, then exits the trapped position at breakeven when price bounces back to the entry zone."
+    },
+    {
+      "zh": "推进块",
+      "en": "Propulsion Block",
+      "aliases": [
+        "PB",
+        "二次推进块"
+      ],
+      "descZh": "价格回踩一个已经成立的订单块时，踩进去并引发下一波加速上涨的那根阴线（或下跌前的阳线）。它是“踩在订单块上的二次火箭助推器”，回踩它的中点常是极佳加仓点。",
+      "descEn": "A candle that dips into an existing Order Block and immediately launches the next impulsive leg; it acts as a secondary, higher-sensitivity support or resistance zone.",
+      "exZh": "第一级火箭把飞船送上高空，第二级点火器接力把飞船推向轨道——推进块就是那次接力点火的位置。",
+      "exEn": "Like a second-stage rocket booster igniting off the first stage—the propulsion block is the exact handoff point."
+    },
+    {
+      "zh": "买方与卖方流动性",
+      "en": "Buy-Side & Sell-Side Liquidity (BSL / SSL)",
+      "aliases": [
+        "BSL",
+        "SSL",
+        "流动性池",
+        "Liquidity Pool"
+      ],
+      "descZh": "止损单和突破挂单扎堆的地方就是“流动性池”：旧高点上方堆着空头的止损买单和追涨买单（BSL）；旧低点下方堆着多头的止损卖单和追空卖单（SSL）。大资金最喜欢去这些地方“提款”成交。",
+      "descEn": "Clusters of resting stop and breakout orders: Buy-Side Liquidity (BSL) sits above old highs (short stops), while Sell-Side Liquidity (SSL) sits below old lows (long stops).",
+      "exZh": "就像水库蓄满水，散户习惯把止损统一放前高上方、前低下方，大资金要一次性买一大笔货，就必须把价格推到水库边把这些单子全吃掉。",
+      "exEn": "Retail stops pool predictably above highs and below lows like water in a reservoir—big players drive price there to fill massive orders."
+    },
+    {
+      "zh": "内部与外部区间流动性",
+      "en": "Internal & External Range Liquidity (IRL / ERL)",
+      "aliases": [
+        "IRL",
+        "ERL",
+        "内外流动性循环"
+      ],
+      "descZh": "ICT 用来判断“价格下一站去哪”的地图：外部流动性（ERL）是区间外沿的前高前低；内部流动性（IRL）是区间里面的 FVG 缺口。价格总是在 IRL 和 ERL 之间来回摆渡。",
+      "descEn": "A roadmap of market draws: External Range Liquidity (ERL) consists of swing highs/lows outside the range, while Internal Range Liquidity (IRL) refers to FVGs inside it. Price continuously alternates between the two.",
+      "exZh": "就像公交车在起点站（旧低点）和中间站点（缺口）之间往返，刚补完中间缺口，下一站大概率就奔着终点站（旧高点）去。",
+      "exEn": "Like a shuttle running between inner stops (FVGs) and outer terminals (swing highs/lows)—after hitting one, price naturally targets the other."
+    },
+    {
+      "zh": "流动性扫荡",
+      "en": "Liquidity Sweep",
+      "aliases": [
+        "扫流动性",
+        "Stop Run",
+        "Stop Hunt",
+        "扫损反转",
+        "Sweep"
+      ],
+      "descZh": "价格快速刺破前高或前低，把外面扎堆的止损单全部打掉成交，但K线收盘又迅速缩回区间内。这是大资金拿完对手盘筹码后准备真正反向发车的经典信号。",
+      "descEn": "A brief spike beyond a key swing high or low that triggers resting stops and then snaps back inside the range, signaling institutions absorbed liquidity to fuel a reversal.",
+      "exZh": "像老鹰俯冲贴着水面抓走一条鱼立刻拉升——刺破前低只是为了“抓鱼”（吃止损单），并不是真要往水里钻。",
+      "exEn": "Like an eagle swooping below the surface just long enough to grab a fish before soaring back up."
+    },
+    {
+      "zh": "等高点与等低点",
+      "en": "Equal Highs & Equal Lows (EQH / EQL)",
+      "aliases": [
+        "EQH",
+        "EQL",
+        "相对等高",
+        "相对等低",
+        "双顶双底流动性"
+      ],
+      "descZh": "两个或多个几乎齐平的高点（EQH）或低点（EQL）。传统技术派以为这是“铜墙铁壁的阻力/支撑”，ICT 却把它看成“挂满止损肥肉的磁铁”，价格迟早要冲过去把它们扫掉。",
+      "descEn": "Two or more highs (EQH) or lows (EQL) aligned at roughly the same price. Rather than impenetrable walls, ICT views them as thick liquidity magnets waiting to be swept.",
+      "exZh": "大家都在同一条线后面藏了钱包（止损单），看起来人多势众很安全，实际上反而最容易吸引“猎人”专门跑来一锅端。",
+      "exEn": "Everyone hiding their stops behind the exact same obvious line makes it the most tempting target to raid."
+    },
+    {
+      "zh": "诱导陷阱",
+      "en": "Inducement (IDM)",
+      "aliases": [
+        "IDM",
+        "诱多诱空",
+        "诱导流动性"
+      ],
+      "descZh": "在价格到达真正高胜率的订单块或 FVG 之前，先故意造一个小回调/小支撑，勾引心急的交易者提前上车并把止损放下面，随后再一脚砸穿扫掉他们，才真正启动行情。",
+      "descEn": "A minor swing or fake support formed just ahead of the real institutional zone, baiting early traders into entering so their stops can be swept before the true move begins.",
+      "exZh": "钓鱼前先撒一把窝料，把心急的小鱼引到浅水区，等它们全咬钩了再一网打尽。",
+      "exEn": "Scattering bait in shallow water to lure impatient traders in early before sweeping their stops at the real zone."
+    },
+    {
+      "zh": "最佳入场区间",
+      "en": "Optimal Trade Entry (OTE)",
+      "aliases": [
+        "OTE",
+        "黄金回撤区",
+        "62%-79%回撤"
+      ],
+      "descZh": "ICT 最经典的顺势回踩买点模型：把一波带位移的上涨（或下跌）拉上斐波那契尺子，回撤到 62%–79% 区间（核心甜点位 70.5%）时顺势上车，止损小、盈亏比高。",
+      "descEn": "An ICT pullback entry zone spanning the 62% to 79% Fibonacci retracement (centered at 70.5%) of a displacement leg, offering high risk-to-reward entries.",
+      "exZh": "一件爆款商品涨价后搞限时回馈，打到原涨幅的七折左右（70.5% 回撤）既没伤筋动骨又足够划算，是最舒服的捡漏区间。",
+      "exEn": "Catching a trending move on a deep 70.5% discount pullback gives you a tight stop and strong upside."
+    },
+    {
+      "zh": "溢价区与折价区",
+      "en": "Premium & Discount Array (PD Array)",
+      "aliases": [
+        "PD Array",
+        "溢价折价",
+        "Premium/Discount"
+      ],
+      "descZh": "把当前波段高低点一分为二：50% 中线以上叫溢价区（贵了，大资金倾向找机会卖/做空）；50% 以下叫折价区（便宜了，大资金倾向找机会买/做多）。PD Array 就是落在这些区域里的 OB、FVG 等工具统称。",
+      "descEn": "Dividing a dealing range at its 50% midpoint: above is Premium (favoring shorts/sales) and below is Discount (favoring longs/buys). PD Arrays are the institutional zones (OB, FVG, Breaker) residing in them.",
+      "exZh": "就像去超市买菜，同样一斤菜，尽量在打折区（下半区）买、在涨价区（上半区）卖，绝不在最贵的顶上追。",
+      "exEn": "A simple retail rule applied to charts: buy in the discount half below 50%, sell in the premium half above 50%."
+    },
+    {
+      "zh": "均衡点",
+      "en": "Equilibrium (EQ / 50%)",
+      "aliases": [
+        "EQ",
+        "50%中轴",
+        "公平中位价"
+      ],
+      "descZh": "一段波段从最低点到最高点正中间的 50% 价格。它是区分溢价（偏贵）和折价（偏便宜）的分水岭，也是价格在区间里反复回归的“重心”。",
+      "descEn": "The exact 50% midpoint between a swing high and swing low, separating premium from discount and acting as fair-value gravity.",
+      "exZh": "跷跷板的支点：超过支点往右就是偏贵，低于支点往左就是偏便宜。",
+      "exEn": "The fulcrum of a seesaw—everything above it is relatively pricey, everything below it is relatively cheap."
+    },
+    {
+      "zh": "交易区间范围",
+      "en": "Dealing Range (DR)",
+      "aliases": [
+        "DR",
+        "当前博弈区间"
+      ],
+      "descZh": "由最近一次明确扫荡流动性后确立的高点和低点围成的有效价格走廊。所有溢价/折价、OTE、内部流动性分析都必须先画对当前的 Dealing Range。",
+      "descEn": "The active price corridor defined by a confirmed swing high and swing low after liquidity sweeps, serving as the anchor for Premium/Discount and OTE measurements.",
+      "exZh": "裁缝量衣服得先确定领口到下摆的长度，画对 Dealing Range，尺子量出来的 50% 和 70.5% 才有意义。",
+      "exEn": "You must anchor the top and bottom of the active range before Fibonacci or 50% midpoint levels mean anything."
+    },
+    {
+      "zh": "三步力量",
+      "en": "Power of Three (PO3 / AMD)",
+      "aliases": [
+        "PO3",
+        "AMD",
+        "吸筹-操纵-派发",
+        "Accumulation Manipulation Distribution"
+      ],
+      "descZh": "ICT 对一根日K线或单日行情的拆解剧本，分三幕：1. 吸筹（A，横盘悄悄建仓）；2. 操纵（M，故意假突破往反方向扫止损）；3. 派发（D，朝真正目标一路狂奔）。",
+      "descEn": "ICT's three-stage daily/session cycle: Accumulation (sideways buildup), Manipulation (false breakout/stop raid), and Distribution (the real directional expansion).",
+      "exZh": "想看涨的一根阳线，开盘先横盘（A），再故意往下砸出下影线吓跑多头（M），最后一口气拉出长阳实体（D）。",
+      "exEn": "A classic bullish daily candle opens, consolidates (A), dips below the open to form a lower wick (M), and then expands sharply higher (D)."
+    },
+    {
+      "zh": "犹大摇摆",
+      "en": "Judas Swing",
+      "aliases": [
+        "犹大摆动",
+        "开盘假动作"
+      ],
+      "descZh": "指开盘初期（尤其是美东午夜/伦敦开盘或美股早盘）故意走出的那一段“背叛真实方向”的假动作，也就是 PO3 里的 M（操纵）阶段，专门用来诱杀追突破的散户。",
+      "descEn": "A deceptive false directional move early in a trading session—the Manipulation leg of AMD—engineered to trap breakout traders before violently reversing.",
+      "exZh": "篮球场上的晃人假动作：先往左跨一大步把防守队员骗过去，再立刻转身往右突破上篮。",
+      "exEn": "Like a basketball crossover fake—jabbing left to freeze the defender before exploding right."
+    },
+    {
+      "zh": "杀戮区",
+      "en": "Killzone",
+      "aliases": [
+        "高波动时间窗",
+        "ICT 时间窗口",
+        "NY Killzone",
+        "London Killzone"
+      ],
+      "descZh": "一天里机构算法最活跃、最容易走出单日高低点和核心趋势的几个黄金时间窗（如美东 02:00–05:00 伦敦杀戮区、07:00–10:00 纽约早盘杀戮区）。ICT 强调“先看时间，再看价格”。",
+      "descEn": "Specific high-volume, high-volatility time windows (such as London 2–5 AM EST and NY AM 7–10 AM EST) where institutional algorithms most reliably create daily highs/lows and setups.",
+      "exZh": "饭店只有午饭和晚饭两个饭点人最多、翻台最快，其余下午茶时间大多冷清；交易也只盯最活跃的“饭点”。",
+      "exEn": "Just as restaurants do most of their business during lunch and dinner rushes, ICT focuses trading inside peak institutional hours."
+    },
+    {
+      "zh": "银弹模型",
+      "en": "ICT Silver Bullet",
+      "aliases": [
+        "Silver Bullet",
+        "银弹时间窗",
+        "10点银弹"
+      ],
+      "descZh": "ICT 最出名的“定闹钟式”短线策略：每天只盯固定 1 小时（最常用美东 10:00–11:00 纽约早盘，或 14:00–15:00 尾盘），在窗口内等价格扫流动性后出现第一个顺势 FVG 回踩入场。",
+      "descEn": "A time-based scalping model focusing on specific 1-hour windows (most famously 10:00–11:00 AM EST), entering on the first Fair Value Gap formed after a liquidity sweep.",
+      "exZh": "不盯全天 6 个半小时的盘，只在每天上午 10 点到 11 点打开电脑，等那颗最标准的“银弹”信号出现才扣扳机。",
+      "exEn": "Instead of staring at charts all day, you show up for one specific hour and only pull the trigger on a textbook FVG setup."
+    },
+    {
+      "zh": "聪明钱背离",
+      "en": "SMT Divergence",
+      "aliases": [
+        "SMT",
+        "Smart Money Technique",
+        "跨品种背离"
+      ],
+      "descZh": "拿两个高度同涨同跌的亲兄弟品种对照（比如标普 ES 和纳指 NQ）：如果 ES 创了新低，NQ 却拒绝创新低，说明大资金已经在暗中护盘买 NQ 了，大盘很可能即将见底反转。",
+      "descEn": "A correlation divergence between closely linked markets (e.g., S&P 500 vs. Nasdaq): when one prints a new low/high and the other fails to confirm, it hints at institutional accumulation or distribution.",
+      "exZh": "两个绑在一起跑步的双胞胎，哥哥又往前冲了一步，弟弟却死活迈不动腿了，说明这波冲刺已经后继乏力。",
+      "exEn": "When two correlated siblings normally move in lockstep and one refuses to make a new extreme, the move is losing institutional backing."
+    },
+    {
+      "zh": "海龟汤",
+      "en": "Turtle Soup",
+      "aliases": [
+        "假突破猎杀",
+        "扫损反手策略"
+      ],
+      "descZh": "最早源自猎杀经典“海龟突破法则”的反向策略，被 ICT 吸收为核心入场术：专门等价格突破 20 日高点或近期显眼高低点、引诱突破派上车后迅速失败收回，反手吃掉这波扫损反转。",
+      "descEn": "A fade strategy popularized in ICT that hunts failed breakouts—entering opposite the crowd right after price sweeps an obvious high/low and snaps back inside.",
+      "exZh": "海龟法则教人“破前高就追多”，海龟汤专门等破前高失败把追多的人关在山顶时，顺手把他们炖成汤。",
+      "exEn": "When breakout traders pile in above a high and price immediately slams back down, Turtle Soup traders profit from their forced exits."
+    },
+    {
+      "zh": "纽约午夜开盘价",
+      "en": "New York Midnight Open (NYMO)",
+      "aliases": [
+        "NYMO",
+        "00:00 开盘价",
+        "True Day Open"
+      ],
+      "descZh": "美东时间凌晨 00:00 的开盘价。在 ICT 眼里它是当天的“公允基准线”：如果今天看涨，最好等价格跌到午夜开盘价下方（打折）再买；看跌则等涨到上方（溢价）再空。",
+      "descEn": "The 12:00 AM New York time opening price, used as the intraday fair-value filter—bullish days seek entries below it (discount), bearish days above it (premium).",
+      "exZh": "就像今天的“平价参考线”，打算做多时宁愿在参考线下面捡便宜，不愿在参考线上面追高。",
+      "exEn": "It acts as the day's starting line: on a bullish bias, you want to buy below the line rather than chase far above it."
+    },
+    {
+      "zh": "周/日开盘缺口",
+      "en": "NWOG & NDOG (New Week / New Day Opening Gap)",
+      "aliases": [
+        "NWOG",
+        "NDOG",
+        "新周开盘缺口",
+        "新日开盘缺口"
+      ],
+      "descZh": "上周五收盘到周日/周一开盘之间的价格跳空叫 NWOG，前一天收盘到次日开盘的跳空叫 NDOG。ICT 把最近几周的 NWOG 当作强力磁铁和隐形支撑/阻力带反复参考。",
+      "descEn": "The price gap between Friday's close and the new week's open (NWOG), or prior day's close to the new day's open (NDOG), acting as magnetic institutional reference zones.",
+      "exZh": "周末休市积累的买卖情绪在周一开盘撕开的一条缝，接下来好几天价格路过这条缝时，常常还会停下来看一眼。",
+      "exEn": "Weekend order imbalances leave a seam at the weekly open that price repeatedly reacts to for days afterward."
+    },
+    {
+      "zh": "日线方向偏见",
+      "en": "Daily Bias",
+      "aliases": [
+        "日线偏见",
+        "大方向判断",
+        "Draw on Liquidity"
+      ],
+      "descZh": "开盘前先看日线/周线，定下今天“大概率往哪边的流动性去”（看多还是看空）。有了 Daily Bias，小周期才不会一会儿做多一会儿做空被来回打脸。",
+      "descEn": "A top-down directional expectation built from higher timeframes (daily/weekly) identifying the most likely liquidity target before dropping to lower timeframes to execute.",
+      "exZh": "出门前先看天气预报决定带伞还是戴墨镜，不会走出门看到一片云就手忙脚乱。",
+      "exEn": "Checking the higher-timeframe weather forecast first prevents you from getting whipsawed by 5-minute noise."
+    },
+    {
+      "zh": "银行间价格交付算法",
+      "en": "IPDA (Interbank Price Delivery Algorithm)",
+      "aliases": [
+        "IPDA",
+        "价格交付算法",
+        "20/40/60日回看"
+      ],
+      "descZh": "ICT 用来解释市场为何精准触及历史高低点与缺口的理论模型，强调通过回看过去 20、40、60 个交易日的高低点来寻找机构下一个流动性目标。",
+      "descEn": "ICT's conceptual model framing market delivery as algorithmic repricing toward liquidity and imbalances, commonly referencing 20-, 40-, and 60-day lookback ranges.",
+      "exZh": "把市场想象成一台按固定路线巡航的列车，20/40/60 天前的旧高旧低就是它时刻表上的经停站。",
+      "exEn": "Viewing price delivery like a scheduled train whose waypoints are the 20-, 40-, and 60-day highs and lows."
+    },
+    {
+      "zh": "价格行为",
+      "en": "Price Action (PA)",
+      "aliases": [
+        "PA",
+        "裸K交易",
+        "Al Brooks PA",
+        "阿布价格行为"
+      ],
+      "descZh": "不依赖花里胡哨的滞后指标，直接通过每一根 K 线的形态、排列、均线（常用 EMA20）与波段结构，读懂背后多空双方谁更着急、谁在控盘的交易方法。",
+      "descEn": "Reading raw candle formations, bar-by-bar momentum, swing structure, and a simple EMA20 to judge the ongoing tug-of-war between buyers and sellers without lagging indicators.",
+      "exZh": "就像老中医把脉，不靠一堆化验单，直接摸每一次心跳（每一根 K 线）的强弱和节奏就能判断体质。",
+      "exEn": "Like reading a patient's pulse directly—each candle reveals whether buyers or sellers are in control right now.",
+      "related": {
+        "label": "去点位与选股看实盘价格行为",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "信号K线与入场K线",
+      "en": "Signal Bar & Entry Bar",
+      "aliases": [
+        "Signal Bar",
+        "Entry Bar",
+        "信号棒",
+        "入场棒"
+      ],
+      "descZh": "阿布（Al Brooks）最基础的进场节奏：先等一根让你决定“准备动手”的信号 K 线（比如回调末端收在最高处的强阳线），再把止损挂单放在它高点上方 1 tick，触发成交的那根就是入场 K 线。",
+      "descEn": "In Brooks Price Action, the Signal Bar is the candle whose close sets up a trade, and the Entry Bar is the next candle that triggers your stop order beyond the signal bar's extreme.",
+      "exZh": "百米赛跑里，裁判举起发令枪是“信号 K 线”，枪响后你蹬离起跑器的那一瞬间就是“入场 K 线”。",
+      "exEn": "The Signal Bar is the starter raising the pistol; the Entry Bar is the exact moment the gun fires and you leave the blocks."
+    },
+    {
+      "zh": "跟随K线",
+      "en": "Follow-Through Bar (FT)",
+      "aliases": [
+        "FT",
+        "Follow-Through",
+        "延续K线",
+        "确认棒"
+      ],
+      "descZh": "突破或入场之后紧跟着出现的下一根 K 线。如果突破大阳线后面紧跟一根同样收高的阳线（好跟随），说明趋势真强；如果立刻收出长上影或阴线（差跟随），八成是假突破要回震荡。",
+      "descEn": "The bar immediately following a breakout or entry bar; strong same-direction follow-through confirms institutional conviction, while a weak or opposing bar warns of a trap.",
+      "exZh": "一拳打出去后，第二步步法能不能紧跟上发力？光挥一拳站不稳的，多半只是虚张声势。",
+      "exEn": "A powerful punch needs a solid follow-through step; one big candle with no follow-through is often a head fake."
+    },
+    {
+      "zh": "始终多头 / 始终空头",
+      "en": "Always In Long / Short (AIL / AIS)",
+      "aliases": [
+        "AIL",
+        "AIS",
+        "Always In",
+        "当前必选方向"
+      ],
+      "descZh": "阿布用来强制自己顺势的思维测试：“如果现在逼你必须持仓（要么多要么空），你会选哪边？”答案显而易见是做多时，市场就处于 AIL，此时只顺势找买点、别轻易摸顶。",
+      "descEn": "Al Brooks' directional compass: if forced to hold a position right now, which side would you pick? When the answer is clearly bullish, the market is Always In Long (AIL).",
+      "exZh": "就像问你“现在外面暴雨倾盆，非要选晴天还是雨天装备出门你选哪个？”答案毫无悬念时，顺着大势走就对了。",
+      "exEn": "If forced to pick one side of the boat right now and the choice is obvious, stop fighting it and trade with that direction."
+    },
+    {
+      "zh": "高一/高二与低一/低二",
+      "en": "H1/H2 & L1/L2 (High/Low 1 & 2)",
+      "aliases": [
+        "H1",
+        "H2",
+        "L1",
+        "L2",
+        "High 2",
+        "Low 2",
+        "二次入场"
+      ],
+      "descZh": "阿布体系里胜率最高的顺势回调计数法：上涨趋势回调中，第一次出现突破前一根 K 线高点叫 H1，如果失败再回落一次、第二次突破前高叫 H2（高二买点），相当于空头试了两次都没砸下去，多头重新接管；下跌趋势对称叫 L1/L2。",
+      "descEn": "Brooks' pullback bar-counting entries: in an uptrend pullback, H1 is the first bar breaking a prior bar's high, and H2 is the second attempt—marking a high-probability resumption after bears fail twice (L1/L2 for downtrends).",
+      "exZh": "多头大军行军中遇到两次小股伏击（两段回调），结果空头连扑两次都没冲散阵型，第二次站稳反击（H2）往往是最稳的跟车点。",
+      "exEn": "When sellers try twice to reverse an uptrend and fail both times, the second bullish push (H2) is the classic high-odds continuation entry.",
+      "related": {
+        "label": "去点位与选股看实盘 H2/L2 信号",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "两段式回调",
+      "en": "Two-Legged Pullback (ABC Pullback)",
+      "aliases": [
+        "两段回调",
+        "ABC 回调",
+        "Complex Pullback",
+        "Second Entry"
+      ],
+      "descZh": "趋势里的回调很少只跌一波就结束，最常见的是“跌一下、小反弹、再跌一下”走成两段（AB-CD 或小双底），正好对应 H2/L2 买点，洗掉心急的抄底盘后再继续原趋势。",
+      "descEn": "The most common counter-trend correction in price action—consisting of two distinct legs (an ABC pattern)—which typically aligns with an H2 or L2 entry.",
+      "exZh": "跑步喘口气往往会深呼吸两口才继续冲刺，只喘半口就急着跑（第一段）很容易岔气。",
+      "exEn": "Markets usually take two breaths (two legs) during a pullback before sprinting again."
+    },
+    {
+      "zh": "主要趋势反转",
+      "en": "Major Trend Reversal (MTR)",
+      "aliases": [
+        "MTR",
+        "主要反转",
+        "Higher Low MTR",
+        "Lower High MTR"
+      ],
+      "descZh": "阿布体系里最靠谱的反转结构，必须满足三步：1. 原趋势先被强势跌破趋势线/EMA20；2. 价格反抽去测试原极值点但没能强势续创新高（形成双顶或更低高点）；3. 再次掉头跌破，才构成真正的趋势大反转。",
+      "descEn": "A high-reward reversal setup requiring a prior trendline break followed by a failed retest of the old extreme (double top/bottom or lower high/higher low) before reversing.",
+      "exZh": "大轮船想掉头不可能原地 180 度急转弯，得先减速偏离航线（破趋势线），再试探着回摆一下确认没动力了（测试旧极值），才能稳稳调转船头。",
+      "exEn": "A cargo ship cannot U-turn on a dime—it breaks off course first, tests the old extreme one last time, and only then reverses direction.",
+      "related": {
+        "label": "去点位与选股看实盘 MTR 信号",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "开盘区间突破",
+      "en": "Opening Range Breakout (ORB)",
+      "aliases": [
+        "ORB",
+        "开盘区间",
+        "Opening Range",
+        "OR多/OR空"
+      ],
+      "descZh": "美股开盘最初 5–30 分钟内形成的最高与最低价区间。全天有相当高比例的行情会从开盘区间的一侧放量突破并走出当日主趋势，同时也要警惕开盘前几根的假突破。",
+      "descEn": "A breakout above or below the high-low range established in the first 5 to 30 minutes of the cash session, often setting the directional tone for the rest of the day.",
+      "exZh": "球赛开场前五分钟双方互相试探划出一条中线，谁先一举冲破这条线压进禁区，往往就拿到了整场的主动权。",
+      "exEn": "Once price breaks decisively out of the early morning tug-of-war box, it often dictates the day's trend.",
+      "related": {
+        "label": "去点位与选股看实盘 OR 突破",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "突破回踩",
+      "en": "Breakout Pullback (BP)",
+      "aliases": [
+        "BP",
+        "突破回测",
+        "Breakout Retest"
+      ],
+      "descZh": "价格强势冲破关键阻力位或区间上沿后，没有一去不回头，而是缩量回落轻触刚才突破的那条线（前阻力变新支撑），确认站稳后再次起飞，是稳健派最爱的入场点。",
+      "descEn": "A shallow pullback that retests a freshly broken resistance (now support) or support level, offering a safer confirmation entry than chasing the initial breakout.",
+      "exZh": "跨过一条小河后回头踩一下岸边确认地基结实，再放心大步往前走。",
+      "exEn": "Stepping back to test the newly won ground ensures the breakout is real before committing full size."
+    },
+    {
+      "zh": "假突破 / 突破失败",
+      "en": "Failed Breakout (FBO)",
+      "aliases": [
+        "FBO",
+        "Breakout Failure",
+        "假破位",
+        "假突破反转"
+      ],
+      "descZh": "在交易区间里，80% 的突破尝试都会失败。价格冲出区间边缘后缺乏跟随、迅速收回到区间内，把追突破的人全部套在门外，往往会反向一路打到区间另一头。",
+      "descEn": "An attempt to break out of a trading range or key level that lacks follow-through and snaps back inside, trapping breakout traders and fueling a move to the opposite end.",
+      "exZh": "就像推门以为推开了，结果弹簧门“啪”一下弹回来把人撞回屋里，反而退得更远。",
+      "exEn": "A spring-loaded door that slams back shut on breakout chasers often sends price flying to the opposite wall of the range."
+    },
+    {
+      "zh": "急涨与通道",
+      "en": "Spike and Channel",
+      "aliases": [
+        "脉冲加通道",
+        "Spike & Channel",
+        "急势转缓势"
+      ],
+      "descZh": "趋势最常见的生命周期：先是一波猛烈无回调的急涨（Spike，脉冲段），接着动能放缓，进入斜率变平、有来有回的上升通道（Channel）。通道一旦跌破，价格常会回测通道起点。",
+      "descEn": "A classic two-phase trend structure: an explosive initial breakout leg (Spike) transitions into a steadier, two-sided sloped Channel; once the channel breaks, price often revisits its start.",
+      "exZh": "火箭发射先垂直猛冲出大气层（Spike），进入轨道后改为斜着平稳滑行（Channel）。",
+      "exEn": "An initial sprint (Spike) naturally slows into a steady jog (Channel), and when the jog ends, price often returns to where the channel began."
+    },
+    {
+      "zh": "微通道",
+      "en": "Micro Channel",
+      "aliases": [
+        "微型通道",
+        "紧贴无回调趋势"
+      ],
+      "descZh": "连续好几根（常见 4–10 根）K 线里，每一根上涨 K 线的最低点都不跌破前一根的最低点（下跌则反之），完全不给回踩上车的机会。这代表单边动能极强，第一次破微通道通常只是小回调，买盘还会再来。",
+      "descEn": "A tight run of consecutive bars where no bar breaks below the prior bar's low (in a bull micro channel), signaling extreme one-sided urgency where the first pullback is usually bought.",
+      "exZh": "像一排紧挨着往上搭的台阶，连脚后跟都没往下挪过半步，就算偶尔绊一下，惯性也会推着它再往上冲一次。",
+      "exEn": "Bar after bar refusing to dip below the previous low shows relentless buying pressure; the first brief dip almost always attracts buyers."
+    },
+    {
+      "zh": "楔形三推",
+      "en": "Wedge (Three Pushes)",
+      "aliases": [
+        "三推楔形",
+        "Three Pushes",
+        "楔形顶/底",
+        "Wedge Reversal"
+      ],
+      "descZh": "价格朝着同一方向连续发起三次冲锋（三推），但一推比一推力气小、高点/低点逐渐收敛，说明趋势已经强弩之末，第三次推高后极易引发至少两段式的反向回调或反转。",
+      "descEn": "A converging three-push move (Wedge Top or Wedge Bottom) showing fading momentum on each push, frequently triggering a two-legged correction or full trend reversal.",
+      "exZh": "俗话说“一鼓作气，再而衰，三而竭”，连冲三次山头都没甩开对手，第四下往往就泄气往回撤了。",
+      "exEn": "Three consecutive pushes with shrinking follow-through signal exhaustion—like a runner gasping on the third hill."
+    },
+    {
+      "zh": "等距测量目标",
+      "en": "Measured Move (MM)",
+      "aliases": [
+        "MM",
+        "等距目标",
+        "AB=CD 目标位"
+      ],
+      "descZh": "价格行为里最常用的止盈尺子：把第一段突破脉冲（或整个震荡箱体）的高度量出来，从突破点或回调结束点再原样向上（或向下）复制一份，往往精准落在机构集中获利了结的位置。",
+      "descEn": "A price projection technique that takes the height of an initial impulse leg or trading range and projects that same distance forward to estimate where institutions take profits.",
+      "exZh": "如果一楼到二楼高 3 米，那么同样规格的二楼到三楼大概率也是 3 米高，到了 3 米处就该留意天花板了。",
+      "exEn": "Projecting the height of the first leg or box onto the breakout gives a remarkably common institutional take-profit target."
+    },
+    {
+      "zh": "高潮K线",
+      "en": "Climax Bar (Exhaustion Bar)",
+      "aliases": [
+        "高潮棒",
+        "Buying Climax",
+        "Selling Climax",
+        "衰竭高潮"
+      ],
+      "descZh": "趋势走了很久之后，突然在末端冒出一根异常巨大、情绪彻底疯狂的加速 K 线。看着像又要暴涨/暴跌，实则常常是最后一批踏空者冲进来接盘、主力顺手出货的“谢幕演出”。",
+      "descEn": "An unusually large trend bar appearing late in an extended move—representing emotional capitulation or FOMO—that often exhausts momentum and leads to a sharp pullback or reversal.",
+      "exZh": "烟花绽放到最亮最大、声音最响的那一瞬间，下一秒往往就是彻底熄灭散场。",
+      "exEn": "The biggest, loudest firework in the show usually signals the finale, not the beginning."
+    },
+    {
+      "zh": "交易区间",
+      "en": "Trading Range (TR)",
+      "aliases": [
+        "TR",
+        "箱体震荡",
+        "区间行情"
+      ],
+      "descZh": "多空势均力敌、价格在上下两道无形墙壁之间来回拉锯的行情。交易区间的黄金铁律是 **BLSH（低买高卖、快进快出）**，最忌讳在区间顶部追多、底部追空。",
+      "descEn": "A sideways market where neither bulls nor bears dominate, oscillating between support and resistance. The core rule is Buy Low, Sell High, and Scalp (BLSH) rather than chasing breakouts.",
+      "exZh": "像在室内打乒乓球，球飞到墙边大概率会弹回来，别指望每一拍都能把墙打穿。",
+      "exEn": "Like ping-pong between two walls—expect price to bounce back from the edges rather than break through."
+    },
+    {
+      "zh": "铁丝网行情",
+      "en": "Barbwire",
+      "aliases": [
+        "铁丝网",
+        "窄幅绞肉机",
+        "Tight Trading Range"
+      ],
+      "descZh": "连续三根以上高度重叠的十字星或小实体 K 线紧紧缠在一起（常贴着 EMA20），上下影线乱刺。阿布把这种行情比作“铁丝网”，谁往里钻谁就被来回割肉，最好空仓观望。",
+      "descEn": "A tight, overlapping cluster of three or more small bars or dojis with prominent tails—notorious for chopping up both longs and shorts; best avoided until a clean breakout occurs.",
+      "exZh": "真像战场上的铁丝网，看着缝隙大想钻过去抄近路，结果衣服被勾住进退两难，越挣扎伤得越重。",
+      "exEn": "Trying to trade inside tight, overlapping dojis is like crawling through barbed wire—every move gets snagged."
+    },
+    {
+      "zh": "均线缺口K线",
+      "en": "EMA20 Gap Bar",
+      "aliases": [
+        "Gap Bar",
+        "远离均线棒",
+        "均线离空K线"
+      ],
+      "descZh": "整根 K 线（连带上下影线）完全悬空在 20 周期均线（EMA20）上方或下方，碰都没碰到均线。如果连续出现十几根以上说明趋势很强，但也意味着一旦出现第一根反向碰线/破线，往往预示动能进入尾声。",
+      "descEn": "A candle whose entire high-low range sits completely clear of the 20 EMA without touching it; a long streak signals strong trend momentum, while the first opposing gap bar warns of a major trend test.",
+      "exZh": "风筝飞得离地面（均线）有一段明显空隙，说明风力很足；但线绷得太紧太久后，风稍微一松就容易先往下栽一截。",
+      "exEn": "Candles floating completely clear of the EMA20 prove strong wind behind the trend, while an opposing gap bar signals the wind is shifting."
+    },
+    {
+      "zh": "磁铁效应",
+      "en": "Magnet",
+      "aliases": [
+        "价格磁铁",
+        "吸附位"
+      ],
+      "descZh": "图表上某些显眼的位置（如昨日高低点、整数关口、未补缺口、等距目标位、EMA20）像磁铁一样，价格越靠近它，反而越容易被一股吸力精准“吸过去碰一下”才肯转身。",
+      "descEn": "Obvious chart landmarks—prior highs/lows, round numbers, open gaps, measured moves, or the EMA20—that pull price toward them like a magnet before any reversal can stick.",
+      "exZh": "走到离家门口只剩最后十米时，就算累了也会一口气走完这十米摸到门把手，不太会停在九米处就掉头。",
+      "exEn": "Once price gets close to an obvious landmark, it almost always stretches the last few ticks to touch it before turning."
+    },
+    {
+      "zh": "内包K线与外包K线",
+      "en": "Inside Bar & Outside Bar (ii / ioi / oo)",
+      "aliases": [
+        "Inside Bar",
+        "Outside Bar",
+        "ii形态",
+        "ioi形态",
+        "孕线与吞没"
+      ],
+      "descZh": "内包 K 线（i）是整根被前一根高低点完全包住，代表波动压缩蓄力；外包 K 线（o）是高点更高、低点更低把前一根全吞掉，代表剧烈多空博弈。连续两根内包（ii）或内外内（ioi）常是突破前的弹簧蓄力点。",
+      "descEn": "An Inside Bar sits entirely within the prior bar's range (compression), while an Outside Bar engulfs both extremes (expansion). Clusters like ii or ioi act as coiled springs before a breakout.",
+      "exZh": "内包 K 线像把弹簧越压越紧，压到极致（ii）后稍微一松手，就会朝突破方向猛地弹出去。",
+      "exEn": "Consecutive inside bars (ii) coil like a compressed spring, often launching a sharp move once one side breaks."
+    },
+    {
+      "zh": "长影线反转K线",
+      "en": "Pin Bar",
+      "aliases": [
+        "Pin Bar",
+        "针形K线",
+        "锤子线/射击之星",
+        "Rejection Bar"
+      ],
+      "descZh": "实体很小、但一侧带着特别长影线的 K 线，说明价格盘中一度猛冲过去，结果被对手盘狠狠打了回来。出现在关键支撑/阻力或流动性扫荡位置时，是最直观的“拒绝信号”。",
+      "descEn": "A candle with a tiny body and a long protruding wick showing sharp price rejection; most powerful when it sweeps a key level or liquidity pool.",
+      "exZh": "就像伸手去摸刚烧开的水壶，烫得立刻缩回来——那条长影线就是“这里太烫、去不了”的证据。",
+      "exEn": "Like touching a hot stove and jerking your hand back—the long wick proves the market fiercely rejected those prices."
+    },
+    {
+      "zh": "吞没形态",
+      "en": "Engulfing Bar",
+      "aliases": [
+        "吞没K线",
+        "看涨吞没",
+        "看跌吞没",
+        "阳包阴/阴包阳"
+      ],
+      "descZh": "后一根 K 线的实体把前一根反向 K 线的实体完全包住（看涨吞没是阳包阴，看跌吞没是阴包阳），说明短线主导权在一根 K 线内发生了乾坤大挪移。",
+      "descEn": "A strong reversal candle whose body completely engulfs the previous opposing candle's body, signaling an abrupt shift in short-term control.",
+      "exZh": "拔河比赛里对方刚拉过去半米，己方立刻齐喊一声号子一把拽回一米，气势瞬间逆转。",
+      "exEn": "One side immediately erases the opponent's entire prior gain and pushes beyond it in a single bar."
+    },
+    {
+      "zh": "交易员方程",
+      "en": "Trader's Equation",
+      "aliases": [
+        "正期望公式",
+        "胜率盈亏比方程",
+        "Expectancy"
+      ],
+      "descZh": "阿布强调每笔交易下单前必须心算的铁律：**胜率 × 潜在盈利 > 败率 × 潜在亏损**。高胜率往往对应小盈亏比（如顺势剥头皮），高盈亏比往往对应低胜率（如抓大反转），两者平衡为正才值得出手。",
+      "descEn": "Al Brooks' core math filter: (Probability of Win × Reward) must exceed (Probability of Loss × Risk). Every trade is a tradeoff between win rate and reward-to-risk.",
+      "exZh": "抛硬币猜正反：猜对赢 2 块、猜错亏 1 块，长期玩稳赚；反过来猜对赢 1 块、猜错亏 2 块，手气再好早晚也输光。",
+      "exEn": "A coin flip that pays $2 on heads and costs $1 on tails is a winning business; flipping those numbers guarantees ruin."
+    },
+    {
+      "zh": "2R 盈亏比目标",
+      "en": "2R Target (Risk-Reward Multiple)",
+      "aliases": [
+        "2R",
+        "盈亏比",
+        "R-Multiple",
+        "风险倍数"
+      ],
+      "descZh": "把一笔交易从入场价到止损价的距离定义为 1R（1 份风险），2R 目标就是赚到 2 倍止损距离的价位。只要坚持按 2R 止盈，哪怕胜率只有 40%，长期算下来依然是稳定赚钱的。",
+      "descEn": "Defining initial stop-loss distance as 1R (one unit of risk), a 2R target aims for twice that distance in profit—making a strategy profitable even with a 40% win rate.",
+      "exZh": "每次出门做生意最多只愿承担 1000 元损失（1R），但目标赚 2000 元（2R）；十次里哪怕亏六次、只成四次，算总账照样净赚 2000 元。",
+      "exEn": "Risking $100 (1R) to make $200 (2R) means you can lose 6 out of 10 trades and still walk away with a net profit.",
+      "related": {
+        "label": "去点位与选股看实盘 2R 目标",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "成交量分布图",
+      "en": "Volume Profile",
+      "aliases": [
+        "筹码分布",
+        "价格成交量分布",
+        "VPVR",
+        "Market Profile"
+      ],
+      "descZh": "普通成交量柱子画在底部看“哪天成交大”，成交量分布图把柱子横着画在价格纵轴上，看“哪个价位成交最密集”。一眼就能看出筹码最厚的支撑/阻力带在哪。",
+      "descEn": "A horizontal histogram plotted along the price axis showing how much volume traded at each price level, revealing true institutional support, resistance, and fair-value zones.",
+      "exZh": "就像把一栋楼每层的常住人口画成横向条形图：人挤得最多的那几层（高成交区），电梯每次经过都最容易停下来。",
+      "exEn": "Instead of showing when volume happened, it shows where—highlighting the exact price floors where the most shares changed hands.",
+      "related": {
+        "label": "去点位与选股看 POC 偏离",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "控制点",
+      "en": "Point of Control (POC)",
+      "aliases": [
+        "POC",
+        "最大成交密集价",
+        "筹码峰尖",
+        "VPOC"
+      ],
+      "descZh": "在一段统计周期内，成交量最大、换手最充分的那个单一价位，代表市场公认最“公平”的锚点价格。股价远离 POC 时常有回抽引力，站稳 POC 上方偏多、下方偏空。",
+      "descEn": "The single price level with the highest traded volume over a given period—the market's fairest consensus price, acting as both a magnet and a key pivot.",
+      "exZh": "一条街上买卖成交最多、大家最认可的“市场指导价”，卖贵了容易回落向它靠拢，卖便宜了容易反弹回到它身边。",
+      "exEn": "The single price where buyers and sellers agreed most enthusiastically; price often gravitates back toward it or pivots off it.",
+      "related": {
+        "label": "去点位与选股看距 POC 距离",
+        "to": "/tools"
+      }
+    },
+    {
+      "zh": "价值区与上下沿",
+      "en": "Value Area (VA / VAH & VAL)",
+      "aliases": [
+        "VA",
+        "VAH",
+        "VAL",
+        "Value Area High",
+        "Value Area Low",
+        "70%价值区"
+      ],
+      "descZh": "围绕 POC 向两侧扩展、包含全部成交量约 70% 的核心价格区间。上边界叫 VAH（价值区高点），下边界叫 VAL（价值区低点）。价格回到价值区内部时，常会从一端滑向另一端。",
+      "descEn": "The price range encompassing roughly 70% of total volume around the POC, bounded by the Value Area High (VAH) and Value Area Low (VAL).",
+      "exZh": "就像绝大多数人买房都集中在 400 万到 600 万这个主流预算带（VA），超过 600 万（VAH）就算偏贵区，低于 400 万（VAL）就算偏便宜区。",
+      "exEn": "The 70% comfort zone where most trading occurred: VAH marks the upper rim and VAL marks the lower rim of fair value."
+    },
+    {
+      "zh": "高成交量节点",
+      "en": "High Volume Node (HVN)",
+      "aliases": [
+        "HVN",
+        "筹码密集区",
+        "高量峰"
+      ],
+      "descZh": "成交量分布图上明显凸出来的“大肚腩”价位区，说明买卖双方曾在这里大量换手、达成共识。价格进入 HVN 后通常会减速粘滞，形成强支撑或强阻力。",
+      "descEn": "A prominent peak on the Volume Profile where heavy trading occurred, indicating strong price acceptance that tends to slow price down and act as support or resistance.",
+      "exZh": "就像公路上的热闹集市路段，车开到这里人多车密，速度自然会慢下来停一停。",
+      "exEn": "Like hitting heavy traffic in a busy town center—price naturally slows down and consolidates inside an HVN."
+    },
+    {
+      "zh": "低成交量节点",
+      "en": "Low Volume Node (LVN)",
+      "aliases": [
+        "LVN",
+        "筹码真空区",
+        "低量凹槽"
+      ],
+      "descZh": "成交量分布图上明显凹进去的“细脖子”价位区，说明历史价格在这里一闪而过、几乎没人愿意成交。股价一旦冲进 LVN 真空带，往往阻力极小、瞬间加速滑过。",
+      "descEn": "A valley or thin spot on the Volume Profile where very little volume traded, signaling price rejection; price typically slices through LVNs quickly or bounces sharply off their edge.",
+      "exZh": "就像离开集市后的空旷高速公路，路上几乎没车挡道，一脚油门瞬间就能飙过去。",
+      "exEn": "An open stretch of highway between two busy towns—once price enters an LVN, it tends to travel through it rapidly."
+    }
+  ]
+}

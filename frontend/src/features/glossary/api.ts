@@ -34,7 +34,7 @@ export interface GlossaryDataset {
 }
 
 async function fetchGlossaryDataset(): Promise<GlossaryDataset> {
-  const res = await fetch("/data/glossary.json", { cache: "force-cache" });
+  const res = await fetch("/data/glossary.json?v=20261222-paict");
   if (!res.ok) {
     throw new Error(`加载术语库失败 (HTTP ${res.status})`);
   }

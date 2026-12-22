@@ -90,7 +90,7 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         to: "/glossary",
         label: "术语学习",
-        shortDesc: "1374 条大白话 · 闪卡 · 分类词典",
+        shortDesc: "1433 条大白话 · PA/ICT · 闪卡",
         icon: BookOpen,
       },
       {
